@@ -46,7 +46,7 @@ namespace MordheimLedgerApp.Features.Settings
 
         [RelayCommand]
         public async Task OpenCoffeeLink() =>
-            await Launcher.OpenAsync(new Uri("https://buymeacoffee.com/narfedome"));
+            await Launcher.OpenAsync(MordheimLedgerApp.Services.SupportReminderService.SupportUri);
 
         /// <summary>« Nous écrire » dans l'appli dès que le relais est déployé (FeedbackService.Endpoint), l'ancien
         /// formulaire Google en attendant.</summary>

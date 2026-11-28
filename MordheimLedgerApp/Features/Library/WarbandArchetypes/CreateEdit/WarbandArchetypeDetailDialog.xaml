@@ -71,6 +71,11 @@
                                 <Label Text="{Binding MaxWarriorsDisplay}" TextColor="{DynamicResource AppText}"/>
                             </VerticalStackLayout>
                         </Grid>
+                        <!-- Mort du chef (1.6) : seul réglage porté par la bande, masqué quand faux. -->
+                        <VerticalStackLayout Spacing="4" IsVisible="{Binding Item.SuccessorLearnsMagic}">
+                            <Label Text="{loc:Loc LeaderDeathSectionTitle}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                            <Label Text="{loc:Loc WarbandArchetypeSuccessorLearnsMagic}" TextColor="{DynamicResource AppText}"/>
+                        </VerticalStackLayout>
                         <VerticalStackLayout Spacing="4">
                             <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                             <Label Text="{Binding Item.Description}" TextColor="{DynamicResource AppText}"/>

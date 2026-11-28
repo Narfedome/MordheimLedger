@@ -53,6 +53,10 @@
                         <Label Text="{loc:Loc WarriorArchetypeEquipmentListPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                         <Label Text="{Binding EquipmentListDisplay}" TextColor="{DynamicResource AppText}"/>
                     </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="{loc:Loc RaceNamePh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                        <Label Text="{Binding RaceDisplay}" TextColor="{DynamicResource AppText}"/>
+                    </VerticalStackLayout>
 
                     <!-- Lanceur de sorts/Mutant-Possédé : juste des drapeaux informatifs (pas de champ propre à
                          afficher), masqués quand faux plutôt qu'un "Non" peu utile. -->
@@ -64,6 +68,15 @@
                            IsVisible="{Binding Item.MustStartWithMutation}"/>
                     <Label Text="{loc:Loc WarriorArchetypeIsLargeCreature}" FontSize="12" TextColor="{DynamicResource AppAccent}"
                            IsVisible="{Binding Item.IsLargeCreature}"/>
+
+                    <!-- Mort du chef (1.6) : mêmes réglages que le formulaire, masqués s'il n'y en a aucun. -->
+                    <VerticalStackLayout Spacing="4" IsVisible="{Binding HasLeaderDeathSettings}">
+                        <Label Text="{loc:Loc LeaderDeathSectionTitle}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                        <Label Text="{loc:Loc WarriorArchetypeIsDesignatedSuccessor}" TextColor="{DynamicResource AppText}"
+                               IsVisible="{Binding Item.IsDesignatedSuccessor}"/>
+                        <Label Text="{loc:Loc WarriorArchetypeCanBeRehiredAfterDeath}" TextColor="{DynamicResource AppText}"
+                               IsVisible="{Binding Item.CanBeRehiredAfterDeath}"/>
+                    </VerticalStackLayout>
 
                     <!-- Profil sur une seule ligne (abréviations françaises officielles) - StatRowView partagé
                          avec AnimalDetailDialog/WarbandDetailPage. -->

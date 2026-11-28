@@ -116,7 +116,14 @@ public partial class EndOfGamePageViewModel
     public bool HasDismissedWarriorsRecap => WarriorRows.Any(r => r.EffectiveDismissCount > 0);
 
     public IEnumerable<string> DismissedWarriorsRecapLines => WarriorRows.Where(r => r.EffectiveDismissCount > 0)
-        .Select(r => string.Format(Loc["EndOfGameRecapDismissedWarriorFormat"], r.Name, r.DismissLabel));
+        .Select(DismissedRecapLine);
+
+    /// <summary>Héros ou figurine seule : le nom ; groupe entier : « tout le groupe (3) » ; sinon « 2 sur 3 ».</summary>
+    private string DismissedRecapLine(WarriorOutcomeRow r) =>
+        r.IsHero || r.SurvivingHeadCount <= 1 ? r.Name
+        : r.EffectiveDismissCount >= r.SurvivingHeadCount
+            ? string.Format(Loc["EndOfGameRecapDismissedWholeGroupFormat"], r.Name, r.SurvivingHeadCount)
+            : string.Format(Loc["EndOfGameRecapDismissedPartOfGroupFormat"], r.Name, r.EffectiveDismissCount, r.SurvivingHeadCount);
 
     public bool HasEquipmentTradingRecap => PurchasedReserveItems.Count > 0 || PendingSales.Count > 0;
 

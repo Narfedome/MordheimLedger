@@ -181,6 +181,16 @@ public class WarbandScenarios
 
     /// <summary>Dés d'Exploration : 1, 2, 3... (jamais de double, donc pas d'issue à choisir) ; les autres jets de
     /// l'étape sont lancés par leur bouton dé.</summary>
+    private static void FillEmpty(List<IWebElement> entries, string value)
+    {
+        foreach (var entry in entries)
+        {
+            if (int.TryParse(entry.Text, out _)) continue;
+            entry.Click();
+            entry.SendKeys(value);
+        }
+    }
+
     private static void FillRolls(AppSession app)
     {
         var dice = app.All("ExplorationDieEntry").ToList();
@@ -192,6 +202,17 @@ public class WarbandScenarios
         }
         if (dice.Count > 0)
         {
+            app.HideKeyboard();
+            return;
+        }
+
+        // Progressions : un jet au hasard peut tomber sur « Compétence », qui attend un choix dans un sélecteur et
+        // bloquerait le test. 8 donne une avancée sans choix (Héros : 1D6 Initiative/Commandement ; groupe : Initiative).
+        var advances = app.All("AdvanceRollEntry").Where(e => e.Displayed).ToList();
+        if (advances.Count > 0)
+        {
+            FillEmpty(advances, "8");
+            FillEmpty(app.All("AdvanceSubRollEntry").Where(e => e.Displayed).ToList(), "3");
             app.HideKeyboard();
             return;
         }

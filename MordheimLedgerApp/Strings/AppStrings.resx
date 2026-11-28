@@ -1614,8 +1614,11 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   <data name="EndOfGameRecapDismissedHeading" xml:space="preserve">
     <value>Renvoyés</value>
   </data>
-  <data name="EndOfGameRecapDismissedWarriorFormat" xml:space="preserve">
-    <value>{0} ({1})</value>
+  <data name="EndOfGameRecapDismissedWholeGroupFormat" xml:space="preserve">
+    <value>{0} : tout le groupe ({1})</value>
+  </data>
+  <data name="EndOfGameRecapDismissedPartOfGroupFormat" xml:space="preserve">
+    <value>{0} : {1} sur {2}</value>
   </data>
   <data name="EndOfGameRecapEquipmentTradingHeading" xml:space="preserve">
     <value>Achat/Vente d'équipement</value>
@@ -1874,6 +1877,9 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   </data>
   <data name="EndOfGameDismissRecoveredEquipmentHeading" xml:space="preserve">
     <value>Équipement récupéré</value>
+  </data>
+  <data name="HistoryWarriorPartlyDismissedSentence" xml:space="preserve">
+    <value>{0} : {1} figurine(s) sur {2} renvoyée(s), leur équipement rejoint la réserve.</value>
   </data>
   <data name="HistoryWarriorDismissedSentence" xml:space="preserve">
     <value>{0} a été renvoyé, son équipement rejoint la réserve.</value>

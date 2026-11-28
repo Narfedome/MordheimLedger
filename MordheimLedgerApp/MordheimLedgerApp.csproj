@@ -44,7 +44,7 @@
 
 		<!-- Versions — patch auto-incremented via git at build time, major/minor set by hand -->
 		<AppVersionMajor>1</AppVersionMajor>
-		<AppVersionMinor>5</AppVersionMinor>
+		<AppVersionMinor>6</AppVersionMinor>
 		<ApplicationDisplayVersion>$(AppVersionMajor).$(AppVersionMinor).0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 

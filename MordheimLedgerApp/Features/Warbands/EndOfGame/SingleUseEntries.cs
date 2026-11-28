@@ -70,8 +70,8 @@ public partial class AfterBattleRollEntry : ObservableObject
             {
                 null => loc["SingleUseOutcomeNone"],
                 { Kind: AfterBattleOutcomeKind.Addiction } => loc["SingleUseOutcomeAddiction"],
-                { Kind: AfterBattleOutcomeKind.CharacteristicChange, Field: { } field, Delta: { } delta } =>
-                    string.Format(loc["SingleUseOutcomeCharacteristic"], loc[$"Stat{field}Abbr"], $"{delta:+0;-0}"),
+                { Kind: AfterBattleOutcomeKind.CharacteristicChange, Field: { } stat, Delta: { } delta } =>
+                    string.Format(loc["SingleUseOutcomeCharacteristic"], loc[$"Stat{stat}Abbr"], $"{delta:+0;-0}"),
                 { Kind: AfterBattleOutcomeKind.GainSpecialRule } outcome =>
                     string.Format(loc["SingleUseOutcomeRule"], _ruleName(outcome) ?? "?"),
                 _ => loc["SingleUseOutcomeNone"],

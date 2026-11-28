@@ -1614,8 +1614,11 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   <data name="EndOfGameRecapDismissedHeading" xml:space="preserve">
     <value>Dismissed</value>
   </data>
-  <data name="EndOfGameRecapDismissedWarriorFormat" xml:space="preserve">
-    <value>{0} ({1})</value>
+  <data name="EndOfGameRecapDismissedWholeGroupFormat" xml:space="preserve">
+    <value>{0}: whole group ({1})</value>
+  </data>
+  <data name="EndOfGameRecapDismissedPartOfGroupFormat" xml:space="preserve">
+    <value>{0}: {1} of {2}</value>
   </data>
   <data name="EndOfGameRecapEquipmentTradingHeading" xml:space="preserve">
     <value>Buy/Sell Equipment</value>
@@ -1874,6 +1877,9 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   </data>
   <data name="EndOfGameDismissRecoveredEquipmentHeading" xml:space="preserve">
     <value>Recovered equipment</value>
+  </data>
+  <data name="HistoryWarriorPartlyDismissedSentence" xml:space="preserve">
+    <value>{0}: {1} of {2} model(s) dismissed, their equipment joins the stash.</value>
   </data>
   <data name="HistoryWarriorDismissedSentence" xml:space="preserve">
     <value>{0} was dismissed, their equipment joins the stash.</value>

@@ -97,8 +97,14 @@ public class DetailDialogService : IDetailDialogService
     public Task ShowWarbandArchetypeDetailDialogAsync(WarbandArchetype item) =>
         ShowAsync(new WarbandArchetypeDetailDialog(new WarbandArchetypeDetailDialogViewModel(item, _libraryService, this)));
 
-    public Task ShowWarriorArchetypeDetailDialogAsync(WarriorArchetype item, IReadOnlyList<NamedRef> warbandEquipmentLists) =>
-        ShowAsync(new WarriorArchetypeDetailDialog(new WarriorArchetypeDetailDialogViewModel(item, warbandEquipmentLists)));
+    public async Task ShowWarriorArchetypeDetailDialogAsync(WarriorArchetype item, IReadOnlyList<NamedRef> warbandEquipmentLists)
+    {
+        // Race propre au type (Nécromancien : Humain chez les Morts-Vivants), sinon celle de la bande.
+        var raceName = item.RaceId is { } raceId
+            ? (await _libraryService.GetRacesAsync(LocalizationService.Instance.Language)).FirstOrDefault(r => r.Id == raceId)?.Name
+            : null;
+        await ShowAsync(new WarriorArchetypeDetailDialog(new WarriorArchetypeDetailDialogViewModel(item, warbandEquipmentLists, raceName)));
+    }
 
     public async Task ShowEquipmentDetailDialogAsync(EquipmentItem item, SpecialRule? materialRule = null, int? foundValueOverride = null, SpecialRule? blessingRule = null)
     {

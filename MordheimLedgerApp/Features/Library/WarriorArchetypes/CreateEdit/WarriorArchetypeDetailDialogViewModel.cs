@@ -14,16 +14,21 @@ public partial class WarriorArchetypeDetailDialogViewModel : ReadOnlyDialogViewM
     public string MaxCountDisplay { get; }
     public string MinCountDisplay { get; }
     public string EquipmentListDisplay { get; }
+    public string RaceDisplay { get; }
+
+    /// <summary>Section « Mort du chef » (1.6) : seulement si le type a un réglage à montrer.</summary>
+    public bool HasLeaderDeathSettings => Item.IsDesignatedSuccessor || Item.CanBeRehiredAfterDeath;
 
     /// <summary>Already resolved by the caller (WarbandArchetypeDetailDialogViewModel, which already
     /// fetches the warband's EquipmentLists for its own Équipement tab) - avoids a second fetch just to
     /// resolve Item.EquipmentListId here. Id+Name only (NamedRef) - that's all this lookup needs.</summary>
-    public WarriorArchetypeDetailDialogViewModel(WarriorArchetype item, IReadOnlyList<NamedRef> warbandEquipmentLists)
+    public WarriorArchetypeDetailDialogViewModel(WarriorArchetype item, IReadOnlyList<NamedRef> warbandEquipmentLists, string? raceName = null)
     {
         Item = item;
         Title = item.Name;
         RoleDisplay = item.IsHero ? Loc["WarriorRoleHeroSingular"] : Loc["WarriorRoleHenchmanSingular"];
         MaxCountDisplay = item.MaxCount?.ToString() ?? "—";
+        RaceDisplay = raceName ?? Loc["RaceOfWarband"];
         MinCountDisplay = item.MinCount?.ToString() ?? "—";
         EquipmentListDisplay = item.EquipmentListId is { } listId
             ? warbandEquipmentLists.FirstOrDefault(l => l.Id == listId)?.Name ?? Loc["WarriorArchetypeEquipmentListNone"]

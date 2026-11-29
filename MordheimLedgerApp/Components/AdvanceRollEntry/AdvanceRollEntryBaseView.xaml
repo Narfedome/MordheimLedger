@@ -13,7 +13,7 @@
                           x:DataType="eog:AdvanceRollEntry" Spacing="4">
         <Label Text="{Binding Label}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"/>
         <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
-            <Entry Grid.Column="0" Text="{Binding ManualRoll}" Keyboard="Numeric"
+            <Entry Grid.Column="0" AutomationId="AdvanceRollEntry" Text="{Binding ManualRoll}" Keyboard="Numeric"
                    Placeholder="{loc:Loc EndOfGameAdvanceRollPh}" WidthRequest="70">
                 <Entry.Behaviors>
                     <components:DigitsOnlyBehavior/>
@@ -80,7 +80,7 @@
              fois ResolvedField déterminé. -->
         <VerticalStackLayout Spacing="4" IsVisible="{Binding IsCharacteristicResult}">
             <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10" IsVisible="{Binding NeedsSubRoll}">
-                <Entry Grid.Column="0" Text="{Binding ManualSubRoll}" Keyboard="Numeric"
+                <Entry Grid.Column="0" AutomationId="AdvanceSubRollEntry" Text="{Binding ManualSubRoll}" Keyboard="Numeric"
                        Placeholder="{loc:Loc EndOfGameAdvanceSubRollPh}" WidthRequest="60">
                     <Entry.Behaviors>
                         <components:DigitsOnlyBehavior/>

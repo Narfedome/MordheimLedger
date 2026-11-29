@@ -69,7 +69,10 @@ public partial class EndOfGamePageViewModel
             // EffectiveDismissCount raisonne déjà sur l'effectif SURVIVANT de cette bataille ; le service
             // reclampe contre le HeadCount RÉEL (ex. une promotion appliquée juste avant retire une figurine).
             if (!await Roster.DismissAsync(row.Warrior, row.EffectiveDismissCount)) continue;
-            sentences.Add(string.Format(Loc["HistoryWarriorDismissedSentence"], row.Name));
+            // Renvoi partiel d'un groupe : le nombre de figurines, pas « Guerriers a été renvoyé » (tout le groupe).
+            sentences.Add(row.EffectiveDismissCount < row.SurvivingHeadCount
+                ? string.Format(Loc["HistoryWarriorPartlyDismissedSentence"], row.Name, row.EffectiveDismissCount, row.SurvivingHeadCount)
+                : string.Format(Loc["HistoryWarriorDismissedSentence"], row.Name));
         }
     }
 

@@ -611,4 +611,153 @@ public class EntityMappingTests
         Assert.Equal(dagger.Id, entity.EquipmentItemId);
         Assert.Same(dagger, roundTripped.Item);
     }
+
+    // --- Règles du livre de base restantes (1.6) ---
+
+    [Fact]
+    public void Warband_ArchiveAndOpponentRatings_RoundTrip()
+    {
+        var warband = new Warband
+        {
+            Id = 4, Name = "Court of Mortis", IsArchived = true, ArchivedAt = new DateTime(2026, 11, 26, 18, 30, 0),
+            OpponentRatings = new List<int> { 176, 195 }
+        };
+
+        var entity = warband.ToEntity();
+        var roundTripped = entity.ToModel();
+
+        Assert.Equal("176,195", entity.OpponentRatings);
+        Assert.True(roundTripped.IsArchived);
+        Assert.Equal(warband.ArchivedAt, roundTripped.ArchivedAt);
+        Assert.Equal(new[] { 176, 195 }, roundTripped.OpponentRatings);
+    }
+
+    [Fact]
+    public void Warband_NoOpponentRatings_StoredAsNullAndReadAsEmpty()
+    {
+        var entity = new Warband { Name = "The Bleeding Roses" }.ToEntity();
+
+        Assert.Null(entity.OpponentRatings);
+        Assert.Empty(entity.ToModel().OpponentRatings);
+        Assert.False(entity.ToModel().IsArchived);
+        Assert.Null(entity.ToModel().ArchivedAt);
+    }
+
+    [Fact]
+    public void WarbandArchetype_SuccessorLearnsMagic_RoundTrips()
+    {
+        var archetype = new WarbandArchetype { Id = 7, Name = "Sisters of Sigmar", NameKey = "sisters-name", SuccessorLearnsMagic = true };
+
+        var roundTripped = archetype.ToEntity().ToModel(new Dictionary<string, string> { ["sisters-name"] = archetype.Name });
+
+        Assert.True(roundTripped.SuccessorLearnsMagic);
+    }
+
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, true)]
+    public void WarriorArchetype_LeaderDeathSettings_RoundTrip(bool isLeader, bool rehireable, bool designated)
+    {
+        var archetype = new WarriorArchetype
+        {
+            Id = 11, Name = "Vampire", NameKey = "vampire-name", IsHero = true, MinCount = 1,
+            IsLeader = isLeader, CanBeRehiredAfterDeath = rehireable, IsDesignatedSuccessor = designated
+        };
+
+        var roundTripped = archetype.ToEntity().ToModel(new Dictionary<string, string> { ["vampire-name"] = archetype.Name });
+
+        Assert.Equal(isLeader, roundTripped.IsLeader);
+        Assert.Equal(rehireable, roundTripped.CanBeRehiredAfterDeath);
+        Assert.Equal(designated, roundTripped.IsDesignatedSuccessor);
+        Assert.Equal(1, roundTripped.MinCount);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void Warrior_SuccessorFlags_RoundTrip(bool castsAsSuccessor, bool pendingSpell)
+    {
+        var warrior = new Warrior { Id = 5, Name = "Ilse", IsHero = true, IsLeader = true, CastsAsSuccessor = castsAsSuccessor, HasPendingSuccessorSpell = pendingSpell };
+
+        var roundTripped = warrior.ToEntity().ToModel();
+
+        Assert.True(roundTripped.IsLeader);
+        Assert.Equal(castsAsSuccessor, roundTripped.CastsAsSuccessor);
+        Assert.Equal(pendingSpell, roundTripped.HasPendingSuccessorSpell);
+    }
+
+    [Fact]
+    public void WarriorSpell_DifficultyReduction_RoundTrips()
+    {
+        var spell = new Spell { Id = 4, Name = "Re-Animation", RollValue = 2, Difficulty = 5 };
+        var learned = new WarriorSpell { Id = 9, WarriorId = 3, Item = spell, DifficultyReduction = 2 };
+
+        var roundTripped = learned.ToEntity().ToModel(spell);
+
+        Assert.Equal(2, roundTripped.DifficultyReduction);
+        Assert.Same(spell, roundTripped.Item);
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(null)]
+    public void Warrior_ExtraMagicSchool_RoundTrips(int? schoolId)
+    {
+        var roundTripped = new Warrior { Id = 5, Name = "Hans", ExtraMagicSchoolId = schoolId }.ToEntity().ToModel();
+
+        Assert.Equal(schoolId, roundTripped.ExtraMagicSchoolId);
+    }
+
+    [Fact]
+    public void Races_OfTypesHiredSwordsAndPersonae_RoundTrip()
+    {
+        var names = new Dictionary<string, string> { ["n"] = "x" };
+        Assert.Equal(3, new WarriorArchetype { NameKey = "n", RaceId = 3 }.ToEntity().ToModel(names).RaceId);
+        Assert.Null(new WarriorArchetype { NameKey = "n" }.ToEntity().ToModel(names).RaceId);
+        Assert.Equal(4, new HiredSword { NameKey = "n", RaceId = 4 }.ToEntity().ToModel(names).RaceId);
+        Assert.Equal(5, new DramatisPersona { NameKey = "n", RaceId = 5 }.ToEntity().ToModel(names).RaceId);
+    }
+
+    [Fact]
+    public void SingleUseAndNoEffectRaces_RoundTrip()
+    {
+        var names = new Dictionary<string, string> { ["n"] = "x" };
+        var item = new EquipmentItem
+        {
+            NameKey = "n",
+            SingleUse = new SingleUseProfile
+            {
+                Timing = SingleUseTiming.BeforeBattle,
+                Target = SingleUseTarget.Weapon,
+                StatModifiers = { new GameStatModifier { Field = MordheimLedgerApp.Core.Rules.CharacteristicField.Toughness, Value = 1 } },
+                AfterBattleDiceCount = 2,
+                AfterBattleDiceSides = 6,
+                AfterBattle = { new AfterBattleOutcome { Min = 2, Max = 3, Kind = AfterBattleOutcomeKind.CharacteristicChange, Field = MordheimLedgerApp.Core.Rules.CharacteristicField.Toughness, Delta = -1 } },
+            },
+            NoEffectOnRaceIds = { 4, 9 },
+        };
+        var entity = item.ToEntity();
+        Assert.Equal("4,9", entity.NoEffectOnRaceIds);
+        var back = entity.ToModel(names);
+        Assert.Equal(new[] { 4, 9 }, back.NoEffectOnRaceIds);
+        Assert.Equal(SingleUseTarget.Weapon, back.SingleUse!.Target);
+        Assert.Equal(-1, back.SingleUse.AfterBattle.Single().Delta);
+        Assert.Equal(entity.SingleUseJson, back.ToEntity().SingleUseJson);
+
+        var plain = new EquipmentItem { NameKey = "n" }.ToEntity();
+        Assert.Null(plain.SingleUseJson);
+        Assert.Null(plain.NoEffectOnRaceIds);
+        Assert.Null(plain.ToModel(names).SingleUse);
+        Assert.Null(SingleUseJson.Deserialize("{not json"));
+    }
+
+    [Fact]
+    public void Warrior_OutReasonAndEquipmentAtDeparture_RoundTrip()
+    {
+        var warrior = new Warrior { Name = "x", OutReason = OutOfPlayReason.Unpaid, EquipmentAtDeparture = "Sword, Shield" };
+        var back = warrior.ToEntity().ToModel();
+        Assert.Equal(OutOfPlayReason.Unpaid, back.OutReason);
+        Assert.Equal("Sword, Shield", back.EquipmentAtDeparture);
+    }
 }

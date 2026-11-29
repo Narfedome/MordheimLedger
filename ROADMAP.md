@@ -16,6 +16,45 @@ Détail technique et décisions : [CLAUDE.md](CLAUDE.md). Historique des imports
 - Accueil, visites guidées, bande d'exemple, nouveautés après mise à jour, accessibilité (clavier, lecteurs d'écran)
 - Stockage 100 % local (SQLite), Android + Windows (Google Play, Microsoft Store)
 
+## 1.6 — Règles du livre de base encore absentes (validé le 2026-11-26)
+Maquettes et récap des décisions : canevas « Chef, Expérience et Scénario » (claude.ai,
+https://claude.ai/artifact/3AUYu6x5dHGEDaxRzZhYF5). Principe inchangé : l'appli propose, le joueur décide (ambre, jamais
+bloquant) ; compagnon de jeu, pas calculatrice de partie.
+- **Valeur des adversaires** au début de partie (1 à 3, facultative), champ partagé avec l'aide des Dramatis Personae.
+- **Outsider** : écart 0-50 rien, 51-75 +1, 76-100 +2, 101-150 +3, 151-300 +4, 301+ +5. Multijoueur (Town Cryer 5) :
+  seule la bande la plus faible, comparée à la bande juste au-dessus d'elle.
+- **Expérience** : saisie simple, pré-remplie (survie +1, chef vainqueur +1, outsider) avec une ligne d'astuce sur
+  l'origine ; ennemis hors de combat et bonus de scénario ajoutés par les joueurs.
+- **Scénario** : nom en saisie libre à l'étape Résultat, repris dans l'Historique (pas de catalogue).
+- **Succession du chef** (livre p. 117 + errata) : étape juste avant le recrutement, si le chef est mort. Tous les Héros
+  (promus de la partie compris), pré-coché : Commandement, puis XP, puis D6. Règle « Chef » transférée. Réglages du
+  Codex plutôt que du code par bande : « Successeur imposé » et « Rachetable après sa mort » (type de guerrier :
+  Nécromancien, Vampire), « Le successeur apprend la magie » (type de bande : Sœurs, Possédés, Kermesse - sort/prière
+  au choix à la première progression). Recruter un nouveau chef : ambre (Vampire : à partir de la partie suivante).
+  Sans successeur possible : avertissement, « Archiver la bande » ou continuer sans chef.
+- **Bandes archivées** : onglet « Archivées » de l'écran des bandes, consultation seule, désarchivables ; base de la
+  future fin de campagne.
+- **Magie** : un sort tiré en double réduit sa difficulté de 1 (au lieu d'une relance) ; **Grimoire** : un sort de plus
+  pour un lanceur (sa liste ou Magie Mineure), ou la Magie Mineure pour un Héros avec Savoir Arcanique - effet unique à
+  l'acquisition, avertissement s'il est donné ensuite.
+- **Races par type** (branche `feature/consumables`) : un type de guerrier, Franc-Tireur ou Dramatis Persona peut avoir
+  sa propre race (Nécromancien et Larbins : Humain chez les Morts-Vivants ; Possédés : Possédé ; Porte-Peste : Démon),
+  vide = celle de la bande. Supprimer une race utilisée : confirmation qui dit où elle sert.
+- **Objets à usage unique** (canevas « Objets à usage unique ») : Codex « À usage unique » (pris avant la bataille / dure
+  une partie / utilisé pendant) et « Sans effet sur » (races). Début de partie : section « Avant la bataille » (bonus
+  lancés, arme enduite, Ail et Torche cochés d'office, dépendant sans dose qui quitte la bande - décochable, ambre).
+  Fiche : valeurs de la partie en couleur d'accent, puces « Cette partie », bandeau pour la bande, « Dépendant ». Fin de
+  partie : étape qui retire les objets pris, fait cocher ceux utilisés pendant, et lance les tables de conséquences
+  (Ombre Cramoisie, Racine de Mandragore, Champignons). Habits de soie : 1D6 après une partie où le chef a été mis hors de
+  combat (1-3 : détruits). Valeurs de la partie en bleu (`AppGameModifier`).
+- **Codex, effets modifiables** (maquettes 5-7 du même canevas) : onglet Règles de l'objet - pris par (Guerrier/Arme/
+  Bande), bonus pour la partie (caractéristique, valeur fixe, dé), jet après la bataille (dés, lignes De-À → dépendance,
+  caractéristique ou règle gagnée via le sélecteur de règles), perte hors de combat ; messages ambre si des tranches se
+  chevauchent ou sortent des dés ; même résumé dans la fiche récap et l'écran des conflits de synchro.
+- **Mentions honorables** : un seul groupe de la fiche pour les morts et les départs, pastille de cause (Mort, Parti,
+  Renvoyé, Perdu) et bordure de couleur ; les départs restent sur la fiche (équipement retiré, rappel sur la carte).
+- **Codex** : section « Races » (races et profils raciaux) à la place des deux icônes de la section Bandes. Écarté : déroute, catalogue de scénarios.
+
 ## V2 — Partage entre joueurs (ébauche validée le 2026-11-15)
 Trois thèmes : **sauvegarde**, **partage de bandes/contenu**, **partie connectée en lobby local**. Tout reste local,
 **sans serveur ni compte** (Wi-Fi de la table, fichiers, QR). Ordre : du plus simple au plus risqué, chaque lot

@@ -25,6 +25,38 @@
             <dialogs:AnimatedHeightScrollView Grid.Row="1">
                 <VerticalStackLayout Spacing="16">
 
+                    <!-- Adversaires (1.6) : valeur de chaque bande adverse, facultative (1 à 3) - XP d'outsider en Fin de
+                         partie et aide des Dramatis Personae. -->
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{loc:Loc StartGameOpponentsHeading}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                        <Label Text="{loc:Loc StartGameOpponentsHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                        <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Opponents}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:OpponentRatingEntry">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                        <Label Grid.Column="0" Text="{Binding Label}" VerticalOptions="Center"/>
+                                        <Entry AutomationId="OpponentRatingEntry" Grid.Column="1" Text="{Binding Text}" Keyboard="Numeric" WidthRequest="90"
+                                               HorizontalTextAlignment="Center" VerticalOptions="Center">
+                                            <Entry.Behaviors>
+                                                <components:DigitsOnlyBehavior/>
+                                            </Entry.Behaviors>
+                                        </Entry>
+                                        <components:FaIconButtonView Grid.Column="2" Icon="{x:Static icons:SolidFont.Xmark}"
+                                                                      Style="{StaticResource GhostIconButtonStyle}" VerticalOptions="Center"
+                                                                      IsVisible="{Binding CanRemove}"
+                                                                      Tooltip="{loc:Loc StartGameRemoveOpponent}"
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:StartGameDialogViewModel}}, Path=RemoveOpponentCommand}"
+                                                                      CommandParameter="{Binding .}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Button Text="{loc:Loc StartGameAddOpponent}" HorizontalOptions="Start" IsVisible="{Binding CanAddOpponent}"
+                                Command="{Binding AddOpponentCommand}"/>
+                        <Label Text="{Binding OwnRatingText}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                        <Label Text="{Binding UnderdogVerdict}" FontSize="12" TextColor="{DynamicResource AppAccent}"/>
+                    </VerticalStackLayout>
+
                     <Label Text="{loc:Loc StartGameNothingToShow}" TextColor="{DynamicResource AppTextMuted}"
                            IsVisible="{Binding HasNothingToShow}"/>
 
@@ -152,6 +184,65 @@
                                                    TextColor="{DynamicResource AppDanger}" IsVisible="{Binding IsFailure}"/>
                                             <Label Text="{loc:Loc StartGameAidWillLeaveWarband}" FontSize="11"
                                                    TextColor="{DynamicResource AppDanger}" IsVisible="{Binding WontFight}"/>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <!-- Avant la bataille (objets à usage unique) : objets pris pour la partie, retirés de la fiche à la Fin de
+                         partie ; dépendants sans dose. Jamais bloquant : une case contraire à la règle affiche un message ambre. -->
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasBeforeBattleItems}">
+                        <Label Text="{loc:Loc SingleUseBeforeBattleHeading}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                        <Label Text="{loc:Loc SingleUseBeforeBattleHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                        <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding BeforeBattleItems}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:BeforeBattleItemEntry">
+                                    <Border Style="{StaticResource SectionCardBorderStyle}">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                <CheckBox AutomationId="BeforeBattleCheckBox" Grid.Column="0" IsChecked="{Binding IsChecked}"
+                                                          IsEnabled="{Binding IsUnlocked}" VerticalOptions="Center"
+                                                          SemanticProperties.Description="{Binding Title}"/>
+                                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                                    <Label Text="{Binding Title}" FontAttributes="Bold"/>
+                                                    <Label Text="{Binding Subtitle}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                                                </VerticalStackLayout>
+                                            </Grid>
+                                            <Label Text="{loc:Loc SingleUseLockedHint}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"
+                                                   IsVisible="{Binding IsLocked}"/>
+                                            <VerticalStackLayout Spacing="6" IsVisible="{Binding ShowDice}" BindableLayout.ItemsSource="{Binding DiceModifiers}">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="local:DiceModifierEntry">
+                                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                                            <Label Grid.Column="0" Text="{Binding Label}" FontSize="12" VerticalOptions="Center"/>
+                                                            <Entry Grid.Column="1" Text="{Binding Roll}" Keyboard="Numeric"
+                                                                   Placeholder="{Binding DicePlaceholder}" WidthRequest="60" VerticalOptions="Center">
+                                                                <Entry.Behaviors>
+                                                                    <components:DigitsOnlyBehavior/>
+                                                                </Entry.Behaviors>
+                                                            </Entry>
+                                                            <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="2" Icon="{x:Static icons:SolidFont.Dice}"
+                                                                                          Style="{StaticResource GhostIconButtonStyle}" VerticalOptions="Center"
+                                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:StartGameDialogViewModel}}, Path=AutoRollModifierCommand}"
+                                                                                          CommandParameter="{Binding .}"/>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Spacing="4" IsVisible="{Binding ShowWeapons}">
+                                                <Label Text="{loc:Loc SingleUsePoisonedWeaponPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                                                <components:SelectFieldView Title="{loc:Loc SingleUsePoisonedWeaponPh}" ItemsSource="{Binding WeaponOptions}"
+                                                        SelectedItem="{Binding SelectedWeapon}"/>
+                                                <Label Text="{loc:Loc SingleUsePoisonHint}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"/>
+                                            </VerticalStackLayout>
+                                            <Label Text="{Binding ProfileText}" IsVisible="{Binding HasProfile}" FontSize="12" TextColor="{DynamicResource AppGameModifier}"/>
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasWarning}">
+                                                <Label Grid.Column="0" Text="{x:Static icons:SolidFont.TriangleExclamation}" FontFamily="FontSolid" FontSize="12"
+                                                       TextColor="{DynamicResource AppWarning}" VerticalOptions="Start" Margin="0,2,0,0"/>
+                                                <Label Grid.Column="1" Text="{Binding Warning}" FontSize="12" TextColor="{DynamicResource AppWarning}"/>
+                                            </Grid>
                                         </VerticalStackLayout>
                                     </Border>
                                 </DataTemplate>

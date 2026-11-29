@@ -55,13 +55,13 @@ jobs:
 
   # Stryker sur les services Core de la Fin de partie (MordheimLedgerApp.Tests/stryker-config.json).
   # Sur une PR : seulement les fichiers modifiés par rapport à la branche cible (--since).
-  # Lancement manuel (workflow_dispatch) : passe complète (~30 min). Casse sous 80 %.
+  # Lancement manuel (workflow_dispatch) : passe complète (plus d'une heure depuis la 1.6). Casse sous 80 %.
   mutation:
     name: Mutation (Stryker)
     needs: tests
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: MordheimLedgerApp.Tests

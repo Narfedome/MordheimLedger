@@ -297,7 +297,7 @@ Détail : {0}</value>
     <value>Trésorerie libre, recrutement/achats/édition du roster sans limite de budget, et possibilité d'assigner directement les compétences et sorts déjà appris.</value>
   </data>
   <data name="WarbandsSpellRollTitle" xml:space="preserve">
-    <value>Sort de départ</value>
+    <value>Tirer un sort</value>
   </data>
   <data name="WarbandsSpellRollPh" xml:space="preserve">
     <value>1D6</value>
@@ -806,7 +806,7 @@ Détail : {0}</value>
     <value>Nom du guerrier</value>
   </data>
   <data name="WarriorArchetypeIsHero" xml:space="preserve">
-    <value>Hero</value>
+    <value>Héros</value>
   </data>
   <data name="WarriorArchetypeCanBuyMutations" xml:space="preserve">
     <value>Mutant/Possédé</value>
@@ -1605,11 +1605,20 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   <data name="EndOfGameRecapHiredSwordHiredFormat" xml:space="preserve">
     <value>Engagé : {0} ({1} CO)</value>
   </data>
+  <data name="EndOfGameRecapRosterChangesHeading" xml:space="preserve">
+    <value>Changements de l'effectif</value>
+  </data>
+  <data name="EndOfGameRecapItemConsumedFormat" xml:space="preserve">
+    <value>{0} : consommé.</value>
+  </data>
   <data name="EndOfGameRecapDismissedHeading" xml:space="preserve">
     <value>Renvoyés</value>
   </data>
-  <data name="EndOfGameRecapDismissedWarriorFormat" xml:space="preserve">
-    <value>{0} ({1})</value>
+  <data name="EndOfGameRecapDismissedWholeGroupFormat" xml:space="preserve">
+    <value>{0} : tout le groupe ({1})</value>
+  </data>
+  <data name="EndOfGameRecapDismissedPartOfGroupFormat" xml:space="preserve">
+    <value>{0} : {1} sur {2}</value>
   </data>
   <data name="EndOfGameRecapEquipmentTradingHeading" xml:space="preserve">
     <value>Achat/Vente d'équipement</value>
@@ -1868,6 +1877,9 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   </data>
   <data name="EndOfGameDismissRecoveredEquipmentHeading" xml:space="preserve">
     <value>Équipement récupéré</value>
+  </data>
+  <data name="HistoryWarriorPartlyDismissedSentence" xml:space="preserve">
+    <value>{0} : {1} figurine(s) sur {2} renvoyée(s), leur équipement rejoint la réserve.</value>
   </data>
   <data name="HistoryWarriorDismissedSentence" xml:space="preserve">
     <value>{0} a été renvoyé, son équipement rejoint la réserve.</value>
@@ -2566,7 +2578,7 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
     <value>Le scénario a rapporté {0} (ajouté à la réserve).</value>
   </data>
   <data name="EndOfGameExperienceHint" xml:space="preserve">
-    <value>Toute l'XP de la partie : survie, ennemis mis hors de combat, victoire et bonus du scénario.</value>
+    <value>Pré-rempli d'après le livre : survie, chef vainqueur et outsider. Ajoutez les ennemis mis hors de combat et le bonus du scénario.</value>
   </data>
   <data name="OnboardingWarbandTitle" xml:space="preserve">
     <value>Créez votre bande</value>
@@ -3371,5 +3383,599 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   </data>
   <data name="FeedbackRejected" xml:space="preserve">
     <value>Le serveur a refusé ce message. Votre texte est toujours dans le formulaire : vérifiez-le ou réessayez plus tard.</value>
+  </data>
+  <data name="LeaderDeathSectionTitle" xml:space="preserve">
+    <value>Mort du chef</value>
+  </data>
+  <data name="WarriorArchetypeIsDesignatedSuccessor" xml:space="preserve">
+    <value>Successeur imposé</value>
+  </data>
+  <data name="WarriorArchetypeIsDesignatedSuccessorHint" xml:space="preserve">
+    <value>Prend la tête de la bande à la mort du chef, quels que soient le Commandement et l'XP des autres Héros. Sans lui, la bande s'effondre.</value>
+  </data>
+  <data name="WarriorArchetypeCanBeRehiredAfterDeath" xml:space="preserve">
+    <value>Rachetable après sa mort</value>
+  </data>
+  <data name="WarriorArchetypeCanBeRehiredAfterDeathHint" xml:space="preserve">
+    <value>Peut être recruté de nouveau à partir de la partie qui suit sa mort, et reprend alors la tête de la bande (ex. Vampire).</value>
+  </data>
+  <data name="WarbandArchetypeSuccessorLearnsMagic" xml:space="preserve">
+    <value>Le successeur apprend la magie</value>
+  </data>
+  <data name="WarbandArchetypeSuccessorLearnsMagicHint" xml:space="preserve">
+    <value>Le nouveau chef reçoit les écoles de magie de la bande et choisit un sort ou une prière à sa première progression, au lieu de lancer les dés.</value>
+  </data>
+  <data name="WarbandsActiveTabFormat" xml:space="preserve">
+    <value>Actives ({0})</value>
+  </data>
+  <data name="WarbandsArchivedTabFormat" xml:space="preserve">
+    <value>Archivées ({0})</value>
+  </data>
+  <data name="WarbandsNoArchived" xml:space="preserve">
+    <value>Aucune bande archivée. Une bande archivée reste consultable, sans partie ni modification.</value>
+  </data>
+  <data name="BtnView" xml:space="preserve">
+    <value>Consulter</value>
+  </data>
+  <data name="A11yViewWarband" xml:space="preserve">
+    <value>Consulter, {0}</value>
+  </data>
+  <data name="WarbandArchivedOnFormat" xml:space="preserve">
+    <value>{0} · archivée le {1}</value>
+  </data>
+  <data name="BtnUnarchive" xml:space="preserve">
+    <value>Désarchiver</value>
+  </data>
+  <data name="BtnArchiveWarband" xml:space="preserve">
+    <value>Archiver la bande</value>
+  </data>
+  <data name="WarbandArchivedBannerFormat" xml:space="preserve">
+    <value>Bande archivée le {0}. Consultation seule : pas de partie ni de modification.</value>
+  </data>
+  <data name="EndOfGameScenarioNamePh" xml:space="preserve">
+    <value>Scénario</value>
+  </data>
+  <data name="EndOfGameScenarioNameHint" xml:space="preserve">
+    <value>Facultatif. Saisie libre, reprise dans l'Historique.</value>
+  </data>
+  <data name="EndOfGameScenarioNamePlaceholder" xml:space="preserve">
+    <value>ex. Combat de rue</value>
+  </data>
+  <data name="HistoryResultWithScenarioSentence" xml:space="preserve">
+    <value>Bataille ({1}) : {0}.</value>
+  </data>
+  <data name="EndOfGameExperienceNoOpponentRating" xml:space="preserve">
+    <value>Valeur adverse non saisie au début de partie : l'outsider est à ajouter vous-même.</value>
+  </data>
+  <data name="EndOfGameExperienceUnderdogFormat" xml:space="preserve">
+    <value>Outsider : écart de {0}, +{1} XP par Héros et groupe.</value>
+  </data>
+  <data name="EndOfGameExperienceNotUnderdog" xml:space="preserve">
+    <value>Pas d'XP d'outsider pour cette partie.</value>
+  </data>
+  <data name="EndOfGameXpPartSurvival" xml:space="preserve">
+    <value>survie {0}</value>
+  </data>
+  <data name="EndOfGameXpPartWinningLeader" xml:space="preserve">
+    <value>chef vainqueur {0}</value>
+  </data>
+  <data name="EndOfGameXpPartUnderdog" xml:space="preserve">
+    <value>outsider {0}</value>
+  </data>
+  <data name="EndOfGameXpPrefillTipFormat" xml:space="preserve">
+    <value>Pré-rempli : {0}.</value>
+  </data>
+  <data name="StartGameOpponentsHeading" xml:space="preserve">
+    <value>Adversaires</value>
+  </data>
+  <data name="StartGameOpponentsHint" xml:space="preserve">
+    <value>Valeur de chaque bande adverse, facultative. Sert à pré-remplir l'XP d'outsider en Fin de partie et à l'aide des Dramatis Personae.</value>
+  </data>
+  <data name="StartGameOpponentLabel" xml:space="preserve">
+    <value>Valeur de la bande adverse</value>
+  </data>
+  <data name="StartGameOpponentNumberFormat" xml:space="preserve">
+    <value>Adversaire {0}</value>
+  </data>
+  <data name="StartGameAddOpponent" xml:space="preserve">
+    <value>Ajouter un adversaire</value>
+  </data>
+  <data name="StartGameRemoveOpponent" xml:space="preserve">
+    <value>Retirer cet adversaire</value>
+  </data>
+  <data name="StartGameOwnRatingFormat" xml:space="preserve">
+    <value>Votre bande : {0}</value>
+  </data>
+  <data name="StartGameNotUnderdog" xml:space="preserve">
+    <value>Vous n'êtes pas l'outsider : pas d'XP en plus.</value>
+  </data>
+  <data name="StartGameNotLowestRating" xml:space="preserve">
+    <value>Vous n'êtes pas la bande la plus faible : pas d'XP d'outsider.</value>
+  </data>
+  <data name="StartGameNextHighestFormat" xml:space="preserve">
+    <value> avec la bande juste au-dessus ({0})</value>
+  </data>
+  <data name="StartGameUnderdogFormat" xml:space="preserve">
+    <value>Écart de {0}{1} : outsider, +{2} XP.</value>
+  </data>
+  <data name="StartGameGapTooSmallFormat" xml:space="preserve">
+    <value>Écart de {0}{1} : trop faible pour un bonus.</value>
+  </data>
+  <data name="LeaderSuccessionHeading" xml:space="preserve">
+    <value>Nouveau chef</value>
+  </data>
+  <data name="LeaderSuccessionDeadFormat" xml:space="preserve">
+    <value>Mort au combat : {0} ({1}).</value>
+  </data>
+  <data name="LeaderSuccessionNoLeader" xml:space="preserve">
+    <value>La bande n'a plus de chef.</value>
+  </data>
+  <data name="LeaderSuccessionBookRule" xml:space="preserve">
+    <value>Choisissez le Héros qui prend la tête de la bande. Le livre désigne celui qui a le meilleur Commandement, puis le plus d'XP, puis un D6 : il est pré-coché.</value>
+  </data>
+  <data name="LeaderSuccessionDesignatedRule" xml:space="preserve">
+    <value>Choisissez le Héros qui prend la tête de la bande. Le livre impose le successeur désigné, quels que soient le Commandement et l'XP des autres : il est pré-coché.</value>
+  </data>
+  <data name="LeaderSuccessionTieFormat" xml:space="preserve">
+    <value>{0} sont à égalité de Commandement et d'XP. Départagez-les au D6, ou choisissez directement.</value>
+  </data>
+  <data name="LeaderSuccessionRollTie" xml:space="preserve">
+    <value>Lancer un D6 chacun</value>
+  </data>
+  <data name="LeaderSuccessionOffProposalFormat" xml:space="preserve">
+    <value>{0} avait le meilleur Commandement (Cd {1}, {2} XP). {3} prend la tête de la bande à sa place.</value>
+  </data>
+  <data name="LeaderSuccessionOffDesignatedFormat" xml:space="preserve">
+    <value>Le livre impose {0}. {1} prend la tête de la bande à sa place.</value>
+  </data>
+  <data name="LeaderSuccessionCollapseFormat" xml:space="preserve">
+    <value>Sans {0}, le livre dit que la bande s'effondre. Vous pouvez l'archiver (elle reste consultable), ou désigner un Héros pour continuer.</value>
+  </data>
+  <data name="LeaderSuccessionNoCandidate" xml:space="preserve">
+    <value>Aucun Héros ne peut prendre la tête de la bande et le livre ne prévoit pas ce cas. Vous pouvez l'archiver (elle reste consultable), ou continuer sans chef : un Héros recruté ou promu pourra être désigné à la prochaine Fin de partie.</value>
+  </data>
+  <data name="LeaderSuccessionKeepWarband" xml:space="preserve">
+    <value>Ne pas archiver</value>
+  </data>
+  <data name="LeaderSuccessionArchiveNote" xml:space="preserve">
+    <value>La bande sera archivée à Terminer.</value>
+  </data>
+  <data name="LeaderRuleName" xml:space="preserve">
+    <value>Chef</value>
+  </data>
+  <data name="LeaderSuccessionGainsFormat" xml:space="preserve">
+    <value>{0} reçoit : {1}.</value>
+  </data>
+  <data name="LeaderSuccessionGainsMagicFormat" xml:space="preserve">
+    <value>{0} reçoit : {1}. À sa première progression, un sort ou une prière au choix au lieu de lancer les dés.</value>
+  </data>
+  <data name="LeaderSuccessionNoHireNoteFormat" xml:space="preserve">
+    <value>Le livre interdit de recruter un nouveau chef ({0}) : le recrutement l'affichera en ambre.</value>
+  </data>
+  <data name="LeaderSuccessionRehireNoteFormat" xml:space="preserve">
+    <value>Un {0} pourra être racheté après la prochaine partie : il reprendra alors la tête de la bande.</value>
+  </data>
+  <data name="LeaderCandidateLeadershipFormat" xml:space="preserve">
+    <value>Cd {0}</value>
+  </data>
+  <data name="LeaderCandidateExperienceFormat" xml:space="preserve">
+    <value>{0} XP</value>
+  </data>
+  <data name="LeaderCandidatePromoted" xml:space="preserve">
+    <value>promu cette partie</value>
+  </data>
+  <data name="LeaderCandidateDesignated" xml:space="preserve">
+    <value>successeur imposé</value>
+  </data>
+  <data name="LeaderCandidateProposed" xml:space="preserve">
+    <value>proposé</value>
+  </data>
+  <data name="RecruitLeaderNotAllowedFormat" xml:space="preserve">
+    <value>Le livre interdit de recruter un nouveau chef ({0}) : à la mort du chef, un Héros de la bande prend sa place.</value>
+  </data>
+  <data name="RecruitLeaderRehireNextGameFormat" xml:space="preserve">
+    <value>Le livre permet de racheter un {0} seulement après la prochaine partie.</value>
+  </data>
+  <data name="RecruitLeaderReplacesActingFormat" xml:space="preserve">
+    <value>Le {0} reprend la tête de la bande : {1} perd la règle Chef.</value>
+  </data>
+  <data name="HistoryNewLeaderSentence" xml:space="preserve">
+    <value>{0} prend la tête de la bande.</value>
+  </data>
+  <data name="HistoryWarbandArchivedSentence" xml:space="preserve">
+    <value>La bande est archivée.</value>
+  </data>
+  <data name="EndOfGameSuccessorSpellHint" xml:space="preserve">
+    <value>Nouveau chef : pour cette première progression, un sort ou une prière au choix au lieu de lancer les dés. Ensuite, table normale.</value>
+  </data>
+  <data name="EndOfGameSuccessorSpellButton" xml:space="preserve">
+    <value>Choisir un sort</value>
+  </data>
+  <data name="EndOfGameSuccessorSpellUndo" xml:space="preserve">
+    <value>Lancer les dés à la place</value>
+  </data>
+  <data name="EndOfGameSuccessorSpellResult" xml:space="preserve">
+    <value>Sort au choix (nouveau chef)</value>
+  </data>
+  <data name="SpellRollDuplicateFormat" xml:space="preserve">
+    <value>{0} est déjà connu : comme le prévoit le livre, le doublon réduit sa difficulté de 1 ({1} → {2}).</value>
+  </data>
+  <data name="SpellRollDuplicateNoDifficultyFormat" xml:space="preserve">
+    <value>{0} est déjà connu : le doublon réduit sa difficulté de 1.</value>
+  </data>
+  <data name="TomeHeading" xml:space="preserve">
+    <value>Grimoire</value>
+  </data>
+  <data name="TomeIntro" xml:space="preserve">
+    <value>Un Grimoire a été acquis à cette Fin de partie. Son effet ne vaut qu'une fois et pour un seul guerrier : le donner plus tard à un autre n'aura pas d'effet.</value>
+  </data>
+  <data name="TomeUsersWizard" xml:space="preserve">
+    <value>Lanceur de sorts qui l'utilise : un sort de plus, définitivement</value>
+  </data>
+  <data name="TomeUsersArcaneLore" xml:space="preserve">
+    <value>Héros qui l'utilise (pas de lanceur de sorts dans la bande)</value>
+  </data>
+  <data name="TomeArcaneLoreHint" xml:space="preserve">
+    <value>Grâce à Savoir Arcanique, il apprend la Magie Mineure : il devient lanceur de sorts et tire son premier sort ci-dessous.</value>
+  </data>
+  <data name="TomeListLabel" xml:space="preserve">
+    <value>Liste du sort</value>
+  </data>
+  <data name="TomeOwnListFormat" xml:space="preserve">
+    <value>{0} (sa liste)</value>
+  </data>
+  <data name="TomeNobody" xml:space="preserve">
+    <value>La bande n'a ni lanceur de sorts ni Héros avec Savoir Arcanique : personne ne peut utiliser ce Grimoire. Il rejoint la réserve sans effet (son effet ne vaut qu'à l'acquisition).</value>
+  </data>
+  <data name="HistoryTomeSpellSentence" xml:space="preserve">
+    <value>{0} apprend {1} grâce au Grimoire.</value>
+  </data>
+  <data name="HistoryTomeLesserMagicSentence" xml:space="preserve">
+    <value>{0} apprend la Magie Mineure grâce au Grimoire, et le sort {1}.</value>
+  </data>
+  <data name="HistoryTomeDuplicateSentence" xml:space="preserve">
+    <value>Le Grimoire fait baisser de 1 la difficulté de {1} pour {0}.</value>
+  </data>
+  <data name="HistoryTomeUnusedSentence" xml:space="preserve">
+    <value>Personne ne peut utiliser le Grimoire : il rejoint la réserve sans effet.</value>
+  </data>
+  <data name="TomeAlreadyUsedWarning" xml:space="preserve">
+    <value>Grimoire déjà utilisé : il n'a plus d'effet sur le guerrier qui le reçoit.</value>
+  </data>
+  <data name="RacePickerLabel" xml:space="preserve">
+    <value>Race</value>
+  </data>
+  <data name="RaceOfWarband" xml:space="preserve">
+    <value>Race de la bande</value>
+  </data>
+  <data name="RaceUnspecified" xml:space="preserve">
+    <value>Non précisée</value>
+  </data>
+  <data name="RaceOfTypeHint" xml:space="preserve">
+    <value>Vide = race de la bande. Utile quand un type n'est pas de la race de sa bande (Nécromancien : Humain chez les Morts-Vivants). Sert aux objets « Sans effet sur ».</value>
+  </data>
+  <data name="RaceOfCharacterHint" xml:space="preserve">
+    <value>Sert aux objets « Sans effet sur ».</value>
+  </data>
+  <data name="RaceDeleteUsedConfirm" xml:space="preserve">
+    <value>Supprimer « {0} » ? Elle est utilisée par {1}. Ceux-ci n'auront plus de race (un type de guerrier reprendra celle de sa bande).</value>
+  </data>
+  <data name="RaceUsageWarbands" xml:space="preserve">
+    <value>{0} bande(s)</value>
+  </data>
+  <data name="RaceUsageWarriorTypes" xml:space="preserve">
+    <value>{0} type(s) de guerrier</value>
+  </data>
+  <data name="RaceUsageHiredSwords" xml:space="preserve">
+    <value>{0} Franc(s)-Tireur(s)</value>
+  </data>
+  <data name="RaceUsagePersonae" xml:space="preserve">
+    <value>{0} Dramatis Persona(e)</value>
+  </data>
+  <data name="RaceUsageItems" xml:space="preserve">
+    <value>{0} objet(s)</value>
+  </data>
+  <data name="SingleUsePh" xml:space="preserve">
+    <value>À usage unique</value>
+  </data>
+  <data name="SingleUseNone" xml:space="preserve">
+    <value>Non</value>
+  </data>
+  <data name="SingleUseBeforeBattle" xml:space="preserve">
+    <value>Pris avant la bataille</value>
+  </data>
+  <data name="SingleUseLastsOneGame" xml:space="preserve">
+    <value>Dure une partie (utilisé ou non)</value>
+  </data>
+  <data name="SingleUseDuringBattle" xml:space="preserve">
+    <value>Utilisé pendant la bataille</value>
+  </data>
+  <data name="SingleUseHint" xml:space="preserve">
+    <value>Proposé au début de partie (pris avant la bataille, dure une partie) ou à cocher en Fin de partie (utilisé pendant la bataille).</value>
+  </data>
+  <data name="NoEffectOnRacesPh" xml:space="preserve">
+    <value>Sans effet sur</value>
+  </data>
+  <data name="NoEffectOnRacesEmpty" xml:space="preserve">
+    <value>Agit sur toutes les races.</value>
+  </data>
+  <data name="SingleUseAddictedFormat" xml:space="preserve">
+    <value>Dépendant · {0} : une dose avant chaque bataille, sinon il quitte la bande (rappelé au début de partie).</value>
+  </data>
+  <data name="SingleUseBandBannerFormat" xml:space="preserve">
+    <value>Partie en cours · pour toute la bande : {0}.</value>
+  </data>
+  <data name="SingleUseWithoutEffectShort" xml:space="preserve">
+    <value>sans effet</value>
+  </data>
+  <data name="SingleUseGameProfileFormat" xml:space="preserve">
+    <value>Pour cette partie : {0}</value>
+  </data>
+  <data name="SingleUseThisGameHeading" xml:space="preserve">
+    <value>Cette partie</value>
+  </data>
+  <data name="SingleUseEntryProfileFormat" xml:space="preserve">
+    <value>{0} pour cette partie : {1}</value>
+  </data>
+  <data name="SingleUseAddictionKeptWarning" xml:space="preserve">
+    <value>Sans dose, le livre dit qu'il quitte la bande. Il reste quand même (dose trouvée pendant un scénario, par exemple).</value>
+  </data>
+  <data name="SingleUseWithoutEffectWarning" xml:space="preserve">
+    <value>Sans effet sur la race de ce guerrier : l'objet est utilisé pour rien.</value>
+  </data>
+  <data name="SingleUseNoPoisonableWeaponWarning" xml:space="preserve">
+    <value>Aucune arme à enduire : pas d'arme de corps à corps ni de tir (jamais une arme à poudre noire).</value>
+  </data>
+  <data name="SingleUseBeforeBattleHeading" xml:space="preserve">
+    <value>Avant la bataille</value>
+  </data>
+  <data name="SingleUseBeforeBattleHint" xml:space="preserve">
+    <value>Cochez les objets utilisés pour cette partie : ils seront retirés de la fiche à la Fin de partie.</value>
+  </data>
+  <data name="SingleUseLockedHint" xml:space="preserve">
+    <value>Dure une partie, utilisé ou non : coché d'office.</value>
+  </data>
+  <data name="SingleUsePoisonedWeaponPh" xml:space="preserve">
+    <value>Arme enduite</value>
+  </data>
+  <data name="SingleUsePoisonHint" xml:space="preserve">
+    <value>Une fiole pour une seule arme, pas les armes à poudre noire.</value>
+  </data>
+  <data name="SingleUseWholeWarband" xml:space="preserve">
+    <value>Toute la bande</value>
+  </data>
+  <data name="SingleUseTheWarband" xml:space="preserve">
+    <value>la bande</value>
+  </data>
+  <data name="SingleUseAddictLeavesTitle" xml:space="preserve">
+    <value>{0} quitte la bande</value>
+  </data>
+  <data name="SingleUseAddictLeavesSubtitle" xml:space="preserve">
+    <value>Dépendant · {0} : pas de dose dans la bande</value>
+  </data>
+  <data name="HistoryAddictionLeftSentence" xml:space="preserve">
+    <value>{0} quitte la bande, faute de dose ({1})</value>
+  </data>
+  <data name="SingleUseStepHeading" xml:space="preserve">
+    <value>Objets à usage unique</value>
+  </data>
+  <data name="SingleUseTakenHeading" xml:space="preserve">
+    <value>Pris avant la bataille</value>
+  </data>
+  <data name="SingleUseTakenHint" xml:space="preserve">
+    <value>Retirés de la fiche à Terminer.</value>
+  </data>
+  <data name="SingleUseUsedHeading" xml:space="preserve">
+    <value>Utilisés pendant la bataille ?</value>
+  </data>
+  <data name="SingleUseUsedHint" xml:space="preserve">
+    <value>Cochez ceux qui ont servi : ils seront retirés de la fiche.</value>
+  </data>
+  <data name="SingleUseAfterBattleHeading" xml:space="preserve">
+    <value>Après la bataille</value>
+  </data>
+  <data name="SingleUseOutcomeNone" xml:space="preserve">
+    <value>Sans effet.</value>
+  </data>
+  <data name="SingleUseOutcomeAddiction" xml:space="preserve">
+    <value>Dépendant : une dose avant chaque bataille, sinon il quitte la bande.</value>
+  </data>
+  <data name="SingleUseOutcomeCharacteristic" xml:space="preserve">
+    <value>{0} {1} définitivement.</value>
+  </data>
+  <data name="SingleUseOutcomeRule" xml:space="preserve">
+    <value>Gagne {0} définitivement.</value>
+  </data>
+  <data name="WarriorAddictedCheckbox" xml:space="preserve">
+    <value>Dépendant · {0}</value>
+  </data>
+  <data name="SingleUseOutOfActionLossFormat" xml:space="preserve">
+    <value>{0} · {1} mis hors de combat : 1D6 (1-{2} : détruits)</value>
+  </data>
+  <data name="SingleUseOutOfActionLost" xml:space="preserve">
+    <value>Détruits : retirés de la fiche.</value>
+  </data>
+  <data name="SingleUseOutOfActionKept" xml:space="preserve">
+    <value>Conservés.</value>
+  </data>
+  <data name="HistoryOutOfActionLossSentence" xml:space="preserve">
+    <value>{0} de {1} sont perdus</value>
+  </data>
+  <data name="StatMovementName" xml:space="preserve">
+    <value>Mouvement</value>
+  </data>
+  <data name="StatWeaponSkillName" xml:space="preserve">
+    <value>Capacité de Combat</value>
+  </data>
+  <data name="StatBallisticSkillName" xml:space="preserve">
+    <value>Capacité de Tir</value>
+  </data>
+  <data name="StatStrengthName" xml:space="preserve">
+    <value>Force</value>
+  </data>
+  <data name="StatToughnessName" xml:space="preserve">
+    <value>Endurance</value>
+  </data>
+  <data name="StatWoundsName" xml:space="preserve">
+    <value>Points de Vie</value>
+  </data>
+  <data name="StatInitiativeName" xml:space="preserve">
+    <value>Initiative</value>
+  </data>
+  <data name="StatAttacksName" xml:space="preserve">
+    <value>Attaques</value>
+  </data>
+  <data name="StatLeadershipName" xml:space="preserve">
+    <value>Commandement</value>
+  </data>
+  <data name="SingleUseNoDie" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="SingleUseKindAddiction" xml:space="preserve">
+    <value>Dépendance</value>
+  </data>
+  <data name="SingleUseKindCharacteristicChange" xml:space="preserve">
+    <value>Caractéristique</value>
+  </data>
+  <data name="SingleUseKindGainSpecialRule" xml:space="preserve">
+    <value>Règle spéciale</value>
+  </data>
+  <data name="SingleUseRemoveBonusFormat" xml:space="preserve">
+    <value>Retirer le bonus {0}</value>
+  </data>
+  <data name="SingleUseRemoveRowFormat" xml:space="preserve">
+    <value>Retirer la ligne {0}-{1}</value>
+  </data>
+  <data name="SingleUseNoRuleChosen" xml:space="preserve">
+    <value>Aucune règle choisie</value>
+  </data>
+  <data name="SingleUseTargetWarrior" xml:space="preserve">
+    <value>Guerrier</value>
+  </data>
+  <data name="SingleUseTargetWeapon" xml:space="preserve">
+    <value>Arme</value>
+  </data>
+  <data name="SingleUseTargetWarband" xml:space="preserve">
+    <value>Bande</value>
+  </data>
+  <data name="SingleUseTargetHintWarrior" xml:space="preserve">
+    <value>Le guerrier qui porte l'objet (Ombre Cramoisie, Racine de Mandragore).</value>
+  </data>
+  <data name="SingleUseTargetHintWeapon" xml:space="preserve">
+    <value>Poison : une arme du porteur, choisie au début de partie (jamais à poudre noire).</value>
+  </data>
+  <data name="SingleUseTargetHintWarband" xml:space="preserve">
+    <value>Toute la bande (Bière de Bugman) : bandeau sur la fiche.</value>
+  </data>
+  <data name="SingleUseTargetPh" xml:space="preserve">
+    <value>Pris par</value>
+  </data>
+  <data name="SingleUseBonusesHeading" xml:space="preserve">
+    <value>Bonus pour la partie</value>
+  </data>
+  <data name="SingleUseStatPh" xml:space="preserve">
+    <value>Caractéristique</value>
+  </data>
+  <data name="SingleUseFixedValuePh" xml:space="preserve">
+    <value>Valeur fixe</value>
+  </data>
+  <data name="SingleUseDiePh" xml:space="preserve">
+    <value>Dé</value>
+  </data>
+  <data name="SingleUseAddBonus" xml:space="preserve">
+    <value>Ajouter un bonus</value>
+  </data>
+  <data name="SingleUseNoBonus" xml:space="preserve">
+    <value>Aucun bonus pour la partie.</value>
+  </data>
+  <data name="SingleUseBonusPreviewFormat" xml:space="preserve">
+    <value>Aperçu : {0} pour la partie</value>
+  </data>
+  <data name="SingleUseAfterBattleTableHeading" xml:space="preserve">
+    <value>Jet après la bataille</value>
+  </data>
+  <data name="SingleUseDiceCountPh" xml:space="preserve">
+    <value>Nombre de dés</value>
+  </data>
+  <data name="SingleUseFromPh" xml:space="preserve">
+    <value>De</value>
+  </data>
+  <data name="SingleUseToPh" xml:space="preserve">
+    <value>À</value>
+  </data>
+  <data name="SingleUseEffectPh" xml:space="preserve">
+    <value>Effet</value>
+  </data>
+  <data name="SingleUseDeltaPh" xml:space="preserve">
+    <value>Valeur (+ ou −)</value>
+  </data>
+  <data name="SingleUseChangeRule" xml:space="preserve">
+    <value>Changer</value>
+  </data>
+  <data name="SingleUseAddRow" xml:space="preserve">
+    <value>Ajouter une ligne</value>
+  </data>
+  <data name="SingleUseTableHint" xml:space="preserve">
+    <value>Les résultats absents de la table sont sans effet. Aucune ligne : pas de jet après la bataille.</value>
+  </data>
+  <data name="SingleUseOverlapWarning" xml:space="preserve">
+    <value>Les lignes {0} et {1} se chevauchent : la première l'emporte.</value>
+  </data>
+  <data name="SingleUseOutsideDiceWarning" xml:space="preserve">
+    <value>La ligne {0} ne peut pas tomber avec {1}D{2} (résultats de {3} à {4}).</value>
+  </data>
+  <data name="SingleUseLossPh" xml:space="preserve">
+    <value>Perdu si le porteur est mis hors de combat</value>
+  </data>
+  <data name="SingleUseLossUpToPh" xml:space="preserve">
+    <value>Sur 1D6, perdu de 1 à</value>
+  </data>
+  <data name="SingleUseLossLeaderOnlyPh" xml:space="preserve">
+    <value>Seulement s'il est porté par le chef</value>
+  </data>
+  <data name="SingleUseOutcomeShortAddiction" xml:space="preserve">
+    <value>dépendant</value>
+  </data>
+  <data name="SingleUseOutcomeShortCharacteristic" xml:space="preserve">
+    <value>{0} {1} définitivement</value>
+  </data>
+  <data name="SingleUseOutcomeShortRule" xml:space="preserve">
+    <value>gagne {0}</value>
+  </data>
+  <data name="SingleUseAfterBattleDiceFormat" xml:space="preserve">
+    <value>Après la bataille ({0}D{1})</value>
+  </data>
+  <data name="SingleUseLossFormat" xml:space="preserve">
+    <value>Perdu sur 1-{0} si le porteur est mis hors de combat.</value>
+  </data>
+  <data name="SingleUseLossLeaderFormat" xml:space="preserve">
+    <value>Perdu sur 1-{0} si le chef qui le porte est mis hors de combat.</value>
+  </data>
+  <data name="SingleUseOtherResultsNone" xml:space="preserve">
+    <value>Autres résultats : sans effet.</value>
+  </data>
+  <data name="LibTabRaces" xml:space="preserve">
+    <value>Races</value>
+  </data>
+  <data name="LibTabRacialProfiles" xml:space="preserve">
+    <value>Profils raciaux</value>
+  </data>
+  <data name="WarriorsGroupHonorableMentions" xml:space="preserve">
+    <value>Mentions honorables</value>
+  </data>
+  <data name="HonorableMentionDied" xml:space="preserve">
+    <value>Mort</value>
+  </data>
+  <data name="HonorableMentionLeft" xml:space="preserve">
+    <value>Parti</value>
+  </data>
+  <data name="HonorableMentionDismissed" xml:space="preserve">
+    <value>Renvoyé</value>
+  </data>
+  <data name="HonorableMentionLost" xml:space="preserve">
+    <value>Perdu</value>
+  </data>
+  <data name="HonorableMentionEquipmentFormat" xml:space="preserve">
+    <value>Équipement au départ : {0}</value>
   </data>
 </root>

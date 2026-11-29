@@ -177,12 +177,12 @@ public partial class AppDatabase
     /// <summary>Tables rattachées à une bande jouée par WarbandId (hors WarriorEntity, supprimée guerrier par
     /// guerrier pour emporter aussi ses lignes et sa photo).</summary>
     internal static readonly string[] WarbandChildTables =
-        [nameof(HistoryEntryEntity), nameof(WarbandEquipmentEntity), nameof(WarbandDramatisPersonaCooldownEntity)];
+        [nameof(HistoryEntryEntity), nameof(WarbandEquipmentEntity), nameof(WarbandDramatisPersonaCooldownEntity), nameof(GameItemUseEntity)];
 
     /// <summary>Tables rattachées à un guerrier par WarriorId (voir WarbandService.DeleteWarriorAsync).</summary>
     internal static readonly string[] WarriorChildTables =
         [nameof(WarriorEquipmentEntity), nameof(WarriorSkillEntity), nameof(WarriorInjuryEntity),
-         nameof(WarriorHatredEntity), nameof(WarriorSpellEntity), nameof(WarriorMutationEntity)];
+         nameof(WarriorHatredEntity), nameof(WarriorSpellEntity), nameof(WarriorMutationEntity), nameof(GameItemUseEntity)];
 
     /// <summary>Jusqu'au 2026-11-14, supprimer une bande laissait son Historique, sa Réserve et ses délais de
     /// Dramatis Personae en base (WarbandService.DeleteWarbandAsync ne supprimait que les guerriers). Sans effet
@@ -332,6 +332,15 @@ public partial class AppDatabase
         }
     }
 
+    /// <summary>Usage unique et « Sans effet sur » d'un objet de seed (catalogue commun ou fichier de bande).</summary>
+    private void ApplySingleUse(EquipmentItem item, EquipmentSeedData eq)
+    {
+        item.SingleUse = eq.SingleUse;
+        item.LostAfterOutOfActionOn = eq.LostAfterOutOfActionOn;
+        item.LostAfterOutOfActionLeaderOnly = eq.LostAfterOutOfActionLeaderOnly;
+        item.NoEffectOnRaceIds = eq.NoEffectOnRaceIds?.Select(id => _raceIdsByOfficialId[id]).ToList() ?? new List<int>();
+    }
+
     /// <summary>Objet du catalogue commun (Equipment.json) tel que le seed l'insère.</summary>
     private static EquipmentItem NewCommonEquipmentItem(EquipmentSeedData eq) => new()
     {
@@ -448,6 +457,7 @@ public partial class AppDatabase
         await _db.CreateTableAsync<DramatisPersonaEquipmentEntity>();
         await _db.CreateTableAsync<DramatisPersonaSkillEntity>();
         await _db.CreateTableAsync<WarbandDramatisPersonaCooldownEntity>();
+        await _db.CreateTableAsync<GameItemUseEntity>();
         await _db.CreateTableAsync<ContentMetaEntity>();
         await _db.CreateTableAsync<OfficialContentHashEntity>();
         await _db.CreateTableAsync<ContentConflictEntity>();
@@ -501,6 +511,7 @@ public partial class AppDatabase
         await _db.DropTableAsync<DramatisPersonaEquipmentEntity>();
         await _db.DropTableAsync<DramatisPersonaSkillEntity>();
         await _db.DropTableAsync<WarbandDramatisPersonaCooldownEntity>();
+        await _db.DropTableAsync<GameItemUseEntity>();
         await _db.DropTableAsync<ContentMetaEntity>();
         await _db.DropTableAsync<OfficialContentHashEntity>();
         await _db.DropTableAsync<ContentConflictEntity>();
@@ -554,6 +565,8 @@ public partial class AppDatabase
         // guerre, EquipmentCategory.Animal) carry RestrictedToWarbandNames instead of a single-band flag
         // - band-only mounts (e.g. Orc Mob's Sanglier de guerre) stay declared directly in their own
         // warband file, same split as any other band-declared equipment.
+        // Races en premier : objets (« Sans effet sur »), Francs-Tireurs, types de guerrier et Dramatis Personae en citent.
+        await SeedRacesAsync();
         await SeedSpecialRulesAsync();
         await SeedEquipmentAsync();
         await SeedMutationsAsync();
@@ -570,7 +583,6 @@ public partial class AppDatabase
         // HiredSwords seedait en premier.
         await SeedMagicSchoolsAsync();
         await SeedHiredSwordsAsync();
-        await SeedRacesAsync();
         await SeedRacialProfilesAsync();
         // Pas ici : voir ResyncExplorationResultsAsync, appelée inconditionnellement depuis
         // InitializeAsync plutôt que gardée derrière le garde-fou "catalogue vide" de cette méthode.
@@ -694,6 +706,7 @@ public partial class AppDatabase
             Source = ContentSource.Official,
             Grade = Enum.Parse<WarbandGrade>(data.Grade),
             StartingTreasury = data.StartingTreasury,
+            SuccessorLearnsMagic = data.SuccessorLearnsMagic,
             MaxWarriors = data.MaxWarriors,
             MinWarriors = data.MinWarriors,
             ImagePath = data.ImagePath ?? string.Empty,
@@ -750,6 +763,7 @@ public partial class AppDatabase
                     CostRandomMax = eq.CostRandomMax,
                     Source = ContentSource.Official
                 };
+                ApplySingleUse(item, eq);
                 item.NameKey = await SeedTranslationAsync(eq.Name.En, eq.Name.Fr);
                 item.DescriptionKey = eq.Description is null ? null : await SeedTranslationAsync(eq.Description.En, eq.Description.Fr);
                 var itemEntity = item.ToEntity();
@@ -822,6 +836,8 @@ public partial class AppDatabase
                 IsLargeCreature = w.IsLargeCreature,
                 GainsExperience = w.GainsExperience,
                 IsLeader = w.IsLeader,
+                IsDesignatedSuccessor = w.IsDesignatedSuccessor,
+                CanBeRehiredAfterDeath = w.CanBeRehiredAfterDeath,
                 // 0 (jamais fail-fast, contrairement à WarbandArchetype.RaceId ci-dessus) si : (a)
                 // w.RacialProfileId est null (archétype qui ne gagne jamais d'Expérience - Zombie/
                 // Loup Funeste/Chien de guerre/Squig des Cavernes/Troll/Rats géants - l'étape
@@ -834,7 +850,9 @@ public partial class AppDatabase
                 RacialProfileId = w.RacialProfileId is { } racialProfileOfficialId
                     && _racialProfileIdsByOfficialId.TryGetValue(racialProfileOfficialId, out var racialProfileId)
                         ? racialProfileId
-                        : 0
+                        : 0,
+                // Races.json est seedé avant les bandes : une race inconnue est une faute de frappe, fail-fast.
+                RaceId = w.RaceId is { } warriorRaceOfficialId ? _raceIdsByOfficialId[warriorRaceOfficialId] : null
             };
             warrior.NameKey = await SeedTranslationAsync(w.Name.En, w.Name.Fr);
             warrior.DescriptionKey = w.Description is null ? null : await SeedTranslationAsync(w.Description.En, w.Description.Fr);
@@ -928,6 +946,7 @@ public partial class AppDatabase
         foreach (var eq in await LoadSeedArrayAsync<EquipmentSeedData>("Equipment.json"))
         {
             var item = NewCommonEquipmentItem(eq);
+            ApplySingleUse(item, eq);
             item.NameKey = await SeedTranslationAsync(eq.Name.En, eq.Name.Fr);
             item.DescriptionKey = eq.Description is null ? null : await SeedTranslationAsync(eq.Description.En, eq.Description.Fr);
             var itemEntity = item.ToEntity();
@@ -1008,6 +1027,8 @@ public partial class AppDatabase
             // est une faute de frappe dans le JSON, fail-fast.
             if (hs.MagicSchoolId is { } magicSchoolOfficialId)
                 hiredSword.MagicSchoolId = _magicSchoolIdsByOfficialId[magicSchoolOfficialId];
+            if (hs.RaceId is { } hiredSwordRaceOfficialId)
+                hiredSword.RaceId = _raceIdsByOfficialId[hiredSwordRaceOfficialId];
             hiredSword.NameKey = await SeedTranslationAsync(hs.Name.En, hs.Name.Fr);
             hiredSword.DescriptionKey = hs.Description is null ? null : await SeedTranslationAsync(hs.Description.En, hs.Description.Fr);
             var entity = hiredSword.ToEntity();
@@ -1073,6 +1094,8 @@ public partial class AppDatabase
             };
             if (dp.MagicSchoolId is { } magicSchoolOfficialId)
                 persona.MagicSchoolId = _magicSchoolIdsByOfficialId[magicSchoolOfficialId];
+            if (dp.RaceId is { } personaRaceOfficialId)
+                persona.RaceId = _raceIdsByOfficialId[personaRaceOfficialId];
             if (dp.AlternativePaymentItemId is { } alternativePaymentItemOfficialId)
             {
                 if (!_equipmentIdsByOfficialId.TryGetValue(alternativePaymentItemOfficialId, out var alternativePaymentItemId))

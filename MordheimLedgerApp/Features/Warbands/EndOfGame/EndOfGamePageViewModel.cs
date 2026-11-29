@@ -49,6 +49,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 public partial class EndOfGamePageViewModel : BaseViewModel
 {
     private readonly ISkillPickerService _skillPicker;
+    private readonly ISpellPickerService _spellPicker;
     private readonly IMutationPickerService _mutationPicker;
     private readonly IDetailDialogService _detailDialogs;
     private readonly ILibraryService _libraryService;
@@ -217,7 +218,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// <summary>Public depuis le passage à une vue par étape (2026-09-22, voir Steps/StepViewConverter.cs)
     /// - le convertisseur, hors de cette classe, doit pouvoir lire cette valeur pour choisir la bonne
     /// vue.</summary>
-    public enum StepKind { Result, ScenarioRewards, OutOfAction, Injury, PitFight, InjuryRecap, Captives, Experience, Advance, ExplorationRoll, ExplorationResult, WyrdstoneSale, AvailableVeterans, RareItems, RareItemPurchase, HiredSwords, DramatisPersonae, PairEngagement, PairDuel, DismissWarriors, EquipmentTrading, RecruitHeroesCount, RecruitHeroDetail, RecruitVeteranTopUp, RecruitHenchmenCount, RecruitHenchmenEquipment, RecruitHenchmenNames, EquipmentReallocation, Recap }
+    public enum StepKind { Result, ScenarioRewards, OutOfAction, Injury, PitFight, InjuryRecap, Captives, SingleUse, Experience, Advance, ExplorationRoll, ExplorationResult, WyrdstoneSale, AvailableVeterans, RareItems, RareItemPurchase, TomeOfMagic, HiredSwords, DramatisPersonae, PairEngagement, PairDuel, DismissWarriors, EquipmentTrading, LeaderSuccession, RecruitHeroesCount, RecruitHeroDetail, RecruitVeteranTopUp, RecruitHenchmenCount, RecruitHenchmenEquipment, RecruitHenchmenNames, EquipmentReallocation, Recap }
 
     /// <summary>IsExplorationAdvance distingue les DEUX passages possibles par StepKind.Advance pour un
     /// même guerrier : le premier (false), juste après Expérience, pour les paliers franchis par l'XP de
@@ -308,6 +309,11 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         OnPropertyChanged(nameof(PurchasedReserveItemsCost));
         OnPropertyChanged(nameof(PendingSalesTotal));
         OnPropertyChanged(nameof(EquipmentTradingNetTotal));
+        if (CurrentStepKind == StepKind.Experience) ApplyExperiencePrefill();
+        if (CurrentStepKind == StepKind.LeaderSuccession) BuildLeaderCandidates();
+        if (CurrentStepKind == StepKind.TomeOfMagic) _ = Services.UiErrors.RunAsync(BuildTomeEntriesAsync, nameof(BuildTomeEntriesAsync));
+        if (CurrentStepKind == StepKind.SingleUse) BuildAfterBattleRolls();
+        if (CurrentStepKind == StepKind.RecruitHeroesCount) NotifyLeaderRecruitmentChanged();
     }
 
     /// <summary>ExplorationResult ne s'ajoute que si un résultat a effectivement été déclenché par le
@@ -343,6 +349,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // guerriers propres mis hors de combat ci-dessus. Ajout demandé par l'utilisateur (2026-08-27),
             // hors périmètre initial du wizard (voir la doc de classe).
             steps.Add(new(StepKind.Captives));
+            // Objets à usage unique (pris avant la bataille, utilisés pendant, conséquences) : seulement s'il y en a.
+            if (HasSingleUseStep) steps.Add(new(StepKind.SingleUse));
             steps.Add(new(StepKind.Experience));
             steps.AddRange(WarriorRows.Where(r => r.HasMilestone).Select(r => new WizardStep(StepKind.Advance, r)));
             steps.Add(new(StepKind.ExplorationRoll));
@@ -377,6 +385,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // Personnage (2026-08-31).
             if (HasEligibleHeroesForRareItems) steps.Add(new(StepKind.RareItems));
             if (RareItemSearchEntries.Any(e => e.IsFound)) steps.Add(new(StepKind.RareItemPurchase));
+            // Grimoire (1.6) : seulement si un Grimoire a été acquis pendant cette Fin de partie.
+            if (TomeAcquiredCount > 0) steps.Add(new(StepKind.TomeOfMagic));
             // Dramatis Personae : solde des personnages à frais en or/pierre magique déjà engagés
             // (Johann/Veskit/Marianna/Nicodemus) - voir EndOfGamePageViewModel.DramatisPersonae.cs.
             // Aucun recrutement combiné ici contrairement à Francs-Tireurs (le recrutement d'un Dramatis
@@ -420,6 +430,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // liste) combinant nom ET achat d'équipement pour CE héros précis - "ce qui permet d'assigner
             // directement les items au personnage" (retour utilisateur), plutôt que les nommer tous ensemble
             // dans une étape Noms commune à la fin comme la version précédente.
+            // Nouveau chef (1.6) : juste avant le recrutement, une fois toutes les morts de la partie connues.
+            if (NeedsLeaderSuccession) steps.Add(new(StepKind.LeaderSuccession));
             steps.Add(new(StepKind.RecruitHeroesCount));
             steps.AddRange(RecruitedHeroRows.SelectMany(r => r.NameSlots)
                 .Select(slot => new WizardStep(StepKind.RecruitHeroDetail, RecruitHeroSlot: slot)));
@@ -647,9 +659,11 @@ public partial class EndOfGamePageViewModel : BaseViewModel
 
     public EndOfGamePageViewModel(ISkillPickerService skillPicker, IDetailDialogService detailDialogs, ILibraryService libraryService,
         IHiredSwordPickerService hiredSwordPicker, IEquipmentPickerService equipmentPicker, ISellEquipmentPickerService sellEquipmentPicker,
-        IDramatisPersonaPickerService dramatisPersonaPicker, IWarbandService warbandService, IMutationPickerService mutationPicker)
+        IDramatisPersonaPickerService dramatisPersonaPicker, IWarbandService warbandService, IMutationPickerService mutationPicker,
+        ISpellPickerService spellPicker)
     {
         _skillPicker = skillPicker;
+        _spellPicker = spellPicker;
         _detailDialogs = detailDialogs;
         _libraryService = libraryService;
         _hiredSwordPicker = hiredSwordPicker;
@@ -772,10 +786,12 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             foreach (var row in RecruitRows)
                 row.ExternalHeadCount = ExistingCountForArchetype(row.Archetype.Id);
 
+            CaptureRatingBeforeGame();
             BuildHiredSwordUpkeepEntries();
             BuildDramatisPersonaUpkeepEntries();
             BuildFistfulOfCrownsEntries();
             BuildExistingHenchmanTopUps();
+            LoadSingleUses(data.GameItemUses);
 
             WireUpChangeNotifications();
 
@@ -865,6 +881,10 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             p => p.StartingEquipmentIds.Count == 0 ? new List<EquipmentQuantityChip>() : EquipmentQuantityChip.GroupFrom(p.StartingEquipmentIds, localizedEquipment));
 
         var warbandInventory = await _warbandService.GetWarbandEquipmentAsync(warbandId, language);
+        // Objets à usage unique pris dans la réserve au début de partie : déjà consommés pour le wizard (ni vendables ni
+        // réallouables) - la réserve qu'il réécrit à Terminer ne les ressuscite donc pas (voir ApplySingleUseAsync).
+        var gameItemUses = warband.GameInProgress ? await _warbandService.GetGameItemUsesAsync(warbandId) : new List<GameItemUse>();
+        warbandInventory = SingleUseReserve.WithoutTaken(warbandInventory, gameItemUses);
         var ownedEquipmentItemIds = warbandInventory.Select(w => w.Item.Id).ToHashSet();
 
         // Délai de re-recherche (2026-09-01, Aenur/Ulli & Marquand - voir DramatisPersona.
@@ -873,13 +893,14 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         var cooldownDramatisPersonaIds = await _warbandService.GetDramatisPersonaCooldownIdsAsync(warband.Id);
 
         var rosterBuilder = new WarriorRosterBuilder(localizedWarriorArchetypes, localizedHiredSwords, dramatisPersonaCatalog,
-            bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames);
+            bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames, await _libraryService.GetMagicSchoolsAsync(language),
+            specialRulesByOfficialId.GetValueOrDefault(OfficialIds.LeaderRule));
         var allWarriors = await _warbandService.GetWarriorsAsync(warbandId, language);
         var allRows = rosterBuilder.BuildRows(allWarriors);
         return new EndOfGameData(warband, explorationResults, localizedEquipment, equipmentItemsByOfficialId, specialRulesByOfficialId,
             skillIdsByOfficialId, warbandArchetype, warbandArchetypeNamesByOfficialId, localizedWarriorArchetypes, warriorArchetypesByOfficialId,
             injuryCatalog, localizedHiredSwords, pitFighterProfile, pitFighterEquipment, dramatisPersonaCatalog,
-            dramatisPersonaStartingEquipmentById, warbandInventory, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows);
+            dramatisPersonaStartingEquipmentById, warbandInventory, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows, gameItemUses);
     }
 
     private sealed record EndOfGameData(
@@ -902,7 +923,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         List<WarbandEquipment> WarbandInventory,
         HashSet<int> OwnedEquipmentItemIds,
         List<int> CooldownDramatisPersonaIds,
-        List<WarriorRow> AllRows);
+        List<WarriorRow> AllRows,
+        List<GameItemUse> GameItemUses);
 
     /// <summary>Tous les abonnements PropertyChanged posés jusque-là dans le constructeur (avant que
     /// InitializeAsync le remplace) - déplacés tels quels dans leur propre méthode plutôt que dans le
@@ -1217,7 +1239,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         if (Warband is null) return;
 
         var language = LocalizationService.Instance.Language;
-        var sentences = new List<string> { string.Format(Loc["HistoryResultSentence"], SelectedResult) };
+        var sentences = new List<string> { ResultHistorySentence() };
 
         // Réserve finale et consommation des vétérans figées AVANT le pipeline : les Apply*Async
         // mutent des guerriers (équipement, effectif, XP) dont ces deux calculs dépendent. La réserve
@@ -1237,6 +1259,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         await ApplyWyrdstoneSaleAsync(sentences);
         ApplyAvailableVeterans(sentences);
         await ApplyRareItemSearchAsync(_localizedEquipmentCatalog, sentences);
+        await ApplyTomeOfMagicAsync(sentences);
         // Délai de re-recherche (Aenur/Ulli & Marquand) : reste d'abord toute trace de cooldown
         // PRÉEXISTANTE (posée à une Fin de Partie antérieure) - le picker de CETTE Fin de Partie les
         // a déjà exclus, donc atteindre ce point veut dire "une bataille a été jouée sans eux",
@@ -1253,6 +1276,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // (voir ApplyDismissalsAsync's own doc).
         await ApplyDismissalsAsync(sentences);
         await ApplyEquipmentTradingAsync(sentences);
+        await ApplyLeaderSuccessionAsync(sentences);
         await ApplyRecruitmentAsync(servedReservePicks, sentences);
         await ApplyHenchmanRecruitmentAsync(topUpPlans, servedReservePicks, sentences);
         ApplyHaggleSavings(haggleSavings, sentences);
@@ -1269,11 +1293,16 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // Réallouer l'équipement : côté Héros seulement (la Réserve est couverte par ApplyReserveAsync).
         await ApplyEquipmentReallocationAsync(sentences);
         await ApplyReserveAsync(finalReserve);
+        await ApplyRehiredLeaderAsync(language, sentences);
+        // En dernier : consomme les objets (lignes encore en place après la réserve et la réallocation) et applique les
+        // conséquences aux guerriers que le wizard tient en mémoire, plus réenregistrés ensuite.
+        await ApplySingleUseAsync(language, sentences);
 
         // La partie est terminée : redonne la main à "Lancer la partie" sur la fiche de bande (voir
         // Warband.GameInProgress) - sans effet si elle n'avait jamais été lancée.
         Warband.GameInProgress = false;
         await _warbandService.SaveWarbandAsync(Warband);
+        await ArchiveWarbandIfChosenAsync(sentences);
 
         await _warbandService.AddHistoryEntryAsync(Warband.Id, Core.Rules.HistoryText.Join(sentences));
     }

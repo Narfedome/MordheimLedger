@@ -136,10 +136,24 @@ public class WarriorArchetype
     /// Building's Leadership test - Bâtiment Éventré).</summary>
     public bool IsLeader { get; set; }
 
+    /// <summary>« Successeur imposé » (Codex, section Mort du chef) : à la mort du chef, un Héros de ce type prend la
+    /// tête de la bande quels que soient le Commandement et l'XP des autres ; si la bande n'en a aucun, le livre dit
+    /// qu'elle s'effondre (ex. le Nécromancien des Morts-Vivants). Voir Core.Rules.LeaderSuccessionRules.</summary>
+    public bool IsDesignatedSuccessor { get; set; }
+
+    /// <summary>« Rachetable après sa mort » (type Chef seulement) : le livre interdit de recruter un nouveau chef, sauf
+    /// ce type, à partir de la partie qui suit sa mort - il reprend alors la tête à son successeur (ex. le Vampire).
+    /// Voir LeaderSuccessionRules.RecruitmentNotice.</summary>
+    public bool CanBeRehiredAfterDeath { get; set; }
+
     /// <summary>Which creature body type's characteristic maximums govern this archetype's Advance
     /// rolls (see Core.Rules.CharacteristicIncreaseRules) - see Models.Library.RacialProfile. Copied
     /// onto Warrior at recruitment as a snapshot (see EntityMapping.ToWarrior/Warrior.MaxWeaponSkill
     /// etc.), same convention as the rest of the stat line.</summary>
     public int RacialProfileId { get; set; }
     public RacialProfile? RacialProfile { get; set; }
+
+    /// <summary>Race propre à ce type (ex. Nécromancien : Humain dans une bande de Morts-Vivants), null = celle de la bande.
+    /// Sert aux règles qui visent une race (« Sans effet sur » des objets). Voir Core.Rules.RaceRules.</summary>
+    public int? RaceId { get; set; }
 }

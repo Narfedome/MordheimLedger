@@ -82,6 +82,7 @@
       "restrictedToThisWarband": true
     }
   ],
+  "successorLearnsMagic": true,
   "magicSchools": [
     {
       "id": "school.prayers-of-sigmar",
@@ -361,6 +362,11 @@
         "fr": "Eau Bénite"
       },
       "category": "MiscellaneousEquipment",
+      "singleUse": {
+        "timing": "DuringBattle",
+        "target": "Warrior"
+      },
+      "noEffectOnRaceIds": ["race.undead", "race.possessed"],
       "cost": 10,
       "costRandomMax": 18,
       "description": {

@@ -1,3 +1,4 @@
+﻿using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Extensions;
 
@@ -109,6 +110,8 @@ public partial class StatRowView : ContentView
     private void Build()
     {
         _valueLabels.Clear();
+        _valueBindings.Clear();
+        _overriddenValues.Clear();
         // Grille 17 colonnes (9 stats + 8 fines colonnes séparatrices) x 3 lignes (Abrégé / filet
         // horizontal / Valeur), pour un vrai rendu "tableau" en lecture seule (demande explicite -
         // comparé à 3 pistes visuelles, celle-ci choisie). Colonne séparatrice plus large (8) que le filet
@@ -171,6 +174,7 @@ public partial class StatRowView : ContentView
             label.SetBinding(Label.TextProperty, valueBinding);
             label.SetBinding(Label.FontSizeProperty, new Binding(nameof(ValueFontSize), source: this));
             _valueLabels.Add(label);
+            _valueBindings.Add(valueBinding);
             value = label;
         }
         grid.Add(value, column, 2);
@@ -201,5 +205,49 @@ public partial class StatRowView : ContentView
         for (var i = 0; i < _valueLabels.Count; i++)
             _valueLabels[i].SetDynamicResource(Label.TextColorProperty,
                 changes[i].Decreased ? "AppDanger" : changes[i].Increased ? "AppSuccess" : "AppText");
+        ApplyGameModifiers(warrior);
+    }
+
+    /// <summary>Bonus de la partie en cours (objets à usage unique, ex. Ombre Cramoisie I +2) : valeur de la partie en
+    /// bleu (AppGameModifier), distincte du vert/rouge « a bougé depuis le recrutement ». Vide = profil normal.</summary>
+    public static readonly BindableProperty GameModifiersProperty =
+        BindableProperty.Create(nameof(GameModifiers), typeof(IReadOnlyList<RolledStatModifier>), typeof(StatRowView), null,
+            propertyChanged: (b, _, _) => ((StatRowView)b).ApplyValueColors());
+
+    public IReadOnlyList<RolledStatModifier>? GameModifiers
+    {
+        get => (IReadOnlyList<RolledStatModifier>?)GetValue(GameModifiersProperty);
+        set => SetValue(GameModifiersProperty, value);
+    }
+
+    private static readonly CharacteristicField[] Fields =
+    [
+        CharacteristicField.Movement, CharacteristicField.WeaponSkill, CharacteristicField.BallisticSkill, CharacteristicField.Strength,
+        CharacteristicField.Toughness, CharacteristicField.Wounds, CharacteristicField.Initiative, CharacteristicField.Attacks,
+        CharacteristicField.Leadership,
+    ];
+
+    /// <summary>Liaison d'origine de chaque valeur : rétablie avant chaque application, sinon la valeur de la partie
+    /// restait figée après la partie ou sur la carte d'un autre guerrier (recette 1.6 : I 6 au lieu de 3).</summary>
+    private readonly List<Binding> _valueBindings = new();
+    private readonly HashSet<int> _overriddenValues = new();
+
+    private void ApplyGameModifiers(Warrior? warrior)
+    {
+        foreach (var i in _overriddenValues)
+            _valueLabels[i].SetBinding(Label.TextProperty, _valueBindings[i]);
+        _overriddenValues.Clear();
+        if (warrior is null || GameModifiers is not { Count: > 0 } modifiers) return;
+        for (var i = 0; i < _valueLabels.Count && i < Fields.Length; i++)
+        {
+            var field = Fields[i];
+            if (modifiers.All(m => m.Field != field)) continue;
+            if (CharacteristicModifier.Read(warrior, field) is not { } value) continue;
+            var label = _valueLabels[i];
+            label.RemoveBinding(Label.TextProperty);
+            _overriddenValues.Add(i);
+            label.Text = SingleUseRules.GameValue(value, field, modifiers).ToString();
+            label.SetDynamicResource(Label.TextColorProperty, "AppGameModifier");
+        }
     }
 }

@@ -46,7 +46,32 @@ public partial class WarbandDetailViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNextGameNote))]
     [NotifyPropertyChangedFor(nameof(HasGameInProgress))]
+    [NotifyPropertyChangedFor(nameof(IsArchived), nameof(IsPlayable), nameof(ArchivedBannerText), nameof(CanStartGame), nameof(CanEndGame), nameof(CanShowInventory))]
     private Warband? warband;
+
+    /// <summary>Bande archivée (1.6) : consultation seule - ni partie, ni inventaire, ni modification ; un bandeau
+    /// propose de la désarchiver.</summary>
+    public bool IsArchived => Warband?.IsArchived ?? false;
+
+    public bool IsPlayable => Warband is { IsArchived: false };
+
+    public bool CanStartGame => IsPlayable && !HasGameInProgress;
+
+    public bool CanEndGame => IsPlayable && HasGameInProgress;
+
+    public bool CanShowInventory => IsPlayable && HasInventory;
+
+    public string ArchivedBannerText => Warband?.ArchivedAt is { } at
+        ? string.Format(Loc["WarbandArchivedBannerFormat"], at.ToString("d MMMM yyyy", LocalizationService.Instance.Culture))
+        : string.Empty;
+
+    [RelayCommand]
+    private async Task UnarchiveAsync()
+    {
+        if (Warband is not { IsArchived: true } warband) return;
+        await new LeaderSuccessionService(_warbandService).UnarchiveAsync(warband);
+        await LoadAsync(WarbandId);
+    }
 
     /// <summary>Warband.NextGameNote non-null (voir sa doc) - une bannière dédiée sur cette page plutôt
     /// qu'une entrée d'Historique de plus, pour rester visible tant qu'elle s'applique (jusqu'à la Fin de
@@ -92,6 +117,20 @@ public partial class WarbandDetailViewModel : BaseViewModel
     [NotifyPropertyChangedFor(nameof(HasRetiredWarriors))]
     private ObservableCollection<WarriorRow> retiredWarriors = new();
 
+    /// <summary>Mentions honorables : un seul groupe pour les morts et les départs (renvoyés, partis, perdus), chacun avec
+    /// sa pastille de cause - remplace les groupes Morts et Retraités à l'écran.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHonorableMentions))]
+    private ObservableCollection<WarriorRow> honorableMentions = new();
+
+    public bool HasHonorableMentions => HonorableMentions.Count > 0;
+
+    [ObservableProperty]
+    private bool honorableMentionsExpanded;
+
+    [RelayCommand]
+    private void ToggleHonorableMentions() => HonorableMentionsExpanded = !HonorableMentionsExpanded;
+
     public bool HasHiredSwords => HiredSwords.Count > 0;
     public bool HasDramatisPersonae => DramatisPersonae.Count > 0;
 
@@ -131,7 +170,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
     /// (visible seulement si HasInventory) ouvre WarbandInventoryDialog pour les réattribuer, plutôt
     /// qu'une section dépliable dans le roster (retour utilisateur explicite, 2026-08-18).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasInventory))]
+    [NotifyPropertyChangedFor(nameof(HasInventory), nameof(CanShowInventory))]
     private ObservableCollection<WarbandEquipment> inventory = new();
 
     public bool HasInventory => Inventory.Count > 0;
@@ -225,6 +264,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
             _warbandArchetypeNames = data.WarbandArchetypeNames;
 
             var rows = data.Rows;
+            foreach (var row in rows) row.IsWarbandArchived = data.Warband.IsArchived;
             var alive = rows.Where(r => !r.IsDead && !r.IsRetired).ToList();
             // Francs-Tireurs/Dramatis Personae : blocs à part depuis le 2026-09-01 (retour utilisateur) -
             // avant, un Franc-Tireur recruté tombait dans Henchmen (IsHero=false pour lui, voir sa propre
@@ -238,6 +278,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
             DramatisPersonae = new ObservableCollection<WarriorRow>(alive.Where(r => r.Warrior.IsDramatisPersona));
             DeadWarriors = new ObservableCollection<WarriorRow>(rows.Where(r => r.IsDead));
             RetiredWarriors = new ObservableCollection<WarriorRow>(rows.Where(r => r.IsRetired));
+            HonorableMentions = new ObservableCollection<WarriorRow>(rows.Where(r => r.IsHonorableMention).OrderBy(r => r.Warrior.Id));
             // Exclut du calcul tout guerrier basculé "hostile" via "Une Poignée d'Or" (2026-09-01, Ulli &
             // Marquand corrompus par l'adversaire pour cette bataille - voir Warrior.IsHostileThisBattle) :
             // il reste dans le roster (pas supprimé), juste sans contribution à la Valeur tant que le
@@ -247,6 +288,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
 
             Inventory = new ObservableCollection<WarbandEquipment>(data.Inventory);
             HistoryEntries = new ObservableCollection<HistoryEntry>(data.History);
+            GameBanner = data.GameBanner;
         });
     }
 
@@ -260,7 +302,8 @@ public partial class WarbandDetailViewModel : BaseViewModel
         Dictionary<int, string> WarbandArchetypeNames,
         List<WarriorRow> Rows,
         List<WarbandEquipment> Inventory,
-        List<HistoryEntry> History);
+        List<HistoryEntry> History,
+        string? GameBanner = null);
 
     /// <summary>Tout ce que LoadAsync lit en base et résout depuis le catalogue, sans toucher à aucune
     /// propriété liée - appelée hors du thread UI.</summary>
@@ -286,15 +329,19 @@ public partial class WarbandDetailViewModel : BaseViewModel
         var warbandArchetypeNames = allWarbandArchetypes.ToDictionary(a => a.Id, a => a.Name);
 
         var loaded = await _warbandService.GetWarriorsAsync(id, language);
+        var leaderRule = WarriorRosterBuilder.HasSuccessor(loaded, recruitableArchetypes)
+            ? (await _libraryService.GetSpecialRulesAsync(language)).FirstOrDefault(r => r.OfficialId == Core.Data.OfficialIds.LeaderRule)
+            : null;
         var rosterBuilder = new WarriorRosterBuilder(recruitableArchetypes, recruitableHiredSwords, recruitableDramatisPersonae,
-            bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames);
+            bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames, await _libraryService.GetMagicSchoolsAsync(language), leaderRule);
         var rows = rosterBuilder.BuildRows(loaded);
 
         var inventory = await _warbandService.GetWarbandEquipmentAsync(id, language);
         var history = await _warbandService.GetHistoryEntriesAsync(id);
+        var gameBanner = await ApplySingleUsesAsync(warband, rows, language);
 
         return new RosterData(warband, recruitableArchetypes, recruitableHiredSwords, recruitableDramatisPersonae,
-            bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames, rows, inventory, history);
+            bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames, rows, inventory, history, gameBanner);
     }
 
     /// <summary>Ouvre l'inventaire de bande dans un dialog dédié (WarbandInventoryDialog) où chaque objet
@@ -305,7 +352,8 @@ public partial class WarbandDetailViewModel : BaseViewModel
     [RelayCommand]
     private async Task ShowInventory()
     {
-        var candidates = AllActiveWarriorRows.ToList();
+        // Un Dramatis Persona n'utilise que son propre équipement (décision de l'utilisateur, recette 1.6).
+        var candidates = AllActiveWarriorRows.Where(r => !r.Warrior.IsDramatisPersona).ToList();
         var dialogViewModel = new WarbandInventoryDialogViewModel(Inventory, candidates, _warbandService);
         await ShowDialogAsync(new WarbandInventoryDialog(dialogViewModel));
         await LoadAsync(WarbandId);
@@ -332,7 +380,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
     [RelayCommand]
     private async Task ToggleHostile(WarriorRow row)
     {
-        if (Warband is null) return;
+        if (Warband is null || IsArchived) return;
 
         var newValue = !row.IsHostileThisBattle;
         row.IsHostileThisBattle = newValue;
@@ -422,6 +470,11 @@ public partial class WarbandDetailViewModel : BaseViewModel
             IsLargeCreature = w.IsLargeCreature,
             GainsExperience = w.GainsExperience,
             IsLeader = w.IsLeader,
+            CastsAsSuccessor = w.CastsAsSuccessor,
+            HasPendingSuccessorSpell = w.HasPendingSuccessorSpell,
+            ExtraMagicSchoolId = w.ExtraMagicSchoolId,
+            AddictedToEquipmentItemId = w.AddictedToEquipmentItemId,
+            GainedSpecialRuleIds = new List<int>(w.GainedSpecialRuleIds),
             MaxMovement = w.MaxMovement,
             MaxWeaponSkill = w.MaxWeaponSkill,
             MaxBallisticSkill = w.MaxBallisticSkill,
@@ -449,14 +502,18 @@ public partial class WarbandDetailViewModel : BaseViewModel
     {
         if (Warband is null) return;
 
-        var isSpellcaster = archetype?.IsSpellcaster == true || hiredSword?.MagicSchool is not null;
+        var isSpellcaster = archetype?.IsSpellcaster == true || hiredSword?.MagicSchool is not null || warrior.CastsAsSuccessor
+            || warrior.ExtraMagicSchoolId is not null;
         var isMutant = archetype?.CanBuyMutations ?? false;
         var archetypeRules = archetype?.SpecialRules ?? hiredSword?.SpecialRules ?? new List<SpecialRule>();
         var specialRules = _bandWideSpecialRules.Concat(archetypeRules).DistinctBy(r => r.Id).ToList();
         // École(s) proposée(s) au picker de sort : celles DE LA BANDE pour un guerrier normal, mais la
         // seule école PROPRE au Franc-Tireur pour lui (voir HiredSword.MagicSchoolId) - jamais les deux
         // mélangées, un Franc-Tireur n'a pas accès aux écoles de la bande qui l'engage.
-        var magicSchools = hiredSword?.MagicSchool is { } hiredSwordSchool ? new List<MagicSchool> { hiredSwordSchool } : _bandMagicSchools;
+        // Un guerrier qui a appris une école en propre (Magie Mineure du Grimoire) garde les écoles calculées sur sa carte.
+        var rowSchools = AllActiveWarriorRows.FirstOrDefault(r => r.Warrior.Id == warrior.Id)?.MagicSchools.ToList();
+        var magicSchools = hiredSword?.MagicSchool is { } hiredSwordSchool ? new List<MagicSchool> { hiredSwordSchool }
+            : warrior.ExtraMagicSchoolId is not null && rowSchools is { Count: > 0 } ? rowSchools : _bandMagicSchools;
 
         WarriorEditDialogViewModel NewViewModel() => new(warrior, Loc["WarriorEditTitle"], Warband, _warbandService,
             _libraryService, _detailDialogs, _equipmentPicker, _skillPicker, _injuryPicker, _spellPicker, isSpellcaster, magicSchools,

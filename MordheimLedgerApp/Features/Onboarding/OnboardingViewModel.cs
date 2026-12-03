@@ -118,7 +118,11 @@ namespace MordheimLedgerApp.Features.Onboarding
             Preferences.Default.Set("has_launched", true);
             // Première installation : la version installée n'a rien de « nouveau » à annoncer.
             WhatsNewService.MarkSeen();
-            Application.Current!.Windows[0].Page = _shell;
+            // Accueil revu depuis les Réglages : affiché en modale par-dessus le Shell (voir SettingsViewModel.ReplayWelcome).
+            if (Application.Current!.Windows[0].Page == _shell)
+                await _shell.Navigation.PopModalAsync();
+            else
+                Application.Current.Windows[0].Page = _shell;
 
             // Accueil revu depuis les Réglages : l'AppShell reprend sur l'onglet Réglages, alors que la
             // suite logique (bande d'exemple, visite des Bandes) est sur l'onglet Bandes. Au premier

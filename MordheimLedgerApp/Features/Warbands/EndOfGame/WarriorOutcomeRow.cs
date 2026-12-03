@@ -973,11 +973,14 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
             if (Status != Warrior.Status) parts.Add(SelectedStatusLabel);
             else if (IsKilledByExploration || IsKilledInDuel) parts.Add(_loc["EndOfGameDeadLabel"]);
             else if (IsSickenedByExploration) parts.Add(_loc["WarriorStatusSick"]);
-            if (!string.IsNullOrWhiteSpace(InjuryResultText)) parts.Add(ResolvedInjuryText);
-            foreach (var sub in MultipleInjuryRolls)
-                if (!string.IsNullOrWhiteSpace(sub.InjuryResultText)) parts.Add(sub.InjuryResultText);
-            foreach (var figure in FigureInjuryRolls)
-                if (!string.IsNullOrWhiteSpace(figure.InjuryResultText)) parts.Add(figure.InjuryResultText);
+            // Résultats de table : leur titre seulement (le texte complet est une phrase, illisible dans une liste),
+            // sans répéter le statut déjà annoncé (« Mort, Mort. Le guerrier est perdu… », recette du 2026-11-28).
+            var injuries = new List<string>();
+            if (!string.IsNullOrWhiteSpace(InjuryResultText)) injuries.Add(ResolvedInjuryText);
+            injuries.AddRange(MultipleInjuryRolls.Select(sub => sub.InjuryResultText).Where(t => !string.IsNullOrWhiteSpace(t)));
+            injuries.AddRange(FigureInjuryRolls.Select(figure => figure.InjuryResultText).Where(t => !string.IsNullOrWhiteSpace(t)));
+            foreach (var title in injuries.Select(HistoryText.Title))
+                if (!parts.Contains(title, StringComparer.CurrentCultureIgnoreCase)) parts.Add(title);
             if (HasHatredTarget) parts.Add(string.Format(_loc["WarriorsHatredChipFormat"], HatredTargetDisplayName));
             foreach (var advance in IsDead ? [] : IsPromotedHero ? ExplorationAdvanceRolls : AdvanceRolls.Concat(ExplorationAdvanceRolls))
             {

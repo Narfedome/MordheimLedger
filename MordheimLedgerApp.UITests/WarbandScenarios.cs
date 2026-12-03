@@ -65,6 +65,8 @@ public class WarbandScenarios
             // Ligne de la bande d'exemple : zone « Jouer ».
             app.WaitForText(30, "Jouer", "Play").Click();
             app.Tap("StartGameButton");
+            // v2 : « Lancer la partie » propose d'abord une partie seule ou connectée.
+            app.WaitForText(20, "Partie seule", "Solo game").Click();
             app.Tap("StartGameConfirmButton");
             AppSession.Pause();
             app.Tap("EndOfGameButton");
@@ -101,6 +103,8 @@ public class WarbandScenarios
 
             app.WaitForText(30, "Jouer", "Play").Click();
             app.Tap("StartGameButton");
+            // v2 : « Lancer la partie » propose d'abord une partie seule ou connectée.
+            app.WaitForText(20, "Partie seule", "Solo game").Click();
             app.Type("OpponentRatingEntry", "300");
             app.HideKeyboard();
             app.Tap("StartGameConfirmButton");

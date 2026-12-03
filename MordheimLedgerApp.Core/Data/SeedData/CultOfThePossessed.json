@@ -12,6 +12,7 @@
     "fr": "Des adorateurs du Chaos menés par le Seigneur des Ombres, récoltant la pierre magique de Mordheim pour créer toujours plus de Possédés - des guerriers qui ont volontairement abandonné leur corps à des démons."
   },
   "specialRules": [],
+  "successorLearnsMagic": true,
   "magicSchools": [
     {
       "id": "school.chaos-rituals",
@@ -77,6 +78,7 @@
     },
     {
       "id": "warrior.cult-of-the-possessed.the-possessed",
+      "raceId": "race.possessed",
       "name": {
         "en": "The Possessed",
         "fr": "Possédé"
@@ -196,6 +198,7 @@
     },
     {
       "id": "warrior.cult-of-the-possessed.beastman",
+      "raceId": "race.beastman",
       "name": {
         "en": "Beastman",
         "fr": "Homme-Bête"

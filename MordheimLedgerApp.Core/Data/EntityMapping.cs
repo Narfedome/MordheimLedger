@@ -1,4 +1,4 @@
-using MordheimLedgerApp.Core.Data.Entities;
+﻿using MordheimLedgerApp.Core.Data.Entities;
 using MordheimLedgerApp.Core.Data.Entities.Library;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
@@ -35,6 +35,9 @@ public static class EntityMapping
         NextGameNote = e.NextGameNote,
         HasCatacombReroll = e.HasCatacombReroll,
         GameInProgress = e.GameInProgress,
+        IsArchived = e.IsArchived,
+        ArchivedAt = e.ArchivedAt,
+        OpponentRatings = ParseRatings(e.OpponentRatings),
         Notes = e.Notes
     };
 
@@ -50,6 +53,9 @@ public static class EntityMapping
         NextGameNote = m.NextGameNote,
         HasCatacombReroll = m.HasCatacombReroll,
         GameInProgress = m.GameInProgress,
+        IsArchived = m.IsArchived,
+        ArchivedAt = m.ArchivedAt,
+        OpponentRatings = m.OpponentRatings.Count == 0 ? null : string.Join(',', m.OpponentRatings),
         Notes = m.Notes
     };
 
@@ -72,6 +78,7 @@ public static class EntityMapping
         ImagePath = e.ImagePath ?? string.Empty,
         SpecialRules = specialRulesByWarbandId?.GetValueOrDefault(e.Id) ?? new List<SpecialRule>(),
         MagicSchools = magicSchoolsByWarbandId?.GetValueOrDefault(e.Id) ?? new List<MagicSchool>(),
+        SuccessorLearnsMagic = e.SuccessorLearnsMagic,
         RaceId = e.RaceId,
         Race = racesById?.GetValueOrDefault(e.RaceId)
     };
@@ -88,6 +95,7 @@ public static class EntityMapping
         MinWarriors = m.MinWarriors,
         DescriptionKey = m.DescriptionKey,
         ImagePath = m.ImagePath,
+        SuccessorLearnsMagic = m.SuccessorLearnsMagic,
         RaceId = m.RaceId
     };
 
@@ -129,9 +137,15 @@ public static class EntityMapping
         IsLargeCreature = e.IsLargeCreature,
         GainsExperience = e.GainsExperience,
         IsLeader = e.IsLeader,
+        IsDesignatedSuccessor = e.IsDesignatedSuccessor,
+        CanBeRehiredAfterDeath = e.CanBeRehiredAfterDeath,
         RacialProfileId = e.RacialProfileId,
-        RacialProfile = racialProfilesById?.GetValueOrDefault(e.RacialProfileId)
+        RacialProfile = racialProfilesById?.GetValueOrDefault(e.RacialProfileId),
+        RaceId = e.RaceId
     };
+
+    private static List<int> ParseRatings(string? csv) =>
+        string.IsNullOrWhiteSpace(csv) ? new List<int>() : csv.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
 
     private static List<SkillCategory> ParseSkillCategories(string? csv) =>
         string.IsNullOrEmpty(csv)
@@ -171,7 +185,10 @@ public static class EntityMapping
         IsLargeCreature = m.IsLargeCreature,
         GainsExperience = m.GainsExperience,
         IsLeader = m.IsLeader,
-        RacialProfileId = m.RacialProfileId
+        IsDesignatedSuccessor = m.IsDesignatedSuccessor,
+        CanBeRehiredAfterDeath = m.CanBeRehiredAfterDeath,
+        RacialProfileId = m.RacialProfileId,
+        RaceId = m.RaceId
     };
 
     /// <summary>Seeds a newly recruited Warrior's copyable fields from its archetype (name, cost, stat line, starting XP).</summary>
@@ -461,6 +478,7 @@ public static class EntityMapping
         RestrictedToWarbandArchetypeIds = restrictions?.GetValueOrDefault(e.Id) ?? new List<int>(),
         SpecialRules = specialRulesByHiredSwordId?.GetValueOrDefault(e.Id) ?? new List<SpecialRule>(),
         MagicSchoolId = e.MagicSchoolId,
+        RaceId = e.RaceId,
         MagicSchool = e.MagicSchoolId is { } magicSchoolId ? magicSchoolsById?.GetValueOrDefault(magicSchoolId) : null
     };
 
@@ -485,6 +503,7 @@ public static class EntityMapping
         Attacks = m.Attacks,
         Leadership = m.Leadership,
         MagicSchoolId = m.MagicSchoolId,
+        RaceId = m.RaceId,
         AllowedSkillCategories = m.AllowedSkillCategories.Count == 0 ? null : string.Join(',', m.AllowedSkillCategories)
     };
 
@@ -529,6 +548,7 @@ public static class EntityMapping
         StartingEquipmentIds = startingEquipmentByDramatisPersonaId?.GetValueOrDefault(e.Id) ?? new List<int>(),
         Skills = skillsByDramatisPersonaId?.GetValueOrDefault(e.Id) ?? new List<Skill>(),
         MagicSchoolId = e.MagicSchoolId,
+        RaceId = e.RaceId,
         MagicSchool = e.MagicSchoolId is { } magicSchoolId ? magicSchoolsById?.GetValueOrDefault(magicSchoolId) : null,
         AlternativePaymentItemId = e.AlternativePaymentItemId,
         AlternativePaymentItem = e.AlternativePaymentItemId is { } altItemId ? equipmentById?.GetValueOrDefault(altItemId) : null
@@ -562,6 +582,7 @@ public static class EntityMapping
         PairedWithDramatisPersonaId = m.PairedWithDramatisPersonaId,
         IsHiddenFromSearchPicker = m.IsHiddenFromSearchPicker,
         MagicSchoolId = m.MagicSchoolId,
+        RaceId = m.RaceId,
         AlternativePaymentItemId = m.AlternativePaymentItemId
     };
 
@@ -782,6 +803,12 @@ public static class EntityMapping
         IsSellable = e.IsSellable,
         GrantsBonusExplorationDice = e.GrantsBonusExplorationDice,
         RaisesCharacteristicMax = e.RaisesCharacteristicMax,
+        SingleUse = SingleUseJson.Deserialize(e.SingleUseJson),
+        LostAfterOutOfActionOn = e.LostAfterOutOfActionOn,
+        LostAfterOutOfActionLeaderOnly = e.LostAfterOutOfActionLeaderOnly,
+        NoEffectOnRaceIds = string.IsNullOrEmpty(e.NoEffectOnRaceIds)
+            ? new List<int>()
+            : e.NoEffectOnRaceIds.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList(),
         IsUniqueArtefact = e.IsUniqueArtefact,
         IsExplorationOnly = e.IsExplorationOnly
     };
@@ -947,6 +974,10 @@ public static class EntityMapping
         IsSellable = m.IsSellable,
         GrantsBonusExplorationDice = m.GrantsBonusExplorationDice,
         RaisesCharacteristicMax = m.RaisesCharacteristicMax,
+        SingleUseJson = SingleUseJson.Serialize(m.SingleUse),
+        LostAfterOutOfActionOn = m.LostAfterOutOfActionOn,
+        LostAfterOutOfActionLeaderOnly = m.LostAfterOutOfActionLeaderOnly,
+        NoEffectOnRaceIds = m.NoEffectOnRaceIds.Count == 0 ? null : string.Join(',', m.NoEffectOnRaceIds),
         IsUniqueArtefact = m.IsUniqueArtefact,
         IsExplorationOnly = m.IsExplorationOnly
     };
@@ -1011,6 +1042,13 @@ public static class EntityMapping
         IsLargeCreature = e.IsLargeCreature,
         GainsExperience = e.GainsExperience,
         IsLeader = e.IsLeader,
+        CastsAsSuccessor = e.CastsAsSuccessor,
+        HasPendingSuccessorSpell = e.HasPendingSuccessorSpell,
+        AddictedToEquipmentItemId = e.AddictedToEquipmentItemId,
+        GainedSpecialRuleIds = Rules.RaceRules.ParseIds(e.GainedSpecialRuleIds),
+        OutReason = e.OutReason,
+        EquipmentAtDeparture = e.EquipmentAtDeparture,
+        ExtraMagicSchoolId = e.ExtraMagicSchoolId,
         MaxMovement = e.MaxMovement,
         MaxWeaponSkill = e.MaxWeaponSkill,
         MaxBallisticSkill = e.MaxBallisticSkill,
@@ -1070,6 +1108,13 @@ public static class EntityMapping
         IsLargeCreature = m.IsLargeCreature,
         GainsExperience = m.GainsExperience,
         IsLeader = m.IsLeader,
+        CastsAsSuccessor = m.CastsAsSuccessor,
+        HasPendingSuccessorSpell = m.HasPendingSuccessorSpell,
+        AddictedToEquipmentItemId = m.AddictedToEquipmentItemId,
+        GainedSpecialRuleIds = m.GainedSpecialRuleIds.Count == 0 ? null : string.Join(',', m.GainedSpecialRuleIds),
+        OutReason = m.OutReason,
+        EquipmentAtDeparture = m.EquipmentAtDeparture,
+        ExtraMagicSchoolId = m.ExtraMagicSchoolId,
         MaxMovement = m.MaxMovement,
         MaxWeaponSkill = m.MaxWeaponSkill,
         MaxBallisticSkill = m.MaxBallisticSkill,
@@ -1185,14 +1230,16 @@ public static class EntityMapping
     {
         Id = e.Id,
         WarriorId = e.WarriorId,
-        Item = item
+        Item = item,
+        DifficultyReduction = e.DifficultyReduction
     };
 
     public static WarriorSpellEntity ToEntity(this WarriorSpell m) => new()
     {
         Id = m.Id,
         WarriorId = m.WarriorId,
-        SpellId = m.Item.Id
+        SpellId = m.Item.Id,
+        DifficultyReduction = m.DifficultyReduction
     };
 
     public static Mutation ToModel(this MutationEntity e, IReadOnlyDictionary<string, string> translations,
@@ -1250,5 +1297,37 @@ public static class EntityMapping
         WarbandId = m.WarbandId,
         Date = m.Date,
         Text = m.Text
+    };
+
+    public static GameItemUse ToModel(this GameItemUseEntity e) => new()
+    {
+        Id = e.Id,
+        WarbandId = e.WarbandId,
+        WarriorId = e.WarriorId,
+        EquipmentItemId = e.EquipmentItemId,
+        WarriorEquipmentId = e.WarriorEquipmentId,
+        WarbandEquipmentId = e.WarbandEquipmentId,
+        WeaponName = e.WeaponName,
+        StatModifiers = string.IsNullOrEmpty(e.StatModifiers)
+            ? new List<Rules.RolledStatModifier>()
+            : e.StatModifiers.Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(part => part.Split(':'))
+                .Where(kv => kv.Length == 2 && Enum.TryParse<Rules.CharacteristicField>(kv[0], out _) && int.TryParse(kv[1], out _))
+                .Select(kv => new Rules.RolledStatModifier(Enum.Parse<Rules.CharacteristicField>(kv[0]), int.Parse(kv[1])))
+                .ToList(),
+        WithoutEffect = e.WithoutEffect
+    };
+
+    public static GameItemUseEntity ToEntity(this GameItemUse m) => new()
+    {
+        Id = m.Id,
+        WarbandId = m.WarbandId,
+        WarriorId = m.WarriorId,
+        EquipmentItemId = m.EquipmentItemId,
+        WarriorEquipmentId = m.WarriorEquipmentId,
+        WarbandEquipmentId = m.WarbandEquipmentId,
+        WeaponName = m.WeaponName,
+        StatModifiers = m.StatModifiers.Count == 0 ? null : string.Join(';', m.StatModifiers.Select(x => $"{x.Field}:{x.Value}")),
+        WithoutEffect = m.WithoutEffect
     };
 }

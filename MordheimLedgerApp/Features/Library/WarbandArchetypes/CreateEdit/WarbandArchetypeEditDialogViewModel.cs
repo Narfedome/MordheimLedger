@@ -370,7 +370,12 @@ public partial class WarbandArchetypeEditDialogViewModel : DialogViewModel<bool>
             AllowedSkillCategories = new List<SkillCategory>(warrior.AllowedSkillCategories),
             IsLargeCreature = warrior.IsLargeCreature,
             GainsExperience = warrior.GainsExperience,
-            RacialProfileId = warrior.RacialProfileId
+            MinCount = warrior.MinCount,
+            IsLeader = warrior.IsLeader,
+            IsDesignatedSuccessor = warrior.IsDesignatedSuccessor,
+            CanBeRehiredAfterDeath = warrior.CanBeRehiredAfterDeath,
+            RacialProfileId = warrior.RacialProfileId,
+            RaceId = warrior.RaceId
         };
 
         var dialogViewModel = new WarriorArchetypeEditDialogViewModel(copy, Loc["WarriorArchetypeEditTitle"],

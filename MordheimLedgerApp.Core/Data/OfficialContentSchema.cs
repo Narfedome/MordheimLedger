@@ -33,21 +33,23 @@ internal static class OfficialContentSchema
         new(typeof(SpecialRuleEntity), NameAndDescription, [], [("HatredTargetWarbandArchetypeIds", typeof(WarbandArchetypeEntity))]),
         new(typeof(SkillEntity), NameAndDescription, [], [("HatredTargetWarbandArchetypeIds", typeof(WarbandArchetypeEntity))]),
         new(typeof(MutationEntity), NameAndDescription, [], []),
-        new(typeof(EquipmentItemEntity), NameAndDescription, [], []),
+        new(typeof(EquipmentItemEntity), NameAndDescription, [], [("NoEffectOnRaceIds", typeof(RaceEntity))]),
         new(typeof(EquipmentListEntity), ["NameKey"], [("WarbandArchetypeId", typeof(WarbandArchetypeEntity))], []),
         new(typeof(WarriorArchetypeEntity), NameAndDescription,
         [
             ("WarbandArchetypeId", typeof(WarbandArchetypeEntity)),
             ("EquipmentListId", typeof(EquipmentListEntity)),
             ("RacialProfileId", typeof(RacialProfileEntity)),
+            ("RaceId", typeof(RaceEntity)),
         ], []),
         new(typeof(InjuryEntity), NameAndDescription, [], []),
-        new(typeof(HiredSwordEntity), NameAndDescription, [("MagicSchoolId", typeof(MagicSchoolEntity))], []),
+        new(typeof(HiredSwordEntity), NameAndDescription, [("MagicSchoolId", typeof(MagicSchoolEntity)), ("RaceId", typeof(RaceEntity))], []),
         new(typeof(DramatisPersonaEntity), ["NameKey", "DescriptionKey", "PairDescriptionKey"],
         [
             ("PairedWithDramatisPersonaId", typeof(DramatisPersonaEntity)),
             ("MagicSchoolId", typeof(MagicSchoolEntity)),
             ("AlternativePaymentItemId", typeof(EquipmentItemEntity)),
+            ("RaceId", typeof(RaceEntity)),
         ], []),
     ];
 

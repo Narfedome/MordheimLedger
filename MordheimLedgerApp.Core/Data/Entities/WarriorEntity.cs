@@ -92,6 +92,17 @@ public class WarriorEntity
     public bool IsLargeCreature { get; set; }
     public bool GainsExperience { get; set; } = true;
     public bool IsLeader { get; set; }
+    public bool CastsAsSuccessor { get; set; }
+    public bool HasPendingSuccessorSpell { get; set; }
+
+    public int? AddictedToEquipmentItemId { get; set; }
+
+    /// <summary>Ids de SpecialRule séparés par des virgules - voir Warrior.GainedSpecialRuleIds.</summary>
+    public string? GainedSpecialRuleIds { get; set; }
+
+    public OutOfPlayReason OutReason { get; set; }
+    public string? EquipmentAtDeparture { get; set; }
+    public int? ExtraMagicSchoolId { get; set; }
 
     /// <summary>See Models.Warrior's racial-maximum snapshot fields (copied from the recruiting
     /// WarriorArchetype's RacialProfile at recruitment).</summary>

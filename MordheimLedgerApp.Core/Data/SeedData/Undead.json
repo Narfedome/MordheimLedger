@@ -36,6 +36,7 @@
       "maxCount": 1,
       "minCount": 1,
       "isLeader": true,
+      "canBeRehiredAfterDeath": true,
       "startingExperience": 20,
       "movement": 6,
       "weaponSkill": 4,
@@ -102,6 +103,7 @@
     },
     {
       "id": "warrior.undead.necromancer",
+      "raceId": "race.human",
       "name": {
         "en": "Necromancer",
         "fr": "Nécromancien"
@@ -109,6 +111,7 @@
       "isHero": true,
       "cost": 35,
       "maxCount": 1,
+      "isDesignatedSuccessor": true,
       "startingExperience": 8,
       "movement": 4,
       "weaponSkill": 3,
@@ -142,6 +145,7 @@
     },
     {
       "id": "warrior.undead.dreg",
+      "raceId": "race.human",
       "name": {
         "en": "Dreg",
         "fr": "Paria"

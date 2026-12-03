@@ -228,6 +228,32 @@ public class Warrior
     /// every other warrior, including every other Hero.</summary>
     public bool IsLeader { get; set; }
 
+    /// <summary>Lance les sorts/prières de la bande parce qu'il a succédé au chef d'une bande « Le successeur apprend la
+    /// magie » (WarbandArchetype.SuccessorLearnsMagic) - en plus de WarriorArchetype.IsSpellcaster, jamais à sa place.</summary>
+    public bool CastsAsSuccessor { get; set; }
+
+    /// <summary>À sa première progression après la succession, il peut choisir un sort/une prière au lieu de lancer
+    /// les dés (errata p. 117) ; remis à faux une fois cette progression faite.</summary>
+    public bool HasPendingSuccessorSpell { get; set; }
+
+    /// <summary>Dépendant (Ombre Cramoisie : 2-3 au jet d'après-bataille) : objet dont il lui faut une dose avant chaque
+    /// bataille, sinon il quitte la bande - rappelé au début de partie, retirable par « Corriger la fiche ».</summary>
+    public int? AddictedToEquipmentItemId { get; set; }
+
+    /// <summary>Règles spéciales gagnées en cours de campagne hors type (Champignons bonnets de fou : Stupidité permanente).</summary>
+    public List<int> GainedSpecialRuleIds { get; set; } = new();
+
+    /// <summary>Cause de sortie d'un guerrier Mort ou Retraité (Mentions honorables) - voir Core.Rules.HonorableMentionRules.</summary>
+    public OutOfPlayReason OutReason { get; set; }
+
+    /// <summary>Rappel de l'équipement qu'il portait en partant (noms séparés par des virgules) : l'équipement réel a quitté
+    /// la bande avec lui, la carte des Mentions honorables n'en garde que le souvenir.</summary>
+    public string? EquipmentAtDeparture { get; set; }
+
+    /// <summary>École de magie apprise en propre (Grimoire + Savoir Arcanique : la Magie Mineure), en plus des écoles de
+    /// la bande - fait du guerrier un lanceur de sorts. Voir Core.Rules.TomeOfMagicRules.</summary>
+    public int? ExtraMagicSchoolId { get; set; }
+
     /// <summary>Racial characteristic maximums, snapshotted from the recruiting WarriorArchetype's
     /// RacialProfile at recruitment (see EntityMapping.ToWarrior) - same snapshot-at-recruit-time
     /// convention as the rest of the stat line, not a live reference: editing the RacialProfile catalog

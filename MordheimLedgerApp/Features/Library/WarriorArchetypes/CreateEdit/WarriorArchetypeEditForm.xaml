@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <form:FormContent xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                xmlns:form="clr-namespace:MordheimLedgerApp.Components.FormPage"
                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -95,6 +95,14 @@
                                                  SelectedItem="{Binding SelectedRacialProfileLabel}"/>
                                      </VerticalStackLayout>
 
+                                     <!-- Race propre au type (Nécromancien : Humain chez les Morts-Vivants), vide = celle de la bande. -->
+                                     <VerticalStackLayout Spacing="4">
+                                         <Label Text="{loc:Loc RacePickerLabel}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                                         <components:SelectFieldView Title="{loc:Loc RacePickerLabel}" ItemsSource="{Binding Race.Options}"
+                                                 SelectedItem="{Binding Race.SelectedLabel}"/>
+                                         <Label Text="{loc:Loc RaceOfTypeHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                                     </VerticalStackLayout>
+
                                      <!-- Profil - StatRowView en mode édition (IsEditable="True" bascule chaque Label en
                                   Entry), même composant que WarriorArchetypeDetailDialog/WarbandDetailPage en lecture
                                   seule. Mouvement bindé sur MovementInput (accepte "4" ou une surcharge "2D6" pour les
@@ -126,6 +134,25 @@
                                          <VerticalStackLayout Spacing="4">
                                              <Label Text="{loc:Loc WarriorArchetypeStartingExperiencePh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                                              <Entry Text="{Binding Item.StartingExperience}" Keyboard="Numeric"/>
+                                         </VerticalStackLayout>
+                                         <!-- Mort du chef (1.6) : réglages lus par Core.Rules.LeaderSuccessionRules plutôt que du code par
+                                              bande, pour qu'une bande custom puisse les reprendre. Rachetable : type Chef seulement. -->
+                                         <VerticalStackLayout Spacing="8">
+                                             <Label Text="{loc:Loc LeaderDeathSectionTitle}" FontAttributes="Bold"/>
+                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                 <CheckBox Grid.Column="0" IsChecked="{Binding Item.IsDesignatedSuccessor}" VerticalOptions="Start"/>
+                                                 <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                                     <Label Text="{loc:Loc WarriorArchetypeIsDesignatedSuccessor}"/>
+                                                     <Label Text="{loc:Loc WarriorArchetypeIsDesignatedSuccessorHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                                                 </VerticalStackLayout>
+                                             </Grid>
+                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding IsChief}">
+                                                 <CheckBox Grid.Column="0" IsChecked="{Binding Item.CanBeRehiredAfterDeath}" VerticalOptions="Start"/>
+                                                 <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                                     <Label Text="{loc:Loc WarriorArchetypeCanBeRehiredAfterDeath}"/>
+                                                     <Label Text="{loc:Loc WarriorArchetypeCanBeRehiredAfterDeathHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                                                 </VerticalStackLayout>
+                                             </Grid>
                                          </VerticalStackLayout>
                                      </VerticalStackLayout>
 

@@ -97,8 +97,14 @@ public class DetailDialogService : IDetailDialogService
     public Task ShowWarbandArchetypeDetailDialogAsync(WarbandArchetype item) =>
         ShowAsync(new WarbandArchetypeDetailDialog(new WarbandArchetypeDetailDialogViewModel(item, _libraryService, this)));
 
-    public Task ShowWarriorArchetypeDetailDialogAsync(WarriorArchetype item, IReadOnlyList<NamedRef> warbandEquipmentLists) =>
-        ShowAsync(new WarriorArchetypeDetailDialog(new WarriorArchetypeDetailDialogViewModel(item, warbandEquipmentLists)));
+    public async Task ShowWarriorArchetypeDetailDialogAsync(WarriorArchetype item, IReadOnlyList<NamedRef> warbandEquipmentLists)
+    {
+        // Race propre au type (Nécromancien : Humain chez les Morts-Vivants), sinon celle de la bande.
+        var raceName = item.RaceId is { } raceId
+            ? (await _libraryService.GetRacesAsync(LocalizationService.Instance.Language)).FirstOrDefault(r => r.Id == raceId)?.Name
+            : null;
+        await ShowAsync(new WarriorArchetypeDetailDialog(new WarriorArchetypeDetailDialogViewModel(item, warbandEquipmentLists, raceName)));
+    }
 
     public async Task ShowEquipmentDetailDialogAsync(EquipmentItem item, SpecialRule? materialRule = null, int? foundValueOverride = null, SpecialRule? blessingRule = null)
     {
@@ -110,13 +116,20 @@ public class DetailDialogService : IDetailDialogService
             ? new List<WarbandArchetype>()
             : allWarbands.Where(w => item.RestrictedToWarbandArchetypeIds.Contains(w.Id)).ToList();
 
+        var noEffectOnRaces = item.NoEffectOnRaceIds.Count == 0
+            ? new List<Race>()
+            : (await _libraryService.GetRacesAsync(language)).Where(r => item.NoEffectOnRaceIds.Contains(r.Id)).ToList();
+
         var restrictedWarriors = item.RestrictedToWarbandArchetypeIds.Count == 0 || item.RestrictedToWarriorArchetypeIds.Count == 0
             ? new List<WarriorArchetype>()
             : (await _libraryService.GetWarriorArchetypesAsync(item.RestrictedToWarbandArchetypeIds, language))
                 .Where(w => item.RestrictedToWarriorArchetypeIds.Contains(w.Id)).ToList();
 
         await ShowAsync(new EquipmentItemDetailDialog(
-            new EquipmentItemDetailDialogViewModel(item, categoryLabel, restrictedWarbands, allWarbands, restrictedWarriors, this, materialRule, foundValueOverride, blessingRule)));
+            new EquipmentItemDetailDialogViewModel(item, categoryLabel, restrictedWarbands, allWarbands, restrictedWarriors, this, materialRule, foundValueOverride, blessingRule,
+                noEffectOnRaces,
+                item.SingleUse?.AfterBattle.Any(o => o.Kind == AfterBattleOutcomeKind.GainSpecialRule) == true
+                    ? await _libraryService.GetSpecialRulesAsync(language) : null)));
     }
 
     public async Task ShowSkillDetailDialogAsync(Skill item)

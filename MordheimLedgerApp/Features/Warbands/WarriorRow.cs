@@ -81,6 +81,23 @@ public partial class WarriorRow : ObservableObject
     public string? PhotoSource { get; }
     public bool HasPhoto => PhotoSource is not null;
 
+    // --- Objets à usage unique de la partie en cours (voir Core.Models.GameItemUse), posés par WarbandDetailViewModel ---
+
+    /// <summary>Bonus de la partie, affichés en couleur d'accent dans le profil (StatRowView.GameModifiers).</summary>
+    public List<RolledStatModifier> GameModifiers { get; set; } = new();
+
+    /// <summary>Puces « Cette partie » : « Ombre Cramoisie · I +2, M +1, F +1 », « Lotus Noir · Épée ».</summary>
+    public List<GameUseChip> GameUseChips { get; set; } = new();
+    public bool HasGameUses => GameUseChips.Count > 0;
+
+    /// <summary>« Pour cette partie : M 4 → 5, I 3 → 5 » sous le profil, null sans bonus.</summary>
+    public string? GameProfileText { get; set; }
+    public bool HasGameProfile => !string.IsNullOrEmpty(GameProfileText);
+
+    /// <summary>« Dépendant · Ombre Cramoisie » (Warrior.AddictedToEquipmentItemId), null sinon.</summary>
+    public string? AddictionText { get; set; }
+    public bool HasAddiction => AddictionText is not null;
+
     public bool HasEquipment => Equipment.Count > 0;
     public bool HasSkills => Skills.Count > 0;
     public bool HasInjuries => Injuries.Count > 0;
@@ -100,9 +117,28 @@ public partial class WarriorRow : ObservableObject
     /// wizard, same as Dead.</summary>
     public bool IsRetired => Warrior.Status == WarriorStatus.Retired;
 
+    // --- Mentions honorables (morts et départs, voir Core.Rules.HonorableMentionRules) ---
+
+    public bool IsHonorableMention => HonorableMentionRules.IsHonorableMention(Warrior);
+
+    /// <summary>« Died », « Left », « Dismissed », « Lost » (HonorableMentionKind) : la carte et sa pastille prennent la
+    /// couleur de la famille par DataTrigger, null pour un guerrier qui combat encore.</summary>
+    public string? MentionKind => HonorableMentionRules.Kind(Warrior)?.ToString();
+
+    /// <summary>Texte de la pastille : Mort, Parti, Renvoyé, Perdu.</summary>
+    public string? MentionLabel => MentionKind is { } kind ? LocalizationService.Instance[$"HonorableMention{kind}"] : null;
+
+    /// <summary>« Équipement au départ : Épée, Bouclier » - l'équipement réel a quitté la bande avec lui.</summary>
+    public string? EquipmentAtDepartureText => string.IsNullOrEmpty(Warrior.EquipmentAtDeparture) ? null
+        : string.Format(LocalizationService.Instance["HonorableMentionEquipmentFormat"], Warrior.EquipmentAtDeparture);
+    public bool HasEquipmentAtDeparture => EquipmentAtDepartureText is not null;
+
     /// <summary>Drives the roster card's Edit (Pen) button - both permanent statuses freeze the card
     /// the same way, see IsDead/IsRetired.</summary>
-    public bool IsEditable => !IsDead && !IsRetired;
+    public bool IsEditable => !IsDead && !IsRetired && !IsWarbandArchived;
+
+    /// <summary>La bande est archivée (1.6) : fiche en lecture seule, aucune carte modifiable.</summary>
+    public bool IsWarbandArchived { get; set; }
 
     /// <summary>Manqué la partie précédente pour cause de maladie (ex. le Puits de la table
     /// d'Exploration, échec du test d'Endurance) - juste un pense-bête visuel, effacé automatiquement

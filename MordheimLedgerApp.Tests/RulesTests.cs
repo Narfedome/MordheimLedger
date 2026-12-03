@@ -2268,4 +2268,547 @@ public class RulesTests
     {
         Assert.Equal(expected, EffectHandling.StepNumericValue(kind, value, delta));
     }
+
+    // --- Outsider (table « Underdogs » du livre, multijoueur du Town Cryer 5) ---
+
+    [Theory]
+    [InlineData(-10, 0)]
+    [InlineData(0, 0)]
+    [InlineData(50, 0)]
+    [InlineData(51, 1)]
+    [InlineData(75, 1)]
+    [InlineData(76, 2)]
+    [InlineData(100, 2)]
+    [InlineData(101, 3)]
+    [InlineData(150, 3)]
+    [InlineData(151, 4)]
+    [InlineData(300, 4)]
+    [InlineData(301, 5)]
+    [InlineData(900, 5)]
+    public void UnderdogExperience_BonusForGap_FollowsTheBookChart(int gap, int expected)
+    {
+        Assert.Equal(expected, UnderdogExperience.BonusForGap(gap));
+    }
+
+    [Fact]
+    public void UnderdogExperience_TwoPlayers_ComparesWithTheOpponent()
+    {
+        Assert.Equal(2, UnderdogExperience.BonusFor(142, new[] { 231 }));
+        Assert.Equal(0, UnderdogExperience.BonusFor(231, new[] { 142 }));
+    }
+
+    [Fact]
+    public void UnderdogExperience_Multiplayer_ComparesLowestWithNextHighest()
+    {
+        // Exemple du Town Cryer 5 : Mercenaires 123, Skavens 176, Chasseurs de Sorcières 195 → écart 53 avec 176, +1.
+        Assert.Equal(53, UnderdogExperience.GapFor(123, new[] { 176, 195 }));
+        Assert.Equal(1, UnderdogExperience.BonusFor(123, new[] { 176, 195 }));
+        // Les Skavens ne sont pas la bande la plus faible : aucun bonus, même face aux Chasseurs plus forts.
+        Assert.Null(UnderdogExperience.GapFor(176, new[] { 123, 195 }));
+        Assert.Equal(0, UnderdogExperience.BonusFor(176, new[] { 123, 195 }));
+    }
+
+    [Fact]
+    public void UnderdogExperience_NoOpponentOrEqualRating_GivesNothing()
+    {
+        Assert.Equal(0, UnderdogExperience.BonusFor(150, Array.Empty<int>()));
+        Assert.Null(UnderdogExperience.GapFor(150, new[] { 150 }));
+    }
+
+    // --- Pré-remplissage de l'Expérience ---
+
+    [Fact]
+    public void ExperiencePrefill_WinningLeaderSurvivorAndUnderdog_AddsUp()
+    {
+        var prefill = ExperiencePrefill.For(gainsExperience: true, survived: true, wasLeaderDuringBattle: true, victory: true, underdogBonus: 2);
+        Assert.Equal(new ExperiencePrefill(1, 1, 2), prefill);
+        Assert.Equal(4, prefill.Total);
+    }
+
+    [Fact]
+    public void ExperiencePrefill_LeaderOnlyGetsTheBonusOnVictory()
+    {
+        Assert.Equal(1, ExperiencePrefill.For(true, true, wasLeaderDuringBattle: true, victory: false, underdogBonus: 0).Total);
+        Assert.Equal(1, ExperiencePrefill.For(true, true, wasLeaderDuringBattle: false, victory: true, underdogBonus: 0).Total);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void ExperiencePrefill_DeadOrNeverGainsExperience_GetsNothing(bool gainsExperience, bool survived)
+    {
+        Assert.Equal(0, ExperiencePrefill.For(gainsExperience, survived, true, true, 3).Total);
+    }
+
+    // --- Succession du chef (livre p. 117 + errata) ---
+
+    [Fact]
+    public void LeaderSuccession_HighestLeadershipThenExperience_IsProposed()
+    {
+        var proposal = LeaderSuccessionRules.Propose(new[]
+        {
+            new SuccessionCandidate(1, Leadership: 6, Experience: 30),
+            new SuccessionCandidate(2, Leadership: 7, Experience: 9),
+            new SuccessionCandidate(3, Leadership: 7, Experience: 14)
+        }, requiresDesignatedSuccessor: false);
+
+        Assert.Equal(SuccessionKind.ByLeadership, proposal.Kind);
+        Assert.Equal(3, proposal.ProposedWarriorId);
+    }
+
+    [Fact]
+    public void LeaderSuccession_TieOnLeadershipAndExperience_AsksForADie()
+    {
+        var proposal = LeaderSuccessionRules.Propose(new[]
+        {
+            new SuccessionCandidate(1, 7, 14),
+            new SuccessionCandidate(2, 7, 14),
+            new SuccessionCandidate(3, 6, 3)
+        }, requiresDesignatedSuccessor: false);
+
+        Assert.Equal(SuccessionKind.Tie, proposal.Kind);
+        Assert.Null(proposal.ProposedWarriorId);
+        Assert.Equal(new[] { 1, 2 }, proposal.TiedWarriorIds);
+    }
+
+    [Fact]
+    public void LeaderSuccession_ResolveTie_HighestRollWinsOrRerolls()
+    {
+        Assert.Equal(2, LeaderSuccessionRules.ResolveTie(new Dictionary<int, int> { [1] = 3, [2] = 5 }));
+        Assert.Null(LeaderSuccessionRules.ResolveTie(new Dictionary<int, int> { [1] = 4, [2] = 4 }));
+    }
+
+    [Fact]
+    public void LeaderSuccession_DesignatedSuccessor_WinsOverBetterHeroes()
+    {
+        var proposal = LeaderSuccessionRules.Propose(new[]
+        {
+            new SuccessionCandidate(1, 7, 15),
+            new SuccessionCandidate(2, 7, 11, IsDesignatedSuccessor: true)
+        }, requiresDesignatedSuccessor: true);
+
+        Assert.Equal(SuccessionKind.DesignatedSuccessor, proposal.Kind);
+        Assert.Equal(2, proposal.ProposedWarriorId);
+    }
+
+    [Fact]
+    public void LeaderSuccession_DesignatedSuccessorMissing_WarbandCollapses()
+    {
+        var proposal = LeaderSuccessionRules.Propose(new[] { new SuccessionCandidate(1, 7, 15) }, requiresDesignatedSuccessor: true);
+
+        Assert.Equal(SuccessionKind.NoDesignatedSuccessor, proposal.Kind);
+        Assert.Null(proposal.ProposedWarriorId);
+    }
+
+    [Fact]
+    public void LeaderSuccession_NoHeroLeft_HasNoProposal()
+    {
+        var proposal = LeaderSuccessionRules.Propose(Array.Empty<SuccessionCandidate>(), requiresDesignatedSuccessor: false);
+
+        Assert.Equal(SuccessionKind.NoCandidate, proposal.Kind);
+        Assert.Null(proposal.ProposedWarriorId);
+    }
+
+    [Fact]
+    public void LeaderSuccession_IsEligible_OnlyLivingHeroesOfTheWarband()
+    {
+        Assert.True(LeaderSuccessionRules.IsEligible(new Warrior { IsHero = true }));
+        Assert.False(LeaderSuccessionRules.IsEligible(new Warrior { IsHero = false }));
+        Assert.False(LeaderSuccessionRules.IsEligible(new Warrior { IsHero = true, Status = WarriorStatus.Dead }));
+        Assert.False(LeaderSuccessionRules.IsEligible(new Warrior { IsHero = true, HiredSwordId = 4 }));
+        Assert.False(LeaderSuccessionRules.IsEligible(new Warrior { IsHero = true, DramatisPersonaId = 2 }));
+        // Malade : rate la prochaine partie, mais reste un Héros de la bande.
+        Assert.True(LeaderSuccessionRules.IsEligible(new Warrior { IsHero = true, Status = WarriorStatus.Sick }));
+    }
+
+    [Theory]
+    [InlineData(false, false, false, LeaderRecruitmentNotice.None)]
+    [InlineData(true, false, false, LeaderRecruitmentNotice.NewLeaderNotAllowed)]
+    [InlineData(true, false, true, LeaderRecruitmentNotice.NewLeaderNotAllowed)]
+    [InlineData(true, true, true, LeaderRecruitmentNotice.RehireOnlyAfterNextGame)]
+    [InlineData(true, true, false, LeaderRecruitmentNotice.ReplacesActingLeader)]
+    public void LeaderSuccession_RecruitmentNotice(bool isLeader, bool rehireable, bool diedThisGame, LeaderRecruitmentNotice expected)
+    {
+        Assert.Equal(expected, LeaderSuccessionRules.RecruitmentNotice(isLeader, rehireable, diedThisGame));
+    }
+
+    // --- Succession : règles sorties du wizard (1.6) ---
+
+    [Theory]
+    [InlineData(true, false, true, true, true)]    // le chef vient de mourir
+    [InlineData(true, false, false, false, true)]  // la bande avait déjà continué sans chef
+    [InlineData(true, true, false, true, false)]   // le chef a survécu
+    [InlineData(false, false, true, true, false)]  // bande sans type Chef (custom)
+    [InlineData(true, false, false, true, false)]  // incohérent : chef ni vivant ni mort cette partie (Malade) - rien
+    public void LeaderSuccession_NeedsSuccession(bool hasLeaderType, bool survivingLeader, bool diedThisGame, bool rosterHadLeader, bool expected)
+    {
+        Assert.Equal(expected, LeaderSuccessionRules.NeedsSuccession(hasLeaderType, survivingLeader, diedThisGame, rosterHadLeader));
+    }
+
+    [Fact]
+    public void LeaderSuccession_ProposedAfterTieRolls_WaitsForEveryTiedHero()
+    {
+        var tie = new SuccessionProposal(SuccessionKind.Tie, null, new[] { 0, 1 });
+
+        Assert.Null(LeaderSuccessionRules.ProposedAfterTieRolls(tie, new Dictionary<int, int?> { [0] = 5 }));
+        Assert.Null(LeaderSuccessionRules.ProposedAfterTieRolls(tie, new Dictionary<int, int?> { [0] = 5, [1] = null }));
+        Assert.Null(LeaderSuccessionRules.ProposedAfterTieRolls(tie, new Dictionary<int, int?> { [0] = 4, [1] = 4 }));
+        Assert.Equal(1, LeaderSuccessionRules.ProposedAfterTieRolls(tie, new Dictionary<int, int?> { [0] = 2, [1] = 6, [2] = 6 }));
+    }
+
+    [Fact]
+    public void LeaderSuccession_ProposedAfterTieRolls_KeepsAProposalWithoutTie()
+    {
+        var proposal = new SuccessionProposal(SuccessionKind.ByLeadership, 3, Array.Empty<int>());
+        var collapse = new SuccessionProposal(SuccessionKind.NoDesignatedSuccessor, null, Array.Empty<int>());
+
+        Assert.Equal(3, LeaderSuccessionRules.ProposedAfterTieRolls(proposal, new Dictionary<int, int?>()));
+        Assert.Null(LeaderSuccessionRules.ProposedAfterTieRolls(collapse, new Dictionary<int, int?>()));
+    }
+
+    [Theory]
+    [InlineData(true, true, false, false, true)]
+    [InlineData(false, true, false, false, false)]  // la bande n'apprend pas la magie (Mercenaires)
+    [InlineData(true, false, false, false, false)]  // pas d'école de magie à apprendre
+    [InlineData(true, true, true, false, false)]    // déjà lanceur de sorts (Augure)
+    [InlineData(true, true, false, true, false)]    // a déjà appris la magie d'une succession précédente
+    public void LeaderSuccession_SuccessorLearnsMagic(bool setting, bool hasSchools, bool isCaster, bool alreadyLearned, bool expected)
+    {
+        Assert.Equal(expected, LeaderSuccessionRules.SuccessorLearnsMagic(setting, hasSchools, isCaster, alreadyLearned));
+    }
+
+    [Fact]
+    public void LeaderSuccession_RehiredLeaderToKeep_IsTheNewestOfALeaderType()
+    {
+        var leaderTypes = new HashSet<int> { 1 };
+        var necromancer = new Warrior { Id = 5, IsLeader = true, WarriorArchetypeId = 2 };
+        var oldVampire = new Warrior { Id = 3, IsLeader = true, WarriorArchetypeId = 1, Status = WarriorStatus.Dead };
+        var newVampire = new Warrior { Id = 9, IsLeader = true, WarriorArchetypeId = 1 };
+
+        Assert.Same(newVampire, LeaderSuccessionRules.RehiredLeaderToKeep(new[] { necromancer, oldVampire, newVampire }, leaderTypes));
+        // Deux chefs vivants d'un type Chef (correction manuelle, ancien rachat) : le plus récent l'emporte, quel que soit l'ordre.
+        var olderLivingVampire = new Warrior { Id = 4, IsLeader = true, WarriorArchetypeId = 1 };
+        Assert.Same(newVampire, LeaderSuccessionRules.RehiredLeaderToKeep(new[] { newVampire, necromancer, olderLivingVampire }, leaderTypes));
+        // Un seul chef vivant : rien à faire.
+        Assert.Null(LeaderSuccessionRules.RehiredLeaderToKeep(new[] { necromancer, oldVampire }, leaderTypes));
+        // Deux chefs vivants, aucun d'un type Chef : rien à trancher ici.
+        Assert.Null(LeaderSuccessionRules.RehiredLeaderToKeep(new[] { necromancer, new Warrior { Id = 6, IsLeader = true, WarriorArchetypeId = 2 } }, leaderTypes));
+        // Un chef retraité ne compte pas.
+        Assert.Null(LeaderSuccessionRules.RehiredLeaderToKeep(new[] { necromancer, new Warrior { Id = 9, IsLeader = true, WarriorArchetypeId = 1, Status = WarriorStatus.Retired } }, leaderTypes));
+    }
+
+    [Fact]
+    public void WarbandRating_Total_SumsWarriorsButNotHostileOnes()
+    {
+        var warriors = new[]
+        {
+            new Warrior { Experience = 20, HeadCount = 1 },                              // 25
+            new Warrior { Experience = 2, HeadCount = 3 },                               // 21
+            new Warrior { Experience = 3, HeadCount = 1, IsLargeCreature = true },       // 23
+            new Warrior { Experience = 0, HeadCount = 1, DramatisPersonaRatingBonus = 50, IsHostileThisBattle = true }
+        };
+
+        Assert.Equal(69, WarbandRatingRules.Total(warriors));
+    }
+
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData("", "3", true)]
+    [InlineData("3", "3", true)]
+    [InlineData("5", "3", false)]
+    [InlineData("3", null, false)]
+    public void ExperiencePrefill_IsUntouched_NeverOverwritesThePlayer(string? current, string? lastApplied, bool expected)
+    {
+        Assert.Equal(expected, ExperiencePrefill.IsUntouched(current, lastApplied));
+    }
+
+    // --- Sorts en double et Grimoire (1.6) ---
+
+    [Fact]
+    public void SpellRules_Learn_DuplicateLowersDifficulty()
+    {
+        Assert.Equal(SpellLearningOutcome.NewSpell, SpellRules.Learn(new[] { 1, 2 }, 3));
+        Assert.Equal(SpellLearningOutcome.DifficultyReduced, SpellRules.Learn(new[] { 1, 2 }, 2));
+        Assert.Equal(SpellLearningOutcome.NewSpell, SpellRules.Learn(Array.Empty<int>(), 2));
+    }
+
+    [Theory]
+    [InlineData(8, 0, 8)]
+    [InlineData(8, 1, 7)]
+    [InlineData(8, 2, 6)]
+    [InlineData(3, 4, 2)]
+    [InlineData(5, -1, 5)]
+    public void SpellRules_EffectiveDifficulty_NeverBelowTwo(int difficulty, int reduction, int expected)
+    {
+        Assert.Equal(expected, SpellRules.EffectiveDifficulty(difficulty, reduction));
+    }
+
+    [Fact]
+    public void SpellRules_EffectiveDifficulty_NoDifficulty_StaysNull()
+    {
+        Assert.Null(SpellRules.EffectiveDifficulty(null, 2));
+    }
+
+    [Fact]
+    public void TomeOfMagic_Users_WizardFirst()
+    {
+        var wizard = new Warrior { Id = 1, Name = "Hieronymus" };
+        var scholar = new Warrior { Id = 2, Name = "Hans" };
+        var (kind, users) = TomeOfMagicRules.Users(new[]
+        {
+            new TomeCandidate(scholar, IsSpellcaster: false, HasArcaneLore: true),
+            new TomeCandidate(wizard, IsSpellcaster: true, HasArcaneLore: false)
+        });
+
+        Assert.Equal(TomeUseKind.ExtraSpell, kind);
+        Assert.Equal(new[] { wizard }, users);
+    }
+
+    [Fact]
+    public void TomeOfMagic_Users_DramatisPersonaNeverUsesIt()
+    {
+        var bertha = new Warrior { Id = 1, Name = "Bertha", DramatisPersonaId = 7 };
+        var (kind, users) = TomeOfMagicRules.Users(new[] { new TomeCandidate(bertha, IsSpellcaster: true, HasArcaneLore: false) });
+
+        Assert.Equal(TomeUseKind.Nobody, kind);
+        Assert.Empty(users);
+    }
+
+    [Fact]
+    public void TomeOfMagic_Users_ArcaneLoreWithoutWizard()
+    {
+        var scholar = new Warrior { Id = 2 };
+        var (kind, users) = TomeOfMagicRules.Users(new[]
+        {
+            new TomeCandidate(new Warrior { Id = 1 }, false, false),
+            new TomeCandidate(scholar, false, true)
+        });
+
+        Assert.Equal(TomeUseKind.LearnLesserMagic, kind);
+        Assert.Equal(new[] { scholar }, users);
+    }
+
+    [Fact]
+    public void TomeOfMagic_Users_NobodyCanUseIt()
+    {
+        var (kind, users) = TomeOfMagicRules.Users(new[] { new TomeCandidate(new Warrior(), false, false) });
+
+        Assert.Equal(TomeUseKind.Nobody, kind);
+        Assert.Empty(users);
+    }
+
+    [Fact]
+    public void TomeOfMagic_AcquiredCount_CountsOnlyTomes()
+    {
+        Assert.Equal(2, TomeOfMagicRules.AcquiredCount(new (string?, int)[]
+        {
+            ("equipment.tome-of-magic", 1), ("equipment.axe", 3), (null, 1), ("equipment.tome-of-magic", 1), ("equipment.tome-of-magic", -1)
+        }));
+        Assert.Equal(0, TomeOfMagicRules.AcquiredCount(Array.Empty<(string?, int)>()));
+    }
+
+    [Fact]
+    public void TomeOfMagic_IsSpentTome_OnlyForTheTome()
+    {
+        Assert.True(TomeOfMagicRules.IsSpentTome("equipment.tome-of-magic"));
+        Assert.False(TomeOfMagicRules.IsSpentTome("equipment.lucky-charm"));
+        Assert.False(TomeOfMagicRules.IsSpentTome(null));
+    }
+
+    private static EquipmentItem SingleUseItem(SingleUseTiming? timing, EquipmentCategory category = EquipmentCategory.DrugsAndPoisons) =>
+        new() { Category = category, SingleUse = timing is { } t ? new SingleUseProfile { Timing = t } : null };
+
+    [Fact]
+    public void SingleUse_TimingDecidesWhereItIsOffered()
+    {
+        Assert.False(SingleUseRules.IsSingleUse(SingleUseItem(null)));
+        Assert.True(SingleUseRules.IsSingleUse(SingleUseItem(SingleUseTiming.DuringBattle)));
+
+        Assert.True(SingleUseRules.IsOfferedBeforeBattle(SingleUseItem(SingleUseTiming.BeforeBattle)));
+        Assert.True(SingleUseRules.IsOfferedBeforeBattle(SingleUseItem(SingleUseTiming.LastsOneGame)));
+        Assert.False(SingleUseRules.IsOfferedBeforeBattle(SingleUseItem(SingleUseTiming.DuringBattle)));
+        Assert.False(SingleUseRules.IsOfferedBeforeBattle(SingleUseItem(null)));
+
+        Assert.True(SingleUseRules.IsPreChecked(SingleUseItem(SingleUseTiming.LastsOneGame)));
+        Assert.False(SingleUseRules.IsPreChecked(SingleUseItem(SingleUseTiming.BeforeBattle)));
+
+        Assert.True(SingleUseRules.IsAskedAfterBattle(SingleUseItem(SingleUseTiming.DuringBattle)));
+        Assert.False(SingleUseRules.IsAskedAfterBattle(SingleUseItem(SingleUseTiming.LastsOneGame)));
+    }
+
+    [Theory]
+    [InlineData(EquipmentCategory.MeleeWeapon, true)]
+    [InlineData(EquipmentCategory.MissileWeapon, true)]
+    [InlineData(EquipmentCategory.BlackPowderWeapon, false)]
+    [InlineData(EquipmentCategory.Armour, false)]
+    public void SingleUse_PoisonNeverOnBlackpowder(EquipmentCategory category, bool expected)
+    {
+        Assert.Equal(expected, SingleUseRules.IsPoisonable(new EquipmentItem { Category = category }));
+    }
+
+    private static SingleUseProfile CrimsonShade() => new()
+    {
+        Timing = SingleUseTiming.BeforeBattle,
+        StatModifiers =
+        {
+            new GameStatModifier { Field = CharacteristicField.Initiative, DiceSides = 3 },
+            new GameStatModifier { Field = CharacteristicField.Movement, Value = 1 },
+            new GameStatModifier { Field = CharacteristicField.Strength, Value = 1 },
+            new GameStatModifier { Field = CharacteristicField.Attacks, Value = 0 },
+        },
+        AfterBattleDiceCount = 2,
+        AfterBattleDiceSides = 6,
+        AfterBattle =
+        {
+            new AfterBattleOutcome { Min = 2, Max = 3, Kind = AfterBattleOutcomeKind.Addiction },
+            new AfterBattleOutcome { Min = 12, Max = 12, Kind = AfterBattleOutcomeKind.CharacteristicChange, Field = CharacteristicField.Initiative, Delta = 1 },
+        },
+    };
+
+    [Fact]
+    public void SingleUse_RollsDiceForTheGame_AndDropsZeroBonuses()
+    {
+        var sides = new List<int>();
+        var mods = SingleUseRules.RollStatModifiers(CrimsonShade(), s => { sides.Add(s); return 2; });
+
+        Assert.Equal(new[] { 3 }, sides);
+        Assert.Equal(new[]
+        {
+            new RolledStatModifier(CharacteristicField.Initiative, 2),
+            new RolledStatModifier(CharacteristicField.Movement, 1),
+            new RolledStatModifier(CharacteristicField.Strength, 1),
+        }, mods);
+        Assert.Equal(6, SingleUseRules.GameValue(4, CharacteristicField.Initiative, mods));
+        Assert.Equal(3, SingleUseRules.GameValue(3, CharacteristicField.Toughness, mods));
+    }
+
+    [Theory]
+    [InlineData(1, null)]
+    [InlineData(2, AfterBattleOutcomeKind.Addiction)]
+    [InlineData(3, AfterBattleOutcomeKind.Addiction)]
+    [InlineData(4, null)]
+    [InlineData(11, null)]
+    [InlineData(12, AfterBattleOutcomeKind.CharacteristicChange)]
+    public void SingleUse_AfterBattleTable(int total, AfterBattleOutcomeKind? expected)
+    {
+        Assert.Equal(expected, SingleUseRules.ResolveAfterBattle(CrimsonShade(), total)?.Kind);
+    }
+
+    [Fact]
+    public void SingleUse_AfterBattleDice_OnlyWithATable()
+    {
+        Assert.Equal((2, 6), SingleUseRules.AfterBattleDice(CrimsonShade()));
+        Assert.Null(SingleUseRules.AfterBattleDice(new SingleUseProfile { AfterBattleDiceCount = 2, AfterBattleDiceSides = 6 }));
+        var noDice = CrimsonShade();
+        noDice.AfterBattleDiceCount = null;
+        Assert.Null(SingleUseRules.AfterBattleDice(noDice));
+        noDice = CrimsonShade();
+        noDice.AfterBattleDiceSides = 0;
+        Assert.Null(SingleUseRules.AfterBattleDice(noDice));
+        noDice = CrimsonShade();
+        noDice.AfterBattleDiceCount = 0;
+        Assert.Null(SingleUseRules.AfterBattleDice(noDice));
+    }
+
+    [Theory]
+    [InlineData(null, new int[0])]
+    [InlineData("", new int[0])]
+    [InlineData("3,7", new[] { 3, 7 })]
+    public void SingleUse_RaceCsvParsing(string? csv, int[] expected)
+    {
+        Assert.Equal(expected, RaceRules.ParseIds(csv));
+    }
+
+    [Fact]
+    public void SingleUse_ReadsEachCharacteristic()
+    {
+        var warrior = new Warrior { Movement = 4, WeaponSkill = 3, BallisticSkill = 5, Strength = 6, Toughness = 7, Wounds = 2, Initiative = 8, Attacks = 9, Leadership = 10 };
+        Assert.Equal(new int?[] { 4, 3, 5, 6, 7, 2, 8, 9, 10 },
+            Enum.GetValues<CharacteristicField>().Select(f => CharacteristicModifier.Read(warrior, f)));
+        Assert.Null(CharacteristicModifier.Read(warrior, (CharacteristicField)99));
+        warrior.MovementOverride = "2D6";
+        Assert.Null(CharacteristicModifier.Read(warrior, CharacteristicField.Movement));
+    }
+
+    [Fact]
+    public void SingleUse_AppliesAPermanentChangeToEachCharacteristic()
+    {
+        foreach (var field in Enum.GetValues<CharacteristicField>())
+        {
+            var warrior = new Warrior { Movement = 4, WeaponSkill = 4, BallisticSkill = 4, Strength = 4, Toughness = 4, Wounds = 4, Initiative = 4, Attacks = 4, Leadership = 4 };
+            CharacteristicModifier.Apply(warrior, field, 2);
+            Assert.Equal(6, CharacteristicModifier.Read(warrior, field));
+            Assert.Equal(8 * 4, Enum.GetValues<CharacteristicField>().Where(f => f != field).Sum(f => CharacteristicModifier.Read(warrior, f)!.Value));
+        }
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public void SingleUse_SilkClothesAtRiskOnlyOnTheLeader(bool isLeader, bool leaderOnly, bool expected)
+    {
+        var silk = new EquipmentItem { LostAfterOutOfActionOn = 3, LostAfterOutOfActionLeaderOnly = leaderOnly };
+        Assert.Equal(expected, SingleUseRules.IsAtRiskAfterOutOfAction(silk, isLeader));
+        Assert.False(SingleUseRules.IsAtRiskAfterOutOfAction(new EquipmentItem(), true));
+        Assert.False(SingleUseRules.IsAtRiskAfterOutOfAction(new EquipmentItem { LostAfterOutOfActionOn = 0 }, true));
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    public void SingleUse_SilkClothesLostOnOneToThree(int roll, bool expected)
+    {
+        Assert.Equal(expected, SingleUseRules.IsLostAfterOutOfAction(new EquipmentItem { LostAfterOutOfActionOn = 3 }, roll));
+        Assert.False(SingleUseRules.IsLostAfterOutOfAction(new EquipmentItem(), 1));
+    }
+
+    private static AfterBattleOutcome Range(int min, int max) => new() { Min = min, Max = max };
+
+    [Fact]
+    public void SingleUse_FindsOverlappingRanges()
+    {
+        Assert.Null(SingleUseRules.FirstOverlap(new[] { Range(2, 3), Range(12, 12) }));
+        Assert.Null(SingleUseRules.FirstOverlap(new[] { Range(2, 3), Range(4, 5) }));
+        Assert.Null(SingleUseRules.FirstOverlap(Array.Empty<AfterBattleOutcome>()));
+        var a = Range(2, 5);
+        var b = Range(5, 6);
+        Assert.Equal((a, b), SingleUseRules.FirstOverlap(new[] { a, b }));
+        var c = Range(10, 12);
+        var d = Range(11, 11);
+        Assert.Equal((c, d), SingleUseRules.FirstOverlap(new[] { Range(2, 3), c, d }));
+        Assert.Equal((d, c), SingleUseRules.FirstOverlap(new[] { d, c }));
+    }
+
+    [Theory]
+    [InlineData(2, 3, false)]
+    [InlineData(12, 12, false)]
+    [InlineData(1, 3, true)]
+    [InlineData(11, 13, true)]
+    [InlineData(5, 4, true)]
+    public void SingleUse_RangeOutsideTwoD6(int min, int max, bool expected)
+    {
+        Assert.Equal(expected, SingleUseRules.IsOutsideDice(Range(min, max), 2, 6));
+    }
+
+    [Theory]
+    [InlineData(WarriorStatus.Active, OutOfPlayReason.Unspecified, null)]
+    [InlineData(WarriorStatus.Sick, OutOfPlayReason.Unspecified, null)]
+    [InlineData(WarriorStatus.Dead, OutOfPlayReason.Unspecified, HonorableMentionKind.Died)]
+    [InlineData(WarriorStatus.Dead, OutOfPlayReason.Captured, HonorableMentionKind.Lost)]
+    [InlineData(WarriorStatus.Retired, OutOfPlayReason.Dismissed, HonorableMentionKind.Dismissed)]
+    [InlineData(WarriorStatus.Retired, OutOfPlayReason.Addiction, HonorableMentionKind.Left)]
+    [InlineData(WarriorStatus.Retired, OutOfPlayReason.Unpaid, HonorableMentionKind.Left)]
+    [InlineData(WarriorStatus.Retired, OutOfPlayReason.WandererLeft, HonorableMentionKind.Left)]
+    [InlineData(WarriorStatus.Retired, OutOfPlayReason.DidNotJoin, HonorableMentionKind.Left)]
+    [InlineData(WarriorStatus.Retired, OutOfPlayReason.ForcedRetirement, HonorableMentionKind.Lost)]
+    [InlineData(WarriorStatus.Retired, OutOfPlayReason.Unspecified, HonorableMentionKind.Lost)]
+    public void HonorableMention_KindFromStatusAndReason(WarriorStatus status, OutOfPlayReason reason, HonorableMentionKind? expected)
+    {
+        var warrior = new Warrior { Status = status, OutReason = reason };
+        Assert.Equal(expected, HonorableMentionRules.Kind(warrior));
+        Assert.Equal(expected is not null, HonorableMentionRules.IsHonorableMention(warrior));
+    }
 }

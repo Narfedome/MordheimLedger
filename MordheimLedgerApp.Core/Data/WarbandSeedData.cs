@@ -49,6 +49,9 @@ public class WarbandSeedData
     /// either redeclaring its spell table.</summary>
     public List<MagicSchoolSeedData> MagicSchools { get; set; } = new();
 
+    /// <summary>« Le successeur apprend la magie » - voir WarbandArchetype.SuccessorLearnsMagic.</summary>
+    public bool SuccessorLearnsMagic { get; set; }
+
     public int StartingTreasury { get; set; }
     public int? MaxWarriors { get; set; }
     public int? MinWarriors { get; set; }
@@ -159,6 +162,12 @@ public class WarriorSeedData
     /// Captain) - exactly one per warband file. See WarriorArchetype.IsLeader.</summary>
     public bool IsLeader { get; set; }
 
+    /// <summary>« Successeur imposé » - voir WarriorArchetype.IsDesignatedSuccessor (ex. le Nécromancien).</summary>
+    public bool IsDesignatedSuccessor { get; set; }
+
+    /// <summary>« Rachetable après sa mort » (chef seulement) - voir WarriorArchetype.CanBeRehiredAfterDeath (ex. le Vampire).</summary>
+    public bool CanBeRehiredAfterDeath { get; set; }
+
     /// <summary>Id reference into Data/SeedData/RacialProfiles.json (e.g. "Human", "Vampire")
     /// - which creature body type's characteristic maximums govern this archetype's Advance rolls, see
     /// WarriorArchetype.RacialProfileId/RacialProfile. Null/omitted for an archetype whose
@@ -167,6 +176,9 @@ public class WarriorSeedData
     /// already owns everything else specific to its own archetypes, and this keeps a wrong/missing
     /// assignment a one-line fix in the file that actually needs it.</summary>
     public string? RacialProfileId { get; set; }
+
+    /// <summary>Race propre au type (id de Races.json), absent = race de la bande.</summary>
+    public string? RaceId { get; set; }
 }
 
 public class EquipmentSeedData
@@ -252,6 +264,16 @@ public class EquipmentSeedData
     /// <summary>See EquipmentItem.RaisesCharacteristicMax (a CharacteristicField name, e.g. "WeaponSkill").
     /// Null for almost every item.</summary>
     public string? RaisesCharacteristicMax { get; set; }
+
+    /// <summary>See EquipmentItem.SingleUse - copied as is.</summary>
+    public Models.Library.SingleUseProfile? SingleUse { get; set; }
+
+    /// <summary>Race official ids (e.g. "race.undead") - see EquipmentItem.NoEffectOnRaceIds.</summary>
+    public List<string>? NoEffectOnRaceIds { get; set; }
+
+    /// <summary>See EquipmentItem.LostAfterOutOfActionOn/LeaderOnly.</summary>
+    public int? LostAfterOutOfActionOn { get; set; }
+    public bool LostAfterOutOfActionLeaderOnly { get; set; }
 
     /// <summary>See EquipmentItem.IsUniqueArtefact. False/absent for almost every item - true only for a
     /// one-of-a-kind item permanently tied to a single owner (e.g. a Dramatis Persona's unique gear).</summary>
@@ -492,6 +514,9 @@ public class HiredSwordSeedData
     /// resolved via the same FindOrCreateMagicSchoolAsync cache SeedMagicSchoolsAsync already populates
     /// from MagicSchools.json, whichever of the two seeds first.</summary>
     public string? MagicSchoolId { get; set; }
+
+    /// <summary>Race (id de Races.json), absent = inconnue.</summary>
+    public string? RaceId { get; set; }
 }
 
 /// <summary>One named "Dramatis Persona"/special character (Data/SeedData/DramatisPersonae.json, a
@@ -571,6 +596,9 @@ public class DramatisPersonaSeedData
     /// <summary>See Models.Library.DramatisPersona.MagicSchoolId - same name-only stub idiom as
     /// HiredSwordSeedData.MagicSchoolName.</summary>
     public string? MagicSchoolId { get; set; }
+
+    /// <summary>Race (id de Races.json), absent = inconnue.</summary>
+    public string? RaceId { get; set; }
 
     /// <summary>Id of an EquipmentSeedData/Equipment.json entry - see Models.Library.
     /// DramatisPersona.AlternativePaymentItemId. Same resolution as StartingEquipmentIds (runs after

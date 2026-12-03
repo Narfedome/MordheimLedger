@@ -239,6 +239,78 @@ première installation (`OnboardingViewModel.FinishAsync` marque la version vue)
 les deux changelogs avant chaque release**, sinon rien ne s'affiche. Extraction et règle d'affichage dans `Core/Services/WhatsNew`
 (`WhatsNewTests`), préférence `whats_new_seen` dans `Services/WhatsNewService`. À relire depuis Paramètres › Découvrir.
 
+**« Nous écrire » (branche `claude/laughing-bardeen-bmfz3a`, 2026-11-27)** : remplace le Google Form de Paramètres (maquette
+`mockups/report-issue.html`). Message sans compte : `Features/Feedback/FeedbackForm` (FormPage) → `Services/FeedbackService`
+→ relais Cloudflare Worker → ticket dans le dépôt **privé** `Narfedome/Support`, commun à Mordheim Ledger et Resonance
+(`app:mordheim`/`app:resonance`). Le relais (`relay/`, TypeScript) et le tri IA (`anthropics/claude-code-action`) vivent
+dans ce dépôt Support, pas ici. Core : `Models/Feedback/FeedbackReport`, `Rules/FeedbackRules` (limites
+alignées sur le Worker), `Services/FeedbackClient` + `FeedbackOutbox` (file hors connexion vidée au lancement par
+`WarbandListViewModel`) ; tests `FeedbackTests.cs`. Type « Traduction à revoir » à part : le français vient surtout d'une
+traduction automatique de mordheimer.net. **Aucune adresse e-mail demandée** (décision de l'utilisateur : envoyer des
+e-mails exigeait de vérifier un domaine chez Resend, retiré) : le joueur voit la correction dans les nouveautés. Suivi :
+étiquette `corrigé` posée à la main, puis le tag `v*` déclenche `.github/workflows/notify-release.yml` → `POST /released`
+(`livré:X.Y.Z`, ticket fermé). Relais déployé par copier-coller dans le tableau de bord Cloudflare
+(`relay/dashboard/worker.js` du dépôt Support, généré par `npm run build:dashboard`). Tant que `FeedbackService.Endpoint` est nul, Paramètres ouvre encore le Google Form. Pas fait : copie de
+la bande jointe (attend l'export de la v2). Politique de confidentialité du site mise à jour (FR/EN).
+
+**Règles du livre de base restantes (branche `claude/nifty-hopper-dn1cdr`, 1.6, 2026-11-26)** : maquettes et récap des
+décisions sur le canevas « Chef, Expérience et Scénario » (claude.ai). Core : `Rules/UnderdogExperience` (table de
+l'outsider, multijoueur du Town Cryer 5 : la bande la plus faible contre celle juste au-dessus), `Rules/ExperiencePrefill`
+(survie, chef vainqueur, outsider), `Rules/LeaderSuccessionRules` (Commandement > XP > D6, successeur imposé, bande qui
+s'effondre, avertissement au recrutement d'un chef), `Services/LeaderSuccessionService` (succession, chef racheté, archivage ;
+`LeaderSuccessionServiceTests`). Réglages du Codex plutôt que du code par bande : `WarriorArchetype.IsDesignatedSuccessor`
+(Nécromancien), `CanBeRehiredAfterDeath` (Vampire), `WarbandArchetype.SuccessorLearnsMagic` (Sœurs, Possédés, Kermesse) ;
+le successeur porte `Warrior.CastsAsSuccessor`/`HasPendingSuccessorSpell` (sort au choix à sa première progression).
+Appli : valeurs adverses au début de partie (`Warband.OpponentRatings`, partagées avec l'aide des Dramatis Personae), nom du
+scénario en saisie libre (Historique), XP pré-remplie avec une ligne d'astuce (jamais imposée), étape « Nouveau chef » juste
+avant le recrutement (`EndOfGamePageViewModel.LeaderSuccession`), message ambre au recrutement d'un chef, bandes archivées
+(onglet « Archivées », fiche en lecture seule, désarchivables - `Warband.IsArchived`). Corrigé au passage : la copie faite
+avant l'édition d'un type de guerrier/de bande dans le Codex perdait `IsLeader`/`MinCount`/`MinWarriors` ; la case « Chef »
+du Codex pilote désormais `IsLeader`. **Vérifier l'UI sans Windows** : un projet jetable `net10.0` qui inclut les `.cs`/
+`.xaml` de l'appli (`MauiXaml` avec `Link="%(RecursiveDir)..."`, sans `UseMaui`) compile l'appli entière sous Linux ;
+`dotnet build -c Release -p:MauiXamlInflator=XamlC` y signale les liaisons introuvables (XC0045). Ne remplace pas une
+recette sur appareil.
+Suite (2026-11-27) : **sort tiré en double** = difficulté -1, cumulable (`WarriorSpell.DifficultyReduction`, puce « (−1) »,
+`Rules/SpellRules.Learn`, `Services/SpellLearningService`, utilisé par `AdvancementService`) ; le dialog de tirage accepte le
+doublon en Fin de partie (`allowDuplicate`), pas au recrutement. **Grimoire** (Tome of Magic, livre + FAQ) : étape « Grimoire »
+quand un Grimoire est acquis pendant la Fin de partie (`EndOfGamePageViewModel.TomeOfMagic`, `Rules/TomeOfMagicRules`) - un
+lanceur gagne un sort (sa liste ou Magie Mineure), sinon un Héros avec Savoir Arcanique apprend la Magie Mineure
+(`Warrior.ExtraMagicSchoolId`) et tire son premier sort, sinon effet perdu ; effet unique à l'acquisition, message ambre
+« déjà utilisé » quand un Grimoire est donné ensuite (inventaire, Réallouer, correction). Interdit aux Chasseurs de
+Sorcières et Sœurs de Sigmar (`restrictedToWarbandIds`).
+
+**Races par type et objets à usage unique (branche `feature/consumables`, 1.6, 2026-11-27)** : canevas « Objets à usage
+unique » (claude.ai). Race ≠ type ≠ classe ≠ profil racial (maximums seulement, pas fusionnable avec la race) :
+`WarriorArchetype`/`HiredSword`/`DramatisPersona.RaceId` (null = race de la bande, `Rules/RaceRules.EffectiveRaceId`),
+choisi dans le Codex via `Components/RaceChoice` ; races et profils raciaux ont leur section « Races » du Codex, juste après Bandes (`Races/RaceSectionView`, onglets Races / Profils raciaux, listes à plat) - les deux icônes « gérer » de la section Bandes et leurs pages à part (`RaceListPage`/`RacialProfileListPage`) sont supprimées ; supprimer une race vide ses références (`LibraryService.
+DeleteRaceAsync`, usage par `GetRaceUsageAsync`). Objets : `EquipmentItem.SingleUse` (`Models/Library/SingleUse.cs`, JSON
+`SingleUseJson` comme les effets de compétences : moment, cible Guerrier/Arme/Bande, bonus de la partie avec dés, table de
+conséquences) et `NoEffectOnRaceIds` (CSV, déclaré dans `OfficialContentSchema`). Partie en cours : `GameItemUse`
+(table `GameItemUseEntity`, enfant de la bande et du guerrier), écrit au début de partie et consommé en dernier à Terminer
+par `Core/Services/SingleUseService` (sur les guerriers que le wizard tient en mémoire, sinon un enregistrement ultérieur
+écraserait « I +1 ») ; les objets pris dans la réserve sont retirés de l'instantané de réserve du wizard dès le chargement
+(`SingleUseReserve`), sinon la réécriture de la réserve les ressusciterait. `Warrior.AddictedToEquipmentItemId`
+(retirable dans « Corriger la fiche ») et `GainedSpecialRuleIds` (Stupidité des Champignons, ajoutée aux puces de règles).
+Les valeurs de la partie s'affichent en bleu `AppGameModifier` (bleu de sélection, `ThemeService.Apply`, plus sombre en
+clair ; `StatRowView.GameModifiers`) : pas l'accent, trop proche du vert « a progressé » dans la palette wyrdstone.
+Habits de soie : `EquipmentItem.LostAfterOutOfActionOn`/`LostAfterOutOfActionLeaderOnly` (1D6 ≤ 3 si le chef a été mis hors
+de combat), carte dans la même étape de Fin de partie. Le reroll de Déroute n'est pas géré (déroute écartée).
+**Dramatis Personae hors du périmètre de l'équipement** (décision de l'utilisateur, recette du 2026-11-28) : ils n'utilisent
+que leur propre équipement - jamais utilisateurs d'un Grimoire (`TomeOfMagicRules.Users`), ni porteurs dans Réallouer,
+« Équiper » de l'inventaire ou la ligne « qui peut l'équiper » de l'Achat.
+Tout est éditable dans l'onglet Règles du formulaire d'objet (`StatModifierEditRow`/`AfterBattleEditRow`, aperçu et messages
+ambre via `SingleUseRules.FirstOverlap`/`IsOutsideDice`, jamais bloquants) ; une règle gagnée est gardée par id officiel, ou
+`AfterBattleOutcome.SpecialRuleLocalId` pour une règle créée dans le Codex. Textes partagés (récap, conflits de synchro, Fin de
+partie) : `Services/SingleUseText`.
+**Mentions honorables** (canevas « Hors course et Codex », écran 7) : un seul groupe de la fiche pour les morts et les départs,
+cartes quasi complètes en lecture seule, pastille de cause en haut à droite et bordure de sa couleur (Mort = `AppDanger`,
+Parti = `AppWarning`, Renvoyé = `AppGameModifier`, Perdu = `AppTextMuted` ; `Rules/HonorableMentionRules`, cause dans
+`Warrior.OutReason`, le statut Mort/Retraité reste la vérité des règles). Les départs ne sont plus supprimés de la base :
+`Services/WarriorDepartureService.RetireAsync` (renvoi, dépendant sans dose, solde refusée, vagabond reparti, Dramatis Persona
+qui n'est pas venu) retire l'équipement réel de la bande et n'en garde que le rappel (`Warrior.EquipmentAtDeparture`) ; un
+groupe d'Hommes de main anéanti reste aussi, Mort, avec son dernier effectif (`InjuryService.RemoveDeadFigures`). Les
+guerriers supprimés avant la 1.6 ne reviennent pas.
+
 **Format d'échange (v2 lot 0, branche `feature/exchange-format`, 2026-11-15)** : socle du partage par fichier, du QR et du
 lobby (voir ROADMAP.md § V2), Core seulement, pas d'UI. `Core/Exchange/` : `ExchangePackage` (JSON : lignes du catalogue +
 bandes jouées, photos à côté), `ExchangeService` (`ExportWarbandsAsync`/`ExportCatalogAsync` → `PreviewAsync` → `ImportAsync`

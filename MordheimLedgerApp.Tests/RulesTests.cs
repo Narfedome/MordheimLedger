@@ -593,7 +593,13 @@ public class RulesTests
     // whole feature, since a transcription error here would silently misapply every future Advance.
 
     [Theory]
-    [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(10)] [InlineData(11)] [InlineData(12)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(10)]
+    [InlineData(11)]
+    [InlineData(12)]
     public void HeroAdvanceTable_TryGetOutcome_SkillRolls_ReturnSkillKind(int roll)
     {
         Assert.True(HeroAdvanceTable.TryGetOutcome(roll, out var outcome));
@@ -639,7 +645,8 @@ public class RulesTests
     }
 
     [Theory]
-    [InlineData(1)] [InlineData(13)]
+    [InlineData(1)]
+    [InlineData(13)]
     public void HeroAdvanceTable_TryGetOutcome_OutOfRange_ReturnsFalse(int roll)
     {
         Assert.False(HeroAdvanceTable.TryGetOutcome(roll, out _));
@@ -683,7 +690,9 @@ public class RulesTests
     }
 
     [Theory]
-    [InlineData(2)] [InlineData(6)] [InlineData(9)]
+    [InlineData(2)]
+    [InlineData(6)]
+    [InlineData(9)]
     public void HenchmanAdvanceTable_IsPromotion_NonPromotionRolls_ReturnsFalse(int roll)
     {
         Assert.False(HenchmanAdvanceTable.IsPromotion(roll));
@@ -785,14 +794,16 @@ public class RulesTests
     // --- PromotionRules -----------------------------------------------------------------------------
 
     [Theory]
-    [InlineData(0)] [InlineData(5)]
+    [InlineData(0)]
+    [InlineData(5)]
     public void PromotionRules_BelowCap_CanPromote(int currentHeroCount)
     {
         Assert.True(PromotionRules.CanPromoteToHero(currentHeroCount));
     }
 
     [Theory]
-    [InlineData(6)] [InlineData(7)]
+    [InlineData(6)]
+    [InlineData(7)]
     public void PromotionRules_AtOrAboveCap_CannotPromote(int currentHeroCount)
     {
         Assert.False(PromotionRules.CanPromoteToHero(currentHeroCount));
@@ -1367,7 +1378,11 @@ public class RulesTests
         bool requiresDoubleRoll = false, List<string>? restrictedToWarbandArchetypeNames = null, bool grantsNextExplorationBonusDie = false) =>
         new()
         {
-            Kind = kind, SubRollMin = subRollMin, SubRollMax = subRollMax, StatTestPass = statTestPass, RequiresDoubleRoll = requiresDoubleRoll,
+            Kind = kind,
+            SubRollMin = subRollMin,
+            SubRollMax = subRollMax,
+            StatTestPass = statTestPass,
+            RequiresDoubleRoll = requiresDoubleRoll,
             RestrictedToWarbandArchetypeOfficialIds = restrictedToWarbandArchetypeNames ?? [],
             GrantsNextExplorationBonusDie = grantsNextExplorationBonusDie
         };
@@ -1376,7 +1391,9 @@ public class RulesTests
     // branche catch-all (sans restriction) pour toutes les autres.
     private static ExplorationResult Straggler() => new()
     {
-        DiceCount = 2, Value = 4, RollsIndependently = true,
+        DiceCount = 2,
+        Value = 4,
+        RollsIndependently = true,
         Outcomes =
         [
             Outcome(ExplorationOutcomeKind.Gold, restrictedToWarbandArchetypeNames: ["Skaven of Clan Eshin"]),
@@ -1389,7 +1406,8 @@ public class RulesTests
     // Corpse (2,3): five mutually exclusive sub-roll branches, no Auto branch at all.
     private static ExplorationResult Corpse() => new()
     {
-        DiceCount = 2, Value = 3,
+        DiceCount = 2,
+        Value = 3,
         Outcomes =
         [
             Outcome(ExplorationOutcomeKind.Gold, 1, 2),
@@ -1403,21 +1421,26 @@ public class RulesTests
     // Shop (2,2): Auto gold branch + a sub-roll-gated bonus item on the SAME die (roll of 1).
     private static ExplorationResult Shop() => new()
     {
-        DiceCount = 2, Value = 2,
+        DiceCount = 2,
+        Value = 2,
         Outcomes = [Outcome(ExplorationOutcomeKind.Gold), Outcome(ExplorationOutcomeKind.Item, 1, 1)]
     };
 
     // Well (2,1): stat test, Pass = wyrdstone, Fail = sickness (no sub-roll at all).
     private static ExplorationResult Well() => new()
     {
-        DiceCount = 2, Value = 1, StatTestField = ExplorationStatField.Toughness,
+        DiceCount = 2,
+        Value = 1,
+        StatTestField = ExplorationStatField.Toughness,
         Outcomes = [Outcome(ExplorationOutcomeKind.Wyrdstone, statTestPass: true), Outcome(ExplorationOutcomeKind.None, statTestPass: false)]
     };
 
     // Merchant's House (5,4): paired 2D6 double check, normal roll = gold, a double = the item instead.
     private static ExplorationResult MerchantsHouse() => new()
     {
-        DiceCount = 5, Value = 4, RequiresDoubleRoll = true,
+        DiceCount = 5,
+        Value = 4,
+        RequiresDoubleRoll = true,
         Outcomes = [Outcome(ExplorationOutcomeKind.Gold), Outcome(ExplorationOutcomeKind.Item, requiresDoubleRoll: true)]
     };
 
@@ -1425,7 +1448,9 @@ public class RulesTests
     // bonus item (Wardog) - only a Pass branch exists, Fail resolves to nothing.
     private static ExplorationResult ShatteredBuilding() => new()
     {
-        DiceCount = 5, Value = 5, BonusStatTestField = ExplorationStatField.Leadership,
+        DiceCount = 5,
+        Value = 5,
+        BonusStatTestField = ExplorationStatField.Leadership,
         Outcomes = [Outcome(ExplorationOutcomeKind.Wyrdstone), Outcome(ExplorationOutcomeKind.Item, statTestPass: true)]
     };
 
@@ -1656,7 +1681,9 @@ public class RulesTests
     // restriction - every item on the list is checked on its own D6 against its own threshold instead.
     private static ExplorationResult HiddenTreasure() => new()
     {
-        DiceCount = 6, Value = 2, RollsIndependently = true,
+        DiceCount = 6,
+        Value = 2,
+        RollsIndependently = true,
         Outcomes =
         [
             Outcome(ExplorationOutcomeKind.Wyrdstone, 4),
@@ -2026,7 +2053,9 @@ public class RulesTests
             new SkillEffect { Moment = EffectMoment.SkillChoice, Kind = EffectKind.Prerequisite, Condition = EffectCondition.Spellcaster },
             new SkillEffect
             {
-                Moment = EffectMoment.SkillChoice, Kind = EffectKind.Prerequisite, Condition = EffectCondition.NotInWarbandOrArchetype,
+                Moment = EffectMoment.SkillChoice,
+                Kind = EffectKind.Prerequisite,
+                Condition = EffectCondition.NotInWarbandOrArchetype,
                 ConditionTargets = ["warband.sisters-of-sigmar", "warrior.witch-hunters.warrior-priest"],
             });
         var warrior = WarriorWith(1);
@@ -2245,8 +2274,15 @@ public class RulesTests
     [Fact]
     public void EffectHandling_ClearUnusedFields_KeepsDiscountFields()
     {
-        var haggle = new SkillEffect { Moment = EffectMoment.Purchase, Kind = EffectKind.Discount, Value = "2D6", MinimumPrice = 1,
-            Condition = EffectCondition.CarriesItem, ConditionTargets = ["equipment.x"] };
+        var haggle = new SkillEffect
+        {
+            Moment = EffectMoment.Purchase,
+            Kind = EffectKind.Discount,
+            Value = "2D6",
+            MinimumPrice = 1,
+            Condition = EffectCondition.CarriesItem,
+            ConditionTargets = ["equipment.x"]
+        };
 
         EffectHandling.ClearUnusedFields(haggle);
 

@@ -205,10 +205,14 @@ public class AdvancementServiceTests : IDisposable
         var warrior = new Warrior { Movement = 4, WeaponSkill = 3, BallisticSkill = 3, Strength = 3, Toughness = 3, Wounds = 1, Initiative = 3, Attacks = 1, Leadership = 7 };
         int Read(Warrior w) => field switch
         {
-            CharacteristicField.Movement => w.Movement, CharacteristicField.WeaponSkill => w.WeaponSkill,
-            CharacteristicField.BallisticSkill => w.BallisticSkill, CharacteristicField.Strength => w.Strength,
-            CharacteristicField.Toughness => w.Toughness, CharacteristicField.Wounds => w.Wounds,
-            CharacteristicField.Initiative => w.Initiative, CharacteristicField.Attacks => w.Attacks,
+            CharacteristicField.Movement => w.Movement,
+            CharacteristicField.WeaponSkill => w.WeaponSkill,
+            CharacteristicField.BallisticSkill => w.BallisticSkill,
+            CharacteristicField.Strength => w.Strength,
+            CharacteristicField.Toughness => w.Toughness,
+            CharacteristicField.Wounds => w.Wounds,
+            CharacteristicField.Initiative => w.Initiative,
+            CharacteristicField.Attacks => w.Attacks,
             _ => w.Leadership,
         };
         var before = Read(warrior);

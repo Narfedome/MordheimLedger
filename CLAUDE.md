@@ -4,6 +4,15 @@ Application MAUI (.NET 10) de suivi de bandes et de campagnes Mordheim. Contexte
 avancement détaillé : [ROADMAP.md](ROADMAP.md). Ce fichier est là pour reprendre le fil d'une
 machine/session à l'autre (l'utilisateur développe depuis plusieurs PC).
 
+## Izanagi
+
+- Spec, qui fait foi : `docs/specs/2026-12-02-mordheim-ledger-design.md`. Plans par jalon : `docs/plans/`.
+- Vérifier avant de pousser ou de rendre une tâche : `scripts/check.sh`. Le hook `.githooks/pre-push` lance `scripts/check.sh --host` (activation, une fois par clone : `git config core.hooksPath .githooks`).
+- Relecture : `docs/CODING_STANDARDS.md` pour tous les langages, et `docs/standards/<langage>.md` pour chaque langage.
+- Jalons : `/izanagi:jalon`, réglé par `.izanagi/config.env`.
+- Dans ce projet, les skills `izanagi:*` priment sur tout autre skill de même rôle (cadrage, plan, TDD, revue, diagnostic). Ne lance pas à leur place un skill d'un autre plugin.
+- Issues : GitHub Issues (`gh`), voir `docs/agents/issue-tracker.md` ; libellés de tri : `docs/agents/triage-labels.md` ; vocabulaire du domaine : `CONTEXT.md` à la racine, voir `docs/agents/domain.md`.
+
 ## Architecture
 
 Reprend délibérément les patterns du projet sœur **DmTools** (`D:\Dev\DmTools` sur cette machine —

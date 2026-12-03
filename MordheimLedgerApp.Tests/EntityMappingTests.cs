@@ -619,7 +619,10 @@ public class EntityMappingTests
     {
         var warband = new Warband
         {
-            Id = 4, Name = "Court of Mortis", IsArchived = true, ArchivedAt = new DateTime(2026, 11, 26, 18, 30, 0),
+            Id = 4,
+            Name = "Court of Mortis",
+            IsArchived = true,
+            ArchivedAt = new DateTime(2026, 11, 26, 18, 30, 0),
             OpponentRatings = new List<int> { 176, 195 }
         };
 
@@ -660,8 +663,14 @@ public class EntityMappingTests
     {
         var archetype = new WarriorArchetype
         {
-            Id = 11, Name = "Vampire", NameKey = "vampire-name", IsHero = true, MinCount = 1,
-            IsLeader = isLeader, CanBeRehiredAfterDeath = rehireable, IsDesignatedSuccessor = designated
+            Id = 11,
+            Name = "Vampire",
+            NameKey = "vampire-name",
+            IsHero = true,
+            MinCount = 1,
+            IsLeader = isLeader,
+            CanBeRehiredAfterDeath = rehireable,
+            IsDesignatedSuccessor = designated
         };
 
         var roundTripped = archetype.ToEntity().ToModel(new Dictionary<string, string> { ["vampire-name"] = archetype.Name });

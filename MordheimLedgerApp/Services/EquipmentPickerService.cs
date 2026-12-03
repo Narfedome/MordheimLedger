@@ -79,9 +79,9 @@ public interface IEquipmentPickerService
 public class EquipmentPickerService : IEquipmentPickerService
 {
     private readonly IServiceProvider _provider;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
 
-    public EquipmentPickerService(IServiceProvider provider, ILibraryService libraryService)
+    public EquipmentPickerService(IServiceProvider provider, ILibraryReader libraryService)
     {
         _provider = provider;
         _libraryService = libraryService;

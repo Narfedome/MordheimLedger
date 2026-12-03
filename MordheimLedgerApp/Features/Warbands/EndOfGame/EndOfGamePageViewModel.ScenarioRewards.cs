@@ -93,7 +93,7 @@ public partial class EndOfGamePageViewModel
             sentences.Add(string.Format(Loc["HistoryScenarioGoldSentence"], ScenarioGold));
         if (ScenarioWyrdstoneShards > 0)
             sentences.Add(string.Format(Loc["HistoryScenarioWyrdstoneSentence"], ScenarioWyrdstoneShards));
-        await new PostBattleSequenceService(_warbandService).ApplyScenarioRewardsAsync(Warband, ScenarioGold, ScenarioWyrdstoneShards);
+        await _services.Sequence.ApplyScenarioRewardsAsync(Warband, ScenarioGold, ScenarioWyrdstoneShards);
 
         // Les objets eux-mêmes entrent dans la réserve via ReserveGains (voir BuildReserve), écrite par
         // ApplyReserveAsync - ici, seulement l'historique.

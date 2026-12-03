@@ -15,7 +15,7 @@ public partial class WarriorEditDialogViewModel : DialogViewModel<bool>
 {
     private readonly Warband _warband;
     private readonly IWarbandService _warbandService;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly IDetailDialogService _detailDialogs;
     private readonly IEquipmentPickerService _equipmentPicker;
     private readonly ISkillPickerService _skillPicker;
@@ -218,7 +218,7 @@ public partial class WarriorEditDialogViewModel : DialogViewModel<bool>
     public ObservableCollection<WarriorMutation> Mutations { get; }
 
     public WarriorEditDialogViewModel(Warrior item, string title, Warband warband, IWarbandService warbandService,
-        ILibraryService libraryService, IDetailDialogService detailDialogs, IEquipmentPickerService equipmentPicker, ISkillPickerService skillPicker,
+        ILibraryReader libraryService, IDetailDialogService detailDialogs, IEquipmentPickerService equipmentPicker, ISkillPickerService skillPicker,
         IInjuryPickerService injuryPicker, ISpellPickerService spellPicker, bool isSpellcaster, IReadOnlyList<MagicSchool> magicSchools,
         IMutationPickerService mutationPicker, bool isMutant, IReadOnlyList<SpecialRule> specialRules)
     {

@@ -18,7 +18,7 @@ namespace MordheimLedgerApp.Features.Warbands;
 public partial class WarbandDetailViewModel : BaseViewModel
 {
     private readonly IWarbandService _warbandService;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly IDetailDialogService _detailDialogs;
     private readonly IEquipmentPickerService _equipmentPicker;
     private readonly ISkillPickerService _skillPicker;
@@ -69,7 +69,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
     private async Task UnarchiveAsync()
     {
         if (Warband is not { IsArchived: true } warband) return;
-        await new LeaderSuccessionService(_warbandService).UnarchiveAsync(warband);
+        await _leaderSuccession.UnarchiveAsync(warband);
         await LoadAsync(WarbandId);
     }
 
@@ -197,13 +197,21 @@ public partial class WarbandDetailViewModel : BaseViewModel
 
     private readonly LobbySession _lobby;
 
-    public WarbandDetailViewModel(IWarbandService warbandService, ILibraryService libraryService, IDetailDialogService detailDialogs,
+    private readonly ILeaderSuccessionService _leaderSuccession;
+    private readonly IWarriorDepartureService _departures;
+    private readonly ISingleUseService _singleUse;
+
+    public WarbandDetailViewModel(IWarbandService warbandService, ILibraryReader libraryService, IDetailDialogService detailDialogs,
         IEquipmentPickerService equipmentPicker, ISkillPickerService skillPicker, IInjuryPickerService injuryPicker,
         ISpellPickerService spellPicker, IMutationPickerService mutationPicker, IHiredSwordPickerService hiredSwordPicker,
         IDramatisPersonaPickerService dramatisPersonaPicker, ISellEquipmentPickerService sellEquipmentPicker,
-        Core.Exchange.ExchangeService exchange, LobbySession lobby)
+        Core.Exchange.ExchangeService exchange, LobbySession lobby, ILeaderSuccessionService leaderSuccession,
+        IWarriorDepartureService departures, ISingleUseService singleUse)
     {
         _exchange = exchange;
+        _leaderSuccession = leaderSuccession;
+        _departures = departures;
+        _singleUse = singleUse;
         _lobby = lobby;
         WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, m) => ((WarbandDetailViewModel)r).RefreshConnectedGame());
         WeakReferenceMessenger.Default.Register<LobbyEndedMessage>(this, (r, m) => ((WarbandDetailViewModel)r).OnConnectedGameEnded(m.Reason));
@@ -443,7 +451,8 @@ public partial class WarbandDetailViewModel : BaseViewModel
     private Task OpenOpponent(Lobby.OpponentRow row) => Shell.Current.GoToAsync($"{nameof(Lobby.OpponentWarbandPage)}?playerId={row.PlayerId}");
 
     /// <summary>« Annuler la partie » (v2, lot 4b) : la bande n'est plus « en partie », rien d'autre n'est enregistré ni
-    /// défait (ce que « Avant la partie » a noté reste dans l'Historique). Quitte aussi la partie connectée en cours.</summary>
+    /// défait (ce que « Avant la partie » a noté reste dans l'Historique), sauf les objets à usage unique pris pour la partie
+    /// (1.6), qui restent sur la fiche. Quitte aussi la partie connectée en cours.</summary>
     [RelayCommand]
     private async Task CancelGame()
     {
@@ -451,6 +460,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
         if (!await ConfirmAsync(Loc["CancelGameTitle"], Loc["CancelGameConfirm"], Loc["CancelGameButton"], Loc["CancelGameKeep"], destructive: true)) return;
         warband.GameInProgress = false;
         await _warbandService.SaveWarbandAsync(warband);
+        await _warbandService.ReplaceGameItemUsesAsync(warband.Id, Array.Empty<GameItemUse>());
         if (_lobby.IsPlayingWith(warband.Id)) await _lobby.LeaveAsync();
         await LoadAsync(warband.Id);
     }

@@ -39,7 +39,7 @@ public partial class WarbandArchetypeDetailDialogViewModel : ReadOnlyDialogViewM
     [ObservableProperty]
     private List<NamedRef> equipmentLists = new();
 
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly IDetailDialogService _detailDialogs;
     private bool _warriorsLoaded;
     private bool _equipmentListsLoaded;
@@ -64,7 +64,7 @@ public partial class WarbandArchetypeDetailDialogViewModel : ReadOnlyDialogViewM
     public bool HasSpecialRules => Item.SpecialRules.Count > 0;
     public bool HasMagicSchools => Item.MagicSchools.Count > 0;
 
-    public WarbandArchetypeDetailDialogViewModel(WarbandArchetype item, ILibraryService libraryService, IDetailDialogService detailDialogs)
+    public WarbandArchetypeDetailDialogViewModel(WarbandArchetype item, ILibraryReader libraryService, IDetailDialogService detailDialogs)
     {
         Item = item;
         Title = item.Name;

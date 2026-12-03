@@ -19,12 +19,12 @@ public class WarbandService : IWarbandService
         await _db.Initialization;
         await _db.RunInTransactionAsync(work);
     }
-    private readonly ILibraryService _library;
+    private readonly ILibraryReader _library;
     private readonly WarriorPhotoStore? _photos;
 
     /// <summary>photos is optional only so tests that don't care about Warrior.PhotoPath can skip it -
     /// the app always registers one (MauiProgram), so deleting a warrior also deletes its photo file.</summary>
-    public WarbandService(AppDatabase db, ILibraryService library, WarriorPhotoStore? photos = null)
+    public WarbandService(AppDatabase db, ILibraryReader library, WarriorPhotoStore? photos = null)
     {
         _db = db;
         _library = library;

@@ -17,7 +17,7 @@ public partial class DramatisPersonaEditDialogViewModel : DialogViewModel<bool>
     private readonly ISpecialRulePickerService _specialRulePicker;
     private readonly IMagicSchoolPickerService _magicSchoolPicker;
     private readonly IDetailDialogService _detailDialogs;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
 
     protected override bool CancelResult => false;
 
@@ -75,7 +75,7 @@ public partial class DramatisPersonaEditDialogViewModel : DialogViewModel<bool>
 
     public DramatisPersonaEditDialogViewModel(DramatisPersona item, string title, IWarbandArchetypePickerService warbandPicker,
         IEquipmentPickerService equipmentPicker, ISkillPickerService skillPicker, ISpecialRulePickerService specialRulePicker,
-        IMagicSchoolPickerService magicSchoolPicker, IDetailDialogService detailDialogs, ILibraryService libraryService,
+        IMagicSchoolPickerService magicSchoolPicker, IDetailDialogService detailDialogs, ILibraryReader libraryService,
         IReadOnlyList<WarbandArchetype> allWarbandArchetypes, IReadOnlyList<EquipmentItem> initialStartingEquipment,
         IReadOnlyList<DramatisPersona>? allPersonae = null)
     {

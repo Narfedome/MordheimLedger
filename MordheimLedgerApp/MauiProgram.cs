@@ -143,8 +143,11 @@ namespace MordheimLedgerApp
             builder.Services.AddSingleton<AppShell>();
             builder.Services.AddTransient<OnboardingViewModel>();
             builder.Services.AddTransient<OnboardingPage>();
+            builder.Services.AddTransient<Func<OnboardingPage>>(sp => () => sp.GetRequiredService<OnboardingPage>());
             builder.Services.AddTransient<LoadingService>();
+            // Une seule instance du catalogue, vue en lecture seule (ILibraryReader) par la plupart des écrans.
             builder.Services.AddSingleton<ILibraryService, LibraryService>();
+            builder.Services.AddSingleton<ILibraryReader>(sp => sp.GetRequiredService<ILibraryService>());
             builder.Services.AddSingleton(WarriorPhotos.Store);
             // Copie de secours d'avant la dernière restauration : exclue de la sauvegarde Google d'Android
             // (Platforms/Android/Resources/xml/*backup*.xml).
@@ -152,6 +155,18 @@ namespace MordheimLedgerApp
             builder.Services.AddSingleton(sp => new BackupService(sp.GetRequiredService<AppDatabase>(), WarriorPhotos.Store,
                 Path.Combine(FileSystem.AppDataDirectory, "restore-undo" + BackupService.FileExtension)));
             builder.Services.AddSingleton<IWarbandService, WarbandService>();
+            // Services Core de la Fin de partie (voir PostBattleServices) : transient, comme les ViewModels qui les reçoivent.
+            builder.Services.AddTransient<IInjuryService, InjuryService>();
+            builder.Services.AddTransient<IAdvancementService, AdvancementService>();
+            builder.Services.AddTransient<IRosterChangeService, RosterChangeService>();
+            builder.Services.AddTransient<IPostBattleSequenceService, PostBattleSequenceService>();
+            builder.Services.AddTransient<IPostBattleTradingService, PostBattleTradingService>();
+            builder.Services.AddTransient<IExplorationRewardService, ExplorationRewardService>();
+            builder.Services.AddTransient<ILeaderSuccessionService, LeaderSuccessionService>();
+            builder.Services.AddTransient<ISingleUseService, SingleUseService>();
+            builder.Services.AddTransient<ISpellLearningService, SpellLearningService>();
+            builder.Services.AddTransient<IWarriorDepartureService, WarriorDepartureService>();
+            builder.Services.AddTransient<Features.Warbands.EndOfGame.PostBattleServices>();
             builder.Services.AddSingleton<IDetailDialogService, DetailDialogService>();
             builder.Services.AddSingleton<SampleWarbandService>();
             builder.Services.AddSingleton<AppTourService>();

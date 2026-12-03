@@ -61,7 +61,7 @@ public partial class EndOfGamePageViewModel
         }
 
         var leader = SurvivingLeader?.Warrior;
-        var sacrifices = await new PostBattleSequenceService(_warbandService).ApplyCaptivesAsync(Warband, outcomes,
+        var sacrifices = await _services.Sequence.ApplyCaptivesAsync(Warband, outcomes,
             Henchmen.Select(r => r.Warrior), warriorArchetypesByOfficialId.GetValueOrDefault(OfficialIds.ZombieWarrior), leader);
         for (var i = 0; i < sacrifices; i++)
             sentences.Add(string.Format(Loc["HistoryCapturedEnemySacrificedSentence"], leader!.Name));
@@ -75,7 +75,7 @@ public partial class EndOfGamePageViewModel
         if (Warband is null || ShardsToSell <= 0) return;
 
         var gold = WyrdstoneSaleValue;
-        var sold = await new PostBattleSequenceService(_warbandService).SellWyrdstoneAsync(Warband, ShardsToSell, gold);
+        var sold = await _services.Sequence.SellWyrdstoneAsync(Warband, ShardsToSell, gold);
         if (sold > 0) sentences.Add(string.Format(Loc["HistoryWyrdstoneSaleSentence"], sold, gold));
     }
 
@@ -176,7 +176,7 @@ public partial class EndOfGamePageViewModel
         }
 
         // "Ulli et Marquand ne se séparent jamais" : le service recrute aussi le partenaire, sans frais de plus.
-        await new PostBattleTradingService(_warbandService).ApplyRareItemSearchAsync(Warband, itemCosts, recruitments, localizedEquipment);
+        await _services.Trading.ApplyRareItemSearchAsync(Warband, itemCosts, recruitments, localizedEquipment);
     }
 
     /// <summary>"Vagabond" departure (voir DramatisPersona.IsWanderer) - retour utilisateur 2026-09-01 :
@@ -224,7 +224,7 @@ public partial class EndOfGamePageViewModel
             sentences.Add(string.Format(warrior.IsHostileThisBattle ? Loc["HistoryDramatisPersonaCorruptedSentence"] : Loc["HistoryDramatisPersonaDepartedSentence"], warrior.Name));
         }
         // Suppressions et délais : PostBattleSequenceService (Core, testé).
-        await new PostBattleSequenceService(_warbandService).DepartWanderersAsync(Warband.Id, departures);
+        await _services.Sequence.DepartWanderersAsync(Warband.Id, departures);
     }
 
     /// <summary>Étape "Dramatis Personae" (EndOfGamePageViewModel.IsDramatisPersonaeStep) - règle la
@@ -245,7 +245,7 @@ public partial class EndOfGamePageViewModel
         if (Warband is null) return;
 
         // Écritures (soldes, départs, paiements de la paire) : PostBattleSequenceService (Core, testé) ; ici les phrases.
-        var sequence = new PostBattleSequenceService(_warbandService);
+        var sequence = _services.Sequence;
         var decisions = new List<UpkeepDecision>();
         foreach (var entry in LivingDramatisPersonaUpkeepEntries)
         {
@@ -320,7 +320,7 @@ public partial class EndOfGamePageViewModel
             }
 
             sentences.Add(string.Format(Loc["HistoryPairDuelLostSentence"], warrior.Name, entry.Name));
-            await new PostBattleSequenceService(_warbandService).LoseDuelAsync(warrior);
+            await _services.Sequence.LoseDuelAsync(warrior);
             return;
         }
     }
@@ -335,7 +335,7 @@ public partial class EndOfGamePageViewModel
         if (Warband is null) return;
 
         // Écritures (soldes, embauche) : PostBattleSequenceService (Core, testé) ; ici les phrases.
-        var sequence = new PostBattleSequenceService(_warbandService);
+        var sequence = _services.Sequence;
         var decisions = new List<UpkeepDecision>();
         foreach (var entry in LivingHiredSwordUpkeepEntries)
         {

@@ -16,7 +16,7 @@ public partial class WarbandListViewModel : BaseViewModel
     private readonly IWarbandArchetypePickerNavigationService _pickerNavigation;
     private readonly IWarbandService _warbandService;
     private readonly IWarbandArchetypePickerService _warbandArchetypePickerService;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly IDetailDialogService _detailDialogs;
     private readonly IEquipmentPickerService _equipmentPickerService;
     private readonly ISkillPickerService _skillPickerService;
@@ -80,14 +80,17 @@ public partial class WarbandListViewModel : BaseViewModel
 
     public bool CanUnarchiveSelectedWarband => SelectedRow is { IsArchived: true };
 
+    private readonly ILeaderSuccessionService _leaderSuccession;
+
     public WarbandListViewModel(IWarbandArchetypePickerNavigationService pickerNavigation,
         IWarbandService warbandService, IWarbandArchetypePickerService warbandArchetypePickerService,
-        ILibraryService libraryService, IDetailDialogService detailDialogs, IEquipmentPickerService equipmentPickerService,
+        ILibraryReader libraryService, IDetailDialogService detailDialogs, IEquipmentPickerService equipmentPickerService,
         ISkillPickerService skillPickerService, ISpellPickerService spellPickerService, IInjuryPickerService injuryPickerService,
         IMutationPickerService mutationPickerService, IHiredSwordPickerService hiredSwordPickerService,
-        OfficialContentService officialContent, ExchangeService exchange, LobbySession lobby)
+        OfficialContentService officialContent, ExchangeService exchange, LobbySession lobby, ILeaderSuccessionService leaderSuccession)
     {
         _exchange = exchange;
+        _leaderSuccession = leaderSuccession;
         _lobby = lobby;
         _officialContent = officialContent;
         // Fichier .mordheim ouvert depuis une autre appli pendant que l'appli tourne (voir ExchangeFiles.Receive).
@@ -193,7 +196,7 @@ public partial class WarbandListViewModel : BaseViewModel
         if (SelectedRow is not { IsArchived: true } row) return;
         await Loading.RunAsync(async () =>
         {
-            await new LeaderSuccessionService(_warbandService).UnarchiveAsync(row.Warband);
+            await _leaderSuccession.UnarchiveAsync(row.Warband);
             await InitializeAsync();
         });
     }
@@ -211,7 +214,8 @@ public partial class WarbandListViewModel : BaseViewModel
     [RelayCommand]
     private async Task JoinConnectedGame()
     {
-        var warbands = (await _warbandService.GetWarbandsAsync()).Where(w => !w.GameInProgress).ToList();
+        // Une bande archivée (1.6) ne joue plus : désarchivée d'abord.
+        var warbands = (await _warbandService.GetWarbandsAsync()).Where(w => !w.GameInProgress && !w.IsArchived).ToList();
         var choices = new List<Lobby.WarbandChoiceRow>();
         foreach (var warband in warbands)
             choices.Add(new Lobby.WarbandChoiceRow(warband, string.Format(Loc["LobbyWarbandChoiceDetail"],

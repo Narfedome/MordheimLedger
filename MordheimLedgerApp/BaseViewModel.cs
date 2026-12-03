@@ -11,7 +11,8 @@ public abstract partial class BaseViewModel : ObservableObject
 
     // Cached per ViewModel instance (LoadingService is registered Transient): each page gets its own
     // loading indicator, so a long load on one tab doesn't show a spinner on another tab visited
-    // meanwhile.
+    // meanwhile. Résolu ici plutôt qu'injecté (exception assumée au plan Clean Code, lot 3) : ~60 ViewModels en
+    // héritent, dont tous les dialogs construits avec new.
     private LoadingService? _loading;
     public LoadingService Loading =>
         _loading ??= IPlatformApplication.Current!.Services.GetRequiredService<LoadingService>();
@@ -70,6 +71,7 @@ public abstract partial class BaseViewModel : ObservableObject
     /// <summary>Partage d'une entrée du Codex (v2, lots 2 et 3), voir ShareAsync. entityType : table du catalogue (ex.
     /// typeof(EquipmentItemEntity)) ; un type de bande emmène ses types de guerrier et ses listes d'équipement
     /// (ExchangeService.ExportCatalogAsync).</summary>
+    /// Service résolu ici (exception assumée, comme Loading) : ~15 ViewModels du Codex partagent, souvent créés avec new.
     protected Task ShareCatalogEntryAsync(Type entityType, int id, string name) =>
         ShareAsync(name, isWarband: false, options => IPlatformApplication.Current!.Services
             .GetRequiredService<Core.Exchange.ExchangeService>()

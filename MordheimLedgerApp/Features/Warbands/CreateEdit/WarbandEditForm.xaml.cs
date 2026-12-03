@@ -31,6 +31,7 @@ public partial class WarbandEditForm : FormContent<bool>
         Loaded += OnLoaded;
     }
 
+    // Résolu ici (exception assumée) : la forme est créée avec new par les ViewModels, à la frontière de l'UI.
     private static AppTourService? TourService => IPlatformApplication.Current?.Services.GetService<AppTourService>();
 
     private async void OnLoaded(object? sender, EventArgs e)

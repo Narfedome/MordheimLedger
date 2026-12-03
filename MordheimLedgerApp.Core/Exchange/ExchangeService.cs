@@ -186,6 +186,12 @@ public sealed class ExchangeService
                 if (value is int id && id != 0) result.References[column.Name] = exporter.Reference(target, id);
                 continue;
             }
+            if (table.ListReferences.FirstOrDefault(r => r.Column == column.Name) is { Target: { } listTarget })
+            {
+                var keys = ParseIds(value as string).Select(id => exporter.Reference(listTarget, id)).ToList();
+                if (keys.Count > 0) result.ListReferences[column.Name] = keys;
+                continue;
+            }
             if (table.Type == typeof(WarriorEntity) && column.Name == nameof(WarriorEntity.PhotoPath))
                 value = await ExportPhotoAsync((string?)value, options, package);
             result.Values[column.Name] = Serialize(value, PropertyType(table.Type, column));
@@ -533,6 +539,12 @@ public sealed class ExchangeService
                     ? plan.MapReference(target, key)
                     : EmptyReference(table.Type, column));
             }
+            else if (table.ListReferences.FirstOrDefault(r => r.Column == column.Name) is { Target: { } listTarget })
+            {
+                column.SetValue(row, source.ListReferences.TryGetValue(column.Name, out var keys) && keys.Count > 0
+                    ? string.Join(',', keys.Select(k => plan.MapReference(listTarget, k)))
+                    : null);
+            }
             else if (source.Values.TryGetValue(column.Name, out var value))
             {
                 column.SetValue(row, Deserialize(value, PropertyType(table.Type, column)));
@@ -675,6 +687,8 @@ public sealed class ExchangeService
         {
             foreach (var (column, key) in row.References)
                 Check(table.References.FirstOrDefault(r => r.Column == column).Target, key);
+            foreach (var (column, keys) in row.ListReferences)
+                foreach (var key in keys) Check(table.ListReferences.FirstOrDefault(r => r.Column == column).Target, key);
             foreach (var (childName, children) in row.Children)
             {
                 var child = PlayedDataSchema.ByName(childName);

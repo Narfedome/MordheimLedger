@@ -128,6 +128,40 @@ public class ExchangeServiceTests : IDisposable
         Assert.Contains((await _bob.Warbands.GetHistoryEntriesAsync(imported.Id)), h => h.Text == "Victoire au Puits.");
     }
 
+    /// <summary>1.6 : dépendance, école apprise par le Grimoire et règles gagnées voyagent comme des références au
+    /// catalogue ; les objets pris pour la partie en cours restent sur l'appareil (PlayedDataSchema.NotTransported).</summary>
+    [Fact]
+    public async Task Warband_RoundTrip_KeepsAddictionExtraSchoolAndGainedRules_ButNotTheGameInProgress()
+    {
+        var warband = await SampleAsync(_alice);
+        var captain = (await _alice.Warbands.GetWarriorsAsync(warband.Id, "en")).First(w => w.IsHero);
+        var db = _alice.Db.Connection;
+        var shade = await db.ExecuteScalarAsync<int>("SELECT Id FROM EquipmentItemEntity WHERE OfficialId = 'equipment.crimson-shade'");
+        var school = await db.ExecuteScalarAsync<int>("SELECT Id FROM MagicSchoolEntity WHERE OfficialId IS NOT NULL ORDER BY Id LIMIT 1");
+        var rules = (await db.QueryScalarsAsync<int>("SELECT Id FROM SpecialRuleEntity WHERE OfficialId IS NOT NULL ORDER BY Id LIMIT 2")).ToList();
+        await db.ExecuteAsync("UPDATE WarriorEntity SET AddictedToEquipmentItemId = ?, ExtraMagicSchoolId = ?, GainedSpecialRuleIds = ? WHERE Id = ?",
+            shade, school, string.Join(',', rules), captain.Id);
+        await db.InsertAsync(new GameItemUseEntity { WarbandId = warband.Id, WarriorId = captain.Id, EquipmentItemId = shade });
+
+        var package = await ThroughArchiveAsync(await _alice.Exchange.ExportWarbandsAsync([warband.Id]));
+        var result = await _bob.Exchange.ImportAsync(package);
+
+        var bobId = Assert.Single(result.WarbandIds);
+        var bobCaptain = await _bob.Db.Connection.Table<WarriorEntity>().FirstAsync(w => w.WarbandId == bobId && w.Name == captain.Name);
+        async Task<string?> OfficialIdAsync(string table, int? id) =>
+            await _bob.Db.Connection.ExecuteScalarAsync<string?>($"SELECT OfficialId FROM {table} WHERE Id = ?", id);
+        async Task<string?> AliceOfficialIdAsync(string table, int id) =>
+            await db.ExecuteScalarAsync<string?>($"SELECT OfficialId FROM {table} WHERE Id = ?", id);
+
+        Assert.Equal("equipment.crimson-shade", await OfficialIdAsync("EquipmentItemEntity", bobCaptain.AddictedToEquipmentItemId));
+        Assert.Equal(await AliceOfficialIdAsync("MagicSchoolEntity", school), await OfficialIdAsync("MagicSchoolEntity", bobCaptain.ExtraMagicSchoolId));
+        var bobRules = bobCaptain.GainedSpecialRuleIds!.Split(',').Select(int.Parse).ToList();
+        Assert.Equal(
+            await Task.WhenAll(rules.Select(r => AliceOfficialIdAsync("SpecialRuleEntity", r))),
+            await Task.WhenAll(bobRules.Select(r => OfficialIdAsync("SpecialRuleEntity", r))));
+        Assert.Equal(0, await _bob.Db.Connection.Table<GameItemUseEntity>().CountAsync(u => u.WarbandId == bobId));
+    }
+
     [Fact]
     public async Task ReimportedWarband_IsRecognized_CopiedByDefault_OrReplaced()
     {
@@ -280,6 +314,12 @@ public class ExchangeServiceTests : IDisposable
 
         Assert.Equal([CatalogEntry.OfficialPrefix + persona.OfficialId], Core.Lobby.OpponentRosterFacts.DramatisPersonaKeys(json));
         Assert.Empty(Core.Lobby.OpponentRosterFacts.DramatisPersonaKeys("pas du json"));
+
+        // 1.6 : un Dramatis Persona parti (ou mort) reste dans la bande comme Mention honorable, mais n'est plus aligné.
+        await _alice.Db.Connection.ExecuteAsync("UPDATE WarriorEntity SET Status = ? WHERE DramatisPersonaId = ?",
+            (int)WarriorStatus.Retired, persona.Id);
+        json = ExchangeArchive.ToJson(await _alice.Exchange.ExportWarbandsAsync([warband.Id], new ExchangeExportOptions(IncludePhotos: false)));
+        Assert.Empty(Core.Lobby.OpponentRosterFacts.DramatisPersonaKeys(json));
     }
 
     /// <summary>Bande adverse d'une partie connectée (v2, lot 4a) : lue dans une base temporaire, rien n'arrive dans
@@ -354,12 +394,13 @@ public class ExchangeServiceTests : IDisposable
         foreach (var table in PlayedDataSchema.Tables)
             foreach (var property in table.Type.GetProperties().Where(p => p.Name.EndsWith("Id", StringComparison.Ordinal)))
                 Assert.True(property.Name == "Id" || property.Name == table.ParentColumn
-                    || table.References.Any(r => r.Column == property.Name) || table.Excluded.Contains(property.Name),
+                    || table.References.Any(r => r.Column == property.Name) || table.Excluded.Contains(property.Name)
+                    || table.ListReferences.Any(r => r.Column == property.Name),
                     $"{table.Type.Name}.{property.Name} n'est pas déclarée dans PlayedDataSchema");
 
-        Assert.Equal(AppDatabase.WarbandChildTables.Append(nameof(WarriorEntity)).Order(),
+        Assert.Equal(AppDatabase.WarbandChildTables.Except(PlayedDataSchema.NotTransported).Append(nameof(WarriorEntity)).Order(),
             PlayedDataSchema.ChildrenOf(typeof(WarbandEntity)).Select(t => t.Type.Name).Order());
-        Assert.Equal(AppDatabase.WarriorChildTables.Order(),
+        Assert.Equal(AppDatabase.WarriorChildTables.Except(PlayedDataSchema.NotTransported).Order(),
             PlayedDataSchema.ChildrenOf(typeof(WarriorEntity)).Select(t => t.Type.Name).Order());
     }
 }

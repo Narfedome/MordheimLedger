@@ -84,6 +84,9 @@ public sealed class PlayedRow
     /// <summary>Colonne de référence au catalogue -> clé de la ligne visée (absente si aucune).</summary>
     public SortedDictionary<string, string> References { get; set; } = new(StringComparer.Ordinal);
 
+    /// <summary>Colonne qui liste des lignes du catalogue -> clés des lignes visées (absente si la liste est vide).</summary>
+    public SortedDictionary<string, List<string>> ListReferences { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>Table enfant -> lignes, dans l'ordre de création.</summary>
     public SortedDictionary<string, List<PlayedRow>> Children { get; set; } = new(StringComparer.Ordinal);
 }

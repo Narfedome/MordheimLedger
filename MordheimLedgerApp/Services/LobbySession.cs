@@ -69,8 +69,9 @@ public sealed class LobbySession
         return result;
     }
 
-    /// <summary>Valeur de bande la plus haute parmi les adversaires (aide des Dramatis Personae), null sans adversaire.</summary>
-    public int? HighestOpponentRating => Opponents.Select(p => p.Warband?.Rating).Max();
+    /// <summary>Valeurs des bandes adverses connues, pour les champs « Adversaires » du début de partie (outsider, aide
+    /// des Dramatis Personae).</summary>
+    public IReadOnlyList<int> OpponentRatings => Opponents.Select(p => p.Warband?.Rating).OfType<int>().ToList();
 
     public string PlayerNameOf(string playerId) => State.Players.FirstOrDefault(p => p.Id == playerId)?.Name ?? "?";
 

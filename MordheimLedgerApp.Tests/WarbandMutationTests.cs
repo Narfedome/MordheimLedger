@@ -779,15 +779,21 @@ public class WarbandMutationTests : IDisposable
 
         var brokenDuplicate = new ExplorationResultEntity
         {
-            DiceCount = 2, Value = 3,
-            NameKey = Guid.NewGuid().ToString("N"), DescriptionKey = Guid.NewGuid().ToString("N"),
-            Source = ContentSource.Official, RollsIndependently = false
+            DiceCount = 2,
+            Value = 3,
+            NameKey = Guid.NewGuid().ToString("N"),
+            DescriptionKey = Guid.NewGuid().ToString("N"),
+            Source = ContentSource.Official,
+            RollsIndependently = false
         };
         await _db.Connection.InsertAsync(brokenDuplicate);
         await _db.Connection.InsertAsync(new ExplorationOutcomeEntity
         {
-            ExplorationResultId = brokenDuplicate.Id, SubRollMin = 1, SubRollMax = 6,
-            Kind = ExplorationOutcomeKind.Gold, GoldFormula = "D6"
+            ExplorationResultId = brokenDuplicate.Id,
+            SubRollMin = 1,
+            SubRollMax = 6,
+            Kind = ExplorationOutcomeKind.Gold,
+            GoldFormula = "D6"
         });
 
         // Rouvrir la même base de données (nouvelle instance AppDatabase sur le même fichier) rejoue

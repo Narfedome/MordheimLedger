@@ -67,7 +67,7 @@ public partial class EndOfGamePageViewModel
     private async Task ApplyTomeOfMagicAsync(List<string> sentences)
     {
         if (TomeEntries.Count == 0) return;
-        var learning = new SpellLearningService(_warbandService);
+        var learning = _services.SpellLearning;
         var lesser = _magicSchoolCatalog?.FirstOrDefault(s => s.OfficialId == OfficialIds.LesserMagicSchool);
 
         foreach (var entry in TomeEntries)

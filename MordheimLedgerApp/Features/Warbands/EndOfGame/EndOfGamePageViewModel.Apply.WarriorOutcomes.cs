@@ -20,9 +20,9 @@ public partial class EndOfGamePageViewModel
 
         // Écritures des blessures (catalogue, effets, capture, combats de gladiateur, morts, suppression d'un
         // groupe vide) : InjuryService (Core, testé). Le wizard garde l'ordre des jets et l'Historique.
-        var injuries = new InjuryService(_warbandService, _libraryService, language);
+        var injuries = _services.Injuries;
         Task<Injury> GetOrCreateInjuryAsync(int roll, bool isHero, string fallbackText, int? branchSubRoll = null) =>
-            injuries.ResolveInjuryAsync(roll, isHero, fallbackText, branchSubRoll);
+            injuries.ResolveInjuryAsync(roll, isHero, fallbackText, language, branchSubRoll);
 
         foreach (var row in WarriorRows)
         {
@@ -405,7 +405,7 @@ public partial class EndOfGamePageViewModel
     }
 
     /// <summary>Application des progressions en base (Core, testée) - sans état, recréée à la demande.</summary>
-    private AdvancementService Advancement => new(_warbandService);
+    private IAdvancementService Advancement => _services.Advancement;
 
     private static AdvanceResult ToAdvanceResult(AdvanceRollEntry advance) =>
         new(advance.SelectedSkills.ToList(), advance.HasSpellSelected ? advance.SelectedSpell : null, advance.ResolvedField);
@@ -426,7 +426,7 @@ public partial class EndOfGamePageViewModel
     private Task ApplySicknessLifecycleAsync(List<WarriorRow> previouslySickWarriors) =>
         // Décompte des Indisponibles, Puits raté (Indisponible) et Fosse (mort) : PostBattleSequenceService
         // (Core, testé). Les Héros promus désignés y arrivent avec leur fiche déjà créée (voir Promotion).
-        new PostBattleSequenceService(_warbandService).ApplySicknessAsync(previouslySickWarriors.Select(r => r.Warrior),
+        _services.Sequence.ApplySicknessAsync(previouslySickWarriors.Select(r => r.Warrior),
             StatTestSickHero?.Warrior, PitDevouredHero?.Warrior);
 
 }

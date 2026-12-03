@@ -42,9 +42,15 @@ public sealed record ExplorationRewards
     public (HiredSword HiredSword, IReadOnlyList<EquipmentItem> StartingEquipment)? FreeHiredSword { get; init; }
 }
 
+/// <summary>Voir ExplorationRewardService.</summary>
+public interface IExplorationRewardService
+{
+    Task ApplyAsync(Warband warband, IEnumerable<Warrior> roster, ExplorationRewards rewards);
+}
+
 /// <summary>Application en base des récompenses de l'Exploration (sortie du wizard le 2026-11-11 pour être
 /// testée, même principe qu'AdvancementService). Aucune phrase d'Historique : le wizard les écrit.</summary>
-public sealed class ExplorationRewardService
+public sealed class ExplorationRewardService : IExplorationRewardService
 {
     private readonly IWarbandService _warbands;
 

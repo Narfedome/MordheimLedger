@@ -203,7 +203,7 @@ public partial class EndOfGamePageViewModel
         if (BonusStatTestOutcome is { } bonusStatOutcome && bonusStatOutcome.EquipmentItemOfficialId is { } bonusStatItemName)
             AddOneItemToHistory(bonusStatItemName, 1);
 
-        await new ExplorationRewardService(_warbandService).ApplyAsync(Warband, WarriorRows.Select(r => r.Warrior), new ExplorationRewards
+        await _services.ExplorationRewards.ApplyAsync(Warband, WarriorRows.Select(r => r.Warrior), new ExplorationRewards
         {
             WyrdstoneShards = shards,
             Gold = gold,

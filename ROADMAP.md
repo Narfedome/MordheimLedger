@@ -55,8 +55,6 @@ bloquant) ; compagnon de jeu, pas calculatrice de partie.
   Renvoyé, Perdu) et bordure de couleur ; les départs restent sur la fiche (équipement retiré, rappel sur la carte).
 - **Codex** : section « Races » (races et profils raciaux) à la place des deux icônes de la section Bandes. Écarté : déroute, catalogue de scénarios.
 
-## V2 — Partage entre joueurs (ébauche validée le 2026-11-15)
-
 ## V2 — Partage entre joueurs (ébauche validée le 2026-11-15, lots 0 à 4b faits le 2026-11-16 sur la branche `v2`, version 2.0)
 Trois thèmes : **sauvegarde**, **partage de bandes/contenu**, **partie connectée en lobby local**. Tout reste local,
 **sans serveur ni compte** (Wi-Fi de la table, fichiers, QR). Ordre : du plus simple au plus risqué, chaque lot

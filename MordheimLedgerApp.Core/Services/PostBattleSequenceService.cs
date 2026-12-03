@@ -32,12 +32,26 @@ public sealed record UpkeepDecision(Warrior Warrior, UpkeepChoice Choice, int Co
 /// recherche doit attendre une bataille (Aenur, Ulli et Marquand).</summary>
 public sealed record WandererDeparture(Warrior Warrior, int? CooldownPersonaId);
 
+/// <summary>Voir PostBattleSequenceService.</summary>
+public interface IPostBattleSequenceService
+{
+    Task<int> ApplyCaptivesAsync(Warband warband, IReadOnlyList<CaptiveOutcome> captives, IEnumerable<Warrior> roster, WarriorArchetype? zombieArchetype, Warrior? leader);
+    Task<int> SellWyrdstoneAsync(Warband warband, int shards, int gold);
+    Task ApplyScenarioRewardsAsync(Warband warband, int gold, int shards);
+    Task ApplyUpkeepAsync(Warband warband, IReadOnlyList<UpkeepDecision> decisions);
+    Task<Warrior> HireAsync(Warband warband, HiredSword hiredSword, string name, IReadOnlyList<EquipmentItem> startingEquipment);
+    Task DepartWanderersAsync(int warbandId, IEnumerable<WandererDeparture> departures);
+    Task PayPairAsync(Warband warband, int amount);
+    Task LoseDuelAsync(Warrior leader);
+    Task ApplySicknessAsync(IEnumerable<Warrior> previouslySick, Warrior? newlySick, Warrior? devoured);
+}
+
 /// <summary>Écritures des étapes de la séquence d'après-bataille qui ne relèvent ni des guerriers
 /// (InjuryService, AdvancementService), ni de l'Exploration (ExplorationRewardService), ni du commerce
 /// (PostBattleTradingService) ni des changements d'effectif (RosterChangeService) : captifs, vente de pierre
 /// magique... Comme les autres services de la Fin de partie, reçoit des décisions déjà prises - aucun jet,
 /// aucune phrase d'Historique (le wizard garde l'UI, les jets et la localisation).</summary>
-public sealed class PostBattleSequenceService
+public sealed class PostBattleSequenceService : IPostBattleSequenceService
 {
     /// <summary>Expérience que le chef gagne par captif sacrifié (Culte des Possédés).</summary>
     public const int SacrificeExperience = 1;

@@ -24,7 +24,7 @@ public class InjuryServiceTests : IDisposable
         _library = new LibraryService(_db);
         _photoRoot = Path.Combine(Path.GetTempPath(), $"mordheimledger-photos-{Guid.NewGuid()}");
         _warbands = new WarbandService(_db, _library, new WarriorPhotoStore(_photoRoot));
-        _service = new InjuryService(_warbands, _library, "en");
+        _service = new InjuryService(_warbands, _library);
     }
 
     public void Dispose()
@@ -68,7 +68,7 @@ public class InjuryServiceTests : IDisposable
     {
         var catalogSize = (await _library.GetInjuriesAsync("en")).Count;
 
-        var injury = await _service.ResolveInjuryAsync(22, isHero: true, "ignored");
+        var injury = await _service.ResolveInjuryAsync(22, isHero: true, "ignored", "en");
 
         Assert.True(InjuryCatalogLookup.RollRangeMatches(injury.RollRange, 22));
         Assert.Equal(catalogSize, (await _library.GetInjuriesAsync("en")).Count);
@@ -77,8 +77,8 @@ public class InjuryServiceTests : IDisposable
     [Fact]
     public async Task Resolve_BranchingRoll_PicksTheBranchMatchingTheSubRoll()
     {
-        var light = await _service.ResolveInjuryAsync(23, isHero: true, "x", branchSubRoll: 4);
-        var severe = await _service.ResolveInjuryAsync(23, isHero: true, "x", branchSubRoll: 1);
+        var light = await _service.ResolveInjuryAsync(23, isHero: true, "x", "en", branchSubRoll: 4);
+        var severe = await _service.ResolveInjuryAsync(23, isHero: true, "x", "en", branchSubRoll: 1);
 
         Assert.NotEqual(light.Id, severe.Id);
         Assert.True(InjuryCatalogLookup.RollRangeMatches(severe.BranchRange, 1));
@@ -87,8 +87,8 @@ public class InjuryServiceTests : IDisposable
     [Fact]
     public async Task Resolve_UnknownRoll_CreatesTheFallbackOnlyOnce()
     {
-        var first = await _service.ResolveInjuryAsync(-1, isHero: true, "Blessure maison");
-        var second = await _service.ResolveInjuryAsync(-1, isHero: true, "Blessure maison");
+        var first = await _service.ResolveInjuryAsync(-1, isHero: true, "Blessure maison", "en");
+        var second = await _service.ResolveInjuryAsync(-1, isHero: true, "Blessure maison", "en");
 
         Assert.Equal("Blessure maison", first.Name);
         Assert.Equal(first.Id, second.Id);
@@ -101,7 +101,7 @@ public class InjuryServiceTests : IDisposable
     {
         var (warband, hero, _) = await WarbandAsync();
         var movement = hero.Movement;
-        var injury = await _service.ResolveInjuryAsync(22, true, "Leg wound");
+        var injury = await _service.ResolveInjuryAsync(22, true, "Leg wound", "en");
 
         var changed = await _service.RecordInjuryAsync(hero, injury, new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.Movement });
         await _service.FinishWarriorAsync(hero, changed);
@@ -115,7 +115,7 @@ public class InjuryServiceTests : IDisposable
     public async Task MissedGames_Accumulate_AndTheInjuryIsTemporary()
     {
         var (warband, hero, _) = await WarbandAsync();
-        var injury = await _service.ResolveInjuryAsync(35, true, "Deep wound");
+        var injury = await _service.ResolveInjuryAsync(35, true, "Deep wound", "en");
 
         await _service.RecordInjuryAsync(hero, injury, new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.MissNextGame });
         await _service.RecordInjuryAsync(hero, injury, new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.MissGamesRollD3, Value = 3 });
@@ -233,9 +233,9 @@ public class InjuryServiceTests : IDisposable
     public async Task Repair_RemovesOldHenchmanChips_AndKeepsHeroInjuries()
     {
         var (warband, hero, group) = await WarbandAsync();
-        var lost = await _service.ResolveInjuryAsync(1, isHero: false, "Dead");
-        var recovered = await _service.ResolveInjuryAsync(4, isHero: false, "Full recovery");
-        var heroInjury = await _service.ResolveInjuryAsync(41, isHero: true, "Leg Wound");
+        var lost = await _service.ResolveInjuryAsync(1, isHero: false, "Dead", "en");
+        var recovered = await _service.ResolveInjuryAsync(4, isHero: false, "Full recovery", "en");
+        var heroInjury = await _service.ResolveInjuryAsync(41, isHero: true, "Leg Wound", "en");
         await _warbands.AddWarriorInjuryAsync(group.Id, lost);       // puces posées avant le correctif
         await _warbands.AddWarriorInjuryAsync(group.Id, recovered);
         await _warbands.AddWarriorInjuryAsync(hero.Id, heroInjury);
@@ -327,7 +327,7 @@ public class InjuryServiceTests : IDisposable
     [Fact]
     public async Task Resolve_HenchmanRoll_UsesTheHenchmanTable()
     {
-        var injury = await _service.ResolveInjuryAsync(1, isHero: false, "x");
+        var injury = await _service.ResolveInjuryAsync(1, isHero: false, "x", "en");
         Assert.Equal(InjuryCategory.Henchman, injury.Category);
     }
 
@@ -336,7 +336,7 @@ public class InjuryServiceTests : IDisposable
     {
         var other = (await _library.GetInjuriesAsync("en")).First(i => i.Category == InjuryCategory.Hero && !InjuryCatalogLookup.RollRangeMatches(i.RollRange, 22));
 
-        var injury = await _service.ResolveInjuryAsync(22, isHero: true, other.Name);
+        var injury = await _service.ResolveInjuryAsync(22, isHero: true, other.Name, "en");
 
         Assert.True(InjuryCatalogLookup.RollRangeMatches(injury.RollRange, 22));
     }
@@ -344,7 +344,7 @@ public class InjuryServiceTests : IDisposable
     [Fact]
     public async Task Resolve_UnknownRoll_PersistsTheFallbackInTheCatalog()
     {
-        await _service.ResolveInjuryAsync(-1, isHero: true, "Blessure maison");
+        await _service.ResolveInjuryAsync(-1, isHero: true, "Blessure maison", "en");
         Assert.Contains(await _library.GetInjuriesAsync("en"), i => i.Name == "Blessure maison");
     }
 

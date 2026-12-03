@@ -13,7 +13,7 @@ namespace MordheimLedgerApp.Features.Library.WarriorArchetypes.CreateEdit;
 public partial class WarriorArchetypeEditDialogViewModel : DialogViewModel<bool>
 {
     private readonly ISpecialRulePickerService _specialRulePicker;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly Dictionary<string, EquipmentList> _equipmentListByLabel = new();
     private readonly Dictionary<string, RacialProfile> _racialProfileByLabel = new();
 
@@ -117,7 +117,7 @@ public partial class WarriorArchetypeEditDialogViewModel : DialogViewModel<bool>
     private bool neverGainsExperience;
 
     public WarriorArchetypeEditDialogViewModel(WarriorArchetype item, string title, ISpecialRulePickerService specialRulePicker,
-        IReadOnlyList<EquipmentList> allEquipmentLists, ILibraryService libraryService, IReadOnlyList<RacialProfile> allRacialProfiles)
+        IReadOnlyList<EquipmentList> allEquipmentLists, ILibraryReader libraryService, IReadOnlyList<RacialProfile> allRacialProfiles)
     {
         this.item = item;
         this.title = title;

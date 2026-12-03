@@ -63,7 +63,7 @@ public partial class WarbandListPage : ContentPage
             catch (Exception ex)
             {
                 // Une visite qui échoue ne doit jamais bloquer l'appli : on la perd, sans plus.
-                System.Diagnostics.Debug.WriteLine($"[Tour] {ex}");
+                CrashLogger.LogException("WarbandListPage.Tour", ex);
             }
         }
     }

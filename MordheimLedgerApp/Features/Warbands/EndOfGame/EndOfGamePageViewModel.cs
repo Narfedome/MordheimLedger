@@ -50,9 +50,10 @@ public partial class EndOfGamePageViewModel : BaseViewModel
 {
     private readonly ISkillPickerService _skillPicker;
     private readonly ISpellPickerService _spellPicker;
+    private readonly PostBattleServices _services;
     private readonly IMutationPickerService _mutationPicker;
     private readonly IDetailDialogService _detailDialogs;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly IWarbandService _warbandService;
     private readonly IHiredSwordPickerService _hiredSwordPicker;
     private readonly IEquipmentPickerService _equipmentPicker;
@@ -259,24 +260,31 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// or. Unique consommateur direct des propriétés "Afford"/"Unaffordable" de chaque étape (voir leurs
     /// propres docs) - chacune compare ce solde APRÈS sa propre dépense (déjà incluse dans la somme
     /// ci-dessous) à zéro, jamais un solde partiel isolé.</summary>
-    public int EndOfGameTreasuryRemaining => TreasuryBeforeFistfulOfCrowns - PairPaymentAmountCommitted;
+    public int EndOfGameTreasuryRemaining => PostBattleTreasury.Remaining(TreasuryInput);
 
     /// <summary>Le même solde sans les paiements « Une Poignée d'Or » : c'est lui qui décide ce qu'ils peuvent payer en or
     /// (voir SettleFistfulOfCrowns). Séparé pour ne retrancher ensuite que l'or réellement payé - une dette réglée par
     /// saisie ou duel ne coûte pas d'or (« instead »), elle ne doit pas bloquer les étapes suivantes.</summary>
-    private int TreasuryBeforeFistfulOfCrowns =>
-        TreasuryWithGains
-        - (SelectedEquippedHenchmanGroupOption?.EquipmentCost ?? 0)
-        - RareItemPurchaseTotalCost
-        - (SelectedNewHiredSword?.HireCost ?? 0)
-        - LivingHiredSwordUpkeepEntries.Where(e => e.WillPay == true).Sum(e => e.UpkeepCost)
-        - LivingDramatisPersonaUpkeepEntries.Where(e => e.WillPay == true && !e.IsWyrdstoneFee).Sum(e => e.UpkeepCost)
-        - HeroRecruitRows.Sum(r => r.Count * r.Cost)
-        - HeroEquipmentTotalCost()
-        - HenchmanRecruitmentTotalCost()
-        - PurchasedReserveItems.Sum(p => p.Cost)
-        + PendingSales.Sum(c => c.SellPrice)
-        + HaggleSavings;
+    private int TreasuryBeforeFistfulOfCrowns => PostBattleTreasury.BeforeFistfulOfCrowns(TreasuryInput);
+
+    /// <summary>Postes de chaque étape pour Core.Rules.PostBattleTreasury (règle testée dans RulesTests).</summary>
+    private PostBattleTreasuryInput TreasuryInput => new()
+    {
+        TreasuryWithGains = TreasuryWithGains,
+        EquippedHenchmenCost = SelectedEquippedHenchmanGroupOption?.EquipmentCost ?? 0,
+        RareItemsCost = RareItemPurchaseTotalCost,
+        NewHiredSwordHireCost = SelectedNewHiredSword?.HireCost ?? 0,
+        HiredSwordUpkeep = LivingHiredSwordUpkeepEntries.Select(e => new UpkeepLine(e.UpkeepCost, e.WillPay == true)).ToList(),
+        DramatisPersonaUpkeep = LivingDramatisPersonaUpkeepEntries
+            .Select(e => new UpkeepLine(e.UpkeepCost, e.WillPay == true, e.IsWyrdstoneFee)).ToList(),
+        HeroRecruitsCost = HeroRecruitRows.Sum(r => r.Count * r.Cost),
+        HeroEquipmentCost = HeroEquipmentTotalCost(),
+        HenchmanRecruitmentCost = HenchmanRecruitmentTotalCost(),
+        ReservePurchasesCost = PurchasedReserveItems.Sum(p => p.Cost),
+        SalesIncome = PendingSales.Sum(c => c.SellPrice),
+        HaggleSavings = HaggleSavings,
+        FistfulOfCrownsPaid = PairPaymentAmountCommitted,
+    };
 
     /// <summary>Alias générique d'IsRareItemPurchaseBlocked (même flag, EndOfGameTreasuryRemaining &lt; 0)
     /// - nom neutre pour être réutilisé par le bandeau "Suivant bloqué" de plusieurs étapes distinctes
@@ -657,12 +665,13 @@ public partial class EndOfGamePageViewModel : BaseViewModel
 
     partial void OnWarbandIdChanged(int value) => _ = InitializeAsync(value);
 
-    public EndOfGamePageViewModel(ISkillPickerService skillPicker, IDetailDialogService detailDialogs, ILibraryService libraryService,
+    public EndOfGamePageViewModel(ISkillPickerService skillPicker, IDetailDialogService detailDialogs, ILibraryReader libraryService,
         IHiredSwordPickerService hiredSwordPicker, IEquipmentPickerService equipmentPicker, ISellEquipmentPickerService sellEquipmentPicker,
         IDramatisPersonaPickerService dramatisPersonaPicker, IWarbandService warbandService, IMutationPickerService mutationPicker,
-        ISpellPickerService spellPicker, LobbySession lobby)
+        ISpellPickerService spellPicker, LobbySession lobby, PostBattleServices services)
     {
         _lobby = lobby;
+        _services = services;
         _skillPicker = skillPicker;
         _spellPicker = spellPicker;
         _detailDialogs = detailDialogs;

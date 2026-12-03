@@ -427,6 +427,29 @@ fiche juste après une Fin de partie enregistrée, la 3e d'abord ; « Plus tard 
 « Ne plus demander » l'arrêtent. Règle dans `Core/Services/SupportReminder` (`SupportReminderTests`), état en préférences
 (`support_games`/`support_next`/`support_stopped`, propre à l'appareil, hors sauvegarde), jamais en mode E2E.
 
+**v2 rebasée sur la 1.6 (branche `v2`, 2026-12-02)** : croisements traités au rebase - le format d'échange transporte les
+colonnes 1.6 d'un guerrier (`AddictedToEquipmentItemId`, `ExtraMagicSchoolId`, `GainedSpecialRuleIds` en liste de références,
+`PlayedTable.ListReferences`), mais pas les objets pris pour la partie en cours (`PlayedDataSchema.NotTransported` :
+`GameItemUseEntity`) ; en partie connectée, les valeurs des bandes adverses pré-remplissent les champs « Adversaires » du
+début de partie (outsider et aide des Dramatis Personae, `LobbySession.OpponentRatings`) ; un Dramatis Persona mort ou
+parti (Mention honorable) n'est plus proposé pour « Une Poignée d'Or » (`OpponentRosterFacts`) ; « Rejoindre une partie »
+ne propose pas les bandes archivées ; « Annuler la partie » vide les objets pris pour la partie. Corrigé à la recette : « Revoir
+l'accueil » (Paramètres) s'affiche en modale par-dessus le Shell - remplacer la page de la fenêtre puis y remettre le même
+`AppShell` faisait planter l'ouverture d'une bande sous Android (`ShellItemRendererBase.CreateFragmentForPage`).
+
+**Clean Code / SOLID (plan `CLEAN_CODE_PLAN.md` de la branche `claude/loving-euler-0e1avt`, appliqué le 2026-12-02 sur
+`v2`)** : lot 1 - les 10 services Core de la Fin de partie ont leur interface (`IInjuryService`, `IAdvancementService`…),
+sont enregistrés dans `MauiProgram` et arrivent dans `EndOfGamePageViewModel` par un objet paramètre `PostBattleServices`
+(`InjuryService` reçoit la langue par appel) ; lot 2 - `ILibraryReader`/`ILibraryWriter` (`ILibraryService` = les deux),
+les écrans qui ne font que lire reçoivent `ILibraryReader` ; lot 3 - `Func<OnboardingPage>` injecté dans les Paramètres, les
+autres localisateurs (`BaseViewModel.Loading`, partage du Codex, `WarbandEditForm`) commentés comme exceptions ; lot 4 -
+`AppDatabase` découpé en `partial` (`.Schema`, `.Repairs`, `.Seed`) - phase B (seeder à part) non faite, code sans test
+direct ; lot 5 - `WarbandEditDialogViewModel` découpé en `partial` par étape (`.General`, `.Recruitment`, `.Outfit`,
+`.Names`, `.Recap`) plutôt qu'en classes d'étape, pour ne pas toucher au XAML ; lot 6 - la trésorerie de la Fin de partie
+est une règle Core testée (`Rules/PostBattleTreasury`, `PostBattleTreasuryTests`, mutée par Stryker). **Reste du lot 6** :
+les ViewModels par groupe d'étapes de la Fin de partie (`EndOfGameSession` + `XxxStepsVm`), plusieurs jours, une branche
+par groupe, test E2E « partie complète » comme filet.
+
 **Tests de mutation (Stryker.NET 5.1, 2026-11-11)** : `MordheimLedgerApp.Tests/stryker-config.json` mute les 5 services de la Fin de partie + `InjuryCatalogLookup` (95,38 %, les survivants restants sont équivalents). Local : `dotnet tool install -g dotnet-stryker` puis `dotnet stryker` depuis `MordheimLedgerApp.Tests` (~30 min ; `--since:master` pour les seuls fichiers modifiés), rapport dans `StrykerOutput/` (ignoré par git). CI : job « Mutation (Stryker) » de `.github/workflows/ci.yml` sur chaque PR, après les tests, en `--since` sur la branche cible, résumé markdown dans la page du check + rapport HTML en artefact ; casse sous 80 %. `coverage-analysis: off` (la capture de couverture rate l'async : faux « NoCoverage »). Les fichiers de requêtes sqlite-net (`AppDatabase*.cs`, `LibraryService`, `WarbandService`, `TranslationResolver`) portent `// Stryker disable all` : un mutant dans un arbre d'expression fait échouer le seed (« Cannot compile: Conditional ») et donne des scores faux. Service ajouté au mutate = l'ajouter aussi au `test-case-filter`.
 
 **Tests de bout en bout (branche `feature/e2e-tests`, 2026-11-12)** : `MordheimLedgerApp.UITests` (xUnit + Appium.WebDriver, pilote UiAutomator2), en local seulement (choix de l'utilisateur, pas dans la CI) et ignorés sans `MORDHEIM_E2E=1` - mode d'emploi dans son `README.md`. Chaque test part d'une installation neuve (données effacées) avec les visites guidées coupées par l'extra d'Intent `mordheim_e2e` (`Services/E2EMode`, lu dans `MainActivity`). Repérage par `AutomationId` (exposé par MAUI comme identifiant de ressource Android, indépendant de la langue) : boutons du gabarit de formulaire, accueil, liste, assistant, ✓ des sélecteurs du Codex, lancement de partie, Historique, dés d'Exploration, et `AutoRollButton` sur les 39 boutons de dé. **L'APK doit embarquer ses assemblies** (`-p:EmbedAssembliesIntoApk=true`) : en Debug, le Fast Deployment les range dans les données de l'appli, que chaque test efface (crash « No assemblies found »). Scénarios : création d'une bande, partie complète sur la bande d'exemple (~2 min).

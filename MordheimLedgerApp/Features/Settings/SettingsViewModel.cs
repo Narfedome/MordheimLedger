@@ -329,8 +329,11 @@ namespace MordheimLedgerApp.Features.Settings
         public Task ShowWhatsNew() => ShowWhatsNewAsync(WhatsNewItems);
 
         [RelayCommand]
-        public void ReplayWelcome() =>
-            Application.Current!.Windows[0].Page = IPlatformApplication.Current!.Services.GetRequiredService<OnboardingPage>();
+        // Par-dessus le Shell (modale) plutôt qu'en remplaçant la page de la fenêtre : y remettre ensuite le même AppShell
+        // cassait sa navigation sous Android (NullReferenceException dans ShellItemRendererBase à l'ouverture d'une bande).
+        public Task ReplayWelcome() => Shell.Current.Navigation.PushModalAsync(_onboardingPage());
+
+        private readonly Func<OnboardingPage> _onboardingPage;
 
         [ObservableProperty]
         private string officialContentStatus = string.Empty;
@@ -370,9 +373,10 @@ namespace MordheimLedgerApp.Features.Settings
 
         public SettingsViewModel(AppDatabase db, OfficialContentService officialContent,
             SampleWarbandService sampleWarbandService, AppTourService tourService, WarriorPhotoStore warriorPhotos,
-            BackupService backup)
+            BackupService backup, Func<OnboardingPage> onboardingPage)
         {
             _db = db;
+            _onboardingPage = onboardingPage;
             _backup = backup;
             _warriorPhotos = warriorPhotos;
             _officialContent = officialContent;

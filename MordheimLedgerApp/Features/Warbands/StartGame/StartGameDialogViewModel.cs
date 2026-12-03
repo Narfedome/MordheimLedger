@@ -106,7 +106,8 @@ public partial class StartGameDialogViewModel : DialogViewModel<bool>
     public List<string> AidRuleTierRows { get; }
 
     public StartGameDialogViewModel(List<UnavailableWarriorRow> unavailableWarriors, List<OldWoundWarriorEntry> oldWoundEntries,
-        List<DramatisPersonaAidEntry> aidEntries, string? nextGameNote, int ownRating, List<BeforeBattleItemEntry>? beforeBattleItems = null)
+        List<DramatisPersonaAidEntry> aidEntries, string? nextGameNote, int ownRating, List<BeforeBattleItemEntry>? beforeBattleItems = null,
+        IReadOnlyList<int>? knownOpponentRatings = null)
     {
         BeforeBattleItems = beforeBattleItems ?? new List<BeforeBattleItemEntry>();
         _ownRating = ownRating;
@@ -116,7 +117,9 @@ public partial class StartGameDialogViewModel : DialogViewModel<bool>
         AidEntries = aidEntries;
         NextGameNote = nextGameNote;
         AidRuleTierRows = BuildAidRuleTierRows();
-        Opponents.Add(new OpponentRatingEntry(string.Empty, OnOpponentsChanged));
+        foreach (var rating in (knownOpponentRatings ?? []).Take(MaxOpponents))
+            Opponents.Add(new OpponentRatingEntry(string.Empty, OnOpponentsChanged, rating.ToString()));
+        if (Opponents.Count == 0) Opponents.Add(new OpponentRatingEntry(string.Empty, OnOpponentsChanged));
         OnOpponentsChanged();
     }
 

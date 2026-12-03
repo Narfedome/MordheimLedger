@@ -7,8 +7,12 @@ namespace MordheimLedgerApp.Core.Exchange;
 /// <param name="Parent">Table parente (null pour la bande elle-même), rattachée par ParentColumn.</param>
 /// <param name="References">Colonnes qui visent une ligne du catalogue (0 ou null = aucune).</param>
 /// <param name="Excluded">Colonnes propres à l'appareil, jamais transportées (remises à leur défaut à l'import).</param>
+/// <param name="ListReferences">Colonnes qui listent des lignes du catalogue (id séparés par des virgules).</param>
 internal sealed record PlayedTable(Type Type, Type? Parent, string? ParentColumn,
-    (string Column, Type Target)[] References, string[] Excluded);
+    (string Column, Type Target)[] References, string[] Excluded, (string Column, Type Target)[]? ListReferences = null)
+{
+    public (string Column, Type Target)[] ListReferences { get; } = ListReferences ?? [];
+}
 
 /// <summary>Carte des tables de partie jouée pour l'échange (pendant d'OfficialContentSchema pour le catalogue).
 /// À COMPLÉTER à chaque nouvelle table rattachée à une bande ou à un guerrier, ou nouvelle colonne de référence
@@ -31,7 +35,9 @@ internal static class PlayedDataSchema
             ("DramatisPersonaId", typeof(DramatisPersonaEntity)),
             ("AnimalId", typeof(EquipmentItemEntity)),
             ("EquipmentListId", typeof(EquipmentListEntity)),
-        ], []),
+            ("AddictedToEquipmentItemId", typeof(EquipmentItemEntity)),
+            ("ExtraMagicSchoolId", typeof(MagicSchoolEntity)),
+        ], [], [("GainedSpecialRuleIds", typeof(SpecialRuleEntity))]),
         new(typeof(WarbandEquipmentEntity), typeof(WarbandEntity), "WarbandId",
         [
             ("EquipmentItemId", typeof(EquipmentItemEntity)),
@@ -53,6 +59,10 @@ internal static class PlayedDataSchema
         new(typeof(WarriorSpellEntity), typeof(WarriorEntity), "WarriorId", [("SpellId", typeof(SpellEntity))], []),
         new(typeof(WarriorMutationEntity), typeof(WarriorEntity), "WarriorId", [("MutationId", typeof(MutationEntity))], []),
     ];
+
+    /// <summary>Tables rattachées à une bande que l'échange ne transporte pas : les objets pris pour la partie en cours
+    /// (GameItemUseEntity) visent des lignes d'équipement de cet appareil et ne valent que jusqu'à la Fin de partie.</summary>
+    public static readonly string[] NotTransported = [nameof(GameItemUseEntity)];
 
     public static IEnumerable<PlayedTable> ChildrenOf(Type parent) => Tables.Where(t => t.Parent == parent);
 

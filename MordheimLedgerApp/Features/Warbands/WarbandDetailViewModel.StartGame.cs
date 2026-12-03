@@ -93,13 +93,13 @@ public partial class WarbandDetailViewModel
             .Where(r => r.Warrior.DramatisPersonaId is { } id && dramatisPersonaeById.TryGetValue(id, out var persona) && persona.RequiresRatingDisadvantage)
             .Select(r => new DramatisPersonaAidEntry(r.Warrior, dramatisPersonaeById[r.Warrior.DramatisPersonaId!.Value].Name, Rating))
             .ToList();
-        // Partie connectée (v2, lot 4b) : la valeur de bande adverse est connue - la plus haute des adversaires,
-        // pré-remplie et toujours modifiable.
-        if (_lobby.IsPlayingWith(Warband!.Id) && _lobby.HighestOpponentRating is { } opponentRating)
-            foreach (var entry in aidEntries) entry.EnemyRating = opponentRating.ToString();
+        // Partie connectée (v2, lot 4b) : les valeurs des bandes adverses sont connues - elles pré-remplissent les champs
+        // « Adversaires » (outsider, aide des Dramatis Personae), toujours modifiables.
+        var knownOpponentRatings = _lobby.IsPlayingWith(Warband!.Id) ? _lobby.OpponentRatings : [];
 
         var beforeBattleItems = await BuildBeforeBattleItemsAsync(Warband);
-        var dialogViewModel = new StartGameDialogViewModel(unavailableWarriors, oldWoundEntries, aidEntries, Warband.NextGameNote, Rating, beforeBattleItems);
+        var dialogViewModel = new StartGameDialogViewModel(unavailableWarriors, oldWoundEntries, aidEntries, Warband.NextGameNote, Rating,
+            beforeBattleItems, knownOpponentRatings);
         if (await ShowDialogAsync(new StartGameDialog(dialogViewModel)) != true) return;
 
         await Loading.RunAsync(async () =>
@@ -127,12 +127,12 @@ public partial class WarbandDetailViewModel
             // n'a jamais rejoint la bande pour cette partie, retour utilisateur 2026-09-01).
             foreach (var entry in dialogViewModel.AidEntries.Where(e => e.WontFight))
             {
-                await new WarriorDepartureService(_warbandService).RetireAsync(entry.Warrior, OutOfPlayReason.DidNotJoin);
+                await _departures.RetireAsync(entry.Warrior, OutOfPlayReason.DidNotJoin);
                 sentences.Add(string.Format(Loc["HistoryDramatisPersonaDepartedSentence"], entry.Warrior.Name));
             }
 
             // Objets à usage unique (« Avant la bataille ») : dépendants sans dose qui quittent la bande, objets pris.
-            var singleUse = new SingleUseService(_warbandService, _libraryService);
+            var singleUse = _singleUse;
             foreach (var entry in dialogViewModel.BeforeBattleItems.Where(e => e.Kind == BeforeBattleEntryKind.AddictionLeave && e.IsChecked))
             {
                 await singleUse.LeaveForAddictionAsync(entry.Warrior!);

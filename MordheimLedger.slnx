@@ -3,6 +3,7 @@
     <Deploy />
   </Project>
   <Project Path="MordheimLedgerApp.Core/MordheimLedgerApp.Core.csproj" />
+  <Project Path="MordheimLedgerApp.Presentation/MordheimLedgerApp.Presentation.csproj" />
   <Project Path="MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj" />
   <Project Path="MordheimLedgerApp.UITests/MordheimLedgerApp.UITests.csproj" />
   <Project Path="Tools/DbSeedGenerator/DbSeedGenerator.csproj" />

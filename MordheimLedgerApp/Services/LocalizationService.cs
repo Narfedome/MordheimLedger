@@ -1,11 +1,13 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
+using MordheimLedgerApp.Presentation.Text;
 using System.ComponentModel;
 using System.Globalization;
-using System.Resources;
 
 namespace MordheimLedgerApp.Services
 {
-    public class LocalizationService : INotifyPropertyChanged
+    /// <summary>Façade de l'appli sur <see cref="AppText"/> (textes dans MordheimLedgerApp.Presentation) :
+    /// garde la langue choisie dans les préférences (<c>app_lang</c>).</summary>
+    public class LocalizationService : ILocalizer, INotifyPropertyChanged
     {
         public static readonly Dictionary<string, string> SupportedLanguages = new()
         {
@@ -13,39 +15,36 @@ namespace MordheimLedgerApp.Services
             { "en", "English" },
         };
 
-        private static readonly ResourceManager _rm = new(
-            "MordheimLedgerApp.Strings.AppStrings",
-            typeof(LocalizationService).Assembly);
-
-        private CultureInfo _culture;
-
         public static readonly LocalizationService Instance = new();
+
+        private readonly AppText _text = AppText.Instance;
 
         private LocalizationService()
         {
-            var deviceLang = CultureInfo.CurrentCulture.TwoLetterISOLanguageName;
-            var defaultLang = SupportedLanguages.ContainsKey(deviceLang) ? deviceLang : "fr";
-            _culture = new CultureInfo(Preferences.Default.Get("app_lang", defaultLang));
+            _text.Language = Preferences.Default.Get("app_lang", _text.Language);
+            _text.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(AppText.Language))
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+            };
         }
 
-        public string this[string key] => _rm.GetString(key, _culture) ?? key;
+        public string this[string key] => _text[key];
 
         /// <summary>Culture de la langue choisie dans l'appli (pas celle de l'appareil) - pour formater dates et
         /// heures comme le reste des textes (LocalizedDateConverter).</summary>
-        public CultureInfo Culture => _culture;
+        public CultureInfo Culture => _text.Culture;
 
-        public static string GetString(string key, string languageCode) =>
-            _rm.GetString(key, new CultureInfo(languageCode)) ?? key;
+        public static string GetString(string key, string languageCode) => AppText.GetString(key, languageCode);
 
         public string Language
         {
-            get => _culture.Name;
+            get => _text.Language;
             set
             {
-                if (_culture.Name == value) return;
-                _culture = new CultureInfo(value);
+                if (_text.Language == value) return;
+                _text.Language = value;
                 Preferences.Default.Set("app_lang", value);
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
                 WeakReferenceMessenger.Default.Send(new LanguageChangedMessage());
             }
         }

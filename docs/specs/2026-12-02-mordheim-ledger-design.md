@@ -31,7 +31,7 @@ l'étape avait apporté ; rien n'est écrit en base avant Terminer.
 4. Chaque groupe extrait arrive avec ses tests, dans `MordheimLedgerApp.Tests` (décision 7) : il est piloté sans l'appli (choix, blocage de Suivant, lignes
    reconstruites au retour en arrière, décisions transmises à l'écriture).
 5. Un test d'intégration rejoue une Fin de partie sur une base temporaire et vérifie que la bande en base après
-   Terminer est égale au brouillon final. Il arrive dès la première tranche et s'étend à chaque groupe (décision 9).
+   Terminer est égale au brouillon final. Il arrive dès la première tranche (réserve), la trésorerie dès la deuxième, et s'étend à chaque groupe (décision 9).
 6. Le test E2E « partie complète » passe après chaque groupe.
 
 ### Hors périmètre
@@ -157,8 +157,9 @@ Décisions de l'utilisateur :
    `LocalizationService` les lit depuis là et implémente l'interface de traduction. Les tests voient les vraies phrases
    (français et anglais), ce qui permet de vérifier l'Historique et les messages hors de l'appli. Écarté : un faux qui
    rend la clé, qui ne vérifierait que les clés.
-9. 2026-12-04 — Le test d'égalité base = brouillon arrive dès la première tranche (réserve et trésorerie) et s'étend à
-   chaque groupe extrait, plutôt qu'une fois à la fin.
+9. 2026-12-04 — Le test d'égalité base = brouillon arrive dès la première tranche et s'étend à chaque groupe extrait,
+   plutôt qu'une fois à la fin. Précisé au plan : la réserve dès la tranche 1, la trésorerie dès la tranche 2, première
+   à déplacer des écritures d'or hors de l'appli (en tranche 1, le test n'exercerait pas le vrai code d'écriture).
 10. 2026-12-04 — Stryker sur Presentation : job CI à part, « Mutation (Presentation) », en `--since` sur la branche cible,
    seuil 80 %, rendu vérification obligatoire de `v2` dès qu'il est vert sur la première tranche (réglage de la
    protection fait par l'utilisateur, ou par Claude avec son accord explicite).

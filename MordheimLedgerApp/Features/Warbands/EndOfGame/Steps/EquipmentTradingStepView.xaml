@@ -4,7 +4,7 @@
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
-             xmlns:createEdit="clr-namespace:MordheimLedgerApp.Features.Warbands.CreateEdit"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.EquipmentTradingStepView"
@@ -36,7 +36,7 @@
                         </Grid>
                         <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding PurchasedReserveItems}">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="createEdit:EquipmentPick">
+                                <DataTemplate x:DataType="presentation:EquipmentPick">
                                     <components:ChipView Item="{Binding .}"
                                                           IconGlyph="{Binding Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                           IconFontFamily="RpgAwesome"

@@ -1,4 +1,5 @@
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -7,7 +8,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// chaque nouvelle source de gain se branche ICI une seule fois plutôt que chez chaque lecteur.
 ///
 /// - **Objets** : ReserveGains - Exploration, Récompenses du scénario, objets rares achetés, chacun avec
-///   son origine. Versés dans la réserve par BuildReserve (EndOfGamePageViewModel.Reserve.cs), la seule
+///   son origine. Versés dans la réserve par _session.Draft (EndOfGamePageViewModel.Reserve.cs), la seule
 ///   source de vérité de la réserve, créés en base une seule fois à Terminer (ApplyReserveAsync).
 /// - **Or** : GainedGoldThisGame, base du solde unique du wizard (TreasuryWithGains ->
 ///   EndOfGameTreasuryRemaining).

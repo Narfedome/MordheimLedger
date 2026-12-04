@@ -1,7 +1,7 @@
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 
-namespace MordheimLedgerApp.Features.Warbands.CreateEdit;
+namespace MordheimLedgerApp.Presentation.EndOfGame;
 
 /// <summary>Un objet d'équipement choisi en mémoire à l'étape Équipement du wizard de création, avant
 /// tout WarriorId réel - WarbandService.AddWarriorEquipmentAsync exige un guerrier déjà en base, donc

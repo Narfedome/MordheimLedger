@@ -5,7 +5,7 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:library="clr-namespace:MordheimLedgerApp.Core.Models.Library;assembly=MordheimLedgerApp.Core"
-             xmlns:createedit="clr-namespace:MordheimLedgerApp.Features.Warbands.CreateEdit"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Components.RecruitSlotTabsView"
              x:Name="root">
 
@@ -143,7 +143,7 @@
         <Grid IsVisible="{Binding Item.IsEquipmentSection}">
             <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Item.Equipment}">
                 <BindableLayout.ItemTemplate>
-                    <DataTemplate x:DataType="createedit:EquipmentPick">
+                    <DataTemplate x:DataType="presentation:EquipmentPick">
                         <components:ChipView Item="{Binding .}"
                                               IconGlyph="{Binding Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                               IconFontFamily="RpgAwesome"

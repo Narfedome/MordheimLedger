@@ -1,9 +1,9 @@
 using MordheimLedgerApp.Core.Models.Library;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame;
 
 /// <summary>Réserve d'équipement de la bande à un instant donné du wizard Fin de Partie. Jamais gardée
-/// en champ ni mutée par une étape : EndOfGamePageViewModel.BuildReserve en construit une neuve à chaque
+/// en champ ni mutée par une étape : EndOfGameSession.Draft en construit une neuve à chaque
 /// lecture, à partir de l'instantané d'ouverture et de TOUTES les décisions du wizard (2026-09-25,
 /// retour utilisateur - "qu'on ait qu'une seule source de vérité", fin de l'unification commencée le
 /// 2026-09-23). Voir EndOfGamePageViewModel.Reserve.cs.

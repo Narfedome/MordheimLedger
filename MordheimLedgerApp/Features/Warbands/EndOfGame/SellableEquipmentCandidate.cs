@@ -3,6 +3,7 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -27,7 +28,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 public partial class SellableEquipmentCandidate : ObservableObject
 {
     /// <summary>Clé de la ligne de réserve vendue (null pour un objet porté) - une vente confirmée reste
-    /// dans PendingSales et BuildReserve la retranche de CETTE ligne (stade AfterSales) ; l'annuler revient
+    /// dans PendingSales et _session.Draft la retranche de CETTE ligne (stade AfterSales) ; l'annuler revient
     /// simplement à la retirer de PendingSales. Une clé plutôt que la ligne elle-même : la réserve est
     /// reconstruite à chaque lecture (voir EndOfGamePageViewModel.Reserve.cs).</summary>
     public ReserveLineKey? ReserveKey { get; }

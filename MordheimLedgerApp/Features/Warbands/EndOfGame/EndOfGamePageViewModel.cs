@@ -12,6 +12,7 @@ using MordheimLedgerApp.Services;
 
 using MordheimLedgerApp.Features.Warbands;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -122,13 +123,13 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// chargé) et Finish (où ApplyRareItemSearchAsync le consomme).</summary>
     private List<EquipmentItem> _localizedEquipmentCatalog = new();
 
-    /// <summary>Instantané FIGÉ de la réserve à l'ouverture du wizard (une ligne PreExisting par ligne
-    /// WarbandEquipment réelle, jamais mutée) - point de départ de BuildReserve, la seule source de vérité
-    /// de la réserve (voir EndOfGamePageViewModel.Reserve.cs), et référence du diff d'ApplyReserveAsync à
-    /// Terminer. Aussi lu directement par "Céder du matériel" (SeizedEquipmentItems) et le paiement
-    /// Dramatis Persona en objet (AlternativePaymentLines), volontairement limités au stock d'avant la
-    /// bataille.</summary>
-    private List<ReserveLine> _originalReserveSnapshot = new();
+    /// <summary>Instantané d'ouverture (Opening.Reserve : une ligne PreExisting par ligne WarbandEquipment
+    /// réelle, jamais mutée) et contributeurs du brouillon - la réserve de chaque étape est
+    /// _session.Draft(stade).Reserve (voir EndOfGamePageViewModel.Reserve.cs) ; Opening.Reserve est aussi la
+    /// référence du diff d'ApplyReserveAsync à Terminer, et est lue directement par "Céder du matériel"
+    /// (SeizedEquipmentItems) et le paiement Dramatis Persona en objet (AlternativePaymentLines),
+    /// volontairement limités au stock d'avant la bataille. Session vide jusqu'à la fin d'InitializeAsync.</summary>
+    private EndOfGameSession _session;
 
     /// <summary>Id officiel -> WarriorArchetype dans la langue courante, pour
     /// ExplorationOutcome.GrantsFreeHenchmanArchetypeOfficialId (ex. le Zombie, Traînard) - limité aux
@@ -423,7 +424,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // EndOfGamePageViewModel.Recruitment.cs pour le détail de chaque étape. Achat/Vente
             // d'équipement (juste avant, inchangée) remplit/vide la réserve de toute la bande ; ce qui suit
             // source ses achats en priorité depuis cette réserve plutôt que d'acheter systématiquement au
-            // plein tarif - voir BuildReserve (EndOfGamePageViewModel.Reserve.cs).
+            // plein tarif - voir _session.Draft (EndOfGamePageViewModel.Reserve.cs).
             // Renvoyer (livre des règles - "Disbanding a Warband" + FAQ officielle citée par
             // l'utilisateur 2026-09-22 - "you are allowed to dismiss any warrior at any time during the
             // post-battle sequence... transfer the warrior's weapons and gear to your stash and then
@@ -648,7 +649,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// retrouver "le chef" pour quelques bonus étroits d'Exploration/Prisonniers (voir
     /// ApplyExplorationOutcomeAsync/ApplyCapturedEnemiesAsync), qu'il participe ou non à CETTE bataille.
     /// Instantané figé pris une fois dans InitializeAsync, même raisonnement que tous les autres
-    /// instantanés pré-bataille de ce ViewModel (_originalReserveSnapshot etc.) - jamais rechargé en cours de
+    /// instantanés pré-bataille de ce ViewModel (_session.Opening etc.) - jamais rechargé en cours de
     /// wizard.</summary>
     private List<WarriorRow> _allActiveWarriorRows = new();
 
@@ -682,6 +683,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         _dramatisPersonaPicker = dramatisPersonaPicker;
         _warbandService = warbandService;
         _mutationPicker = mutationPicker;
+        _session = StartSession(new WarbandSnapshot(0, 0, 0, new List<ReserveLine>()));
 
         // Déplacé depuis InitializeAsync (2026-09-22, retour utilisateur - "on a perdu la valeur par
         // défaut du victoire défaite") : contrairement au reste de InitializeAsync, ces 3 options sont
@@ -737,8 +739,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 (data.WarbandArchetype, data.LocalizedWarriorArchetypes, data.WarriorArchetypesByOfficialId, data.InjuryCatalog, data.LocalizedHiredSwords);
             var (pitFighterProfile, pitFighterEquipment, dramatisPersonaCatalog, dramatisPersonaStartingEquipmentById) =
                 (data.PitFighterProfile, data.PitFighterEquipment, data.DramatisPersonaCatalog, data.DramatisPersonaStartingEquipmentById);
-            var (warbandInventory, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows) =
-                (data.WarbandInventory, data.OwnedEquipmentItemIds, data.CooldownDramatisPersonaIds, data.AllRows);
+            var (ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows) =
+                (data.OwnedEquipmentItemIds, data.CooldownDramatisPersonaIds, data.AllRows);
             _warbandArchetypeNamesByOfficialId = data.WarbandArchetypeNamesByOfficialId;
 
             // Même filtre que WarbandDetailViewModel.AllActiveWarriorRows (voir sa doc) : exclut
@@ -763,10 +765,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             _equipmentItemsByOfficialId = equipmentItemsByOfficialId;
             _warriorArchetypesByOfficialId = warriorArchetypesByOfficialId;
             _specialRulesByOfficialId = specialRulesByOfficialId;
-            // Une ligne PreExisting par ligne WarbandEquipment réelle, jamais fusionnées entre elles
-            // (chacune garde son SourceId réel) - BuildReserve repart de cet instantané à chaque lecture.
-            foreach (var stashItem in warbandInventory)
-                _originalReserveSnapshot.Add(new ReserveLine(stashItem.Item, stashItem.MaterialRule, stashItem.Quantity, ReserveLineOrigin.PreExisting, stashItem.Id, stashItem.FoundValueOverride));
+            _session = StartSession(data.Opening);
             _skillIdsByOfficialId = skillIdsByOfficialId;
             _hiredSwordCatalog = localizedHiredSwords;
             _dramatisPersonaCatalog = dramatisPersonaCatalog;
@@ -891,12 +890,10 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         var dramatisPersonaStartingEquipmentById = dramatisPersonaCatalog.ToDictionary(p => p.Id,
             p => p.StartingEquipmentIds.Count == 0 ? new List<EquipmentQuantityChip>() : EquipmentQuantityChip.GroupFrom(p.StartingEquipmentIds, localizedEquipment));
 
-        var warbandInventory = await _warbandService.GetWarbandEquipmentAsync(warbandId, language);
-        // Objets à usage unique pris dans la réserve au début de partie : déjà consommés pour le wizard (ni vendables ni
-        // réallouables) - la réserve qu'il réécrit à Terminer ne les ressuscite donc pas (voir ApplySingleUseAsync).
+        // Réserve d'ouverture sans les objets à usage unique pris au début de partie (voir WarbandSnapshot.LoadAsync).
+        var opening = await WarbandSnapshot.LoadAsync(_warbandService, warbandId, language);
         var gameItemUses = warband.GameInProgress ? await _warbandService.GetGameItemUsesAsync(warbandId) : new List<GameItemUse>();
-        warbandInventory = SingleUseReserve.WithoutTaken(warbandInventory, gameItemUses);
-        var ownedEquipmentItemIds = warbandInventory.Select(w => w.Item.Id).ToHashSet();
+        var ownedEquipmentItemIds = opening.Reserve.Select(l => l.Item.Id).ToHashSet();
 
         // Délai de re-recherche (2026-09-01, Aenur/Ulli & Marquand - voir DramatisPersona.
         // RequiresCooldownBeforeResearch) - exclut du picker "Personnage spécial" tout personnage
@@ -911,7 +908,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         return new EndOfGameData(warband, explorationResults, localizedEquipment, equipmentItemsByOfficialId, specialRulesByOfficialId,
             skillIdsByOfficialId, warbandArchetype, warbandArchetypeNamesByOfficialId, localizedWarriorArchetypes, warriorArchetypesByOfficialId,
             injuryCatalog, localizedHiredSwords, pitFighterProfile, pitFighterEquipment, dramatisPersonaCatalog,
-            dramatisPersonaStartingEquipmentById, warbandInventory, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows, gameItemUses);
+            dramatisPersonaStartingEquipmentById, opening, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows, gameItemUses);
     }
 
     private sealed record EndOfGameData(
@@ -931,7 +928,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         List<EquipmentItem> PitFighterEquipment,
         List<DramatisPersona> DramatisPersonaCatalog,
         Dictionary<int, List<EquipmentQuantityChip>> DramatisPersonaStartingEquipmentById,
-        List<WarbandEquipment> WarbandInventory,
+        WarbandSnapshot Opening,
         HashSet<int> OwnedEquipmentItemIds,
         List<int> CooldownDramatisPersonaIds,
         List<WarriorRow> AllRows,
@@ -1266,7 +1263,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // mutent des guerriers (équipement, effectif, XP) dont ces deux calculs dépendent. La réserve
         // n'est écrite en base qu'une fois, tout à la fin (ApplyReserveAsync) - aucune étape ci-dessous
         // ne touche plus WarbandEquipment, d'où la fin des contraintes d'ordre liées à la réserve.
-        var finalReserve = BuildReserve(ReserveStage.Final);
+        var finalReserve = _session.Draft(DraftStage.Final).Reserve;
         var topUpPlans = PlanTopUps().ToDictionary(kv => kv.Key, kv => (Plan: kv.Value, Breakdown: GetTopUpBreakdown(kv.Key)));
         var servedReservePicks = ServedReservePicks();
         // Réductions de Marchandage figées comme la réserve : les Apply*Async ci-dessous modifient les

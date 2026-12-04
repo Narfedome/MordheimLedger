@@ -3,6 +3,7 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -25,7 +26,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 ///   le même objet réutilisé (delete+recreate est la seule primitive disponible côté service, voir
 ///   ApplyEquipmentReallocationAsync).
 /// - Réserve (dans un sens ou dans l'autre) = un déplacement enregistré dans _reallocationReserveMoves,
-///   rejoué par BuildReserve - la carte Réserve affiche la réserve finale (BuildReserve, stade Final),
+///   rejoué par _session.Draft - la carte Réserve affiche la réserve finale (_session.Draft, stade Final),
 ///   ventes et recrutement compris, écrite à Terminer par ApplyReserveAsync.
 /// - Ajouter/retirer chez une recrue = simple Add/Remove sur son EquipmentPick.Equipment brouillon,
 ///   déjà le mécanisme d'AddRecruitEquipment/RemoveRecruitEquipment - rien de spécial à faire à
@@ -85,7 +86,7 @@ public partial class EndOfGamePageViewModel
     {
         get
         {
-            yield return ReallocationCarrier.ForReserve(BuildReserve(ReserveStage.Final).Lines.ToList(), Loc["EndOfGameEquipmentTradingStashSource"]);
+            yield return ReallocationCarrier.ForReserve(_session.Draft(DraftStage.Final).Reserve.Lines.ToList(), Loc["EndOfGameEquipmentTradingStashSource"]);
             foreach (var row in WarriorRows.Where(IsReallocationHero))
                 yield return WithOutOfListWarning(ReallocationCarrier.ForHero(row));
             foreach (var slot in RecruitedHeroRows.SelectMany(r => r.NameSlots))
@@ -151,7 +152,7 @@ public partial class EndOfGamePageViewModel
     /// <summary>Héros : retrait complet de la ligne si quantity couvre tout le lot, sinon décrémente sa
     /// Quantity en mémoire (même id réel positif) - voir ApplyEquipmentReallocationAsync pour la
     /// synchronisation à Terminer. Réserve : enregistre le déplacement (_reallocationReserveMoves), que
-    /// BuildReserve rejoue - la réserve n'est jamais modifiée directement.</summary>
+    /// _session.Draft rejoue - la réserve n'est jamais modifiée directement.</summary>
     private void RemoveFromReallocationCarrier(ReallocatableItem item, int quantity)
     {
         switch (item.Carrier.Kind)

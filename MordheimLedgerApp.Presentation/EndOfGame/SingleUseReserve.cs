@@ -1,6 +1,6 @@
 using MordheimLedgerApp.Core.Models;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame;
 
 /// <summary>Réserve vue par la Fin de partie : un exemplaire de moins par objet pris dans la réserve au début de partie.</summary>
 internal static class SingleUseReserve

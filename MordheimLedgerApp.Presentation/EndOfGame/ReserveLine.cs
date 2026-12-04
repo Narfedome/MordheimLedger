@@ -1,6 +1,6 @@
 using MordheimLedgerApp.Core.Models.Library;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame;
 
 /// <summary>D'où vient une ligne de réserve - fait partie de sa clé (ReserveLineKey) : deux lignes nées
 /// pendant le wizard ne se fusionnent que si elles ont la même origine (voir ReserveCollection.Add). Sert
@@ -9,7 +9,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 public enum ReserveLineOrigin { PreExisting, Dismissal, Purchase, Exploration, Scenario, RarePurchase, Reallocation }
 
 /// <summary>Identité stable d'une ligne de réserve, indépendante de l'instance : la réserve est
-/// reconstruite à chaque lecture (EndOfGamePageViewModel.BuildReserve), donc une décision qui vise une
+/// reconstruite à chaque lecture (EndOfGameSession.Draft), donc une décision qui vise une
 /// ligne précise (vente, déplacement vers un Héros) retient sa clé, jamais sa référence. SourceId non
 /// null = ligne WarbandEquipment réelle d'avant la partie.</summary>
 public sealed record ReserveLineKey(int? SourceId, int ItemId, int? MaterialRuleId, int? FoundValueOverride, ReserveLineOrigin Origin);

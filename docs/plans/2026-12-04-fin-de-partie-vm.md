@@ -95,15 +95,15 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   `public string Language { get; set; }` (lève `PropertyChanged` avec `"Item[]"`), `public static string GetString(string key, string languageCode)` ;
   clé absente → la clé elle-même.
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `AppTextTests.Indexer_ReturnsFrenchThenEnglish` : `Language = "fr"` → `this["ErrorTitle"]` = valeur du `.resx` neutre ;
     `Language = "en"` → valeur de `AppStrings.en.resx` ; les deux diffèrent.
   - `AppTextTests.Indexer_UnknownKey_ReturnsKey` : `this["NoSuchKey"] == "NoSuchKey"`.
   - `AppTextTests.LanguageChange_RaisesItemChanged` : changer `Language` lève `PropertyChanged("Item[]")`.
-- [ ] **Étape 2 : lancer `dotnet test MordheimLedgerApp.Tests --filter FullyQualifiedName~AppTextTests`, constater l'échec (type absent)**
-- [ ] **Étape 3 : créer le projet, déplacer les `.resx`, écrire `AppText`, brancher `LocalizationService` dessus**
-- [ ] **Étape 4 : tests verts ; `dotnet build MordheimLedgerApp/MordheimLedgerApp.csproj -f net10.0-windows10.0.19041.0` sans erreur ; `bash scripts/check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `dotnet test MordheimLedgerApp.Tests --filter FullyQualifiedName~AppTextTests`, constater l'échec (type absent)**
+- [x] **Étape 3 : créer le projet, déplacer les `.resx`, écrire `AppText`, brancher `LocalizationService` dessus**
+- [x] **Étape 4 : tests verts ; `dotnet build MordheimLedgerApp/MordheimLedgerApp.csproj -f net10.0-windows10.0.19041.0` sans erreur ; `bash scripts/check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 2 : session, brouillon de la réserve et de la trésorerie
 

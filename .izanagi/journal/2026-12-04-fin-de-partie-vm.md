@@ -18,3 +18,9 @@ Tâche 1 : mineur : `AppTextTests` change `AppText.Instance.Language`, un single
 Décision : tout test qui lit ou change la langue de `AppText` rejoint une collection xUnit `[Collection("AppText")]` sans parallélisme (`DisableParallelization = true`), à poser dès la première tâche qui en ajoute un. Parce que les tests de ViewModels liront des phrases pendant qu'`AppTextTests` passe en anglais. Si c'est faux : des échecs au hasard en CI.
 Tâche 1 : mineur : le satellite `en` n'est vérifié que dans `bin/` ; l'affichage en anglais sous Android reste à confirmer au test de la tranche.
 Tâche 1 : terminée (commits 46e02a0..2034fa3, 2 constats notés)
+Décision : en tâche 2, la trésorerie du brouillon est recopiée par un contributeur `Final`, mais les lectures du solde dans la page restent sur son propre `TreasuryInput`, parce que « Céder du matériel » fait boucler réserve → trésorerie → réserve si le solde passe par `Draft(Final)`. Si c'est faux : le brouillon et la page pourraient montrer deux soldes ; le test d'égalité de la tranche 2 le verrait.
+Tâche 2 : tour de correction 1/3 (1 traité, 0 ouvert : test de NotifyDecisionsChanged, commits c785af3..61f7e41)
+Tâche 2 : mineur : `WarbandSnapshot.LoadAsync` sans test propre ; couvert par `EndOfGameSaveTests` de la tâche 3 (relecture après Terminer).
+Tâche 2 : mineur : le constructeur de la page démarre une session sur un instantané vide (remplacée à `InitializeAsync`) ; le contributeur `Final` de trésorerie n'est lu par personne jusqu'à la tranche 2.
+Tâche 2 : mineur : `GetWarbandAsync`/`GetGameItemUsesAsync` lus deux fois à l'ouverture ; `Draft(Final)` recalcule `TreasuryInput` à chaque lecture de `ReallocationCarriers`.
+Tâche 2 : terminée (commits 418c815..61f7e41, 3 constats notés)

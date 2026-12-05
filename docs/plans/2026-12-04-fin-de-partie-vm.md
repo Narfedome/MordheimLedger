@@ -135,17 +135,17 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   (neuf à chaque appel : instantané, puis chaque contributeur de stade ≤ `stage`, par stade puis ordre d'enregistrement),
   `void NotifyDecisionsChanged()` (lève `PropertyChanged(nameof(Draft))`).
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `Draft_Opening_EqualsSnapshot` : réserve de 2 lignes, trésorerie 100 → `Draft(Opening)` a les mêmes lignes et `Treasury == 100`.
   - `Draft_AppliesContributorsUpToStage` : contributeur `BeforeSales` (+1 Épée) et `AfterSales` (−1 Épée) → `Draft(BeforeSales)` a l'Épée, `Draft(Final)` ne l'a pas.
   - `Draft_SameStage_RegistrationOrder` : deux contributeurs du même stade s'appliquent dans l'ordre d'enregistrement.
   - `Draft_NeverMutatesOpening` : après `Draft(Final)` avec retraits, `Opening.Reserve` est inchangé.
   - `Draft_DecisionWithoutTarget_IgnoredNotErased` : un contributeur qui retire une clé absente ne lève rien ; quand un
     contributeur antérieur remet la ligne, le retrait s'applique de nouveau (point de revue 2).
-- [ ] **Étape 2 : lancer `--filter FullyQualifiedName~EndOfGameSessionTests`, constater l'échec**
-- [ ] **Étape 3 : écrire les types ; brancher `BuildReserve`/`TreasuryInput` de la page sur la session**
-- [ ] **Étape 4 : tests verts, build Windows vert, `bash scripts/check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `--filter FullyQualifiedName~EndOfGameSessionTests`, constater l'échec**
+- [x] **Étape 3 : écrire les types ; brancher `BuildReserve`/`TreasuryInput` de la page sur la session**
+- [x] **Étape 4 : tests verts, build Windows vert, `bash scripts/check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 3 : enregistrement ordonné et égalité base = brouillon (réserve)
 

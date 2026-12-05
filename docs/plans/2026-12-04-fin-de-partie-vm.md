@@ -182,15 +182,15 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   (chaque tranche y ajoute les sélecteurs et dialogs de son groupe) ; `MauiEndOfGameDialogs` l'implémente avec
   `LoadingService`, `DialogStack` et `Shell.Current.GoToAsync("..")`.
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `EndOfGameSaveOrderTests.Constructor_WrongOrder_Throws` et `.ApplyAsync_RunsStepsInOrder` (étapes factices qui notent leur nom).
   - `EndOfGameSaveTests.Reserve_SavedEqualsFinalDraft` : bande d'exemple ; session avec contributeurs : +1 objet acheté
     (`BeforeSales`), vente d'une ligne existante (`AfterSales`) ; `EndOfGameSave` avec `ReserveSaveStep` et des étapes
     vides pour les autres noms ; après `ApplyAsync`, `WarbandDraftComparison.Differences(session.Draft(Final), await WarbandSnapshot.LoadAsync(...))` est vide.
-- [ ] **Étape 2 : lancer `--filter "FullyQualifiedName~EndOfGameSave"`, constater l'échec**
-- [ ] **Étape 3 : écrire les types, câbler la page**
-- [ ] **Étape 4 : tests verts ; build Windows ; `bash scripts/check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `--filter "FullyQualifiedName~EndOfGameSave"`, constater l'échec**
+- [x] **Étape 3 : écrire les types, câbler la page**
+- [x] **Étape 4 : tests verts ; build Windows ; `bash scripts/check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 4 : mutation de Presentation en CI
 

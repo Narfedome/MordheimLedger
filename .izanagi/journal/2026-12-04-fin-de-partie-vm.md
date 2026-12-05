@@ -24,3 +24,8 @@ Tâche 2 : mineur : `WarbandSnapshot.LoadAsync` sans test propre ; couvert par `
 Tâche 2 : mineur : le constructeur de la page démarre une session sur un instantané vide (remplacée à `InitializeAsync`) ; le contributeur `Final` de trésorerie n'est lu par personne jusqu'à la tranche 2.
 Tâche 2 : mineur : `GetWarbandAsync`/`GetGameItemUsesAsync` lus deux fois à l'ouverture ; `Draft(Final)` recalcule `TreasuryInput` à chaque lecture de `ReallocationCarriers`.
 Tâche 2 : terminée (commits 418c815..61f7e41, 3 constats notés)
+Décision : en tâche 3, `MauiEndOfGameDialogs` est construit par une fabrique de la page (pas enregistré comme `IEndOfGameDialogs`) et `BaseViewModel.Loading` passe en `protected init` / `CurrentPage` en `internal`, parce que la page et ses dialogs doivent partager le même `LoadingService` (transient) pour que le voile s'affiche à Terminer. Si c'est faux : un consommateur qui demanderait `IEndOfGameDialogs` au conteneur échouerait ; à revoir quand `EndOfGameWizardViewModel` sortira de la page (tranche 11).
+Tâche 3 : mineur : `WarbandDraftComparison` compare la réserve par (objet, matériau, quantité) sans `FoundValueOverride` (conforme au plan) ; à ajouter quand la comparaison s'étend (tranche 2), le garde-fou de la spec visant toute divergence.
+Tâche 3 : mineur : `Exit()` appelle encore `Shell.Current.GoToAsync("..")` en direct ; à passer par `IEndOfGameDialogs.CloseAsync` quand la navigation sort de la page.
+Tâche 3 : mineur : Terminer (voile, fermeture, message d'erreur) non joué sur appareil ; au test E2E de la tranche.
+Tâche 3 : terminée (commits 734f1f4..2d25576, 4 constats notés)

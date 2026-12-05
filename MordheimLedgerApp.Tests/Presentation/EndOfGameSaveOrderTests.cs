@@ -1,0 +1,47 @@
+using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Save;
+
+namespace MordheimLedgerApp.Tests.Presentation;
+
+public class EndOfGameSaveOrderTests
+{
+    private static SaveContext Context() => new() { Language = "fr", FinalDraft = new WarbandDraft() };
+
+    [Fact]
+    public void Constructor_WrongOrder_Throws()
+    {
+        var steps = EndOfGameSaveOrder.Names.Reverse().Select(name => new SaveStep(name, _ => Task.CompletedTask)).ToList();
+
+        Assert.Throws<InvalidOperationException>(() => new EndOfGameSave(steps));
+    }
+
+    [Fact]
+    public void Constructor_MissingStep_Throws()
+    {
+        var steps = EndOfGameSaveOrder.Names.Skip(1).Select(name => new SaveStep(name, _ => Task.CompletedTask)).ToList();
+
+        Assert.Throws<InvalidOperationException>(() => new EndOfGameSave(steps));
+    }
+
+    [Fact]
+    public async Task ApplyAsync_RunsStepsInOrder()
+    {
+        var ran = new List<string>();
+        var steps = EndOfGameSaveOrder.Names.Select(name => new SaveStep(name, context =>
+        {
+            ran.Add(name);
+            return Task.CompletedTask;
+        })).ToList();
+
+        await new EndOfGameSave(steps).ApplyAsync(Context());
+
+        Assert.Equal(
+        [
+            "ScenarioRewards", "ExplorationOutcome", "WarriorOutcomes", "CapturedEnemies", "WyrdstoneSale", "AvailableVeterans",
+            "RareItemSearch", "TomeOfMagic", "ClearDramatisPersonaCooldowns", "WandererDepartures", "DramatisPersonaUpkeep",
+            "PairEquipmentSeizure", "PairDuel", "HiredSwordUpkeep", "Dismissals", "EquipmentTrading", "LeaderSuccession",
+            "Recruitment", "HenchmanRecruitment", "HaggleSavings", "SicknessLifecycle", "EquipmentReallocation", "Reserve",
+            "RehiredLeader", "SingleUse", "EndGame", "ArchiveWarband", "History",
+        ], ran);
+    }
+}

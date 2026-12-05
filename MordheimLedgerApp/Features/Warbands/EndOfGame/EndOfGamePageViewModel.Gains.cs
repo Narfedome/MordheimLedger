@@ -9,7 +9,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 ///
 /// - **Objets** : ReserveGains - Exploration, Récompenses du scénario, objets rares achetés, chacun avec
 ///   son origine. Versés dans la réserve par _session.Draft (EndOfGamePageViewModel.Reserve.cs), la seule
-///   source de vérité de la réserve, créés en base une seule fois à Terminer (ApplyReserveAsync).
+///   source de vérité de la réserve, créés en base une seule fois à Terminer (ReserveSaveStep).
 /// - **Or** : GainedGoldThisGame, base du solde unique du wizard (TreasuryWithGains ->
 ///   EndOfGameTreasuryRemaining).
 /// - **Pierres magiques** : FoundThisGameWyrdstoneShards (EndOfGamePageViewModel.PostBattle.cs), déjà

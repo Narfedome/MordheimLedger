@@ -19,7 +19,7 @@ public partial class EndOfGamePageViewModel
     public bool HasWyrdstoneSaleRecap => ShardsToSell > 0;
 
     /// <summary>Butin de l'Exploration (recette Android du 2026-11-05 : pierres magiques et objets trouvés
-    /// absents du récap) - mêmes sources que ce qu'ApplyExplorationOutcomeAsync/ApplyReserveAsync écrivent
+    /// absents du récap) - mêmes sources que ce qu'ApplyExplorationOutcomeAsync/ReserveSaveStep écrivent
     /// à Terminer : barème des dés + pierre localisée + lignes Trésor Caché/Bande Massacrée, or du résultat
     /// + de ces lignes, objets de PendingExplorationItems. Le scénario a sa propre section.</summary>
     private int ExplorationLootWyrdstone => BaselineWyrdstoneShardsFound

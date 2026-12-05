@@ -15,7 +15,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 ///
 /// **Aucune de ces méthodes n'écrit la réserve (WarbandEquipment)** depuis le 2026-09-25 : ce que la
 /// réserve gagne ou perd (renvois, achats, ventes, consommation au recrutement, réallocation) est déjà
-/// dans la réserve finale calculée par _session.Draft, écrite une seule fois par ApplyReserveAsync. Ces
+/// dans la réserve finale calculée par _session.Draft, écrite une seule fois par ReserveSaveStep. Ces
 /// méthodes ne gardent que l'équipement porté par les guerriers, la trésorerie et l'historique - et
 /// reprennent les coûts de l'aperçu (EquipmentPick.Cost, PlanTopUps) plutôt que de les recalculer contre
 /// l'état de la base, pour que Terminer débite exactement ce que le wizard a affiché.</summary>
@@ -154,7 +154,7 @@ public partial class EndOfGamePageViewModel
     /// (WarriorOutcomeRow.OriginalEquipmentIds/OriginalEquipmentQuantities) : un id d'origine absent OU à
     /// Quantity réduite = tout ou partie parti ailleurs (Remove, puis Add du reliquat) ; un id NÉGATIF =
     /// arrivé d'ailleurs (Add). Les recrues sont déjà traitées par ApplyRecruitmentAsync, la Réserve par
-    /// ApplyReserveAsync (déplacements _reallocationReserveMoves) - seule la phrase d'historique des objets
+    /// ReserveSaveStep (déplacements _reallocationReserveMoves) - seule la phrase d'historique des objets
     /// rangés en réserve est émise ici.</summary>
     private async Task ApplyEquipmentReallocationAsync(List<string> sentences)
     {

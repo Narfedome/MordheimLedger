@@ -24,7 +24,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// Recrutement l'état après ventes, Réallouer l'état final. Plus aucune copie propre à une étape, plus
 /// aucun instantané qui ignore une décision prise ailleurs.
 ///
-/// **Persistance** : une seule écriture à Terminer, ApplyReserveAsync, qui compare la réserve finale à
+/// **Persistance** : une seule écriture à Terminer, ReserveSaveStep, qui compare la réserve finale à
 /// l'instantané d'ouverture (ligne réelle réduite/supprimée, ligne nouvelle créée). Les autres Apply*Async
 /// ne touchent plus du tout WarbandEquipment - seulement l'équipement porté par les guerriers, la
 /// trésorerie et l'historique.
@@ -201,20 +201,5 @@ public partial class EndOfGamePageViewModel
             plans[topUp] = lines;
         }
         return plans;
-    }
-
-    /// <summary>Seule écriture de la réserve en base de toute la Fin de Partie - appelée en fin de Finish
-    /// avec la réserve finale calculée AVANT le pipeline (les Apply*Async mutent des guerriers dont
-    /// dépendent certains apports, ex. l'équipement des renvoyés). Ligne d'origine : inchangée = rien,
-    /// réduite = supprimée puis recréée au reliquat (pas d'update de quantité côté service), disparue =
-    /// supprimée. Ligne nouvelle : créée.</summary>
-    private async Task ApplyReserveAsync(ReserveCollection finalReserve)
-    {
-        if (Warband is null) return;
-
-        // Calcul d'écart et fusion des apports : PostBattleTradingService (Core, testé).
-        static StashLine ToStashLine(ReserveLine l) => new(l.SourceId, l.Item, l.MaterialRule, l.Quantity, l.FoundValueOverride);
-        await _services.Trading.ApplyReserveAsync(Warband.Id,
-            _session.Opening.Reserve.Select(ToStashLine).ToList(), finalReserve.Lines.Select(ToStashLine).ToList());
     }
 }

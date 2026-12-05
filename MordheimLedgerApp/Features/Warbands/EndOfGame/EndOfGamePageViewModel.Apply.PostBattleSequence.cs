@@ -126,7 +126,7 @@ public partial class EndOfGamePageViewModel
         var recruitments = new List<PersonaRecruitment>();
         foreach (var entry in RareItemSearchEntries.Where(e => e.IsPurchased))
         {
-            // L'objet entre dans la réserve via ReserveGains (voir _session.Draft), écrite par ApplyReserveAsync.
+            // L'objet entre dans la réserve via ReserveGains (voir _session.Draft), écrite par ReserveSaveStep.
             var item = entry.SelectedItem!;
             itemCosts.Add(entry.EffectiveCost!.Value);
             var displayName = entry.SelectedMaterial is { } material ? $"{item.Name} ({material.Abbreviation})" : item.Name;
@@ -286,7 +286,7 @@ public partial class EndOfGamePageViewModel
     /// l'ancien simple rappel textuel) : les objets sélectionnés automatiquement par
     /// EndOfGamePageViewModel.SeizedEquipmentItems (voir sa propre doc) sont retirés de la réserve finale
     /// par _session.Draft (SeizedReserveSourceIds - une ligne = une pile entière) et donc de la base par
-    /// ApplyReserveAsync ; ici, seulement la phrase d'historique.</summary>
+    /// ReserveSaveStep ; ici, seulement la phrase d'historique.</summary>
     private Task ApplyPairEquipmentSeizureIfNeededAsync(List<string> sentences)
     {
         if (Warband is null) return Task.CompletedTask;

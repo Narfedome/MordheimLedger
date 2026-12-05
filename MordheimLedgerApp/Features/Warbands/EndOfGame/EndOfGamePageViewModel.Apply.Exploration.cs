@@ -20,7 +20,7 @@ public partial class EndOfGamePageViewModel
     /// plus un éventuel objet bonus sur ce même jet (Boutique - voir BonusItemOutcome). Le wizard décrit ici
     /// les récompenses (ExplorationRewards) et écrit l'Historique ; ExplorationRewardService (Core, testé)
     /// les applique en base. Les objets trouvés n'y figurent qu'en phrase d'Historique : ils entrent dans la
-    /// réserve via PendingExplorationItems/ApplyReserveAsync.</summary>
+    /// réserve via PendingExplorationItems/ReserveSaveStep.</summary>
     private async Task ApplyExplorationOutcomeAsync(List<string> sentences)
     {
         if (Warband is null) return;

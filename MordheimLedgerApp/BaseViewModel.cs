@@ -14,8 +14,13 @@ public abstract partial class BaseViewModel : ObservableObject
     // meanwhile. Résolu ici plutôt qu'injecté (exception assumée au plan Clean Code, lot 3) : ~60 ViewModels en
     // héritent, dont tous les dialogs construits avec new.
     private LoadingService? _loading;
-    public LoadingService Loading =>
-        _loading ??= IPlatformApplication.Current!.Services.GetRequiredService<LoadingService>();
+    // Un ViewModel qui partage son indicateur avec un autre service (EndOfGamePageViewModel et ses dialogs) le pose
+    // à la construction.
+    public LoadingService Loading
+    {
+        get => _loading ??= IPlatformApplication.Current!.Services.GetRequiredService<LoadingService>();
+        protected init => _loading = value;
+    }
 
     // Shell.Current d'abord - c'est l'ancre stable que les ~10 XxxPickerService utilisent déjà pour
     // leurs propres Push/PopModalAsync (voir DialogNavigationGate). Windows[0].Page n'est PAS un
@@ -27,7 +32,7 @@ public abstract partial class BaseViewModel : ObservableObject
     // page Shell à part - flèche retour sur Android - au lieu d'une carte superposée). Repli sur
     // Windows[0].Page uniquement pendant la fenêtre d'onboarding, avant que le Shell ne soit la page
     // active (OnboardingViewModel appelle déjà ShowActionSheetAsync à ce moment-là).
-    private static Page CurrentPage => (Page?)Shell.Current ?? Application.Current!.Windows[0].Page!;
+    internal static Page CurrentPage => (Page?)Shell.Current ?? Application.Current!.Windows[0].Page!;
 
     protected Task<bool> ConfirmDeleteAsync(string itemName) =>
         ConfirmAsync(Loc["DialogDelete"], string.Format(Loc["DialogDeleteConfirm"], itemName), Loc["BtnDelete"], Loc["BtnCancel"], destructive: true);

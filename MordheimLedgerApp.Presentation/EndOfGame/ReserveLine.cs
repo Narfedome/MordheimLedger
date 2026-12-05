@@ -22,7 +22,7 @@ public sealed record ReserveInflow(EquipmentItem Item, SpecialRule? MaterialRule
 /// session pur, jamais mappé vers/depuis la DB directement (même famille qu'EquipmentPick/
 /// ReallocatableItem). SourceId porte l'id RÉEL du WarbandEquipment d'origine pour une ligne PreExisting,
 /// null pour une ligne apparue pendant cette Fin de Partie - créée en base à Terminer seulement
-/// (EndOfGamePageViewModel.ApplyReserveAsync).</summary>
+/// (ReserveSaveStep).</summary>
 public sealed class ReserveLine
 {
     public EquipmentItem Item { get; }

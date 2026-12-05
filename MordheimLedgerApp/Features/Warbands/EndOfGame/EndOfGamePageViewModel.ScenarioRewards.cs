@@ -25,7 +25,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 ///   ReserveGains et _session.Draft) - donc visibles au Recrutement, vendables à la Vente et
 ///   réallouables à un Héros à l'étape Réallouer.
 ///
-/// Or et pierres magiques persistés à Terminer par ApplyScenarioRewardsAsync, objets par ApplyReserveAsync.</summary>
+/// Or et pierres magiques persistés à Terminer par ApplyScenarioRewardsAsync, objets par ReserveSaveStep.</summary>
 public partial class EndOfGamePageViewModel
 {
     /// <summary>Texte plutôt qu'int pour que le champ parte vide (même motif qu'ExperienceGainedText).</summary>
@@ -97,7 +97,7 @@ public partial class EndOfGamePageViewModel
         await _services.Sequence.ApplyScenarioRewardsAsync(Warband, ScenarioGold, ScenarioWyrdstoneShards);
 
         // Les objets eux-mêmes entrent dans la réserve via ReserveGains (voir _session.Draft), écrite par
-        // ApplyReserveAsync - ici, seulement l'historique.
+        // ReserveSaveStep - ici, seulement l'historique.
         foreach (var pick in ScenarioRewardItems)
             sentences.Add(string.Format(Loc["HistoryScenarioItemSentence"], pick.Name));
     }

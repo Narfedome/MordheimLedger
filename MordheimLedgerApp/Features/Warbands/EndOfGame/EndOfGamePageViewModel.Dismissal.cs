@@ -39,7 +39,7 @@ public partial class EndOfGamePageViewModel
 
     /// <summary>Équipement que le renvoi EN COURS (DismissCount &gt; 0 sur un ou plusieurs guerriers) va
     /// restituer à la réserve - versé dans la réserve par _session.Draft (voir EndOfGamePageViewModel.
-    /// Reserve.cs), créé en base à Terminer par ApplyReserveAsync. Quantity déjà multipliée par le nombre
+    /// Reserve.cs), créé en base à Terminer par ReserveSaveStep. Quantity déjà multipliée par le nombre
     /// de figurines renvoyées (voir la doc de classe - Quantity par modèle).</summary>
     public IEnumerable<ReserveInflow> PendingDismissedEquipment() =>
         // LosesAllEquipment : équipement déjà perdu à l'étape Blessure, rien à rendre à la réserve.

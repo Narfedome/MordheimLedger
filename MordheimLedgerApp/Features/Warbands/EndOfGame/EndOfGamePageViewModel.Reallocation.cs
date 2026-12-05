@@ -27,7 +27,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 ///   ApplyEquipmentReallocationAsync).
 /// - Réserve (dans un sens ou dans l'autre) = un déplacement enregistré dans _reallocationReserveMoves,
 ///   rejoué par _session.Draft - la carte Réserve affiche la réserve finale (_session.Draft, stade Final),
-///   ventes et recrutement compris, écrite à Terminer par ApplyReserveAsync.
+///   ventes et recrutement compris, écrite à Terminer par ReserveSaveStep.
 /// - Ajouter/retirer chez une recrue = simple Add/Remove sur son EquipmentPick.Equipment brouillon,
 ///   déjà le mécanisme d'AddRecruitEquipment/RemoveRecruitEquipment - rien de spécial à faire à
 ///   Terminer pour ce côté, ApplyRecruitmentAsync (déjà dans le pipeline) traite ce brouillon tel quel.</summary>

@@ -13,6 +13,7 @@ using MordheimLedgerApp.Services;
 using MordheimLedgerApp.Features.Warbands;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Save;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -52,6 +53,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private readonly ISkillPickerService _skillPicker;
     private readonly ISpellPickerService _spellPicker;
     private readonly PostBattleServices _services;
+    private readonly IEndOfGameDialogs _dialogs;
     private readonly IMutationPickerService _mutationPicker;
     private readonly IDetailDialogService _detailDialogs;
     private readonly ILibraryReader _libraryService;
@@ -126,7 +128,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// <summary>Instantané d'ouverture (Opening.Reserve : une ligne PreExisting par ligne WarbandEquipment
     /// réelle, jamais mutée) et contributeurs du brouillon - la réserve de chaque étape est
     /// _session.Draft(stade).Reserve (voir EndOfGamePageViewModel.Reserve.cs) ; Opening.Reserve est aussi la
-    /// référence du diff d'ApplyReserveAsync à Terminer, et est lue directement par "Céder du matériel"
+    /// référence du diff de ReserveSaveStep à Terminer, et est lue directement par "Céder du matériel"
     /// (SeizedEquipmentItems) et le paiement Dramatis Persona en objet (AlternativePaymentLines),
     /// volontairement limités au stock d'avant la bataille. Session vide jusqu'à la fin d'InitializeAsync.</summary>
     private EndOfGameSession _session;
@@ -669,9 +671,11 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     public EndOfGamePageViewModel(ISkillPickerService skillPicker, IDetailDialogService detailDialogs, ILibraryReader libraryService,
         IHiredSwordPickerService hiredSwordPicker, IEquipmentPickerService equipmentPicker, ISellEquipmentPickerService sellEquipmentPicker,
         IDramatisPersonaPickerService dramatisPersonaPicker, IWarbandService warbandService, IMutationPickerService mutationPicker,
-        ISpellPickerService spellPicker, LobbySession lobby, PostBattleServices services)
+        ISpellPickerService spellPicker, LobbySession lobby, PostBattleServices services, IEndOfGameDialogs dialogs, LoadingService loading)
     {
         _lobby = lobby;
+        _dialogs = dialogs;
+        Loading = loading;
         _services = services;
         _skillPicker = skillPicker;
         _spellPicker = spellPicker;
@@ -1218,7 +1222,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// WarbandDetailViewModel.EndOfGame.cs, voir EndOfGamePageViewModel.Apply.cs) puis navigue en
     /// arrière - WarbandDetailPage se rafraîchit tout seul au retour (voir son OnAppearing). Voir
     /// chaque Apply*Async's own doc pour les contraintes d'ordre encore pertinentes (statut/effectif) ;
-    /// la réserve n'en impose plus aucune, écrite une seule fois à la fin (ApplyReserveAsync).</summary>
+    /// la réserve n'en impose plus aucune, écrite une seule fois à la fin (ReserveSaveStep).</summary>
     [RelayCommand]
     private async Task Finish()
     {
@@ -1232,16 +1236,16 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         var saved = false;
         try
         {
-            await Loading.RunAsync(() => _warbandService.RunInTransactionAsync(ApplyEndOfGameAsync));
+            await _dialogs.RunWithLoadingAsync(() => _warbandService.RunInTransactionAsync(ApplyEndOfGameAsync));
             saved = true;
         }
         catch (Exception ex)
         {
             Services.CrashLogger.LogException("EndOfGame.Finish", ex);
-            await ShowInfoAsync(Loc["ErrorTitle"], string.Format(Loc["EndOfGameSaveFailed"], ex.Message));
+            await _dialogs.ShowInfoAsync(Loc["ErrorTitle"], string.Format(Loc["EndOfGameSaveFailed"], ex.Message));
         }
 
-        await Shell.Current.GoToAsync("..");
+        await _dialogs.CloseAsync();
 
         // Rappel « Soutenir le projet » (Core.Services.SupportReminder) : une fois revenu sur la fiche, la 3e Fin de
         // partie enregistrée puis rarement.
@@ -1255,74 +1259,88 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private async Task ApplyEndOfGameAsync()
     {
         if (Warband is null) return;
+        var warband = Warband;
 
-        var language = LocalizationService.Instance.Language;
-        var sentences = new List<string> { ResultHistorySentence() };
-
-        // Réserve finale et consommation des vétérans figées AVANT le pipeline : les Apply*Async
-        // mutent des guerriers (équipement, effectif, XP) dont ces deux calculs dépendent. La réserve
-        // n'est écrite en base qu'une fois, tout à la fin (ApplyReserveAsync) - aucune étape ci-dessous
-        // ne touche plus WarbandEquipment, d'où la fin des contraintes d'ordre liées à la réserve.
-        var finalReserve = _session.Draft(DraftStage.Final).Reserve;
+        // Réserve finale et consommation des vétérans figées AVANT le pipeline : les étapes mutent des
+        // guerriers (équipement, effectif, XP) dont ces deux calculs dépendent. La réserve n'est écrite en
+        // base qu'une fois, presque à la fin (étape Reserve) - aucune étape avant elle ne touche plus
+        // WarbandEquipment, d'où la fin des contraintes d'ordre liées à la réserve.
+        var context = new SaveContext { Language = LocalizationService.Instance.Language, FinalDraft = _session.Draft(DraftStage.Final) };
+        context.Sentences.Add(ResultHistorySentence());
         var topUpPlans = PlanTopUps().ToDictionary(kv => kv.Key, kv => (Plan: kv.Value, Breakdown: GetTopUpBreakdown(kv.Key)));
         var servedReservePicks = ServedReservePicks();
-        // Réductions de Marchandage figées comme la réserve : les Apply*Async ci-dessous modifient les
+        // Réductions de Marchandage figées comme la réserve : les étapes ci-dessous modifient les
         // achats dont elles dépendent.
         var haggleSavings = CurrentHaggleSavings();
 
-        await ApplyScenarioRewardsAsync(sentences);
-        await ApplyExplorationOutcomeAsync(sentences);
-        await ApplyWarriorOutcomesAsync(language, sentences);
-        await ApplyCapturedEnemiesAsync(_warriorArchetypesByOfficialId, sentences);
-        await ApplyWyrdstoneSaleAsync(sentences);
-        ApplyAvailableVeterans(sentences);
-        await ApplyRareItemSearchAsync(_localizedEquipmentCatalog, sentences);
-        await ApplyTomeOfMagicAsync(sentences);
-        // Délai de re-recherche (Aenur/Ulli & Marquand) : reste d'abord toute trace de cooldown
-        // PRÉEXISTANTE (posée à une Fin de Partie antérieure) - le picker de CETTE Fin de Partie les
-        // a déjà exclus, donc atteindre ce point veut dire "une bataille a été jouée sans eux",
-        // satisfaisant la condition. Doit rester AVANT ApplyWandererDeparturesAsync, qui peut poser
-        // un NOUVEAU cooldown pour un départ de CETTE Fin de Partie.
-        await _warbandService.ClearAllDramatisPersonaCooldownsAsync(Warband.Id);
-        await ApplyWandererDeparturesAsync(sentences);
-        await ApplyDramatisPersonaUpkeepAsync(sentences);
-        await ApplyPairEquipmentSeizureIfNeededAsync(sentences);
-        await ApplyPairDuelIfNeededAsync(sentences);
-        await ApplyHiredSwordUpkeepAsync(sentences);
-        // Doit rester APRÈS ApplyWarriorOutcomesAsync (plus haut) : les morts de CETTE bataille
-        // réduisent déjà Warrior.HeadCount avant qu'on reclampe DismissCount contre l'effectif RÉEL
-        // (voir ApplyDismissalsAsync's own doc).
-        await ApplyDismissalsAsync(sentences);
-        await ApplyEquipmentTradingAsync(sentences);
-        await ApplyLeaderSuccessionAsync(sentences);
-        await ApplyRecruitmentAsync(servedReservePicks, sentences);
-        await ApplyHenchmanRecruitmentAsync(topUpPlans, servedReservePicks, sentences);
-        ApplyHaggleSavings(haggleSavings, sentences);
-        // Doit rester APRÈS ApplyWarriorOutcomesAsync : cette dernière resynchronise Warrior.Status
-        // depuis l'étape Blessure (Actif/Mort) et écraserait Sick si elle passait avant (bug du
-        // 2026-08-18) - invariant explicite ici plutôt qu'implicite dans l'ordre du code.
-        // previouslySickWarriors vient de _allActiveWarriorRows, un instantané figé pris dans
-        // InitializeAsync avant toute interaction du joueur avec ce wizard (même snapshot que
-        // l'ancien previouslySickWarriors, capturé au tout début de WarbandDetailViewModel.
-        // EndOfGame() avant ce refactor) - son contenu ne change jamais en cours de wizard, donc le
-        // recalculer ici plutôt qu'au tout début produit exactement le même résultat.
-        var previouslySickWarriors = _allActiveWarriorRows.Where(r => r.Warrior.Status == WarriorStatus.Sick).ToList();
-        await ApplySicknessLifecycleAsync(previouslySickWarriors);
-        // Réallouer l'équipement : côté Héros seulement (la Réserve est couverte par ApplyReserveAsync).
-        await ApplyEquipmentReallocationAsync(sentences);
-        await ApplyReserveAsync(finalReserve);
-        await ApplyRehiredLeaderAsync(language, sentences);
-        // En dernier : consomme les objets (lignes encore en place après la réserve et la réallocation) et applique les
-        // conséquences aux guerriers que le wizard tient en mémoire, plus réenregistrés ensuite.
-        await ApplySingleUseAsync(language, sentences);
-
-        // La partie est terminée : redonne la main à "Lancer la partie" sur la fiche de bande (voir
-        // Warband.GameInProgress) - sans effet si elle n'avait jamais été lancée.
-        Warband.GameInProgress = false;
-        await _warbandService.SaveWarbandAsync(Warband);
-        await ArchiveWarbandIfChosenAsync(sentences);
-
-        await _warbandService.AddHistoryEntryAsync(Warband.Id, Core.Rules.HistoryText.Join(sentences));
+        // L'ordre est celui d'EndOfGameSaveOrder.Names (EndOfGameSave le vérifie) ; les contraintes qui en dépendent
+        // sont notées à chaque étape.
+        List<SaveStep> steps =
+        [
+            new("ScenarioRewards", c => ApplyScenarioRewardsAsync(c.Sentences)),
+            new("ExplorationOutcome", c => ApplyExplorationOutcomeAsync(c.Sentences)),
+            new("WarriorOutcomes", c => ApplyWarriorOutcomesAsync(c.Language, c.Sentences)),
+            new("CapturedEnemies", c => ApplyCapturedEnemiesAsync(_warriorArchetypesByOfficialId, c.Sentences)),
+            new("WyrdstoneSale", c => ApplyWyrdstoneSaleAsync(c.Sentences)),
+            new("AvailableVeterans", c =>
+            {
+                ApplyAvailableVeterans(c.Sentences);
+                return Task.CompletedTask;
+            }),
+            new("RareItemSearch", c => ApplyRareItemSearchAsync(_localizedEquipmentCatalog, c.Sentences)),
+            new("TomeOfMagic", c => ApplyTomeOfMagicAsync(c.Sentences)),
+            // Délai de re-recherche (Aenur/Ulli & Marquand) : reste d'abord toute trace de cooldown
+            // PRÉEXISTANTE (posée à une Fin de Partie antérieure) - le picker de CETTE Fin de Partie les
+            // a déjà exclus, donc atteindre ce point veut dire "une bataille a été jouée sans eux",
+            // satisfaisant la condition. Doit rester AVANT WandererDepartures, qui peut poser
+            // un NOUVEAU cooldown pour un départ de CETTE Fin de Partie.
+            new("ClearDramatisPersonaCooldowns", _ => _warbandService.ClearAllDramatisPersonaCooldownsAsync(warband.Id)),
+            new("WandererDepartures", c => ApplyWandererDeparturesAsync(c.Sentences)),
+            new("DramatisPersonaUpkeep", c => ApplyDramatisPersonaUpkeepAsync(c.Sentences)),
+            new("PairEquipmentSeizure", c => ApplyPairEquipmentSeizureIfNeededAsync(c.Sentences)),
+            new("PairDuel", c => ApplyPairDuelIfNeededAsync(c.Sentences)),
+            new("HiredSwordUpkeep", c => ApplyHiredSwordUpkeepAsync(c.Sentences)),
+            // Doit rester APRÈS WarriorOutcomes : les morts de CETTE bataille réduisent déjà
+            // Warrior.HeadCount avant qu'on reclampe DismissCount contre l'effectif RÉEL
+            // (voir ApplyDismissalsAsync's own doc).
+            new("Dismissals", c => ApplyDismissalsAsync(c.Sentences)),
+            new("EquipmentTrading", c => ApplyEquipmentTradingAsync(c.Sentences)),
+            new("LeaderSuccession", c => ApplyLeaderSuccessionAsync(c.Sentences)),
+            new("Recruitment", c => ApplyRecruitmentAsync(servedReservePicks, c.Sentences)),
+            new("HenchmanRecruitment", c => ApplyHenchmanRecruitmentAsync(topUpPlans, servedReservePicks, c.Sentences)),
+            new("HaggleSavings", c =>
+            {
+                ApplyHaggleSavings(haggleSavings, c.Sentences);
+                return Task.CompletedTask;
+            }),
+            // Doit rester APRÈS WarriorOutcomes : cette dernière resynchronise Warrior.Status
+            // depuis l'étape Blessure (Actif/Mort) et écraserait Sick si elle passait avant (bug du
+            // 2026-08-18) - invariant explicite ici plutôt qu'implicite dans l'ordre du code.
+            // previouslySickWarriors vient de _allActiveWarriorRows, un instantané figé pris dans
+            // InitializeAsync avant toute interaction du joueur avec ce wizard (même snapshot que
+            // l'ancien previouslySickWarriors, capturé au tout début de WarbandDetailViewModel.
+            // EndOfGame() avant ce refactor) - son contenu ne change jamais en cours de wizard, donc le
+            // recalculer ici plutôt qu'au tout début produit exactement le même résultat.
+            new("SicknessLifecycle", _ => ApplySicknessLifecycleAsync(
+                _allActiveWarriorRows.Where(r => r.Warrior.Status == WarriorStatus.Sick).ToList())),
+            // Réallouer l'équipement : côté Héros seulement (la Réserve est couverte par l'étape Reserve).
+            new("EquipmentReallocation", c => ApplyEquipmentReallocationAsync(c.Sentences)),
+            ReserveSaveStep.Create(_services.Trading, _session.Opening),
+            new("RehiredLeader", c => ApplyRehiredLeaderAsync(c.Language, c.Sentences)),
+            // En dernier : consomme les objets (lignes encore en place après la réserve et la réallocation) et applique
+            // les conséquences aux guerriers que le wizard tient en mémoire, plus réenregistrés ensuite.
+            new("SingleUse", c => ApplySingleUseAsync(c.Language, c.Sentences)),
+            // La partie est terminée : redonne la main à "Lancer la partie" sur la fiche de bande (voir
+            // Warband.GameInProgress) - sans effet si elle n'avait jamais été lancée.
+            new("EndGame", _ =>
+            {
+                warband.GameInProgress = false;
+                return _warbandService.SaveWarbandAsync(warband);
+            }),
+            new("ArchiveWarband", c => ArchiveWarbandIfChosenAsync(c.Sentences)),
+            new("History", c => _warbandService.AddHistoryEntryAsync(warband.Id, Core.Rules.HistoryText.Join(c.Sentences))),
+        ];
+        await new EndOfGameSave(steps).ApplyAsync(context);
     }
 
     /// <summary>Suivi d'une recherche d'objet rare (étapes Objets rares/Achat) - méthode nommée pour être aussi

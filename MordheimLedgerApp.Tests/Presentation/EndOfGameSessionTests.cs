@@ -74,6 +74,18 @@ public class EndOfGameSessionTests
     }
 
     [Fact]
+    public void NotifyDecisionsChanged_RaisesDraftChanged()
+    {
+        var session = new EndOfGameSession(Opening());
+        var changed = new List<string?>();
+        session.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        session.NotifyDecisionsChanged();
+
+        Assert.Equal(new List<string?> { "Draft" }, changed);
+    }
+
+    [Fact]
     public void Draft_DecisionWithoutTarget_IgnoredNotErased()
     {
         var bought = false;

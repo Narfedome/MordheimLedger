@@ -37,3 +37,10 @@ Tâche 4 : terminée (commits b708c81..9307f35, 4 constats notés)
 Correctif du journal : `[Collection("AppText")]` n'a pas été posé (la décision de tâche 1 le disait) ; pas de course aujourd'hui, `AppTextTests` est la seule classe qui change `AppText.Language`. À poser si une seconde classe la change.
 Tâche 4 : étape 2 décochée : commit fait, demande d'ajout de « Mutation (Presentation) » aux vérifications obligatoires de `v2` en attente du premier passage CI.
 Revue tranche 1, tour 1 : Sécurité 0 constat ; Standards 0 Important, 4 Jugement, 7 Nit (mineurs du journal confirmés) ; Spec 0 Important, 4 Jugement. Nits laissés (aucun ne tient en une ligne isolée).
+Décision (utilisateur) : trésorerie lue depuis le brouillon et comparaison étendue (trésorerie + `FoundValueOverride`) en tranche 2.
+Décision (utilisateur) : les étapes d'enregistrement passent à un enum dès la tranche 1 (contrôle à la compilation).
+Décision (utilisateur) : une seule liste de langues, `LocalizationService` reprend `AppText.SupportedLanguages`, dès la tranche 1.
+Décision (utilisateur) : `EquipmentPick` change d'espace de noms à la tranche Recrutement (10).
+Revue tranche 1 : acceptés sans changement : fichiers hors liste (`BaseViewModel`, `MauiProgram`), `MauiEndOfGameDialogs.ShowInfoAsync` qui refait `BaseViewModel.ShowInfoAsync` (reprise à la tranche 11).
+Revue tranche 1, tour 2 : Sécurité 0 ; Spec 0 ; Standards 0 Important, 2 Jugement (ordre écrit deux fois enum/Names ; liste de langues modifiable), tranchés par l'utilisateur : `Names = Enum.GetValues<SaveStepName>()`, langues en `IReadOnlyDictionary` (commits 3654b3e..0d1963f, relus par moi : changement mécanique, check.sh vert).
+Revue tranche 1 : convergée en 2 tours, niveau retenu élevé (chemins sensibles), 0 constat écarté, aucune issue ouverte.

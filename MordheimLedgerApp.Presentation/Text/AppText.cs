@@ -9,7 +9,13 @@ namespace MordheimLedgerApp.Presentation.Text;
 public sealed class AppText : ILocalizer, INotifyPropertyChanged
 {
     private const string DefaultLanguage = "fr";
-    private static readonly string[] SupportedLanguages = ["fr", "en"];
+
+    /// <summary>Langues de l'appli : code, puis nom affiché dans les sélecteurs de langue.</summary>
+    public static readonly IReadOnlyDictionary<string, string> SupportedLanguages = new Dictionary<string, string>
+    {
+        { "fr", "Français" },
+        { "en", "English" },
+    };
 
     private static readonly ResourceManager Resources = new(
         "MordheimLedgerApp.Presentation.Strings.AppStrings",
@@ -22,7 +28,7 @@ public sealed class AppText : ILocalizer, INotifyPropertyChanged
     private AppText()
     {
         var deviceLanguage = CultureInfo.CurrentCulture.TwoLetterISOLanguageName;
-        _culture = new CultureInfo(SupportedLanguages.Contains(deviceLanguage) ? deviceLanguage : DefaultLanguage);
+        _culture = new CultureInfo(SupportedLanguages.ContainsKey(deviceLanguage) ? deviceLanguage : DefaultLanguage);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

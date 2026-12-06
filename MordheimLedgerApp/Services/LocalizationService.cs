@@ -9,11 +9,7 @@ namespace MordheimLedgerApp.Services
     /// garde la langue choisie dans les préférences (<c>app_lang</c>).</summary>
     public class LocalizationService : ILocalizer, INotifyPropertyChanged
     {
-        public static readonly Dictionary<string, string> SupportedLanguages = new()
-        {
-            { "fr", "Français" },
-            { "en", "English" },
-        };
+        public static readonly IReadOnlyDictionary<string, string> SupportedLanguages = AppText.SupportedLanguages;
 
         public static readonly LocalizationService Instance = new();
 

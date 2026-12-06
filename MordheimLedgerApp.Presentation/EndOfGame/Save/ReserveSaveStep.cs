@@ -8,7 +8,7 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Save;
 public static class ReserveSaveStep
 {
     public static SaveStep Create(IPostBattleTradingService trading, WarbandSnapshot opening) =>
-        new("Reserve", context => trading.ApplyReserveAsync(opening.WarbandId,
+        new(SaveStepName.Reserve, context => trading.ApplyReserveAsync(opening.WarbandId,
             opening.Reserve.Select(ToStashLine).ToList(), context.FinalDraft.Reserve.Lines.Select(ToStashLine).ToList()));
 
     private static StashLine ToStashLine(ReserveLine line) =>

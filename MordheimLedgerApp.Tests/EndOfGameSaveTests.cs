@@ -33,7 +33,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         session.Register(new DelegateDraftContributor(DraftStage.AfterSales,
             draft => draft.Reserve.RemoveByKey(new ReserveLineKey(soldAxe.Id, axe.Id, null, null, ReserveLineOrigin.PreExisting), 1)));
         var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == "Reserve"
+            .Select(name => name == SaveStepName.Reserve
                 ? ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)
                 : new SaveStep(name, _ => Task.CompletedTask))
             .ToList();

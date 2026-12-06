@@ -28,7 +28,7 @@ public class EndOfGameSaveOrderTests
     [Fact]
     public async Task ApplyAsync_RunsStepsInOrder()
     {
-        var ran = new List<string>();
+        var ran = new List<SaveStepName>();
         var steps = EndOfGameSaveOrder.Names.Select(name => new SaveStep(name, context =>
         {
             ran.Add(name);
@@ -39,11 +39,34 @@ public class EndOfGameSaveOrderTests
 
         Assert.Equal(
         [
-            "ScenarioRewards", "ExplorationOutcome", "WarriorOutcomes", "CapturedEnemies", "WyrdstoneSale", "AvailableVeterans",
-            "RareItemSearch", "TomeOfMagic", "ClearDramatisPersonaCooldowns", "WandererDepartures", "DramatisPersonaUpkeep",
-            "PairEquipmentSeizure", "PairDuel", "HiredSwordUpkeep", "Dismissals", "EquipmentTrading", "LeaderSuccession",
-            "Recruitment", "HenchmanRecruitment", "HaggleSavings", "SicknessLifecycle", "EquipmentReallocation", "Reserve",
-            "RehiredLeader", "SingleUse", "EndGame", "ArchiveWarband", "History",
+            SaveStepName.ScenarioRewards,
+            SaveStepName.ExplorationOutcome,
+            SaveStepName.WarriorOutcomes,
+            SaveStepName.CapturedEnemies,
+            SaveStepName.WyrdstoneSale,
+            SaveStepName.AvailableVeterans,
+            SaveStepName.RareItemSearch,
+            SaveStepName.TomeOfMagic,
+            SaveStepName.ClearDramatisPersonaCooldowns,
+            SaveStepName.WandererDepartures,
+            SaveStepName.DramatisPersonaUpkeep,
+            SaveStepName.PairEquipmentSeizure,
+            SaveStepName.PairDuel,
+            SaveStepName.HiredSwordUpkeep,
+            SaveStepName.Dismissals,
+            SaveStepName.EquipmentTrading,
+            SaveStepName.LeaderSuccession,
+            SaveStepName.Recruitment,
+            SaveStepName.HenchmanRecruitment,
+            SaveStepName.HaggleSavings,
+            SaveStepName.SicknessLifecycle,
+            SaveStepName.EquipmentReallocation,
+            SaveStepName.Reserve,
+            SaveStepName.RehiredLeader,
+            SaveStepName.SingleUse,
+            SaveStepName.EndGame,
+            SaveStepName.ArchiveWarband,
+            SaveStepName.History,
         ], ran);
     }
 }

@@ -29,3 +29,8 @@ Tâche 3 : mineur : `WarbandDraftComparison` compare la réserve par (objet, mat
 Tâche 3 : mineur : `Exit()` appelle encore `Shell.Current.GoToAsync("..")` en direct ; à passer par `IEndOfGameDialogs.CloseAsync` quand la navigation sort de la page.
 Tâche 3 : mineur : Terminer (voile, fermeture, message d'erreur) non joué sur appareil ; au test E2E de la tranche.
 Tâche 3 : terminée (commits 734f1f4..2d25576, 4 constats notés)
+Décision : en tâche 4, `EquipmentPick` reste dans le `mutate` de Presentation malgré 11 survivants non équivalents, parce qu'aucune couture convenue ne l'atteint avant la tranche Recrutement (10), qui le déplace dans un ViewModel testé. Si c'est faux : une PR qui ne modifie que `EquipmentPick` avant la tranche 10 ferait échouer « Mutation (Presentation) » (`--since`) ; parade : ajouter ses tests à cette PR.
+Tâche 4 : mineur : `Opening_LeavesOutItemsTakenFromTheReserveForTheGame` appelle `WarbandSnapshot.LoadAsync` en direct, hors des coutures listées ; le survivant `WarbandSnapshot.cs:18` (GameInProgress false avec GameItemUse restants) se tuerait par un second cas.
+Tâche 4 : mineur : `Differences_ReportLinesTheSaveDidNotWrite` vérifie surtout `WarbandDraftComparison` (étapes vides).
+Tâche 4 : mineur : score local 84,50 % (marge mince) ; premier passage CI et ajout aux vérifications obligatoires de `v2` (par l'utilisateur) à faire.
+Tâche 4 : terminée (commits b708c81..9307f35, 4 constats notés)

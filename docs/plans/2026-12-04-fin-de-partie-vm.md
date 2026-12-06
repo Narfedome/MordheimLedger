@@ -204,7 +204,7 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   `--config-file stryker-presentation.json`, `ubuntu-latest`, `timeout-minutes: 120`)
 
 - [x] **Étape 1 : lancer `dotnet stryker --config-file stryker-presentation.json` en local depuis `MordheimLedgerApp.Tests`, score ≥ 80 % ; ajouter les tests qui tuent les survivants non équivalents**
-- [x] **Étape 2 : commiter ; après le premier passage vert en CI, demander à l'utilisateur d'ajouter « Mutation (Presentation) » aux vérifications obligatoires de `v2` (décision 10)**
+- [ ] **Étape 2 : commiter ; après le premier passage vert en CI, demander à l'utilisateur d'ajouter « Mutation (Presentation) » aux vérifications obligatoires de `v2` (décision 10)**
 
 ---
 

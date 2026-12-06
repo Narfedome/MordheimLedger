@@ -34,3 +34,6 @@ Tâche 4 : mineur : `Opening_LeavesOutItemsTakenFromTheReserveForTheGame` appell
 Tâche 4 : mineur : `Differences_ReportLinesTheSaveDidNotWrite` vérifie surtout `WarbandDraftComparison` (étapes vides).
 Tâche 4 : mineur : score local 84,50 % (marge mince) ; premier passage CI et ajout aux vérifications obligatoires de `v2` (par l'utilisateur) à faire.
 Tâche 4 : terminée (commits b708c81..9307f35, 4 constats notés)
+Correctif du journal : `[Collection("AppText")]` n'a pas été posé (la décision de tâche 1 le disait) ; pas de course aujourd'hui, `AppTextTests` est la seule classe qui change `AppText.Language`. À poser si une seconde classe la change.
+Tâche 4 : étape 2 décochée : commit fait, demande d'ajout de « Mutation (Presentation) » aux vérifications obligatoires de `v2` en attente du premier passage CI.
+Revue tranche 1, tour 1 : Sécurité 0 constat ; Standards 0 Important, 4 Jugement, 7 Nit (mineurs du journal confirmés) ; Spec 0 Important, 4 Jugement. Nits laissés (aucun ne tient en une ligne isolée).

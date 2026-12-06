@@ -101,3 +101,49 @@ jobs:
           name: rapport-mutation
           path: MordheimLedgerApp.Tests/StrykerOutput/**/reports/
           if-no-files-found: ignore
+
+  mutation-presentation:
+    name: Mutation (Presentation)
+    needs: tests
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: MordheimLedgerApp.Tests
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # --since compare avec la branche cible
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Installer Stryker
+        run: dotnet tool install -g dotnet-stryker --version 5.1.0
+
+      - name: Stryker
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            SINCE="--since:origin/${{ github.base_ref }}"
+          fi
+          dotnet stryker --config-file stryker-presentation.json $SINCE -r markdown -r html -r progress
+
+      - name: Résumé
+        if: always()
+        run: |
+          REPORT=$(find StrykerOutput -name 'mutation-report.md' | head -1)
+          if [ -n "$REPORT" ]; then
+            grep -v -F 'N\/A' "$REPORT" >> "$GITHUB_STEP_SUMMARY" # fichiers non mutés retirés
+          else
+            echo "Aucun rapport : aucun fichier muté n'a changé, ou Stryker n'a pas pu s'exécuter." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Rapport HTML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-mutation-presentation
+          path: MordheimLedgerApp.Tests/StrykerOutput/**/reports/
+          if-no-files-found: ignore

@@ -20,7 +20,9 @@ public class EndOfGameSaveOrderTests
     {
         var steps = EndOfGameSaveOrder.Names.Skip(1).Select(name => new SaveStep(name, _ => Task.CompletedTask)).ToList();
 
-        Assert.Throws<InvalidOperationException>(() => new EndOfGameSave(steps));
+        var error = Assert.Throws<InvalidOperationException>(() => new EndOfGameSave(steps));
+        Assert.Contains("attendues : ScenarioRewards, ExplorationOutcome,", error.Message);
+        Assert.Contains("reçues : ExplorationOutcome, WarriorOutcomes,", error.Message);
     }
 
     [Fact]

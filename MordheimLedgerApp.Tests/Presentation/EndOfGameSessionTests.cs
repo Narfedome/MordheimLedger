@@ -7,6 +7,7 @@ public class EndOfGameSessionTests
 {
     private static readonly EquipmentItem Sword = new() { Id = 1, Name = "Épée", Cost = 10 };
     private static readonly EquipmentItem Axe = new() { Id = 2, Name = "Hache", Cost = 5 };
+    private static readonly SpecialRule Gromril = new() { Id = 50, Name = "Gromril", CostMultiplier = 3, Abbreviation = "G" };
 
     private static WarbandSnapshot Opening(int treasury = 100) => new(7, treasury, 3, new List<ReserveLine>
     {
@@ -103,5 +104,113 @@ public class EndOfGameSessionTests
 
         Assert.Empty(withoutTarget.Reserve.Lines);
         Assert.Equal(1, withTarget.Reserve.TotalQuantity(Sword.Id, null));
+    }
+
+    private static WarbandDraft FinalDraft(WarbandSnapshot opening, Action<WarbandDraft> decisions)
+    {
+        var session = new EndOfGameSession(opening);
+        session.Register(new DelegateDraftContributor(DraftStage.Final, decisions));
+        return session.Draft(DraftStage.Final);
+    }
+
+    private static List<(int ItemId, int? MaterialRuleId, int Quantity, ReserveLineOrigin Origin, int? FoundValue)> Detail(WarbandDraft draft) =>
+        draft.Reserve.Lines.Select(l => (l.Item.Id, l.MaterialRule?.Id, l.Quantity, l.Origin, l.FoundValueOverride)).ToList();
+
+    [Fact]
+    public void Draft_AddedLines_MergeOnlyWhenIdentical()
+    {
+        var draft = FinalDraft(new WarbandSnapshot(7, 100, 0, new List<ReserveLine>()), d =>
+        {
+            d.Reserve.Add(Sword, null, 1, ReserveLineOrigin.Purchase);
+            d.Reserve.Add(Axe, null, 1, ReserveLineOrigin.Purchase);
+            d.Reserve.Add(Sword, Gromril, 1, ReserveLineOrigin.Purchase);
+            d.Reserve.Add(Sword, null, 1, ReserveLineOrigin.Purchase, foundValueOverride: 4);
+            d.Reserve.Add(Sword, null, 1, ReserveLineOrigin.Exploration);
+            d.Reserve.Add(Sword, null, 2, ReserveLineOrigin.Purchase);
+        });
+
+        Assert.Equal(new List<(int, int?, int, ReserveLineOrigin, int?)>
+        {
+            (1, null, 3, ReserveLineOrigin.Purchase, null),
+            (2, null, 1, ReserveLineOrigin.Purchase, null),
+            (1, 50, 1, ReserveLineOrigin.Purchase, null),
+            (1, null, 1, ReserveLineOrigin.Purchase, 4),
+            (1, null, 1, ReserveLineOrigin.Exploration, null),
+        }, Detail(draft));
+    }
+
+    [Fact]
+    public void Draft_AddedLine_NeverMergesWithLineFromBeforeTheGame()
+    {
+        var draft = FinalDraft(Opening(), d => d.Reserve.Add(Sword, null, 1, ReserveLineOrigin.Purchase));
+
+        Assert.Equal(new List<(int, int, int?)> { (1, 2, 11), (2, 1, 12), (1, 1, null) }, Lines(draft));
+    }
+
+    [Fact]
+    public void Draft_ZeroQuantity_AddsNothing()
+    {
+        var draft = FinalDraft(new WarbandSnapshot(7, 100, 0, new List<ReserveLine>()),
+            d => d.Reserve.Add(Sword, null, 0, ReserveLineOrigin.Purchase));
+
+        Assert.Empty(draft.Reserve.Lines);
+    }
+
+    [Fact]
+    public void Draft_QuantitiesCountByItemAndMaterial()
+    {
+        var draft = FinalDraft(Opening(), d =>
+        {
+            d.Reserve.Add(Sword, null, 1, ReserveLineOrigin.Purchase);
+            d.Reserve.Add(Sword, Gromril, 1, ReserveLineOrigin.Purchase);
+        });
+
+        Assert.Equal(3, draft.Reserve.TotalQuantity(Sword.Id, null));
+        Assert.Equal(new Dictionary<(int, int?), int> { [(1, null)] = 3, [(2, null)] = 1, [(1, 50)] = 1 }, draft.Reserve.ToPool());
+    }
+
+    [Fact]
+    public void Draft_ConsumeUpTo_TakesLinesInOrderAndReturnsWhatWasTaken()
+    {
+        var taken = 0;
+        var draft = FinalDraft(Opening(), d =>
+        {
+            d.Reserve.Add(Sword, null, 1, ReserveLineOrigin.Purchase);
+            taken = d.Reserve.ConsumeUpTo(Sword.Id, null, 2);
+        });
+
+        Assert.Equal(2, taken);
+        Assert.Equal(new List<(int, int, int?)> { (2, 1, 12), (1, 1, null) }, Lines(draft));
+    }
+
+    [Fact]
+    public void Draft_ConsumeUpTo_MoreThanAvailable_ReturnsAvailable()
+    {
+        var taken = 0;
+        var draft = FinalDraft(Opening(), d => taken = d.Reserve.ConsumeUpTo(Sword.Id, null, 3));
+
+        Assert.Equal(2, taken);
+        Assert.Equal(new List<(int, int, int?)> { (2, 1, 12) }, Lines(draft));
+    }
+
+    [Fact]
+    public void Draft_RemoveSource_RemovesOnlyThatLine()
+    {
+        var draft = FinalDraft(Opening(), d => d.Reserve.RemoveSource(12));
+
+        Assert.Equal(new List<(int, int, int?)> { (1, 2, 11) }, Lines(draft));
+    }
+
+    [Fact]
+    public void Draft_SellValue_CountsMaterialFoundValueAndQuantity()
+    {
+        var draft = FinalDraft(new WarbandSnapshot(7, 100, 0, new List<ReserveLine>()), d =>
+        {
+            d.Reserve.Add(Sword, null, 2, ReserveLineOrigin.Exploration);
+            d.Reserve.Add(Sword, Gromril, 1, ReserveLineOrigin.Exploration);
+            d.Reserve.Add(Axe, null, 2, ReserveLineOrigin.Exploration, foundValueOverride: 7);
+        });
+
+        Assert.Equal(new List<int> { 20, 30, 14 }, draft.Reserve.Lines.Select(l => l.SellValue).ToList());
     }
 }

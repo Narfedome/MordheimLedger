@@ -44,12 +44,39 @@ public class AppTextTests
         {
             text.Language = previous == "fr" ? "en" : "fr";
 
-            Assert.Contains("Item[]", raised);
+            Assert.Equal(new List<string?> { "Item[]", "Language", "Culture" }, raised);
         }
         finally
         {
             text.PropertyChanged -= handler;
             text.Language = previous;
         }
+    }
+
+    [Fact]
+    public void LanguageUnchanged_RaisesNothing()
+    {
+        var text = AppText.Instance;
+        var raised = new List<string?>();
+        PropertyChangedEventHandler handler = (_, e) => raised.Add(e.PropertyName);
+        text.PropertyChanged += handler;
+        try
+        {
+            text.Language = text.Language;
+
+            Assert.Empty(raised);
+        }
+        finally
+        {
+            text.PropertyChanged -= handler;
+        }
+    }
+
+    [Fact]
+    public void GetString_ReadsTheRequestedLanguage()
+    {
+        Assert.Equal("Error", AppText.GetString("ErrorTitle", "en"));
+        Assert.Equal("Erreur", AppText.GetString("ErrorTitle", "fr"));
+        Assert.Equal("NoSuchKey", AppText.GetString("NoSuchKey", "en"));
     }
 }

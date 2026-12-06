@@ -44,3 +44,4 @@ Décision (utilisateur) : `EquipmentPick` change d'espace de noms à la tranche 
 Revue tranche 1 : acceptés sans changement : fichiers hors liste (`BaseViewModel`, `MauiProgram`), `MauiEndOfGameDialogs.ShowInfoAsync` qui refait `BaseViewModel.ShowInfoAsync` (reprise à la tranche 11).
 Revue tranche 1, tour 2 : Sécurité 0 ; Spec 0 ; Standards 0 Important, 2 Jugement (ordre écrit deux fois enum/Names ; liste de langues modifiable), tranchés par l'utilisateur : `Names = Enum.GetValues<SaveStepName>()`, langues en `IReadOnlyDictionary` (commits 3654b3e..0d1963f, relus par moi : changement mécanique, check.sh vert).
 Revue tranche 1 : convergée en 2 tours, niveau retenu élevé (chemins sensibles), 0 constat écarté, aucune issue ouverte.
+Correction : l'utilisateur a relu le diff de la tranche 1 et autorisé la PR.

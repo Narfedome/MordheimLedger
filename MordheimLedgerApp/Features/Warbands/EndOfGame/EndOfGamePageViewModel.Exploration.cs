@@ -1353,7 +1353,7 @@ public partial class EndOfGamePageViewModel
     // "vous gagnez gratuitement les services d'un Mercenaire à Louer au choix (parmi ceux disponibles
     // pour votre bande) pour la durée de la prochaine bataille" - même catalogue éligible que l'étape
     // "Francs-Tireurs" plus loin dans le wizard (AvailableHiredSwordsToRecruit, voir
-    // EndOfGamePageViewModel.HiredSwords.cs : déjà filtré par restriction de bande ET par "pas déjà
+    // MercenaryStepsViewModel : déjà filtré par restriction de bande ET par "pas déjà
     // activement engagé"), réutilisé tel quel plutôt que dupliqué - contrairement à ce recrutement
     // optionnel PAYANT là-bas, celui-ci est GRATUIT (HireCost jamais déduit, voir
     // EndOfGamePageViewModel.Apply.ApplyExplorationOutcomeAsync) et pose Warrior.
@@ -1369,7 +1369,7 @@ public partial class EndOfGamePageViewModel
     /// d'autres bandes) - ValidateExplorationResultStep n'exige alors aucun choix (impossible), même si
     /// le ChipListView/son "+" restent affichés (un picker vide reste un point d'entrée valide pour en
     /// créer un nouveau directement depuis là, voir HiredSwordViewModel.Create).</summary>
-    public bool HasEligibleFreeHiredSwords => EligibleHiredSwordsForBand.Count > 0;
+    public bool HasEligibleFreeHiredSwords => Mercenaries.EligibleHiredSwords.Count > 0;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FreeHiredSwordChipItems))]
@@ -1388,7 +1388,11 @@ public partial class EndOfGamePageViewModel
 
     public bool HasFreeHiredSwordWarning => FreeHiredSwordWarning is not null;
 
-    partial void OnSelectedFreeHiredSwordChanged(HiredSword? value) => FreeHiredSwordError = null;
+    partial void OnSelectedFreeHiredSwordChanged(HiredSword? value)
+    {
+        FreeHiredSwordError = null;
+        Mercenaries.FreeHiredSwordId = value?.Id;
+    }
 
     /// <summary>0 ou 1 élément - le ChipListView de l'étape (voir EndOfGamePage.xaml), même idiome que
     /// HiredSwordEditDialogViewModel.MagicSchools pour un FK unique affiché comme une liste.</summary>
@@ -1407,7 +1411,7 @@ public partial class EndOfGamePageViewModel
     {
         var excludedIds = WarriorRows.Where(r => r.Warrior.IsHiredSword)
             .Select(r => r.Warrior.HiredSwordId!.Value).ToList();
-        if (SelectedNewHiredSword is { } alreadyChosenElsewhere) excludedIds.Add(alreadyChosenElsewhere.Id);
+        if (Mercenaries.SelectedNewHiredSword is { } alreadyChosenElsewhere) excludedIds.Add(alreadyChosenElsewhere.Id);
 
         // Tout le catalogue (warbandArchetypeId null), pas seulement les Francs-Tireurs de la bande - voir
         // FreeHiredSwordWarning.

@@ -4,6 +4,7 @@
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+             xmlns:mercenaries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;assembly=MordheimLedgerApp.Presentation"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.PairEngagementStepView"
              x:DataType="local:EndOfGamePageViewModel">
@@ -16,7 +17,7 @@
 
                 <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding FistfulOfCrownsEntries}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:FistfulOfCrownsEntry">
+                        <DataTemplate x:DataType="mercenaries:FistfulOfCrownsEntry">
                             <Border Style="{StaticResource SectionCardBorderStyle}" IsVisible="{Binding IsActive}">
                                 <VerticalStackLayout Spacing="6">
                                     <!-- Corruption : Grid Auto,* (un HorizontalStackLayout ne laisse jamais le libellé

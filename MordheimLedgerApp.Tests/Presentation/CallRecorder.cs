@@ -1,0 +1,33 @@
+using System.Reflection;
+
+namespace MordheimLedgerApp.Tests.Presentation;
+
+/// <summary>Faux d'un service Core pour les tests unitaires : note chaque appel, ne fait rien et rend une tâche terminée
+/// (valeur par défaut). Pour les interfaces trop larges pour un faux écrit à la main (IWarbandService).</summary>
+public class CallRecorder<T> : DispatchProxy where T : class
+{
+    public List<(string Method, object?[] Args)> Calls { get; } = new();
+
+    public static (T Service, CallRecorder<T> Recorder) Create()
+    {
+        var proxy = Create<T, CallRecorder<T>>();
+        return (proxy, (CallRecorder<T>)(object)proxy);
+    }
+
+    /// <summary>Arguments des appels de cette méthode, dans l'ordre.</summary>
+    public List<object?[]> CallsTo(string method) => Calls.Where(c => c.Method == method).Select(c => c.Args).ToList();
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+    {
+        Calls.Add((targetMethod!.Name, args ?? []));
+        var type = targetMethod.ReturnType;
+        if (type == typeof(Task)) return Task.CompletedTask;
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Task<>))
+        {
+            var result = type.GetGenericArguments()[0];
+            return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(result)
+                .Invoke(null, [result.IsValueType ? Activator.CreateInstance(result) : null]);
+        }
+        return type.IsValueType && type != typeof(void) ? Activator.CreateInstance(type) : null;
+    }
+}

@@ -4,6 +4,7 @@
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+             xmlns:mercenaries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.HiredSwordsStepView"
              x:DataType="local:EndOfGamePageViewModel">
             <!-- Étape : Francs-Tireurs - solde des Francs-Tireurs déjà engagés (Picker Payer/Renvoyer,
@@ -18,7 +19,7 @@
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding LivingHiredSwordUpkeepEntries}" Spacing="8"
                                       IsVisible="{Binding HasHiredSwordUpkeep}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:HiredSwordUpkeepEntry">
+                        <DataTemplate x:DataType="mercenaries:HiredSwordUpkeepEntry">
                             <Border Style="{StaticResource SectionCardBorderStyle}">
                                 <VerticalStackLayout Spacing="6">
                                     <Grid ColumnDefinitions="*,Auto">
@@ -48,7 +49,7 @@
                     <VerticalStackLayout Spacing="6">
                         <Label Text="{loc:Loc EndOfGameHiredSwordRecruitHeading}" FontAttributes="Bold"/>
                         <components:SelectFieldView Title="{loc:Loc EndOfGameHiredSwordRecruitPh}"
-                                ItemsSource="{Binding AvailableHiredSwordRecruitOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=local:EndOfGamePageViewModel+HiredSwordRecruitOption}"
+                                ItemsSource="{Binding AvailableHiredSwordRecruitOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=mercenaries:HiredSwordRecruitOption}"
                                 SelectedItem="{Binding SelectedNewHiredSwordOption}"/>
                         <VerticalStackLayout Spacing="4" IsVisible="{Binding SelectedNewHiredSword, Converter={StaticResource IsNotNullConverter}}">
                             <Entry Text="{Binding NewHiredSwordName}" Placeholder="{loc:Loc EndOfGameHiredSwordNamePh}"/>

@@ -1,0 +1,30 @@
+using CommunityToolkit.Mvvm.Messaging;
+using MordheimLedgerApp.Core.Lobby;
+using MordheimLedgerApp.Presentation.EndOfGame;
+
+namespace MordheimLedgerApp.Services;
+
+/// <summary>Partie connectée vue par la Fin de partie d'une bande, sur <see cref="LobbySession"/>. Écoute le lobby par
+/// WeakReferenceMessenger (comme les fiches) : une Fin de partie fermée n'est pas retenue par la session.</summary>
+public sealed class LobbyConnectedGame : IConnectedGame
+{
+    private readonly LobbySession _lobby;
+    private readonly int _warbandId;
+
+    public LobbyConnectedGame(LobbySession lobby, int warbandId)
+    {
+        _lobby = lobby;
+        _warbandId = warbandId;
+        WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, _) => ((LobbyConnectedGame)r).Changed?.Invoke(r, EventArgs.Empty));
+    }
+
+    public bool IsActive => _lobby.IsPlayingWith(_warbandId);
+
+    /// <summary>Adversaires ayant engagé une bande, avec les Dramatis Personae lus dans leur paquet (sans l'importer).</summary>
+    public IReadOnlyList<ConnectedOpponent> Opponents => _lobby.Opponents
+        .Select(p => new ConnectedOpponent(p.Name,
+            _lobby.State.Packages.TryGetValue(p.Id, out var json) ? OpponentRosterFacts.DramatisPersonaKeys(json) : new HashSet<string>()))
+        .ToList();
+
+    public event EventHandler? Changed;
+}

@@ -1,11 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 
 /// <summary>Un Franc-Tireur déjà activement engagé dans la bande (Warrior.IsHiredSword), à l'étape
-/// "Francs-Tireurs" du wizard Fin de Partie - voir EndOfGamePageViewModel.HiredSwordUpkeepEntries.
+/// "Francs-Tireurs" du wizard Fin de Partie - voir MercenaryStepsViewModel.HiredSwordUpkeepEntries.
 /// Le livre : la solde se règle après CHAQUE bataille (y compris la toute première) ou il quitte la
 /// bande (perd toute son XP, même s'il est réengagé plus tard - voir Warrior.HiredSwordId). Choix
 /// Payer/Renvoyer via un Picker à deux options (même idiome que CapturedEnemyEntry.FateLabels/
@@ -47,22 +48,23 @@ public partial class HiredSwordUpkeepEntry : ObservableObject
     }
 
     /// <summary>Résolu depuis SelectedChoiceLabel - null tant que "Aucun" (le choix par défaut, voir le
-    /// constructeur) ou rien du tout n'est sélectionné. Consommé par EndOfGamePageViewModel.Apply.
-    /// ApplyHiredSwordUpkeepAsync.</summary>
+    /// constructeur) ou rien du tout n'est sélectionné. Consommé par la SaveStep
+    /// HiredSwordUpkeep de MercenaryStepsViewModel.</summary>
     public bool? WillPay => SelectedChoiceLabel is null || SelectedChoiceLabel == _noneLabel ? null : SelectedChoiceLabel == _payLabel;
 
     [ObservableProperty]
     private string? choiceError;
 
-    public HiredSwordUpkeepEntry(Warrior warrior, HiredSword hiredSword, string noneLabel, string payLabel, string dismissLabel)
+    public HiredSwordUpkeepEntry(Warrior warrior, HiredSword hiredSword, ILocalizer loc)
     {
         Warrior = warrior;
         HiredSword = hiredSword;
-        _payLabel = payLabel;
-        _noneLabel = noneLabel;
+        _payLabel = loc["EndOfGameHiredSwordPayAction"];
+        _noneLabel = loc["LibNoneOption"];
+        var dismissLabel = loc["WarbandsDismissHiredSwordAction"];
         // "Aucun" en premier, présélectionné (retour utilisateur 2026-09-22) - même raisonnement que
         // CapturedEnemyEntry.FateLabels, voir sa doc.
-        ChoiceLabels = new List<string> { noneLabel, payLabel, dismissLabel };
-        SelectedChoiceLabel = noneLabel;
+        ChoiceLabels = new List<string> { _noneLabel, _payLabel, dismissLabel };
+        SelectedChoiceLabel = _noneLabel;
     }
 }

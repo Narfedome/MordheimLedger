@@ -12,8 +12,8 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// **Principe** : la réserve n'est jamais stockée ni mutée par une étape. _session.Draft la RECALCULE à
 /// chaque lecture à partir de l'instantané d'ouverture (_session.Opening) et de toutes les décisions du
 /// wizard, enregistrées comme contributeurs du brouillon (StartSession), dans l'ordre du livre :
-/// 1. sorties d'avant-Exploration sur la réserve d'origine - "Céder du matériel" (Où est l'Argent ?) et
-///    paiement d'un Dramatis Persona en objet (Johann) ;
+/// 1. sorties d'avant-Exploration sur la réserve d'origine - "Céder du matériel" (Où est l'Argent ?,
+///    MercenaryStepsViewModel) et paiement d'un Dramatis Persona en objet (Johann) ;
 /// 2. apports - Exploration, Récompenses du scénario, objets rares achetés (ReserveGains), équipement
 ///    rendu par les renvois, achats de l'étape Achat/Vente ;
 /// 3. ventes (PendingSales) ;
@@ -42,17 +42,27 @@ public partial class EndOfGamePageViewModel
 
     private sealed record ReserveMove(ReserveLineKey? Out, int Quantity, ReserveInflow? In);
 
-    /// <summary>Nouvelle session sur cet instantané, avec les décisions de la page comme contributeurs du
-    /// brouillon, dans l'ordre du livre. La trésorerie du brouillon recopie TreasuryInput au stade Final ; les
-    /// soldes de la page restent calculés sur TreasuryInput (la saisie de matériel dépend du solde, qui relit
-    /// la réserve : passer par Draft(Final) bouclerait).</summary>
+    /// <summary>Nouvelle session sur cet instantané, et nouveau groupe Mercenaires dessus, avec les décisions de la page
+    /// et du groupe comme contributeurs du brouillon, dans l'ordre du livre. Trésorerie : gains et dépenses jusqu'à
+    /// l'Exploration au stade AfterExploration, Mercenaires à BeforeSales, recrutement et commerce à Final - le solde
+    /// de la page est celui du brouillon final. Une décision du groupe Mercenaires relit le solde de la page.</summary>
     private EndOfGameSession StartSession(WarbandSnapshot opening)
     {
         var session = new EndOfGameSession(opening);
+        if (Mercenaries is not null) Mercenaries.PropertyChanged -= OnMercenariesPropertyChanged;
+        Mercenaries = CreateMercenaries(session, opening.WarbandId);
+        Mercenaries.IsPersonaRecruitedThisGame = id => RareItemSearchEntries.Any(e => e.IsRecruited && e.SelectedCharacter?.Id == id);
+        session.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(EndOfGameSession.Draft)) NotifyTreasuryChanged();
+        };
+
+        session.Register(new DelegateDraftContributor(DraftStage.AfterExploration,
+            draft => draft.TreasuryInput = WithExplorationTreasury(draft.TreasuryInput)));
+        foreach (var contributor in Mercenaries.Contributors)
+            session.Register(contributor);
         session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
         {
-            foreach (var sourceId in SeizedReserveSourceIds())
-                draft.Reserve.RemoveSource(sourceId);
             foreach (var paymentLine in AlternativePaymentLines().Values)
                 draft.Reserve.RemoveSource(paymentLine.SourceId!.Value);
         }));
@@ -85,7 +95,7 @@ public partial class EndOfGamePageViewModel
                 if (move.In is { } inflow) draft.Reserve.Add(inflow, ReserveLineOrigin.Reallocation);
             }
         }));
-        session.Register(new DelegateDraftContributor(DraftStage.Final, draft => draft.TreasuryInput = TreasuryInput));
+        session.Register(new DelegateDraftContributor(DraftStage.Final, draft => draft.TreasuryInput = WithRecruitmentTreasury(draft.TreasuryInput)));
         return session;
     }
 
@@ -127,29 +137,6 @@ public partial class EndOfGamePageViewModel
         pick.FromReserve && !served.Contains(pick)
             ? EquipmentPricing.CalculateCost(pick.Item.Cost, pick.MaterialRule?.CostMultiplier, pick.IsFree || pick.IsReallocated)
             : pick.Cost;
-
-    private bool _resolvingSeizure;
-
-    /// <summary>"Céder du matériel" (Où est l'Argent ?) - lignes réelles perdues en entier, seulement si
-    /// ce choix s'applique (même condition qu'ApplyPairEquipmentSeizureIfNeededAsync).
-    ///
-    /// **Garde de ré-entrée** : ce choix dépend du solde prévisionnel (DramatisPersonaeBaselineTreasury ->
-    /// EndOfGameTreasuryRemaining), qui dépend du coût des vétérans (PlanTopUps), qui relit la réserve -
-    /// donc ce choix-même. Pendant son propre calcul, la réserve relue le considère comme non appliqué :
-    /// le coût des vétérans qui sert à décider de la saisie est celui d'une réserve encore intacte.</summary>
-    private List<int> SeizedReserveSourceIds()
-    {
-        if (_resolvingSeizure) return new List<int>();
-        _resolvingSeizure = true;
-        try
-        {
-            return AllSeizedEquipmentItems.Select(l => l.SourceId!.Value).ToList();
-        }
-        finally
-        {
-            _resolvingSeizure = false;
-        }
-    }
 
     /// <summary>Ligne réelle cédée par chaque Dramatis Persona recruté contre un objet plutôt que de l'or
     /// (Johann) - une pile entière, première ligne de l'objet pas déjà cédée à un autre personnage. Même

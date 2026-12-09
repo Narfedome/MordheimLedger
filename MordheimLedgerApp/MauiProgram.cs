@@ -178,7 +178,12 @@ namespace MordheimLedgerApp
             builder.Services.AddSingleton<LobbySession>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandViewModel>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandPage>();
-            builder.Services.AddTransient<EndOfGamePageViewModel>();
+            // Les dialogs de la Fin de partie partagent l'indicateur de chargement de la page (son voile le lie).
+            builder.Services.AddTransient(sp =>
+            {
+                var loading = sp.GetRequiredService<LoadingService>();
+                return ActivatorUtilities.CreateInstance<EndOfGamePageViewModel>(sp, loading, new MauiEndOfGameDialogs(loading));
+            });
             builder.Services.AddTransient<EndOfGamePage>();
             builder.Services.AddTransient<SettingsViewModel>();
             builder.Services.AddTransient<SettingsPage>();

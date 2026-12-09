@@ -5,6 +5,7 @@ using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Warbands;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -14,7 +15,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 ///
 /// **Aucune de ces méthodes n'écrit la réserve (WarbandEquipment)** depuis le 2026-09-25 : ce que la
 /// réserve gagne ou perd (renvois, achats, ventes, consommation au recrutement, réallocation) est déjà
-/// dans la réserve finale calculée par BuildReserve, écrite une seule fois par ApplyReserveAsync. Ces
+/// dans la réserve finale calculée par _session.Draft, écrite une seule fois par ReserveSaveStep. Ces
 /// méthodes ne gardent que l'équipement porté par les guerriers, la trésorerie et l'historique - et
 /// reprennent les coûts de l'aperçu (EquipmentPick.Cost, PlanTopUps) plutôt que de les recalculer contre
 /// l'état de la base, pour que Terminer débite exactement ce que le wizard a affiché.</summary>
@@ -59,7 +60,7 @@ public partial class EndOfGamePageViewModel
     /// DeleteWarriorAsync, qui effacerait son historique). Un renvoi PARTIEL d'un groupe ne touche que
     /// Warrior.HeadCount (Quantity est une quantité PAR MODÈLE, voir PlanTopUps's own doc). Ce que
     /// l'équipement rendu apporte à la réserve est déjà dans la réserve finale (PendingDismissedEquipment,
-    /// voir BuildReserve) - rien à y écrire ici.</summary>
+    /// voir _session.Draft) - rien à y écrire ici.</summary>
     private async Task ApplyDismissalsAsync(List<string> sentences)
     {
         if (Warband is null) return;
@@ -77,7 +78,7 @@ public partial class EndOfGamePageViewModel
     }
 
     /// <summary>Étape "Achat/Vente d'équipement" (livre, étape 9 - "Reallocate equipment"). Achat :
-    /// débite le coût (l'objet rejoint la réserve via BuildReserve). Vente : livre des règles -
+    /// débite le coût (l'objet rejoint la réserve via _session.Draft). Vente : livre des règles -
     /// "Warriors can automatically sell equipment for half its listed price" - crédite SellPrice (déjà
     /// calculé sur le candidat) ; seule une vente d'équipement PORTÉ par un guerrier touche la base ici
     /// (WarriorEquipment, "trade in weapons and equipment... swapped around the warband"), une vente de
@@ -153,7 +154,7 @@ public partial class EndOfGamePageViewModel
     /// (WarriorOutcomeRow.OriginalEquipmentIds/OriginalEquipmentQuantities) : un id d'origine absent OU à
     /// Quantity réduite = tout ou partie parti ailleurs (Remove, puis Add du reliquat) ; un id NÉGATIF =
     /// arrivé d'ailleurs (Add). Les recrues sont déjà traitées par ApplyRecruitmentAsync, la Réserve par
-    /// ApplyReserveAsync (déplacements _reallocationReserveMoves) - seule la phrase d'historique des objets
+    /// ReserveSaveStep (déplacements _reallocationReserveMoves) - seule la phrase d'historique des objets
     /// rangés en réserve est émise ici.</summary>
     private async Task ApplyEquipmentReallocationAsync(List<string> sentences)
     {

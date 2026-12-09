@@ -126,14 +126,14 @@ public partial class EndOfGamePageViewModel
         var recruitments = new List<PersonaRecruitment>();
         foreach (var entry in RareItemSearchEntries.Where(e => e.IsPurchased))
         {
-            // L'objet entre dans la réserve via ReserveGains (voir BuildReserve), écrite par ApplyReserveAsync.
+            // L'objet entre dans la réserve via ReserveGains (voir _session.Draft), écrite par ReserveSaveStep.
             var item = entry.SelectedItem!;
             itemCosts.Add(entry.EffectiveCost!.Value);
             var displayName = entry.SelectedMaterial is { } material ? $"{item.Name} ({material.Abbreviation})" : item.Name;
             sentences.Add(string.Format(Loc["HistoryRareItemFoundSentence"], entry.HeroName, displayName));
         }
 
-        // Même sélection que la réserve (BuildReserve retire déjà ces lignes) - ici seulement l'historique.
+        // Même sélection que la réserve (_session.Draft retire déjà ces lignes) - ici seulement l'historique.
         var alternativePaymentLines = AlternativePaymentLines();
 
         foreach (var entry in RareItemSearchEntries.Where(e => e.IsRecruited))
@@ -155,7 +155,7 @@ public partial class EndOfGamePageViewModel
             }
             else if (alternativePaymentLines.TryGetValue(entry, out var paymentStash))
             {
-                // L'objet remis est déjà retiré de la réserve (BuildReserve).
+                // L'objet remis est déjà retiré de la réserve (_session.Draft).
                 recruitments.Add(new PersonaRecruitment(persona, PersonaPayment.None, 0));
                 sentences.Add(string.Format(Loc["HistoryDramatisPersonaRecruitedWithItemSentence"], entry.HeroName, persona.Name, paymentStash.Item.Name));
             }
@@ -285,8 +285,8 @@ public partial class EndOfGamePageViewModel
     /// <summary>"Où est l'Argent ?" - "Céder du matériel" (2026-09-01, retour utilisateur - remplace
     /// l'ancien simple rappel textuel) : les objets sélectionnés automatiquement par
     /// EndOfGamePageViewModel.SeizedEquipmentItems (voir sa propre doc) sont retirés de la réserve finale
-    /// par BuildReserve (SeizedReserveSourceIds - une ligne = une pile entière) et donc de la base par
-    /// ApplyReserveAsync ; ici, seulement la phrase d'historique.</summary>
+    /// par _session.Draft (SeizedReserveSourceIds - une ligne = une pile entière) et donc de la base par
+    /// ReserveSaveStep ; ici, seulement la phrase d'historique.</summary>
     private Task ApplyPairEquipmentSeizureIfNeededAsync(List<string> sentences)
     {
         if (Warband is null) return Task.CompletedTask;

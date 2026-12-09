@@ -6,6 +6,7 @@ using MordheimLedgerApp.Resources.Icons;
 using MordheimLedgerApp.Services;
 using System.Collections.ObjectModel;
 using System.Linq;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.CreateEdit;
 

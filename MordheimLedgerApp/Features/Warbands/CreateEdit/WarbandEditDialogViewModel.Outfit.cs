@@ -9,6 +9,7 @@ using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.CreateEdit
 {

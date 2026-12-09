@@ -95,15 +95,15 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   `public string Language { get; set; }` (lève `PropertyChanged` avec `"Item[]"`), `public static string GetString(string key, string languageCode)` ;
   clé absente → la clé elle-même.
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `AppTextTests.Indexer_ReturnsFrenchThenEnglish` : `Language = "fr"` → `this["ErrorTitle"]` = valeur du `.resx` neutre ;
     `Language = "en"` → valeur de `AppStrings.en.resx` ; les deux diffèrent.
   - `AppTextTests.Indexer_UnknownKey_ReturnsKey` : `this["NoSuchKey"] == "NoSuchKey"`.
   - `AppTextTests.LanguageChange_RaisesItemChanged` : changer `Language` lève `PropertyChanged("Item[]")`.
-- [ ] **Étape 2 : lancer `dotnet test MordheimLedgerApp.Tests --filter FullyQualifiedName~AppTextTests`, constater l'échec (type absent)**
-- [ ] **Étape 3 : créer le projet, déplacer les `.resx`, écrire `AppText`, brancher `LocalizationService` dessus**
-- [ ] **Étape 4 : tests verts ; `dotnet build MordheimLedgerApp/MordheimLedgerApp.csproj -f net10.0-windows10.0.19041.0` sans erreur ; `bash scripts/check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `dotnet test MordheimLedgerApp.Tests --filter FullyQualifiedName~AppTextTests`, constater l'échec (type absent)**
+- [x] **Étape 3 : créer le projet, déplacer les `.resx`, écrire `AppText`, brancher `LocalizationService` dessus**
+- [x] **Étape 4 : tests verts ; `dotnet build MordheimLedgerApp/MordheimLedgerApp.csproj -f net10.0-windows10.0.19041.0` sans erreur ; `bash scripts/check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 2 : session, brouillon de la réserve et de la trésorerie
 
@@ -135,17 +135,17 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   (neuf à chaque appel : instantané, puis chaque contributeur de stade ≤ `stage`, par stade puis ordre d'enregistrement),
   `void NotifyDecisionsChanged()` (lève `PropertyChanged(nameof(Draft))`).
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `Draft_Opening_EqualsSnapshot` : réserve de 2 lignes, trésorerie 100 → `Draft(Opening)` a les mêmes lignes et `Treasury == 100`.
   - `Draft_AppliesContributorsUpToStage` : contributeur `BeforeSales` (+1 Épée) et `AfterSales` (−1 Épée) → `Draft(BeforeSales)` a l'Épée, `Draft(Final)` ne l'a pas.
   - `Draft_SameStage_RegistrationOrder` : deux contributeurs du même stade s'appliquent dans l'ordre d'enregistrement.
   - `Draft_NeverMutatesOpening` : après `Draft(Final)` avec retraits, `Opening.Reserve` est inchangé.
   - `Draft_DecisionWithoutTarget_IgnoredNotErased` : un contributeur qui retire une clé absente ne lève rien ; quand un
     contributeur antérieur remet la ligne, le retrait s'applique de nouveau (point de revue 2).
-- [ ] **Étape 2 : lancer `--filter FullyQualifiedName~EndOfGameSessionTests`, constater l'échec**
-- [ ] **Étape 3 : écrire les types ; brancher `BuildReserve`/`TreasuryInput` de la page sur la session**
-- [ ] **Étape 4 : tests verts, build Windows vert, `bash scripts/check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `--filter FullyQualifiedName~EndOfGameSessionTests`, constater l'échec**
+- [x] **Étape 3 : écrire les types ; brancher `BuildReserve`/`TreasuryInput` de la page sur la session**
+- [x] **Étape 4 : tests verts, build Windows vert, `bash scripts/check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 3 : enregistrement ordonné et égalité base = brouillon (réserve)
 
@@ -182,15 +182,15 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   (chaque tranche y ajoute les sélecteurs et dialogs de son groupe) ; `MauiEndOfGameDialogs` l'implémente avec
   `LoadingService`, `DialogStack` et `Shell.Current.GoToAsync("..")`.
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `EndOfGameSaveOrderTests.Constructor_WrongOrder_Throws` et `.ApplyAsync_RunsStepsInOrder` (étapes factices qui notent leur nom).
   - `EndOfGameSaveTests.Reserve_SavedEqualsFinalDraft` : bande d'exemple ; session avec contributeurs : +1 objet acheté
     (`BeforeSales`), vente d'une ligne existante (`AfterSales`) ; `EndOfGameSave` avec `ReserveSaveStep` et des étapes
     vides pour les autres noms ; après `ApplyAsync`, `WarbandDraftComparison.Differences(session.Draft(Final), await WarbandSnapshot.LoadAsync(...))` est vide.
-- [ ] **Étape 2 : lancer `--filter "FullyQualifiedName~EndOfGameSave"`, constater l'échec**
-- [ ] **Étape 3 : écrire les types, câbler la page**
-- [ ] **Étape 4 : tests verts ; build Windows ; `bash scripts/check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `--filter "FullyQualifiedName~EndOfGameSave"`, constater l'échec**
+- [x] **Étape 3 : écrire les types, câbler la page**
+- [x] **Étape 4 : tests verts ; build Windows ; `bash scripts/check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 4 : mutation de Presentation en CI
 
@@ -203,7 +203,7 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
 - Modifier : `.github/workflows/ci.yml` (job « Mutation (Presentation) », copie du job Stryker existant avec
   `--config-file stryker-presentation.json`, `ubuntu-latest`, `timeout-minutes: 120`)
 
-- [ ] **Étape 1 : lancer `dotnet stryker --config-file stryker-presentation.json` en local depuis `MordheimLedgerApp.Tests`, score ≥ 80 % ; ajouter les tests qui tuent les survivants non équivalents**
+- [x] **Étape 1 : lancer `dotnet stryker --config-file stryker-presentation.json` en local depuis `MordheimLedgerApp.Tests`, score ≥ 80 % ; ajouter les tests qui tuent les survivants non équivalents**
 - [ ] **Étape 2 : commiter ; après le premier passage vert en CI, demander à l'utilisateur d'ajouter « Mutation (Presentation) » aux vérifications obligatoires de `v2` (décision 10)**
 
 ---

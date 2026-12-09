@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MordheimLedgerApp.Core\MordheimLedgerApp.Core.csproj" />
+    <ProjectReference Include="..\MordheimLedgerApp.Presentation\MordheimLedgerApp.Presentation.csproj" />
   </ItemGroup>
 
 </Project>

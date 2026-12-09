@@ -1,0 +1,49 @@
+# Journal, plan : docs/plans/2026-12-04-fin-de-partie-vm.md
+
+## Tranche 1 : contrôles avant la première tâche
+
+- Tâches 1/2 : partagent `MordheimLedgerApp.Presentation.csproj` (créé en 1, étendu en 2) ; aucune interface commune. RAS.
+- Tâches 2/3 : 3 consomme `WarbandSnapshot.LoadAsync`, `WarbandDraft`, `EndOfGameSession` produits par 2, et modifie à nouveau `EndOfGamePageViewModel.cs` et `.Reserve.cs`. Signatures concordantes.
+- Tâches 3/4 : le filtre Stryker de 4 nomme `EndOfGameSaveTests` (créé en 3) et `Tests.Presentation` (namespace des tests de 1-3). Concordant.
+- Tâche 1 : tests (`AppTextTests`) concordent avec `AppText` ; crée le projet que 2-4 étendent.
+- Tâche 2 : tests concordent ; `ReserveStage` supprimé au profit de `DraftStage` : toutes ses lectures dans la page sont dans `.Reserve.cs`, `.cs` et les étapes qui appellent `BuildReserve(ReserveStage.X)`.
+- Tâche 3 : `ReserveSaveStep.Create(IPostBattleTradingService, WarbandSnapshot)` : l'interface existe dans `Core/Services/PostBattleTradingService.cs` (`ApplyReserveAsync(int, IReadOnlyList<StashLine>, IReadOnlyList<StashLine>)`). Concordant.
+- Tâche 4 : outillage seul ; sa dernière étape (vérification obligatoire sur `v2`) touche la protection de branche : je la poserai à l'utilisateur, pas à l'implémenteur.
+- Décision : les commits de tâche restent sur la branche locale de la tranche et l'utilisateur relit le diff complet de la tranche avant la PR (niveau élevé), parce que CLAUDE.md exige sa relecture avant tout commit publié et que le flux commite par tâche. Si c'est faux : il faudra réécrire l'historique local de la tranche avant la PR.
+
+## Tranche 1
+
+Tâche 1 : mineur : un avertissement du premier build Windows n'est pas nommé dans le rapport (à nommer au build Windows de la fin de tranche).
+Tâche 1 : mineur : `AppTextTests` change `AppText.Instance.Language`, un singleton global, alors que xUnit lance les classes de test en parallèle.
+Décision : tout test qui lit ou change la langue de `AppText` rejoint une collection xUnit `[Collection("AppText")]` sans parallélisme (`DisableParallelization = true`), à poser dès la première tâche qui en ajoute un. Parce que les tests de ViewModels liront des phrases pendant qu'`AppTextTests` passe en anglais. Si c'est faux : des échecs au hasard en CI.
+Tâche 1 : mineur : le satellite `en` n'est vérifié que dans `bin/` ; l'affichage en anglais sous Android reste à confirmer au test de la tranche.
+Tâche 1 : terminée (commits 46e02a0..2034fa3, 2 constats notés)
+Décision : en tâche 2, la trésorerie du brouillon est recopiée par un contributeur `Final`, mais les lectures du solde dans la page restent sur son propre `TreasuryInput`, parce que « Céder du matériel » fait boucler réserve → trésorerie → réserve si le solde passe par `Draft(Final)`. Si c'est faux : le brouillon et la page pourraient montrer deux soldes ; le test d'égalité de la tranche 2 le verrait.
+Tâche 2 : tour de correction 1/3 (1 traité, 0 ouvert : test de NotifyDecisionsChanged, commits c785af3..61f7e41)
+Tâche 2 : mineur : `WarbandSnapshot.LoadAsync` sans test propre ; couvert par `EndOfGameSaveTests` de la tâche 3 (relecture après Terminer).
+Tâche 2 : mineur : le constructeur de la page démarre une session sur un instantané vide (remplacée à `InitializeAsync`) ; le contributeur `Final` de trésorerie n'est lu par personne jusqu'à la tranche 2.
+Tâche 2 : mineur : `GetWarbandAsync`/`GetGameItemUsesAsync` lus deux fois à l'ouverture ; `Draft(Final)` recalcule `TreasuryInput` à chaque lecture de `ReallocationCarriers`.
+Tâche 2 : terminée (commits 418c815..61f7e41, 3 constats notés)
+Décision : en tâche 3, `MauiEndOfGameDialogs` est construit par une fabrique de la page (pas enregistré comme `IEndOfGameDialogs`) et `BaseViewModel.Loading` passe en `protected init` / `CurrentPage` en `internal`, parce que la page et ses dialogs doivent partager le même `LoadingService` (transient) pour que le voile s'affiche à Terminer. Si c'est faux : un consommateur qui demanderait `IEndOfGameDialogs` au conteneur échouerait ; à revoir quand `EndOfGameWizardViewModel` sortira de la page (tranche 11).
+Tâche 3 : mineur : `WarbandDraftComparison` compare la réserve par (objet, matériau, quantité) sans `FoundValueOverride` (conforme au plan) ; à ajouter quand la comparaison s'étend (tranche 2), le garde-fou de la spec visant toute divergence.
+Tâche 3 : mineur : `Exit()` appelle encore `Shell.Current.GoToAsync("..")` en direct ; à passer par `IEndOfGameDialogs.CloseAsync` quand la navigation sort de la page.
+Tâche 3 : mineur : Terminer (voile, fermeture, message d'erreur) non joué sur appareil ; au test E2E de la tranche.
+Tâche 3 : terminée (commits 734f1f4..2d25576, 4 constats notés)
+Décision : en tâche 4, `EquipmentPick` reste dans le `mutate` de Presentation malgré 11 survivants non équivalents, parce qu'aucune couture convenue ne l'atteint avant la tranche Recrutement (10), qui le déplace dans un ViewModel testé. Si c'est faux : une PR qui ne modifie que `EquipmentPick` avant la tranche 10 ferait échouer « Mutation (Presentation) » (`--since`) ; parade : ajouter ses tests à cette PR.
+Tâche 4 : mineur : `Opening_LeavesOutItemsTakenFromTheReserveForTheGame` appelle `WarbandSnapshot.LoadAsync` en direct, hors des coutures listées ; le survivant `WarbandSnapshot.cs:18` (GameInProgress false avec GameItemUse restants) se tuerait par un second cas.
+Tâche 4 : mineur : `Differences_ReportLinesTheSaveDidNotWrite` vérifie surtout `WarbandDraftComparison` (étapes vides).
+Tâche 4 : mineur : score local 84,50 % (marge mince) ; premier passage CI et ajout aux vérifications obligatoires de `v2` (par l'utilisateur) à faire.
+Tâche 4 : terminée (commits b708c81..9307f35, 4 constats notés)
+Correctif du journal : `[Collection("AppText")]` n'a pas été posé (la décision de tâche 1 le disait) ; pas de course aujourd'hui, `AppTextTests` est la seule classe qui change `AppText.Language`. À poser si une seconde classe la change.
+Tâche 4 : étape 2 décochée : commit fait, demande d'ajout de « Mutation (Presentation) » aux vérifications obligatoires de `v2` en attente du premier passage CI.
+Revue tranche 1, tour 1 : Sécurité 0 constat ; Standards 0 Important, 4 Jugement, 7 Nit (mineurs du journal confirmés) ; Spec 0 Important, 4 Jugement. Nits laissés (aucun ne tient en une ligne isolée).
+Décision (utilisateur) : trésorerie lue depuis le brouillon et comparaison étendue (trésorerie + `FoundValueOverride`) en tranche 2.
+Décision (utilisateur) : les étapes d'enregistrement passent à un enum dès la tranche 1 (contrôle à la compilation).
+Décision (utilisateur) : une seule liste de langues, `LocalizationService` reprend `AppText.SupportedLanguages`, dès la tranche 1.
+Décision (utilisateur) : `EquipmentPick` change d'espace de noms à la tranche Recrutement (10).
+Revue tranche 1 : acceptés sans changement : fichiers hors liste (`BaseViewModel`, `MauiProgram`), `MauiEndOfGameDialogs.ShowInfoAsync` qui refait `BaseViewModel.ShowInfoAsync` (reprise à la tranche 11).
+Revue tranche 1, tour 2 : Sécurité 0 ; Spec 0 ; Standards 0 Important, 2 Jugement (ordre écrit deux fois enum/Names ; liste de langues modifiable), tranchés par l'utilisateur : `Names = Enum.GetValues<SaveStepName>()`, langues en `IReadOnlyDictionary` (commits 3654b3e..0d1963f, relus par moi : changement mécanique, check.sh vert).
+Revue tranche 1 : convergée en 2 tours, niveau retenu élevé (chemins sensibles), 0 constat écarté, aucune issue ouverte.
+Correction : l'utilisateur a relu le diff de la tranche 1 et autorisé la PR.
+Décision : le job « Mutation (Presentation) » de la PR #97 est rouge (77,67 %, après les commits de revue 4ba4e59/0d1963f) ; des tests unitaires directs sur `EquipmentPick` sont permis dès maintenant pour tuer ses survivants, parce que la marge du seuil de 80 % ne tient pas sans eux. Si c'est faux : ces tests seront à déplacer à la couture du Recrutement en tranche 10.
+Tranche 1 : CI rouge corrigée (commit 4ad1ba3, tests EquipmentPick + SupportedLanguages, Stryker Presentation local 93,20 %, check.sh vert) ; E2E sur émulateur : 4 scénarios verts (« Mort du chef » rejoué seul après une interférence de Resonance sur le même émulateur), anglais affiché sous Android.

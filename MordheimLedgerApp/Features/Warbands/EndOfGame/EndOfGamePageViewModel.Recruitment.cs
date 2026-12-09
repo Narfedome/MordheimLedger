@@ -6,6 +6,7 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -372,7 +373,7 @@ public partial class EndOfGamePageViewModel
     /// <summary>Réserve encore DISPONIBLE pour la prochaine recrue (Héros ou nouveau groupe d'Hommes de
     /// main) - la réserve après tout le recrutement déjà décidé (vétérans + picks FromReserve), un même
     /// exemplaire n'étant jamais compté deux fois. Voir EndOfGamePageViewModel.Reserve.cs.</summary>
-    private Dictionary<(int ItemId, int? MaterialRuleId), int> BuildAvailableReservePool() => BuildReserve(ReserveStage.AfterRecruitment).ToPool();
+    private Dictionary<(int ItemId, int? MaterialRuleId), int> BuildAvailableReservePool() => _session.Draft(DraftStage.AfterRecruitment).Reserve.ToPool();
 
     /// <summary>Le matériau RÉELLEMENT associé à un exemplaire disponible en réserve pour cet Item - null si
     /// aucun exemplaire dispo (achat neuf classique) ou si la seule variante dispo est sans matériau.
@@ -382,7 +383,7 @@ public partial class EndOfGamePageViewModel
     /// matériau.</summary>
     private SpecialRule? ResolveAvailableReserveMaterial(int itemId, int perUnitCost)
     {
-        var reserve = BuildReserve(ReserveStage.AfterRecruitment);
+        var reserve = _session.Draft(DraftStage.AfterRecruitment).Reserve;
         var pool = reserve.ToPool();
         return reserve.Lines.FirstOrDefault(l => l.Item.Id == itemId && pool[(l.Item.Id, l.MaterialRule?.Id)] >= perUnitCost)?.MaterialRule;
     }

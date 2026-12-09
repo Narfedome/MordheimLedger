@@ -6,6 +6,7 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -1506,8 +1507,8 @@ public partial class EndOfGamePageViewModel
     /// <summary>Tous les objets que la Table d'Exploration fait entrer dans la réserve (forme à branche
     /// unique + forme "Trésor Caché/Bande Massacrée" à seuils indépendants + objet bonus Boutique/Bâtiment
     /// Éventré), en WarbandEquipment déjà résolus (ResolvedExplorationItem et consorts, valeur trouvée
-    /// comprise - Bijoutier). Seule définition de ces apports : BuildReserve les verse dans la réserve
-    /// (visibles au Recrutement, à la Vente, à Réallouer) et ApplyReserveAsync les crée en base à Terminer
+    /// comprise - Bijoutier). Seule définition de ces apports : _session.Draft les verse dans la réserve
+    /// (visibles au Recrutement, à la Vente, à Réallouer) et ReserveSaveStep les crée en base à Terminer
     /// - ApplyExplorationOutcomeAsync n'écrit plus l'inventaire lui-même, seulement l'historique.</summary>
     public IEnumerable<ReserveInflow> PendingExplorationItems()
     {

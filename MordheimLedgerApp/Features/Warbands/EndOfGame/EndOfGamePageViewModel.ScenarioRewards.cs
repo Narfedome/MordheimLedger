@@ -5,6 +5,7 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 
 using MordheimLedgerApp.Core.Services;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -21,10 +22,10 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// - **Pierres magiques** : ScenarioWyrdstoneShards, rejoint FoundThisGameWyrdstoneShards (vendables à
 ///   l'étape Vente de pierre magique).
 /// - **Objets** : ScenarioRewardItems, rejoignent la réserve comme une trouvaille d'Exploration (voir
-///   ReserveGains/BuildReserve) - donc visibles au Recrutement, vendables à la Vente et
+///   ReserveGains et _session.Draft) - donc visibles au Recrutement, vendables à la Vente et
 ///   réallouables à un Héros à l'étape Réallouer.
 ///
-/// Or et pierres magiques persistés à Terminer par ApplyScenarioRewardsAsync, objets par ApplyReserveAsync.</summary>
+/// Or et pierres magiques persistés à Terminer par ApplyScenarioRewardsAsync, objets par ReserveSaveStep.</summary>
 public partial class EndOfGamePageViewModel
 {
     /// <summary>Texte plutôt qu'int pour que le champ parte vide (même motif qu'ExperienceGainedText).</summary>
@@ -95,8 +96,8 @@ public partial class EndOfGamePageViewModel
             sentences.Add(string.Format(Loc["HistoryScenarioWyrdstoneSentence"], ScenarioWyrdstoneShards));
         await _services.Sequence.ApplyScenarioRewardsAsync(Warband, ScenarioGold, ScenarioWyrdstoneShards);
 
-        // Les objets eux-mêmes entrent dans la réserve via ReserveGains (voir BuildReserve), écrite par
-        // ApplyReserveAsync - ici, seulement l'historique.
+        // Les objets eux-mêmes entrent dans la réserve via ReserveGains (voir _session.Draft), écrite par
+        // ReserveSaveStep - ici, seulement l'historique.
         foreach (var pick in ScenarioRewardItems)
             sentences.Add(string.Format(Loc["HistoryScenarioItemSentence"], pick.Name));
     }

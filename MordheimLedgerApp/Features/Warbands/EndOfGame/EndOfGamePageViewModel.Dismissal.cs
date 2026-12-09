@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -10,7 +11,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// dismiss him") - toujours présente, juste AVANT Achat/Vente (voir EndOfGamePageViewModel.cs's Steps) :
 /// un guerrier renvoyé restitue tout son équipement à la réserve plutôt que de le perdre, réutilisable
 /// ensuite au choix (vendu à l'étape Achat/Vente ou réattribué gratuitement à une nouvelle recrue à
-/// l'étape Recrutement - voir BuildReserve/BuildSellableCandidates).
+/// l'étape Recrutement - voir _session.Draft et BuildSellableCandidates).
 ///
 /// Héros (HeadCount toujours 1) : case à cocher (WarriorOutcomeRow.IsDismissed). Groupe d'Hommes de main
 /// (HeadCount potentiellement &gt; 1) : stepper -/+ "combien de figurines renvoyer" (0..HeadCount, même
@@ -37,8 +38,8 @@ public partial class EndOfGamePageViewModel
     private void DecrementDismiss(WarriorOutcomeRow row) => row.DismissCount = Math.Max(0, row.DismissCount - 1);
 
     /// <summary>Équipement que le renvoi EN COURS (DismissCount &gt; 0 sur un ou plusieurs guerriers) va
-    /// restituer à la réserve - versé dans la réserve par BuildReserve (voir EndOfGamePageViewModel.
-    /// Reserve.cs), créé en base à Terminer par ApplyReserveAsync. Quantity déjà multipliée par le nombre
+    /// restituer à la réserve - versé dans la réserve par _session.Draft (voir EndOfGamePageViewModel.
+    /// Reserve.cs), créé en base à Terminer par ReserveSaveStep. Quantity déjà multipliée par le nombre
     /// de figurines renvoyées (voir la doc de classe - Quantity par modèle).</summary>
     public IEnumerable<ReserveInflow> PendingDismissedEquipment() =>
         // LosesAllEquipment : équipement déjà perdu à l'étape Blessure, rien à rendre à la réserve.

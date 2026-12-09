@@ -1,7 +1,7 @@
 ﻿using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Core.Services;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -9,9 +9,9 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// retour utilisateur - "le tout c'est qu'on ait qu'une seule source de vérité", fin de l'unification
 /// commencée le 2026-09-23 avec ReserveCollection).
 ///
-/// **Principe** : la réserve n'est jamais stockée ni mutée par une étape. BuildReserve la RECALCULE à
-/// chaque lecture à partir de l'instantané d'ouverture (_originalReserveSnapshot) et de toutes les
-/// décisions du wizard, dans l'ordre du livre :
+/// **Principe** : la réserve n'est jamais stockée ni mutée par une étape. _session.Draft la RECALCULE à
+/// chaque lecture à partir de l'instantané d'ouverture (_session.Opening) et de toutes les décisions du
+/// wizard, enregistrées comme contributeurs du brouillon (StartSession), dans l'ordre du livre :
 /// 1. sorties d'avant-Exploration sur la réserve d'origine - "Céder du matériel" (Où est l'Argent ?) et
 ///    paiement d'un Dramatis Persona en objet (Johann) ;
 /// 2. apports - Exploration, Récompenses du scénario, objets rares achetés (ReserveGains), équipement
@@ -20,11 +20,11 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// 4. recrutement - réserve consommée en priorité par les vétérans (PlanTopUps) puis par les picks
 ///    FromReserve des nouvelles recrues ;
 /// 5. déplacements de Réallouer (_reallocationReserveMoves).
-/// Chaque étape lit la réserve à SON stade (ReserveStage) : la Vente voit l'état avant ventes, le
+/// Chaque étape lit la réserve à SON stade (DraftStage) : la Vente voit l'état avant ventes, le
 /// Recrutement l'état après ventes, Réallouer l'état final. Plus aucune copie propre à une étape, plus
 /// aucun instantané qui ignore une décision prise ailleurs.
 ///
-/// **Persistance** : une seule écriture à Terminer, ApplyReserveAsync, qui compare la réserve finale à
+/// **Persistance** : une seule écriture à Terminer, ReserveSaveStep, qui compare la réserve finale à
 /// l'instantané d'ouverture (ligne réelle réduite/supprimée, ligne nouvelle créée). Les autres Apply*Async
 /// ne touchent plus du tout WarbandEquipment - seulement l'équipement porté par les guerriers, la
 /// trésorerie et l'historique.
@@ -36,49 +36,60 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// jamais figé. RemoveByKey reste tolérant par sécurité.</summary>
 public partial class EndOfGamePageViewModel
 {
-    public enum ReserveStage { BeforeSales, AfterSales, AfterRecruitment, Final }
-
     /// <summary>Déplacements de/vers la Réserve à l'étape Réallouer, dans l'ordre chronologique (un objet
     /// peut y entrer puis en ressortir) : Out = clé de la ligne quittée, In = ce qui arrive.</summary>
     private readonly List<ReserveMove> _reallocationReserveMoves = new();
 
     private sealed record ReserveMove(ReserveLineKey? Out, int Quantity, ReserveInflow? In);
 
-    private ReserveCollection BuildReserve(ReserveStage stage)
+    /// <summary>Nouvelle session sur cet instantané, avec les décisions de la page comme contributeurs du
+    /// brouillon, dans l'ordre du livre. La trésorerie du brouillon recopie TreasuryInput au stade Final ; les
+    /// soldes de la page restent calculés sur TreasuryInput (la saisie de matériel dépend du solde, qui relit
+    /// la réserve : passer par Draft(Final) bouclerait).</summary>
+    private EndOfGameSession StartSession(WarbandSnapshot opening)
     {
-        var reserve = new ReserveCollection();
-        foreach (var line in _originalReserveSnapshot)
-            reserve.Add(line.Item, line.MaterialRule, line.Quantity, ReserveLineOrigin.PreExisting, line.SourceId, line.FoundValueOverride);
-
-        foreach (var sourceId in SeizedReserveSourceIds())
-            reserve.RemoveSource(sourceId);
-        foreach (var paymentLine in AlternativePaymentLines().Values)
-            reserve.RemoveSource(paymentLine.SourceId!.Value);
-
-        foreach (var (inflow, origin) in ReserveGains())
-            reserve.Add(inflow, origin);
-        foreach (var inflow in PendingDismissedEquipment())
-            reserve.Add(inflow, ReserveLineOrigin.Dismissal);
-        foreach (var pick in PurchasedReserveItems)
-            reserve.Add(pick.Item, pick.MaterialRule, 1, ReserveLineOrigin.Purchase);
-        if (stage == ReserveStage.BeforeSales) return reserve;
-
-        foreach (var sale in PendingSales.Where(s => s.ReserveKey is not null))
-            reserve.RemoveByKey(sale.ReserveKey!, sale.SelectedQuantity);
-        if (stage == ReserveStage.AfterSales) return reserve;
-
-        ConsumeRecruitment(reserve);
-        if (stage == ReserveStage.AfterRecruitment) return reserve;
-
-        foreach (var move in _reallocationReserveMoves)
+        var session = new EndOfGameSession(opening);
+        session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
         {
-            if (move.Out is { } key) reserve.RemoveByKey(key, move.Quantity);
-            if (move.In is { } inflow) reserve.Add(inflow, ReserveLineOrigin.Reallocation);
-        }
-        return reserve;
+            foreach (var sourceId in SeizedReserveSourceIds())
+                draft.Reserve.RemoveSource(sourceId);
+            foreach (var paymentLine in AlternativePaymentLines().Values)
+                draft.Reserve.RemoveSource(paymentLine.SourceId!.Value);
+        }));
+        session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
+        {
+            foreach (var (inflow, origin) in ReserveGains())
+                draft.Reserve.Add(inflow, origin);
+        }));
+        session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
+        {
+            foreach (var inflow in PendingDismissedEquipment())
+                draft.Reserve.Add(inflow, ReserveLineOrigin.Dismissal);
+        }));
+        session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
+        {
+            foreach (var pick in PurchasedReserveItems)
+                draft.Reserve.Add(pick.Item, pick.MaterialRule, 1, ReserveLineOrigin.Purchase);
+        }));
+        session.Register(new DelegateDraftContributor(DraftStage.AfterSales, draft =>
+        {
+            foreach (var sale in PendingSales.Where(s => s.ReserveKey is not null))
+                draft.Reserve.RemoveByKey(sale.ReserveKey!, sale.SelectedQuantity);
+        }));
+        session.Register(new DelegateDraftContributor(DraftStage.AfterRecruitment, draft => ConsumeRecruitment(draft.Reserve)));
+        session.Register(new DelegateDraftContributor(DraftStage.Final, draft =>
+        {
+            foreach (var move in _reallocationReserveMoves)
+            {
+                if (move.Out is { } key) draft.Reserve.RemoveByKey(key, move.Quantity);
+                if (move.In is { } inflow) draft.Reserve.Add(inflow, ReserveLineOrigin.Reallocation);
+            }
+        }));
+        session.Register(new DelegateDraftContributor(DraftStage.Final, draft => draft.TreasuryInput = TreasuryInput));
+        return session;
     }
 
-    /// <summary>Stade 4 de BuildReserve : les vétérans (PlanTopUps) puis les picks marqués FromReserve des
+    /// <summary>Stade AfterRecruitment du brouillon : les vétérans (PlanTopUps) puis les picks marqués FromReserve des
     /// nouvelles recrues - 1 exemplaire pour un Héros, group.Count pour un nouveau groupe d'Hommes de main
     /// (tout-ou-rien, voir AddRecruitEquipment's own doc). Renvoie les picks RÉELLEMENT servis par la
     /// réserve : FromReserve n'est qu'une intention posée au moment du pick ; si la réserve ne le couvre
@@ -107,7 +118,7 @@ public partial class EndOfGamePageViewModel
 
     /// <summary>Picks de recrutement réellement servis par la réserve en ce moment (voir
     /// ConsumeRecruitment).</summary>
-    private HashSet<EquipmentPick> ServedReservePicks() => ConsumeRecruitment(BuildReserve(ReserveStage.AfterSales));
+    private HashSet<EquipmentPick> ServedReservePicks() => ConsumeRecruitment(_session.Draft(DraftStage.AfterSales).Reserve);
 
     /// <summary>Coût unitaire réel d'un pick de recrutement : son Cost habituel, sauf un pick FromReserve
     /// que la réserve ne couvre plus, alors acheté au plein tarif (matériau compris). Seule formule de coût
@@ -142,13 +153,13 @@ public partial class EndOfGamePageViewModel
 
     /// <summary>Ligne réelle cédée par chaque Dramatis Persona recruté contre un objet plutôt que de l'or
     /// (Johann) - une pile entière, première ligne de l'objet pas déjà cédée à un autre personnage. Même
-    /// sélection pour la réserve (BuildReserve) et pour l'historique (ApplyRareItemSearchAsync).</summary>
+    /// sélection pour la réserve (_session.Draft) et pour l'historique (ApplyRareItemSearchAsync).</summary>
     private Dictionary<RareItemSearchEntry, ReserveLine> AlternativePaymentLines()
     {
         var result = new Dictionary<RareItemSearchEntry, ReserveLine>();
         foreach (var entry in RareItemSearchEntries.Where(e => e.IsRecruited && !e.HasWyrdstoneCost && e.IsPayingWithAlternativeItem))
         {
-            var line = _originalReserveSnapshot.FirstOrDefault(w => w.Item.Id == entry.SelectedCharacter!.AlternativePaymentItemId
+            var line = _session.Opening.Reserve.FirstOrDefault(w => w.Item.Id == entry.SelectedCharacter!.AlternativePaymentItemId
                 && !result.Values.Contains(w));
             if (line is not null) result[entry] = line;
         }
@@ -161,14 +172,14 @@ public partial class EndOfGamePageViewModel
 
     /// <summary>Consommation de la réserve par les groupes existants renforcés (vétérans), dans l'ordre
     /// d'ExistingHenchmanTopUps, depuis la réserve après ventes - un même exemplaire n'est jamais compté
-    /// deux fois. Seule définition de ce calcul : lue par GetTopUpBreakdown (aperçu), BuildReserve
+    /// deux fois. Seule définition de ce calcul : lue par GetTopUpBreakdown (aperçu), _session.Draft
     /// (réserve après recrutement) et ApplyHenchmanRecruitmentAsync (Terminer).
     ///
     /// WarriorEquipment.Quantity d'un groupe d'Hommes de main est une quantité PAR MODÈLE (confirmé par
     /// l'utilisateur 2026-09-21) : chaque recrue ajoutée a besoin d'autant d'exemplaires que Quantity.</summary>
     private Dictionary<ExistingHenchmanTopUp, List<TopUpEquipmentPlan>> PlanTopUps()
     {
-        var pool = BuildReserve(ReserveStage.AfterSales).ToPool();
+        var pool = _session.Draft(DraftStage.AfterSales).Reserve.ToPool();
         var plans = new Dictionary<ExistingHenchmanTopUp, List<TopUpEquipmentPlan>>();
         foreach (var topUp in LivingHenchmanTopUps.Where(t => t.AddCount > 0))
         {
@@ -190,20 +201,5 @@ public partial class EndOfGamePageViewModel
             plans[topUp] = lines;
         }
         return plans;
-    }
-
-    /// <summary>Seule écriture de la réserve en base de toute la Fin de Partie - appelée en fin de Finish
-    /// avec la réserve finale calculée AVANT le pipeline (les Apply*Async mutent des guerriers dont
-    /// dépendent certains apports, ex. l'équipement des renvoyés). Ligne d'origine : inchangée = rien,
-    /// réduite = supprimée puis recréée au reliquat (pas d'update de quantité côté service), disparue =
-    /// supprimée. Ligne nouvelle : créée.</summary>
-    private async Task ApplyReserveAsync(ReserveCollection finalReserve)
-    {
-        if (Warband is null) return;
-
-        // Calcul d'écart et fusion des apports : PostBattleTradingService (Core, testé).
-        static StashLine ToStashLine(ReserveLine l) => new(l.SourceId, l.Item, l.MaterialRule, l.Quantity, l.FoundValueOverride);
-        await _services.Trading.ApplyReserveAsync(Warband.Id,
-            _originalReserveSnapshot.Select(ToStashLine).ToList(), finalReserve.Lines.Select(ToStashLine).ToList());
     }
 }

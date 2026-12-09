@@ -1,12 +1,13 @@
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Un objet réallocable - wrapper unifié (même idiome que SellableEquipmentCandidate) sur
 /// EXACTEMENT une des trois sources possibles : un WarriorEquipment porté par un Héros déjà actif, une
-/// ReserveLine de la réserve finale (BuildReserve, stade Final - la ligne n'est jamais modifiée,
+/// ReserveLine de la réserve finale (_session.Draft, stade Final - la ligne n'est jamais modifiée,
 /// seule sa clé sert à enregistrer un déplacement), ou un EquipmentPick brouillon porté par une nouvelle recrue
 /// (WarriorNameSlot.Equipment). Carrier porte la référence stable (WarriorOutcomeRow/WarriorNameSlot,
 /// jamais recréés pendant le wizard) permettant de retrouver la VRAIE collection à modifier au moment du

@@ -4,6 +4,7 @@ using MordheimLedgerApp.Core.Exchange;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -100,7 +101,7 @@ public partial class EndOfGamePageViewModel
         {
             var entries = FistfulOfCrownsEntries;
             var amounts = entries.Select(e => e.IsActive ? e.AmountDue : 0).ToList();
-            var outcomes = PairDebtRules.SettleInOrder(amounts, DramatisPersonaeBaselineTreasury, _originalReserveSnapshot, line => line.SellValue);
+            var outcomes = PairDebtRules.SettleInOrder(amounts, DramatisPersonaeBaselineTreasury, _session.Opening.Reserve, line => line.SellValue);
             for (var i = 0; i < entries.Count; i++) entries[i].ApplyOutcome(outcomes[i]);
         }
         finally

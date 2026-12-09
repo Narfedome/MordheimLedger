@@ -2,7 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
-using MordheimLedgerApp.Features.Warbands.CreateEdit;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -41,7 +41,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// seulement quand le joueur clique "+" (forcément après avoir déjà traversé Exploration) évite ce piège.
 ///
 /// Le solde de cette étape (Achat en dépense, Vente en recette) rejoint EndOfGameTreasuryRemaining comme
-/// tout le reste du wizard ; la réserve qui en résulte (BuildReserve, stade AfterSales) est ce
+/// tout le reste du wizard ; la réserve qui en résulte (_session.Draft, stade AfterSales) est ce
 /// que Recrutement consomme en priorité avant d'acheter au plein tarif - voir
 /// EndOfGamePageViewModel.Reserve.cs.</summary>
 public partial class EndOfGamePageViewModel
@@ -78,7 +78,7 @@ public partial class EndOfGamePageViewModel
             // déjà). Tous les objets choisis rejoignent la réserve ; un solde négatif bloque Suivant via
             // IsTreasuryBlocked (bandeau dédié dans EquipmentTradingStepView.xaml).
             // PurchasedReserveItems est à la fois la liste d'affichage (un pick par achat, retirable) et
-            // l'apport à la réserve - BuildReserve la relit, rien d'autre à tenir à jour.
+            // l'apport à la réserve - _session.Draft la relit, rien d'autre à tenir à jour.
             PurchasedReserveItems.Add(new EquipmentPick(equipmentItem, materialRule: null));
             NotifyTreasuryChanged();
         }
@@ -109,7 +109,7 @@ public partial class EndOfGamePageViewModel
     public int EquipmentTradingNetTotal => PendingSalesTotal - PurchasedReserveItemsCost;
 
     /// <summary>Tout ce qui peut être vendu (livre des règles - "swapped around the warband from one
-    /// fighter to another") : la réserve telle qu'elle est à cette étape (BuildReserve, stade AfterSales -
+    /// fighter to another") : la réserve telle qu'elle est à cette étape (_session.Draft, stade AfterSales -
     /// ventes déjà confirmées retranchées : réserve d'avant la partie, trouvailles d'Exploration, objets du
     /// scénario, équipement rendu par les renvois), puis l'équipement porté par chaque guerrier actif (y
     /// compris un guerrier Hors de combat cette partie : son équipement existait bien avant). Jamais un
@@ -117,7 +117,7 @@ public partial class EndOfGamePageViewModel
     /// Reconstruite à chaque appel.</summary>
     private IEnumerable<SellableEquipmentCandidate> BuildSellableCandidates()
     {
-        foreach (var line in BuildReserve(ReserveStage.AfterSales).Lines
+        foreach (var line in _session.Draft(DraftStage.AfterSales).Reserve.Lines
                      .Where(l => l.Origin is not (ReserveLineOrigin.Purchase or ReserveLineOrigin.RarePurchase) && l.Quantity > 0))
             yield return new SellableEquipmentCandidate(line, line.Quantity);
 
@@ -156,7 +156,7 @@ public partial class EndOfGamePageViewModel
             return;
         }
 
-        // Une vente de réserve est retranchée par BuildReserve (stade AfterSales) depuis PendingSales -
+        // Une vente de réserve est retranchée par _session.Draft (stade AfterSales) depuis PendingSales -
         // rien d'autre à tenir à jour, ni ici ni à l'annulation (RemoveSaleEquipment).
         foreach (var candidate in await _sellEquipmentPicker.PickSaleAsync(candidates))
             PendingSales.Add(candidate);

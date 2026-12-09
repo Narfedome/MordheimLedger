@@ -79,4 +79,10 @@ public class AppTextTests
         Assert.Equal("Erreur", AppText.GetString("ErrorTitle", "fr"));
         Assert.Equal("NoSuchKey", AppText.GetString("NoSuchKey", "en"));
     }
+
+    [Fact]
+    public void SupportedLanguages_FrenchAndEnglishWithTheirDisplayNames()
+    {
+        Assert.Equal(new Dictionary<string, string> { ["fr"] = "Français", ["en"] = "English" }, AppText.SupportedLanguages);
+    }
 }

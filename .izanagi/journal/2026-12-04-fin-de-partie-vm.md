@@ -47,3 +47,4 @@ Revue tranche 1 : convergée en 2 tours, niveau retenu élevé (chemins sensible
 Correction : l'utilisateur a relu le diff de la tranche 1 et autorisé la PR.
 Décision : le job « Mutation (Presentation) » de la PR #97 est rouge (77,67 %, après les commits de revue 4ba4e59/0d1963f) ; des tests unitaires directs sur `EquipmentPick` sont permis dès maintenant pour tuer ses survivants, parce que la marge du seuil de 80 % ne tient pas sans eux. Si c'est faux : ces tests seront à déplacer à la couture du Recrutement en tranche 10.
 Tranche 1 : CI rouge corrigée (commit 4ad1ba3, tests EquipmentPick + SupportedLanguages, Stryker Presentation local 93,20 %, check.sh vert) ; E2E sur émulateur : 4 scénarios verts (« Mort du chef » rejoué seul après une interférence de Resonance sur le même émulateur), anglais affiché sous Android.
+Tranche 1 : fusionnée, 2 tours de revue, niveau eleve

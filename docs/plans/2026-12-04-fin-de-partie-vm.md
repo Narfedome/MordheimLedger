@@ -262,10 +262,10 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   (`x:DataType="pres:MercenaryStepsViewModel"`, `BindingContext="{Binding Mercenaries}"`, `xmlns` des types déplacés)
 - Modifier : `WarbandDraftComparison.cs` (compare la trésorerie), `EndOfGameSaveTests.cs`
 
-- [ ] **Étape 1 : test `EndOfGameSaveTests.Mercenaries_SavedEqualsFinalDraft`** : bande d'exemple + un Franc-Tireur engagé, solde payée ; un Dramatis Persona en solde refusée ; `Differences` vide (réserve et trésorerie).
-- [ ] **Étape 2 : constater l'échec, rebrancher les vues, faire passer**
-- [ ] **Étape 3 : build Windows avec `-p:MauiXamlInflator=XamlC` sans XC0045 ; E2E « partie complète » vert sur l'émulateur ; partie connectée rejouée (émulateur + joueur simulé PC, `adb forward`)**
-- [ ] **Étape 4 : commiter**
+- [x] **Étape 1 : test `EndOfGameSaveTests.Mercenaries_SavedEqualsFinalDraft`** : bande d'exemple + un Franc-Tireur engagé, solde payée ; un Dramatis Persona en solde refusée ; `Differences` vide (réserve et trésorerie).
+- [x] **Étape 2 : constater l'échec, rebrancher les vues, faire passer**
+- [x] **Étape 3 : build Windows avec `-p:MauiXamlInflator=XamlC` sans XC0045 ; E2E « partie complète » vert sur l'émulateur ; partie connectée rejouée (émulateur + joueur simulé PC, `adb forward`)**
+- [x] **Étape 4 : commiter**
 
 ---
 

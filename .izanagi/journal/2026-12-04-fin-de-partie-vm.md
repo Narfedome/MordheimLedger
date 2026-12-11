@@ -62,3 +62,10 @@ Tâche 5 : mineur : `IConnectedGame.Changed` relayé par `LobbyConnectedGame` ma
 Tâche 5 : mineur : 40 tests de caractérisation écrits après le code pour la mutation ; `ShowHiredSwordToRecruitDetail` (code mort) supprimé.
 Tâche 5 : mineur : test d'intégration trésorerie (décision 9) et partie connectée rejouée (décision 11) attendus en tâche 6.
 Tâche 5 : terminée (commits 7524d6c..b0cd47f, 4 constats notés)
+Tâche 6 : mineur : `Mercenaries` réaffecté sans notification (constructeur puis InitializeAsync) alors que 4 vues y lient leur BindingContext ; sans effet aujourd'hui (Résultat est la première étape).
+Tâche 6 : tour de correction 1/3 (1 traité, 0 ouvert : XC0025 nouveau de la carte du chef, retour à la liaison sur la page ; non commité, en attente de la relecture de l'utilisateur)
+Tâche 6 : mineur : dans `PairDuelStepView`, le BindingContext `Mercenaries` est posé sur la liste des duels et non sur la racine (carte du chef sur la page, Q2) : écart au plan à faire valider à la revue.
+Tâche 6 : mineur : `AppSession` (UITests) ne passe pas `udid` à Appium ; avec un téléphone branché, l'E2E vise le téléphone (refusé 4 fois, rien installé). Correctif d'une ligne hors tâche.
+Tâche 6 : mineur : commentaires XAML des 4 vues qui citent des partials supprimés en tâche 5.
+Correction : l'utilisateur a autorisé le commit de la tâche 6 après le refus du filtre de permissions.
+Tâche 6 : terminée (commits e242924..50acbbe, 4 constats notés)

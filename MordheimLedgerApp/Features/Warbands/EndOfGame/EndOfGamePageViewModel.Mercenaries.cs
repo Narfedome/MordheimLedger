@@ -16,7 +16,15 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// <see cref="Mercenaries"/> ; seule la carte du chef du duel lit encore la page (<see cref="DuelLeaderRow"/>).</summary>
 public partial class EndOfGamePageViewModel : IMercenaryRoster
 {
-    public MercenaryStepsViewModel Mercenaries { get; private set; } = null!;
+    private MercenaryStepsViewModel _mercenaries = null!;
+
+    /// <summary>Notifiée : réaffectée à chaque nouvelle session (StartSession), et quatre vues d'étape y lient leur
+    /// BindingContext.</summary>
+    public MercenaryStepsViewModel Mercenaries
+    {
+        get => _mercenaries;
+        private set => SetProperty(ref _mercenaries, value);
+    }
 
     /// <summary>Nouveau groupe Mercenaires sur la session courante ; ses notifications sont relayées telles quelles à la
     /// page, qui écoute WantsDuel/LostAnyDuel pour les morts du duel (SyncPostInjuryDeaths).</summary>

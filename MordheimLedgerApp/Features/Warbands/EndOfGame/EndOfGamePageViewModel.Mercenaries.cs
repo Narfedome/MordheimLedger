@@ -12,13 +12,14 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Groupe Mercenaires (Francs-Tireurs, Dramatis Personae, « Une Poignée d'Or », duel) : sa logique vit dans
 /// <see cref="MercenaryStepsViewModel"/> (Presentation). La page le construit sur sa session, lui fournit les guerriers
-/// (<see cref="IMercenaryRoster"/>, provisoire) et relaie ses notifications.</summary>
+/// (<see cref="IMercenaryRoster"/>, provisoire) et relaie ses notifications. Les vues d'étape lisent
+/// <see cref="Mercenaries"/> ; seule la carte du chef du duel lit encore la page (<see cref="DuelLeaderRow"/>).</summary>
 public partial class EndOfGamePageViewModel : IMercenaryRoster
 {
     public MercenaryStepsViewModel Mercenaries { get; private set; } = null!;
 
-    /// <summary>Nouveau groupe Mercenaires sur la session courante ; ses notifications sont relayées telles quelles
-    /// (mêmes noms de propriétés que les passe-plats ci-dessous).</summary>
+    /// <summary>Nouveau groupe Mercenaires sur la session courante ; ses notifications sont relayées telles quelles à la
+    /// page, qui écoute WantsDuel/LostAnyDuel pour les morts du duel (SyncPostInjuryDeaths).</summary>
     private MercenaryStepsViewModel CreateMercenaries(EndOfGameSession session, int warbandId)
     {
         var mercenaries = new MercenaryStepsViewModel(session, Loc, _dialogs, _warbandService, _services.Sequence,
@@ -42,42 +43,6 @@ public partial class EndOfGamePageViewModel : IMercenaryRoster
     public WarriorOutcomeRow? DuelLeaderRow => Mercenaries.DuelLeader is { } leader
         ? WarriorRows.FirstOrDefault(r => ReferenceEquals(r.Warrior, leader))
         : null;
-
-    // --- Passe-plats provisoires des vues d'étape, retirés quand elles liront Mercenaries (tâche 6) -----------------
-
-    public IEnumerable<HiredSwordUpkeepEntry> LivingHiredSwordUpkeepEntries => Mercenaries.LivingHiredSwordUpkeepEntries;
-
-    public bool HasHiredSwordUpkeep => Mercenaries.HasHiredSwordUpkeep;
-
-    public bool HasHiredSwordsToRecruit => Mercenaries.HasHiredSwordsToRecruit;
-
-    public List<HiredSwordRecruitOption> AvailableHiredSwordRecruitOptions => Mercenaries.AvailableHiredSwordRecruitOptions;
-
-    public HiredSwordRecruitOption? SelectedNewHiredSwordOption
-    {
-        get => Mercenaries.SelectedNewHiredSwordOption;
-        set => Mercenaries.SelectedNewHiredSwordOption = value;
-    }
-
-    public HiredSword? SelectedNewHiredSword => Mercenaries.SelectedNewHiredSword;
-
-    public string NewHiredSwordName
-    {
-        get => Mercenaries.NewHiredSwordName;
-        set => Mercenaries.NewHiredSwordName = value;
-    }
-
-    public string? NewHiredSwordNameError => Mercenaries.NewHiredSwordNameError;
-
-    public string? NewHiredSwordAffordError => Mercenaries.NewHiredSwordAffordError;
-
-    public IEnumerable<DramatisPersonaUpkeepEntry> LivingDramatisPersonaUpkeepEntries => Mercenaries.LivingDramatisPersonaUpkeepEntries;
-
-    public List<FistfulOfCrownsEntry> FistfulOfCrownsEntries => Mercenaries.FistfulOfCrownsEntries;
-
-    public string DramatisPersonaeBaselineTreasuryDisplay => Mercenaries.DramatisPersonaeBaselineTreasuryDisplay;
-
-    public List<FistfulOfCrownsEntry> DuelEntries => Mercenaries.DuelEntries;
 
     // --- Fiches détaillées du duel (dialogs de l'appli) --------------------------------------------------------------
 

@@ -33,7 +33,7 @@ public class MercenaryStepsViewModelTests
 
     private readonly Warband _warband = new() { Id = 7, WarbandArchetypeId = 1, Treasury = 100 };
     private readonly List<Warrior> _engaged = new();
-    private readonly FakeRoster _roster;
+    private readonly FakeMercenaryRoster _roster;
     private readonly IPostBattleSequenceService _sequence;
     private readonly CallRecorder<IPostBattleSequenceService> _sequenceCalls;
     private readonly IWarbandService _warbands;
@@ -46,7 +46,7 @@ public class MercenaryStepsViewModelTests
 
     public MercenaryStepsViewModelTests()
     {
-        _roster = new FakeRoster(_engaged);
+        _roster = new FakeMercenaryRoster(_engaged);
         (_sequence, _sequenceCalls) = CallRecorder<IPostBattleSequenceService>.Create();
         (_warbands, _warbandCalls) = CallRecorder<IWarbandService>.Create();
     }
@@ -54,7 +54,7 @@ public class MercenaryStepsViewModelTests
     private MercenaryStepsViewModel Open(int treasury = 100, params ReserveLine[] reserve)
     {
         _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, treasury, 0, reserve));
-        var vm = new MercenaryStepsViewModel(_session, AppText.Instance, new FakeDialogs(), _warbands, _sequence, _connected);
+        var vm = new MercenaryStepsViewModel(_session, AppText.Instance, new FakeEndOfGameDialogs(), _warbands, _sequence, _connected);
         vm.Load(_warband, new MercenaryCatalog(_hiredSwords, _personae, FistfulRuleId, _startingEquipment, [Sword, Axe]), _roster);
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
         return vm;
@@ -832,33 +832,4 @@ public class MercenaryStepsViewModelTests
 
     private List<UpkeepDecision> UpkeepDecisions() =>
         _sequenceCalls.CallsTo(nameof(IPostBattleSequenceService.ApplyUpkeepAsync)).SelectMany(a => (IReadOnlyList<UpkeepDecision>)a[1]!).ToList();
-
-    private sealed class FakeRoster(List<Warrior> engaged) : IMercenaryRoster
-    {
-        public HashSet<Warrior> Dead { get; } = new();
-
-        public IReadOnlyList<Warrior> EngagedWarriors => engaged;
-
-        public bool IsDead(Warrior warrior) => Dead.Contains(warrior);
-
-        public bool IsDeadBeforeDuel(Warrior warrior) => Dead.Contains(warrior);
-    }
-
-    private sealed class FakeConnectedGame : IConnectedGame
-    {
-        public bool IsActive { get; set; }
-
-        public IReadOnlyList<ConnectedOpponent> Opponents { get; set; } = [];
-
-        public event EventHandler? Changed { add { } remove { } }
-    }
-
-    private sealed class FakeDialogs : IEndOfGameDialogs
-    {
-        public Task ShowInfoAsync(string title, string message) => Task.CompletedTask;
-
-        public Task RunWithLoadingAsync(Func<Task> work) => work();
-
-        public Task CloseAsync() => Task.CompletedTask;
-    }
 }

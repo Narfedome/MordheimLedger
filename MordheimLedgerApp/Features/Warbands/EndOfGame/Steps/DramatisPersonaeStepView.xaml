@@ -5,8 +5,10 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:mercenaries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;assembly=MordheimLedgerApp.Presentation"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.DramatisPersonaeStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:MercenaryStepsViewModel"
+             BindingContext="{Binding Mercenaries, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Dramatis Personae (solde des personnages à frais récurrents déjà engagés - en or
                  pour Johann/Veskit/Marianna, en pierre magique pour Nicodemus, voir
                  EndOfGamePageViewModel.DramatisPersonae.cs). Même carte/Picker Payer-Renvoyer que

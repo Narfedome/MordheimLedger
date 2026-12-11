@@ -5,8 +5,10 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:mercenaries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;assembly=MordheimLedgerApp.Presentation"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.HiredSwordsStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:MercenaryStepsViewModel"
+             BindingContext="{Binding Mercenaries, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Francs-Tireurs - solde des Francs-Tireurs déjà engagés (Picker Payer/Renvoyer,
                  même idiome que le Picker de sort de Prisonniers ci-dessus) ET recrutement optionnel d'un
                  nouveau (Picker + nom, gratuit ou payant selon CanAffordNewHiredSword/

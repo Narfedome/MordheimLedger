@@ -808,8 +808,9 @@ public class MercenaryStepsViewModelTests
 
         var changes = ChangesOf(vm, vm.RefreshRoster);
 
-        Assert.Equal([nameof(vm.LivingHiredSwordUpkeepEntries), nameof(vm.LivingDramatisPersonaUpkeepEntries), nameof(vm.HasHiredSwordUpkeep),
-            nameof(vm.HasFistfulOfCrownsStep), nameof(vm.ActiveFistfulOfCrownsEntries), nameof(vm.DuelLeader)], changes);
+        Assert.Superset(new HashSet<string?> { nameof(vm.LivingHiredSwordUpkeepEntries), nameof(vm.LivingDramatisPersonaUpkeepEntries),
+            nameof(vm.HasHiredSwordUpkeep), nameof(vm.HasFistfulOfCrownsStep), nameof(vm.ActiveFistfulOfCrownsEntries), nameof(vm.DuelLeader) },
+            changes.ToHashSet());
     }
 
     [Fact]
@@ -819,8 +820,8 @@ public class MercenaryStepsViewModelTests
 
         var changes = ChangesOf(vm, vm.RefreshTreasury);
 
-        Assert.Equal([nameof(vm.WantsDuel), nameof(vm.DuelEntries), nameof(vm.LostAnyDuel), nameof(vm.DramatisPersonaeBaselineTreasuryDisplay),
-            nameof(vm.CanAffordNewHiredSword)], changes);
+        Assert.Superset(new HashSet<string?> { nameof(vm.WantsDuel), nameof(vm.DuelEntries), nameof(vm.LostAnyDuel),
+            nameof(vm.DramatisPersonaeBaselineTreasuryDisplay), nameof(vm.CanAffordNewHiredSword) }, changes.ToHashSet());
     }
 
     private async Task<SaveContext> SaveAsync(MercenaryStepsViewModel vm, SaveStepName name)

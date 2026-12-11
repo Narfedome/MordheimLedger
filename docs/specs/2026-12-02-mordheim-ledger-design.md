@@ -179,6 +179,9 @@ Choix de Claude, à contrôler :
    les dialogs et sélecteurs par une interface propre à la Fin de partie.
 16. 2026-12-04 — Le premier groupe extrait est un groupe feuille avec peu d'état partagé (Mercenaires), pour poser la
    session, le brouillon et le câblage du projet avant les gros groupes (Exploration, Recrutement).
+17. 2026-12-11 — Seule exception au « aucun changement visible » : « Une Poignée d'Or » se règle dans l'ordre du livre,
+   avant le commerce, sur l'or d'après l'Exploration. Les recrutements, achats et ventes qui suivent ne font plus basculer
+   la dette en saisie ou en duel ; ils sont limités par l'or qui reste après elle.
 
 ### Au choix du constructeur
 

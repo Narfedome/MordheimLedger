@@ -58,17 +58,6 @@ public sealed class LobbySession
     /// <summary>Vainqueur proposé (le premier choisi par un joueur), null tant que personne n'a choisi.</summary>
     public (string? WinnerPlayerId, string ChosenBy)? GameResult { get; private set; }
 
-    /// <summary>Dramatis Personae alignés par les adversaires : clé du catalogue (« o:… »/« s:… ») -> nom du joueur.</summary>
-    public IReadOnlyDictionary<string, string> OpponentDramatisPersonae()
-    {
-        var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var player in Opponents)
-            if (State.Packages.TryGetValue(player.Id, out var json))
-                foreach (var key in OpponentRosterFacts.DramatisPersonaKeys(json))
-                    result.TryAdd(key, player.Name);
-        return result;
-    }
-
     /// <summary>Valeurs des bandes adverses connues, pour les champs « Adversaires » du début de partie (outsider, aide
     /// des Dramatis Personae).</summary>
     public IReadOnlyList<int> OpponentRatings => Opponents.Select(p => p.Warband?.Rating).OfType<int>().ToList();

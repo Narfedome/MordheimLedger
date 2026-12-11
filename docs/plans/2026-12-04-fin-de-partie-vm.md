@@ -242,16 +242,16 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   `PairDuel`, `HiredSwordUpkeep`.
 - `IEndOfGameDialogs` gagne : `Task<HiredSword?> PickHiredSwordAsync(int? warbandArchetypeId, IReadOnlyList<int>? excludedIds)`.
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `HiredSwordUpkeep_Refused_TreasuryUnchanged_AndLeaves` : solde refusée → `Draft(Final).Treasury` = ouverture, la SaveStep `HiredSwordUpkeep` retire le Franc-Tireur.
   - `HiredSwordUpkeep_Unanswered_BlocksNext` : `CanGoNext(HiredSwords)` faux tant qu'une solde n'a pas de réponse.
   - `FistfulOfCrowns_NotEnoughGold_FallsBackToSeizureThenDuel` (règle `PairDebtRules.SettleInOrder`) : or insuffisant → ligne cédée retirée de `Draft(Final).Reserve`, puis duel requis.
   - `FistfulOfCrowns_OnlyPaidGoldLeavesTreasury` : une dette réglée par saisie ne baisse pas `Draft(Final).Treasury`.
   - `Connected_OnlyOpponentCharactersOffered` : `IConnectedGame` factice avec un adversaire qui aligne Bertha → seule elle est proposée.
-- [ ] **Étape 2 : lancer `--filter FullyQualifiedName~MercenaryStepsViewModelTests`, constater l'échec**
-- [ ] **Étape 3 : écrire `StepsViewModel`, `MercenaryStepsViewModel`, `LobbyConnectedGame` ; la page expose `public MercenaryStepsViewModel Mercenaries` et délègue `Validate*`/contributions/SaveSteps**
-- [ ] **Étape 4 : tests verts ; build Windows ; `check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `--filter FullyQualifiedName~MercenaryStepsViewModelTests`, constater l'échec**
+- [x] **Étape 3 : écrire `StepsViewModel`, `MercenaryStepsViewModel`, `LobbyConnectedGame` ; la page expose `public MercenaryStepsViewModel Mercenaries` et délègue `Validate*`/contributions/SaveSteps**
+- [x] **Étape 4 : tests verts ; build Windows ; `check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 6 : vues rebranchées et égalité étendue à la trésorerie
 
@@ -262,10 +262,10 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   (`x:DataType="pres:MercenaryStepsViewModel"`, `BindingContext="{Binding Mercenaries}"`, `xmlns` des types déplacés)
 - Modifier : `WarbandDraftComparison.cs` (compare la trésorerie), `EndOfGameSaveTests.cs`
 
-- [ ] **Étape 1 : test `EndOfGameSaveTests.Mercenaries_SavedEqualsFinalDraft`** : bande d'exemple + un Franc-Tireur engagé, solde payée ; un Dramatis Persona en solde refusée ; `Differences` vide (réserve et trésorerie).
-- [ ] **Étape 2 : constater l'échec, rebrancher les vues, faire passer**
-- [ ] **Étape 3 : build Windows avec `-p:MauiXamlInflator=XamlC` sans XC0045 ; E2E « partie complète » vert sur l'émulateur ; partie connectée rejouée (émulateur + joueur simulé PC, `adb forward`)**
-- [ ] **Étape 4 : commiter**
+- [x] **Étape 1 : test `EndOfGameSaveTests.Mercenaries_SavedEqualsFinalDraft`** : bande d'exemple + un Franc-Tireur engagé, solde payée ; un Dramatis Persona en solde refusée ; `Differences` vide (réserve et trésorerie).
+- [x] **Étape 2 : constater l'échec, rebrancher les vues, faire passer**
+- [x] **Étape 3 : build Windows avec `-p:MauiXamlInflator=XamlC` sans XC0045 ; E2E « partie complète » vert sur l'émulateur ; partie connectée rejouée (émulateur + joueur simulé PC, `adb forward`)**
+- [x] **Étape 4 : commiter**
 
 ---
 

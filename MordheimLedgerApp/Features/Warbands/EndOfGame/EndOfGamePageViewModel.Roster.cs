@@ -15,8 +15,8 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// par une recrue gratuite...) passe par les membres ci-dessous plutôt que par WarriorRows/
 /// _allActiveWarriorRows bruts, qui contiennent aussi les morts de cette bataille.
 ///
-/// Les listes construites une seule fois à l'ouverture (HiredSwordUpkeepEntries,
-/// DramatisPersonaUpkeepEntries, ExistingHenchmanTopUps) gardent toutes leurs entrées - un mort peut
+/// Les listes construites une seule fois à l'ouverture (ExistingHenchmanTopUps, et les soldes de
+/// MercenaryStepsViewModel) gardent toutes leurs entrées - un mort peut
 /// redevenir vivant si le joueur revient changer son jet - mais ne sont plus lues qu'à travers leur vue
 /// Living* ci-dessous, à l'écran comme dans le solde et à Terminer.</summary>
 public partial class EndOfGamePageViewModel
@@ -48,24 +48,15 @@ public partial class EndOfGamePageViewModel
 
         var devoured = PitDevouredHero;
         var sick = StatTestSickHero;
-        var duelLoser = WantsDuel && LostAnyDuel ? DuelLeaderRow : null;
+        var duelLoser = Mercenaries.DuelLoser;
         // Héros promus compris : désignables pour la Fosse et le Puits (voir EndOfGamePageViewModel.Promotion).
         foreach (var row in AllOutcomeRows)
         {
             row.IsKilledByExploration = ReferenceEquals(row, devoured);
             row.IsSickenedByExploration = ReferenceEquals(row, sick);
-            row.IsKilledInDuel = ReferenceEquals(row, duelLoser);
+            row.IsKilledInDuel = ReferenceEquals(row.Warrior, duelLoser);
         }
     }
-
-    /// <summary>Francs-Tireurs toujours en vie : un Franc-Tireur mort cette bataille n'a plus de solde à
-    /// payer (ni à refuser - le refus le supprimerait de la base au lieu de le laisser Mort).</summary>
-    public IEnumerable<HiredSwordUpkeepEntry> LivingHiredSwordUpkeepEntries =>
-        HiredSwordUpkeepEntries.Where(e => !IsDeadThisBattle(e.Warrior));
-
-    /// <summary>Même principe que LivingHiredSwordUpkeepEntries pour les Dramatis Personae.</summary>
-    public IEnumerable<DramatisPersonaUpkeepEntry> LivingDramatisPersonaUpkeepEntries =>
-        DramatisPersonaUpkeepEntries.Where(e => !IsDeadThisBattle(e.Warrior));
 
     /// <summary>Groupes d'Hommes de main existants qu'on peut encore renforcer : un groupe dont toutes les
     /// figurines sont mortes cette bataille disparaît de la bande (supprimé à Terminer), on ne peut plus
@@ -94,13 +85,10 @@ public partial class EndOfGamePageViewModel
     /// d'étape sont mises en cache, voir OnStepIndexChanged).</summary>
     private void NotifyRosterChanged()
     {
-        OnPropertyChanged(nameof(LivingHiredSwordUpkeepEntries));
-        OnPropertyChanged(nameof(LivingDramatisPersonaUpkeepEntries));
         OnPropertyChanged(nameof(LivingHenchmanTopUps));
-        OnPropertyChanged(nameof(HasHiredSwordUpkeep));
         OnPropertyChanged(nameof(HasExistingHenchmanGroups));
         OnPropertyChanged(nameof(DuelLeaderRow));
-        RefreshFistfulOfCrownsEntries();
+        Mercenaries.RefreshRoster();
         OnPropertyChanged(nameof(BonusStatTestLeader));
         OnPropertyChanged(nameof(ReallocationCarriers));
         OnPropertyChanged(nameof(DismissibleWarriorRows));

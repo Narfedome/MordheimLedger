@@ -3,10 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+             xmlns:pcomponents="clr-namespace:MordheimLedgerApp.Presentation.Components;assembly=MordheimLedgerApp.Presentation"
+             xmlns:mercenaries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:library="clr-namespace:MordheimLedgerApp.Core.Models.Library;assembly=MordheimLedgerApp.Core"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:models="clr-namespace:MordheimLedgerApp.Core.Models;assembly=MordheimLedgerApp.Core"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.PairDuelStepView"
              x:DataType="local:EndOfGamePageViewModel">
             <!-- Étape : Duel avec le meneur (2026-09-01, retour utilisateur - "on reprend l'affichage du
@@ -67,13 +70,15 @@
                 <!-- Un duel par personnage ou duo impayé (DuelEntries, 2026-11-14) : profils catalogue (jamais
                      WarriorRows - le meneur les affronte qu'ils soient dans CETTE bande ou celle d'en face), équipement
                      de départ résolu en amont, puis victoire/défaite. Défaite = mort du meneur, sans jet. -->
-                <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding DuelEntries}">
+                <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding DuelEntries}"
+                                     x:DataType="pres:MercenaryStepsViewModel"
+                                     BindingContext="{Binding Mercenaries, x:DataType=local:EndOfGamePageViewModel}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:FistfulOfCrownsEntry">
+                        <DataTemplate x:DataType="mercenaries:FistfulOfCrownsEntry">
                             <VerticalStackLayout Spacing="8">
                                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding DuelOpponents}" Spacing="12">
                                     <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="local:DuelOpponentDisplay">
+                                        <DataTemplate x:DataType="mercenaries:DuelOpponentDisplay">
                                             <Border Style="{StaticResource SectionCardBorderStyle}" Padding="8">
                                                 <VerticalStackLayout Spacing="2">
                                                     <Label Text="{Binding Persona.Name}" FontAttributes="Bold" FontSize="12"
@@ -83,7 +88,7 @@
                                                                              Margin="0,6,0,6" AbbrFontSize="10" ValueFontSize="13"/>
                                                     <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Equipment}">
                                                         <BindableLayout.ItemTemplate>
-                                                            <DataTemplate x:DataType="components:EquipmentQuantityChip">
+                                                            <DataTemplate x:DataType="pcomponents:EquipmentQuantityChip">
                                                                 <components:ChipView Item="{Binding .}"
                                                                                       IconGlyph="{Binding Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                                                       IconFontFamily="RpgAwesome"

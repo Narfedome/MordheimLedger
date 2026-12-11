@@ -1,9 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Services;
-using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 
 /// <summary>Un personnage ou un duo portant « Une Poignée d'Or » dans l'étape du même nom (2026-11-14 : une carte par
 /// groupe au lieu d'un seul personnage par bande). Corruption si la bande ne l'a pas (ou l'a perdu cette partie),
@@ -11,26 +11,28 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// les groupes à la fois (<see cref="PairDebtRules.SettleInOrder"/>) puis poussé ici par <see cref="ApplyOutcome"/>.</summary>
 public partial class FistfulOfCrownsEntry : ObservableObject
 {
-    private readonly IReadOnlyList<WarriorOutcomeRow> _ownedRows;
-    private readonly IReadOnlyList<WarriorOutcomeRow> _retentionRows;
+    private readonly IReadOnlyList<Warrior> _owned;
+    private readonly Func<Warrior, bool> _isDead;
     private readonly Func<FistfulOfCrownsGroup, bool> _isBeingRecruited;
     private readonly Action _changed;
+    private readonly ILocalizer _loc;
 
-    public FistfulOfCrownsEntry(FistfulOfCrownsGroup group, IReadOnlyList<WarriorOutcomeRow> ownedRows,
-        IReadOnlyList<WarriorOutcomeRow> retentionRows, IReadOnlyList<DuelOpponentDisplay> duelOpponents,
-        Func<FistfulOfCrownsGroup, bool> isBeingRecruited, Action changed, bool isConnected = false, string? heldBy = null)
+    /// <param name="owned">Guerriers engagés de ce groupe dans la bande.</param>
+    /// <param name="isDead">Mort pendant cette Fin de partie (voir IMercenaryRoster.IsDead).</param>
+    public FistfulOfCrownsEntry(FistfulOfCrownsGroup group, IReadOnlyList<Warrior> owned, Func<Warrior, bool> isDead,
+        IReadOnlyList<DuelOpponentDisplay> duelOpponents, Func<FistfulOfCrownsGroup, bool> isBeingRecruited, Action changed, ILocalizer loc,
+        bool isConnected = false, string? heldBy = null)
     {
         _isConnected = isConnected;
         HeldBy = heldBy;
         Group = group;
-        _ownedRows = ownedRows;
-        _retentionRows = retentionRows;
+        _owned = owned;
+        _isDead = isDead;
         DuelOpponents = duelOpponents;
         _isBeingRecruited = isBeingRecruited;
         _changed = changed;
+        _loc = loc;
     }
-
-    private static LocalizationService Loc => LocalizationService.Instance;
 
     private readonly bool _isConnected;
 
@@ -45,16 +47,16 @@ public partial class FistfulOfCrownsEntry : ObservableObject
 
     /// <summary>Proposée tant que la bande n'a plus personne de ce groupe en vie (jamais recruté, ou mort cette
     /// partie) et ne l'engage pas dans cette même Fin de partie.</summary>
-    public bool ShowCorruption => !_ownedRows.Any(r => !r.IsDead) && !_isBeingRecruited(Group) && (!_isConnected || HeldBy is not null);
+    public bool ShowCorruption => !_owned.Any(w => !_isDead(w)) && !_isBeingRecruited(Group) && (!_isConnected || HeldBy is not null);
 
     /// <summary>La bande l'a encore et il n'a pas été rendu hostile (corrompu cette bataille, il part de toute façon).</summary>
-    public bool ShowRetention => _retentionRows.Any(r => !r.IsDead);
+    public bool ShowRetention => _owned.Any(w => !w.IsHostileThisBattle && !_isDead(w));
 
     public bool IsActive => ShowCorruption || ShowRetention;
 
     public string CorruptionLabel => HeldBy is null
-        ? string.Format(Loc["EndOfGamePairCorruptionOptionFormat"], Name)
-        : string.Format(Loc["ConnectedPairCorruptionOptionFormat"], Name, HeldBy);
+        ? string.Format(_loc["EndOfGamePairCorruptionOptionFormat"], Name)
+        : string.Format(_loc["ConnectedPairCorruptionOptionFormat"], Name, HeldBy);
 
     [ObservableProperty]
     private bool wantsToRecordCorruption;
@@ -106,7 +108,7 @@ public partial class FistfulOfCrownsEntry : ObservableObject
     {
         if (!ShowCorruption || !WantsToRecordCorruption) return true;
         if (int.TryParse(CorruptionAmount, out var amount) && amount > 0) return true;
-        CorruptionError = Loc["EndOfGameAmountRequired"];
+        CorruptionError = _loc["EndOfGameAmountRequired"];
         return false;
     }
 
@@ -125,7 +127,7 @@ public partial class FistfulOfCrownsEntry : ObservableObject
 
     public int SeizedEquipmentTotalValue => SeizedEquipmentItems.Sum(l => l.SellValue);
 
-    public string SeizedEquipmentTotalDisplay => string.Format(Loc["EndOfGameSeizedEquipmentTotalFormat"], SeizedEquipmentTotalValue, AmountDue);
+    public string SeizedEquipmentTotalDisplay => string.Format(_loc["EndOfGameSeizedEquipmentTotalFormat"], SeizedEquipmentTotalValue, AmountDue);
 
     public void ApplyOutcome(PairDebtOutcome<ReserveLine> outcome)
     {

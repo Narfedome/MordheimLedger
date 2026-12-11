@@ -12,8 +12,11 @@ using MordheimLedgerApp.Services;
 
 using MordheimLedgerApp.Features.Warbands;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
+using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -219,11 +222,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         if (Current.Kind == StepKind.Recap) NotifyRecapChanged();
     }
 
-    /// <summary>Public depuis le passage à une vue par étape (2026-09-22, voir Steps/StepViewConverter.cs)
-    /// - le convertisseur, hors de cette classe, doit pouvoir lire cette valeur pour choisir la bonne
-    /// vue.</summary>
-    public enum StepKind { Result, ScenarioRewards, OutOfAction, Injury, PitFight, InjuryRecap, Captives, SingleUse, Experience, Advance, ExplorationRoll, ExplorationResult, WyrdstoneSale, AvailableVeterans, RareItems, RareItemPurchase, TomeOfMagic, HiredSwords, DramatisPersonae, PairEngagement, PairDuel, DismissWarriors, EquipmentTrading, LeaderSuccession, RecruitHeroesCount, RecruitHeroDetail, RecruitVeteranTopUp, RecruitHenchmenCount, RecruitHenchmenEquipment, RecruitHenchmenNames, EquipmentReallocation, Recap }
-
     /// <summary>IsExplorationAdvance distingue les DEUX passages possibles par StepKind.Advance pour un
     /// même guerrier : le premier (false), juste après Expérience, pour les paliers franchis par l'XP de
     /// bataille normale (WarriorOutcomeRow.MilestoneCount/AdvanceRolls) - place officielle de la
@@ -263,30 +261,28 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// or. Unique consommateur direct des propriétés "Afford"/"Unaffordable" de chaque étape (voir leurs
     /// propres docs) - chacune compare ce solde APRÈS sa propre dépense (déjà incluse dans la somme
     /// ci-dessous) à zéro, jamais un solde partiel isolé.</summary>
-    public int EndOfGameTreasuryRemaining => PostBattleTreasury.Remaining(TreasuryInput);
+    public int EndOfGameTreasuryRemaining => _session.Draft(DraftStage.Final).Treasury;
 
-    /// <summary>Le même solde sans les paiements « Une Poignée d'Or » : c'est lui qui décide ce qu'ils peuvent payer en or
-    /// (voir SettleFistfulOfCrowns). Séparé pour ne retrancher ensuite que l'or réellement payé - une dette réglée par
-    /// saisie ou duel ne coûte pas d'or (« instead »), elle ne doit pas bloquer les étapes suivantes.</summary>
-    private int TreasuryBeforeFistfulOfCrowns => PostBattleTreasury.BeforeFistfulOfCrowns(TreasuryInput);
-
-    /// <summary>Postes de chaque étape pour Core.Rules.PostBattleTreasury (règle testée dans RulesTests).</summary>
-    private PostBattleTreasuryInput TreasuryInput => new()
+    /// <summary>Postes de la page jusqu'à l'Exploration (gains, Homme de main équipé, objets rares), contribués au stade
+    /// AfterExploration : l'or disponible pour « Une Poignée d'Or » (MercenaryStepsViewModel) les compte.</summary>
+    private PostBattleTreasuryInput WithExplorationTreasury(PostBattleTreasuryInput input) => input with
     {
         TreasuryWithGains = TreasuryWithGains,
         EquippedHenchmenCost = SelectedEquippedHenchmanGroupOption?.EquipmentCost ?? 0,
         RareItemsCost = RareItemPurchaseTotalCost,
-        NewHiredSwordHireCost = SelectedNewHiredSword?.HireCost ?? 0,
-        HiredSwordUpkeep = LivingHiredSwordUpkeepEntries.Select(e => new UpkeepLine(e.UpkeepCost, e.WillPay == true)).ToList(),
-        DramatisPersonaUpkeep = LivingDramatisPersonaUpkeepEntries
-            .Select(e => new UpkeepLine(e.UpkeepCost, e.WillPay == true, e.IsWyrdstoneFee)).ToList(),
+    };
+
+    /// <summary>Postes de la page après les Mercenaires (recrutement, achats, ventes, Marchandage), contribués au stade
+    /// Final. Les postes des Mercenaires (soldes, engagement, « Une Poignée d'Or ») viennent de MercenaryStepsViewModel.
+    /// Règle : Core.Rules.PostBattleTreasury (testée dans RulesTests).</summary>
+    private PostBattleTreasuryInput WithRecruitmentTreasury(PostBattleTreasuryInput input) => input with
+    {
         HeroRecruitsCost = HeroRecruitRows.Sum(r => r.Count * r.Cost),
         HeroEquipmentCost = HeroEquipmentTotalCost(),
         HenchmanRecruitmentCost = HenchmanRecruitmentTotalCost(),
         ReservePurchasesCost = PurchasedReserveItems.Sum(p => p.Cost),
         SalesIncome = PendingSales.Sum(c => c.SellPrice),
         HaggleSavings = HaggleSavings,
-        FistfulOfCrownsPaid = PairPaymentAmountCommitted,
     };
 
     /// <summary>Alias générique d'IsRareItemPurchaseBlocked (même flag, EndOfGameTreasuryRemaining &lt; 0)
@@ -307,13 +303,12 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // Les lignes Marchandage dépendent des achats (prix, achat retiré) autant que du solde.
         RefreshHaggleRows();
         // Règlement « Une Poignée d'Or » (or, saisie, duel) : dépend du solde et de la réserve.
-        SettleFistfulOfCrowns();
+        Mercenaries.RefreshTreasury();
         OnPropertyChanged(nameof(EndOfGameTreasuryRemaining));
         OnPropertyChanged(nameof(RareItemPurchaseRemainingTreasury));
         OnPropertyChanged(nameof(RareItemPurchaseRemainingTreasuryDisplay));
         OnPropertyChanged(nameof(IsRareItemPurchaseBlocked));
         OnPropertyChanged(nameof(IsTreasuryBlocked));
-        OnPropertyChanged(nameof(CanAffordNewHiredSword));
         OnPropertyChanged(nameof(CanAffordEquippedHenchman));
         OnPropertyChanged(nameof(EquippedHenchmanTreasuryAfter));
         OnPropertyChanged(nameof(RecruitmentTreasuryDisplay));
@@ -399,24 +394,24 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // Grimoire (1.6) : seulement si un Grimoire a été acquis pendant cette Fin de partie.
             if (TomeAcquiredCount > 0) steps.Add(new(StepKind.TomeOfMagic));
             // Dramatis Personae : solde des personnages à frais en or/pierre magique déjà engagés
-            // (Johann/Veskit/Marianna/Nicodemus) - voir EndOfGamePageViewModel.DramatisPersonae.cs.
+            // (Johann/Veskit/Marianna/Nicodemus) - voir MercenaryStepsViewModel.
             // Aucun recrutement combiné ici contrairement à Francs-Tireurs (le recrutement d'un Dramatis
             // Persona passe déjà par la recherche "Personnage spécial", RareItems/RareItemPurchase
             // ci-dessus) - entièrement absente si aucun personnage concerné.
-            if (HasDramatisPersonaeUpkeep) steps.Add(new(StepKind.DramatisPersonae));
+            if (Mercenaries.HasDramatisPersonaeUpkeep) steps.Add(new(StepKind.DramatisPersonae));
             // Une Poignée d'Or (2026-09-04, retour utilisateur - "il faut la mettre au moment du paiement
             // de recrutement... je me tate sur l'écran de corruption à le faire après dans un autre step
             // pour éviter de mélanger et de surcharger") : sa propre étape juste après Dramatis Personae,
             // regroupe Corruption (ShowPairCorruptionOption - bande qui NE possède PAS la paire) et
             // Rétention/"C'est l'heure de payer !" (ShowPairRetentionOption - bande qui la possède DÉJÀ),
-            // mutuellement exclusives par bande - voir EndOfGamePageViewModel.PairEngagement.cs. Vivait
+            // mutuellement exclusives par bande - voir MercenaryStepsViewModel. Vivait
             // avant ça scindée entre l'étape Prisonniers (Corruption) et Dramatis Personae (Rétention).
-            if (HasFistfulOfCrownsStep) steps.Add(new(StepKind.PairEngagement));
+            if (Mercenaries.HasFistfulOfCrownsStep) steps.Add(new(StepKind.PairEngagement));
             // Duel avec le meneur : sa propre étape juste après (2026-09-03, retour utilisateur - "le duel
             // n'a pas une position fixe, on l'insère là où on en a besoin") - un seul point d'ancrage
             // possible désormais que Corruption/Rétention partagent la même étape juste au-dessus (avant
             // le 2026-09-04, il fallait DEUX points d'ancrage distincts selon le cas).
-            if (WantsDuel) steps.Add(new(StepKind.PairDuel));
+            if (Mercenaries.WantsDuel) steps.Add(new(StepKind.PairDuel));
             // Recrutement (livre, étape 8 - "Hire New Recruits & Buy Common Items" - "this is done in any
             // order and may be done several times") : refondu en étapes séquentielles dédiées (2026-09-21,
             // retour utilisateur - "on manque d'homogénéité... je pense que pour que ce soit plus simple, on
@@ -460,13 +455,13 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 steps.Add(new(StepKind.RecruitHenchmenNames));
             }
             // Francs-Tireurs : solde des Francs-Tireurs déjà engagés + recrutement optionnel d'un nouveau -
-            // voir EndOfGamePageViewModel.HiredSwords.cs. Après tout le recrutement (2026-09-21, retour
+            // voir MercenaryStepsViewModel. Après tout le recrutement (2026-09-21, retour
             // utilisateur - "les francs-tireurs sont après le recrutement", confirmé comme une demande de
             // réordonnancement plutôt qu'un bug : Francs-Tireurs est conceptuellement un autre mécanisme de
             // recrutement, le joueur décide en connaissant sa trésorerie ET son roster finaux, recrutement de
             // guerriers compris) - entièrement absente si aucun Franc-Tireur n'est concerné
             // (HasAnyHiredSwordRelevance).
-            if (HasAnyHiredSwordRelevance) steps.Add(new(StepKind.HiredSwords));
+            if (Mercenaries.HasAnyHiredSwordRelevance) steps.Add(new(StepKind.HiredSwords));
             // Réallouer l'équipement (livre, étape 9 - "Swap equipment between models as desired") :
             // toute DERNIÈRE étape avant le Récapitulatif, après Achat/Vente ET tout le recrutement (ordre
             // du livre) - voir EndOfGamePageViewModel.Reallocation.cs. Absente si aucun Héros
@@ -707,7 +702,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // Morts décidées après l'étape Blessure (Fosse, duel) - voir EndOfGamePageViewModel.Roster.cs.
         PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(PitDevouredHero) or nameof(StatTestSickHero) or nameof(WantsDuel) or nameof(LostAnyDuel))
+            if (e.PropertyName is nameof(PitDevouredHero) or nameof(StatTestSickHero) or nameof(MercenaryStepsViewModel.WantsDuel)
+                or nameof(MercenaryStepsViewModel.LostAnyDuel))
                 SyncPostInjuryDeaths();
         };
     }
@@ -771,9 +767,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             _specialRulesByOfficialId = specialRulesByOfficialId;
             _session = StartSession(data.Opening);
             _skillIdsByOfficialId = skillIdsByOfficialId;
-            _hiredSwordCatalog = localizedHiredSwords;
-            _dramatisPersonaCatalog = dramatisPersonaCatalog;
-            _dramatisPersonaStartingEquipmentById = dramatisPersonaStartingEquipmentById;
             _ownedEquipmentItemIds = ownedEquipmentItemIds;
             _cooldownDramatisPersonaIds = cooldownDramatisPersonaIds;
             _recruitableWarbandArchetype = warbandArchetype;
@@ -800,9 +793,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 row.ExternalHeadCount = ExistingCountForArchetype(row.Archetype.Id);
 
             CaptureRatingBeforeGame();
-            BuildHiredSwordUpkeepEntries();
-            BuildDramatisPersonaUpkeepEntries();
-            BuildFistfulOfCrownsEntries();
+            Mercenaries.Load(Warband, new MercenaryCatalog(localizedHiredSwords, dramatisPersonaCatalog,
+                specialRulesByOfficialId.GetValueOrDefault(OfficialIds.FistfulOfCrownsRule)?.Id, dramatisPersonaStartingEquipmentById,
+                localizedEquipment), this);
             BuildExistingHenchmanTopUps();
             LoadSingleUses(data.GameItemUses);
 
@@ -945,32 +938,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// EndOfGame()).</summary>
     private void WireUpChangeNotifications()
     {
-        // Payer/Renvoyer un Johann/Veskit/Marianna/Nicodemus change EndOfGameTreasuryRemaining (une
-        // solde en or payée ici dispute la même trésorerie que tout le reste du wizard, 2026-09-03) -
-        // sans cette notification, le bloc "Où est l'Argent ?" (et tout le reste : Achat d'Objets rares,
-        // Francs-Tireurs, Homme de main équipé) resterait périmé si le joueur coche "Payer" sur une
-        // solde APRÈS avoir déjà pris une autre décision financière ailleurs dans le wizard.
-        foreach (var entry in DramatisPersonaUpkeepEntries)
-        {
-            entry.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName != nameof(DramatisPersonaUpkeepEntry.SelectedChoiceLabel)) return;
-                NotifyTreasuryChanged();
-            };
-        }
-
-        // Engager/Payer/Renvoyer un Franc-Tireur change EndOfGameTreasuryRemaining, même raison que la
-        // subscription DramatisPersonaUpkeepEntries ci-dessus - jusqu'ici manquante (2026-09-03) : aucune
-        // notification n'existait pour SelectedChoiceLabel des soldes déjà engagées.
-        foreach (var entry in HiredSwordUpkeepEntries)
-        {
-            entry.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName != nameof(HiredSwordUpkeepEntry.SelectedChoiceLabel)) return;
-                NotifyTreasuryChanged();
-            };
-        }
-
         // Une entrée par Héros (jamais un Homme de main - "Whenever a Hero wants to buy a rare item") -
         // construites une fois ici comme WarriorRows, celles des Héros mis Hors de combat restent dans la
         // collection mais masquées côté XAML (IsOutOfAction, voir HasEligibleHeroesForRareItems) plutôt
@@ -1130,10 +1097,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             StepKind.AvailableVeterans => ValidateAvailableVeteransStep(),
             StepKind.RareItems => ValidateRareItemsStep(),
             StepKind.RareItemPurchase => ValidateRareItemPurchaseStep(),
-            StepKind.HiredSwords => ValidateHiredSwordsStep(),
-            StepKind.DramatisPersonae => ValidateDramatisPersonaeStep(),
-            StepKind.PairEngagement => ValidatePairEngagementStep(),
-            StepKind.PairDuel => ValidatePairDuelStep(),
+            StepKind.HiredSwords or StepKind.DramatisPersonae or StepKind.PairEngagement or StepKind.PairDuel => Mercenaries.CanGoNext(Current.Kind),
             StepKind.EquipmentTrading => !IsTreasuryBlocked,
             StepKind.RecruitHeroDetail => ValidateRecruitHeroDetailStep(CurrentRecruitHeroSlot!),
             StepKind.RecruitVeteranTopUp => !IsTreasuryBlocked,
@@ -1289,17 +1253,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             }),
             new(SaveStepName.RareItemSearch, c => ApplyRareItemSearchAsync(_localizedEquipmentCatalog, c.Sentences)),
             new(SaveStepName.TomeOfMagic, c => ApplyTomeOfMagicAsync(c.Sentences)),
-            // Délai de re-recherche (Aenur/Ulli & Marquand) : reste d'abord toute trace de cooldown
-            // PRÉEXISTANTE (posée à une Fin de Partie antérieure) - le picker de CETTE Fin de Partie les
-            // a déjà exclus, donc atteindre ce point veut dire "une bataille a été jouée sans eux",
-            // satisfaisant la condition. Doit rester AVANT WandererDepartures, qui peut poser
-            // un NOUVEAU cooldown pour un départ de CETTE Fin de Partie.
-            new(SaveStepName.ClearDramatisPersonaCooldowns, _ => _warbandService.ClearAllDramatisPersonaCooldownsAsync(warband.Id)),
-            new(SaveStepName.WandererDepartures, c => ApplyWandererDeparturesAsync(c.Sentences)),
-            new(SaveStepName.DramatisPersonaUpkeep, c => ApplyDramatisPersonaUpkeepAsync(c.Sentences)),
-            new(SaveStepName.PairEquipmentSeizure, c => ApplyPairEquipmentSeizureIfNeededAsync(c.Sentences)),
-            new(SaveStepName.PairDuel, c => ApplyPairDuelIfNeededAsync(c.Sentences)),
-            new(SaveStepName.HiredSwordUpkeep, c => ApplyHiredSwordUpkeepAsync(c.Sentences)),
+            // Délais de re-recherche, départs des Vagabonds, soldes, « Une Poignée d'Or », Francs-Tireurs.
+            .. Mercenaries.SaveSteps,
             // Doit rester APRÈS WarriorOutcomes : les morts de CETTE bataille réduisent déjà
             // Warrior.HeadCount avant qu'on reclampe DismissCount contre l'effectif RÉEL
             // (voir ApplyDismissalsAsync's own doc).
@@ -1383,9 +1338,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // case de corruption" - l'étape "Une Poignée d'Or" (case Corruption) suit l'étape
             // Achat/Recrutement dans l'ordre du wizard (Steps), donc cocher "Recruter" sur un
             // Marquand/Ulli trouvé ici doit se répercuter dessus - reste notifiée en direct (voir
-            // ShowPairCorruptionOption, calculée plutôt que figée) au cas où le joueur reviendrait
+            // ShowCorruption, calculée plutôt que figée) au cas où le joueur reviendrait
             // en arrière après l'avoir déjà vue.
-            RefreshFistfulOfCrownsEntries();
+            Mercenaries.RefreshRoster();
         }
         // Basculer Objet/Personnage change quels résultats existent (voir IsFound) - StepLabel
         // seul suffit ici, RareItemsWithResults est déjà notifiée par la branche IsSuccess/

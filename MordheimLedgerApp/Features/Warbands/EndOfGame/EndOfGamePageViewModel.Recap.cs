@@ -78,20 +78,20 @@ public partial class EndOfGamePageViewModel
         : string.Format(Loc["EndOfGameRecapRareItemFormat"], e.HeroName, e.SelectedItem?.Name,
             (e.EffectiveCost ?? 0) - HaggleSavingsAt(RareSpotId(RareItemSearchEntries.IndexOf(e)))));
 
-    public bool HasDramatisPersonaeRecap => LivingDramatisPersonaUpkeepEntries.Any(e => e.WillPay.HasValue);
+    public bool HasDramatisPersonaeRecap => Mercenaries.LivingDramatisPersonaUpkeepEntries.Any(e => e.WillPay.HasValue);
 
-    public IEnumerable<string> DramatisPersonaeRecapLines => LivingDramatisPersonaUpkeepEntries.Where(e => e.WillPay.HasValue)
+    public IEnumerable<string> DramatisPersonaeRecapLines => Mercenaries.LivingDramatisPersonaUpkeepEntries.Where(e => e.WillPay.HasValue)
         .Select(e => string.Format(e.WillPay == true ? Loc["EndOfGameRecapPaidFormat"] : Loc["EndOfGameRecapDismissedFormat"], e.DisplayName, e.UpkeepCostDisplay));
 
     /// <summary>Une ligne par carte « Une Poignée d'Or » qui a donné lieu à quelque chose (paiement, saisie ou duel).</summary>
-    public List<string> PairEngagementRecapLines => ActiveFistfulOfCrownsEntries.Where(e => e.AmountDue > 0).Select(e =>
+    public List<string> PairEngagementRecapLines => Mercenaries.ActiveFistfulOfCrownsEntries.Where(e => e.AmountDue > 0).Select(e =>
         e.WantsDuel ? string.Format(Loc["EndOfGameRecapPairDuelFormat"], e.Name, e.WonDuel ? Loc["EndOfGamePairDuelWonLabel"] : Loc["EndOfGameDeadLabel"])
         : e.IsCorruptionPaid ? string.Format(Loc["EndOfGameRecapPairCorruptionFormat"], e.Name, e.AmountDue)
         : string.Format(Loc["EndOfGameRecapPairRetentionFormat"], e.Name, e.AmountDue)).ToList();
 
     public bool HasPairEngagementRecap => PairEngagementRecapLines.Count > 0;
 
-    public bool HasHiredSwordsRecap => LivingHiredSwordUpkeepEntries.Any(e => e.WillPay.HasValue || e.IsPrepaidFree) || SelectedNewHiredSword is not null
+    public bool HasHiredSwordsRecap => Mercenaries.LivingHiredSwordUpkeepEntries.Any(e => e.WillPay.HasValue || e.IsPrepaidFree) || Mercenaries.SelectedNewHiredSword is not null
         || FreeHiredSword is not null;
 
     /// <summary>Franc-Tireur offert par l'Exploration (Une Faveur Rendue) - recruté à Terminer par
@@ -102,11 +102,11 @@ public partial class EndOfGamePageViewModel
     {
         get
         {
-            foreach (var entry in LivingHiredSwordUpkeepEntries.Where(e => e.WillPay.HasValue || e.IsPrepaidFree))
+            foreach (var entry in Mercenaries.LivingHiredSwordUpkeepEntries.Where(e => e.WillPay.HasValue || e.IsPrepaidFree))
                 yield return entry.IsPrepaidFree
                     ? string.Format(Loc["EndOfGameRecapHiredSwordPrepaidFormat"], entry.DisplayName)
                     : string.Format(entry.WillPay == true ? Loc["EndOfGameRecapPaidFormat"] : Loc["EndOfGameRecapDismissedFormat"], entry.DisplayName, entry.UpkeepCost);
-            if (SelectedNewHiredSword is { } hiredSword)
+            if (Mercenaries.SelectedNewHiredSword is { } hiredSword)
                 yield return string.Format(Loc["EndOfGameRecapHiredSwordHiredFormat"], hiredSword.Name, hiredSword.HireCost);
             if (FreeHiredSword is { } freeHiredSword)
                 yield return string.Format(Loc["EndOfGameRecapHiredSwordFreeFormat"], freeHiredSword.Name);
@@ -193,7 +193,7 @@ public partial class EndOfGamePageViewModel
                 total += WarbandRatingRules.WarriorContribution(slot.Row.Archetype.IsLargeCreature, slot.Row.Archetype.StartingExperience, 1, null);
             foreach (var group in RecruitedHenchmanRows.SelectMany(r => r.HenchmanGroupDrafts))
                 total += WarbandRatingRules.WarriorContribution(group.Row.Archetype.IsLargeCreature, group.Row.Archetype.StartingExperience, group.Count, null);
-            if (SelectedNewHiredSword is { } hiredSword)
+            if (Mercenaries.SelectedNewHiredSword is { } hiredSword)
                 total += WarbandRatingRules.WarriorContribution(false, 0, 1, hiredSword.BaseRating);
             if (FreeHiredSword is { } freeHiredSword)
                 total += WarbandRatingRules.WarriorContribution(false, 0, 1, freeHiredSword.BaseRating);
@@ -214,10 +214,8 @@ public partial class EndOfGamePageViewModel
         }
     }
 
-    /// <summary>Vagabond qui repart après la bataille - même règle qu'ApplyWandererDeparturesAsync.</summary>
-    private bool IsDepartingWanderer(WarriorOutcomeRow row) =>
-        row.Warrior.IsDramatisPersona && !row.IsDead && row.Warrior.Status is not (Core.Models.WarriorStatus.Dead or Core.Models.WarriorStatus.Retired)
-        && _dramatisPersonaCatalog.FirstOrDefault(p => p.Id == row.Warrior.DramatisPersonaId) is { IsWanderer: true };
+    /// <summary>Vagabond qui repart après la bataille - même règle que la SaveStep WandererDepartures.</summary>
+    private bool IsDepartingWanderer(WarriorOutcomeRow row) => Mercenaries.IsDepartingWanderer(row.Warrior);
 
     /// <summary>Ce que Terminer écrit en plus (recette 1.6) : départ des Vagabonds, nouveau chef, sort du Grimoire, objets à
     /// usage unique consommés - mêmes phrases que l'Historique.</summary>

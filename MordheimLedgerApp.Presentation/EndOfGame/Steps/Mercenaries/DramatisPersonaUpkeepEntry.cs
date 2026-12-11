@@ -1,13 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 
 /// <summary>A recurring-fee Dramatis Persona already actively in the roster, at the "Dramatis Personae"
-/// step of the End of Game wizard - see EndOfGamePageViewModel.DramatisPersonae.cs.
-/// BuildDramatisPersonaUpkeepEntries. Covers two currencies: Gold (Johann/Veskit/Marianna) and Wyrdstone
+/// step of the End of Game wizard - see MercenaryStepsViewModel.DramatisPersonaUpkeepEntries. Covers two currencies: Gold (Johann/Veskit/Marianna) and Wyrdstone
 /// (Nicodemus, 2026-09-01 - "he has no interest in gold... must be paid a wyrdstone shard... after every
 /// battle he fights") - NOT Bertha/None nor Ulli &amp; Marquand/Pair, both still out of scope, see
 /// DRAMATIS_PERSONAE_STATUS.md. Same Payer/Renvoyer choice idiom as HiredSwordUpkeepEntry (a Picker with
@@ -30,9 +29,10 @@ public partial class DramatisPersonaUpkeepEntry : ObservableObject
     /// <summary>"1 pierre magique" for Nicodemus (reuses RareItemSearchEntry's own currency label, same
     /// resx key) - the raw gold number otherwise, unchanged from before (HiredSwordUpkeepEntry shows its
     /// own UpkeepCost the same bare way, no "CO" suffix either).</summary>
-    public string UpkeepCostDisplay => IsWyrdstoneFee ? LocalizationService.Instance["EndOfGameCharacterWyrdstoneCostValue"] : UpkeepCost.ToString();
+    public string UpkeepCostDisplay => IsWyrdstoneFee ? _loc["EndOfGameCharacterWyrdstoneCostValue"] : UpkeepCost.ToString();
 
     public List<string> ChoiceLabels { get; }
+    private readonly ILocalizer _loc;
     private readonly string _payLabel;
     private readonly string _noneLabel;
 
@@ -57,22 +57,24 @@ public partial class DramatisPersonaUpkeepEntry : ObservableObject
     }
 
     /// <summary>Résolu depuis SelectedChoiceLabel - null tant que "Aucun" (le choix par défaut, voir le
-    /// constructeur) ou rien du tout n'est sélectionné. Consommé par EndOfGamePageViewModel.Apply.
-    /// ApplyDramatisPersonaUpkeepAsync.</summary>
+    /// constructeur) ou rien du tout n'est sélectionné. Consommé par la SaveStep
+    /// DramatisPersonaUpkeep de MercenaryStepsViewModel.</summary>
     public bool? WillPay => SelectedChoiceLabel is null || SelectedChoiceLabel == _noneLabel ? null : SelectedChoiceLabel == _payLabel;
 
     [ObservableProperty]
     private string? choiceError;
 
-    public DramatisPersonaUpkeepEntry(Warrior warrior, DramatisPersona persona, string payLabel, string dismissLabel)
+    public DramatisPersonaUpkeepEntry(Warrior warrior, DramatisPersona persona, ILocalizer loc)
     {
         Warrior = warrior;
         Persona = persona;
-        _payLabel = payLabel;
-        _noneLabel = LocalizationService.Instance["LibNoneOption"];
+        _loc = loc;
+        _payLabel = loc["EndOfGameHiredSwordPayAction"];
+        _noneLabel = loc["LibNoneOption"];
+        var dismissLabel = loc["WarbandsDismissHiredSwordAction"];
         // "Aucun" en premier, présélectionné (retour utilisateur 2026-09-22) - même raisonnement que
         // CapturedEnemyEntry.FateLabels, voir sa doc.
-        ChoiceLabels = new List<string> { _noneLabel, payLabel, dismissLabel };
+        ChoiceLabels = new List<string> { _noneLabel, _payLabel, dismissLabel };
         SelectedChoiceLabel = _noneLabel;
     }
 }

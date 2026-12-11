@@ -8,6 +8,7 @@
                xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
                xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
                xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+               xmlns:pcomponents="clr-namespace:MordheimLedgerApp.Presentation.Components;assembly=MordheimLedgerApp.Presentation"
                x:TypeArguments="system:Boolean"
                x:Class="MordheimLedgerApp.Features.Library.HiredSwords.CreateEdit.HiredSwordDetailDialog"
                x:DataType="local:HiredSwordDetailDialogViewModel"
@@ -70,7 +71,7 @@
                         <Label Text="{loc:Loc HiredSwordStartingEquipmentPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                         <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding StartingEquipment}">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="components:EquipmentQuantityChip">
+                                <DataTemplate x:DataType="pcomponents:EquipmentQuantityChip">
                                     <components:ChipView Item="{Binding .}"
                                                           IconGlyph="{Binding Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                           IconFontFamily="RpgAwesome"

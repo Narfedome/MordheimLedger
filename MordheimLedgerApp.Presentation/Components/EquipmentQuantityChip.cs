@@ -1,6 +1,6 @@
 using MordheimLedgerApp.Core.Models.Library;
 
-namespace MordheimLedgerApp.Components;
+namespace MordheimLedgerApp.Presentation.Components;
 
 /// <summary>Read-only catalog chip for a starting-gear list (DramatisPersona.StartingEquipmentIds,
 /// HiredSword.StartingEquipmentIds) that collapses a repeated id into ONE chip with an "x2" suffix -

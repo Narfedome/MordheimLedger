@@ -4,8 +4,11 @@
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+             xmlns:mercenaries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;assembly=MordheimLedgerApp.Presentation"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.DramatisPersonaeStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:MercenaryStepsViewModel"
+             BindingContext="{Binding Mercenaries, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Dramatis Personae (solde des personnages à frais récurrents déjà engagés - en or
                  pour Johann/Veskit/Marianna, en pierre magique pour Nicodemus, voir
                  EndOfGamePageViewModel.DramatisPersonae.cs). Même carte/Picker Payer-Renvoyer que
@@ -16,7 +19,7 @@
                 <Label Text="{loc:Loc EndOfGameDramatisPersonaeHeading}" FontAttributes="Bold"/>
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding LivingDramatisPersonaUpkeepEntries}" Spacing="8">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:DramatisPersonaUpkeepEntry">
+                        <DataTemplate x:DataType="mercenaries:DramatisPersonaUpkeepEntry">
                             <Border Style="{StaticResource SectionCardBorderStyle}">
                                 <VerticalStackLayout Spacing="6">
                                     <Grid ColumnDefinitions="*,Auto">

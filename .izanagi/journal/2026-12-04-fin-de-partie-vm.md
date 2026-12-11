@@ -74,3 +74,4 @@ Décision : l'Important Spec du tour 1 (Poignée d'Or sur `Draft(AfterExploratio
 Décision : le tour de correction 1 traite l'Important Standards (tests de notification) et, parce qu'ils coûtent une ligne ou un test et renforcent le filet de la tranche suivante, la notification de `Mercenaries` et un cas corruption payée en or + saisie dans le test d'égalité. Les commentaires périmés, le doublon des soldes et `IConnectedGame.Changed` restent mineurs pour la revue de jalon. Si c'est faux : un tour un peu plus long.
 Tranche 2 : revue tour de correction 1/3 (3 traités, 0 ouvert : tests de notification en Superset, `Mercenaries` notifiée, test d'égalité Poignée d'Or or + saisie ; commit 67b1b3f, deux corrections dans l'arbre, commit refusé par le filtre). Revue convergée.
 Correction : l'utilisateur a autorisé les deux commits de la correction de revue refusés par le filtre (jusqu'à 168e53f).
+Tranche 2 : fusionnée, 1 tour de revue, niveau élevé

@@ -4226,6 +4226,9 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyConnectionLost" xml:space="preserve">
     <value>La connexion avec la partie est perdue. Vérifiez que vous êtes sur le même Wi-Fi que l'hôte.</value>
   </data>
+  <data name="ConnectedGameEndedCaptives" xml:space="preserve">
+    <value>Les échanges de captifs encore en cours se décident désormais à la table.</value>
+  </data>
   <data name="LobbyNoNetworkTitle" xml:space="preserve">
     <value>Aucun réseau local</value>
   </data>

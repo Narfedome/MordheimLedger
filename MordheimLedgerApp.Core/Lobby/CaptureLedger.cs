@@ -180,12 +180,18 @@ public sealed class CaptureLedger(string me)
     }
 
     /// <summary>Un joueur a quitté la partie : ses échanges en cours passent à la table.</summary>
-    public bool PlayerLeft(string playerId)
+    public bool PlayerLeft(string playerId) =>
+        ToTable(c => c.OwnerPlayerId == playerId || c.CaptorPlayerId == playerId);
+
+    /// <summary>La partie est fermée (hôte parti, connexion perdue) : plus personne ne peut répondre, tous les échanges
+    /// en cours passent à la table. Vrai si l'état des captifs a changé.</summary>
+    public bool GameClosed() => ToTable(_ => true);
+
+    private bool ToTable(Func<Capture, bool> concerned)
     {
         var changed = false;
         foreach (var capture in _captures.Values.ToList())
-            if ((capture.OwnerPlayerId == playerId || capture.CaptorPlayerId == playerId)
-                && capture.Status is CaptureStatus.AwaitingOffer or CaptureStatus.Offered)
+            if (concerned(capture) && capture.Status is CaptureStatus.AwaitingOffer or CaptureStatus.Offered)
             {
                 _captures[capture.Id] = capture with { Status = CaptureStatus.Manual };
                 changed = true;

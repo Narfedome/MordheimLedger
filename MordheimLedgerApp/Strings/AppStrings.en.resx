@@ -4226,6 +4226,9 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="LobbyConnectionLost" xml:space="preserve">
     <value>The connection to the game was lost. Check that you are on the same Wi-Fi as the host.</value>
   </data>
+  <data name="ConnectedGameEndedCaptives" xml:space="preserve">
+    <value>Captive exchanges still in progress are now decided at the table.</value>
+  </data>
   <data name="LobbyNoNetworkTitle" xml:space="preserve">
     <value>No local network</value>
   </data>

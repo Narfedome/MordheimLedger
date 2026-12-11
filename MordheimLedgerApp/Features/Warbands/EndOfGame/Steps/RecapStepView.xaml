@@ -21,6 +21,8 @@
                                 </FormattedString>
                             </Label.FormattedText>
                         </Label>
+                        <Label Text="{Binding ResultDisagreementText}" FontSize="12" TextColor="{DynamicResource AppWarning}"
+                               IsVisible="{Binding ResultDisagreementText, Converter={StaticResource StringNotEmptyConverter}}"/>
                         <Label IsVisible="{Binding HasExplorationResult}">
                             <Label.FormattedText>
                                 <FormattedString>

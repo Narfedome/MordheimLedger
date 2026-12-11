@@ -34,6 +34,8 @@
                 </VerticalStackLayout>
                 <Label Text="{Binding ResultChosenByText}" FontSize="12" TextColor="{DynamicResource AppWarning}"
                        IsVisible="{Binding ResultChosenByText, Converter={StaticResource StringNotEmptyConverter}}"/>
+                <Label Text="{Binding ResultDisagreementText}" FontSize="12" TextColor="{DynamicResource AppWarning}"
+                       IsVisible="{Binding ResultDisagreementText, Converter={StaticResource StringNotEmptyConverter}}"/>
             </VerticalStackLayout>
         </Border>
         <Border Style="{StaticResource SectionCardBorderStyle}">

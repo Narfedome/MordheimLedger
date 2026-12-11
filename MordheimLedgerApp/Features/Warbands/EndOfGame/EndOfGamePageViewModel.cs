@@ -177,7 +177,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         set
         {
             if (!ResultOptions.Contains(value)) return;
-            SetProperty(ref selectedResult, value);
+            if (SetProperty(ref selectedResult, value)) RefreshResultAgreement();
         }
     }
 

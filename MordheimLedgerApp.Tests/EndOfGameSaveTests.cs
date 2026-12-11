@@ -1,5 +1,7 @@
+using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
@@ -84,6 +86,49 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
         Assert.Equal(session.Opening.Treasury - hiredSword.Upkeep, saved.Treasury);
+    }
+
+    /// <summary>Deux cartes « Une Poignée d'Or » réglées dans l'ordre : la première en or (PayPairAsync), la seconde, faute
+    /// d'or restant, par saisie de la ligne la plus chère de la réserve (retirée par le contributeur, écrite par
+    /// ReserveSaveStep).</summary>
+    [Fact]
+    public async Task FistfulOfCrowns_GoldThenSeizure_SavedEqualsFinalDraft()
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors"]))!;
+        var sword = await ItemAsync("equipment.sword");
+        var axe = await ItemAsync("equipment.axe");
+        await fixture.Warbands.AddWarbandEquipmentAsync(warband.Id, sword, foundValueOverride: 60);
+        await fixture.Warbands.AddWarbandEquipmentAsync(warband.Id, axe, foundValueOverride: 5);
+        var pair = (await fixture.Library.GetDramatisPersonaeAsync(Language))
+            .Where(p => p.SpecialRules.Any(r => r.OfficialId == OfficialIds.FistfulOfCrownsRule)).ToList();
+        var fistful = pair[0].SpecialRules.First(r => r.OfficialId == OfficialIds.FistfulOfCrownsRule);
+        var aenur = new DramatisPersona { Id = int.MaxValue, Name = "Aenur", SpecialRules = [fistful] };
+
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        var mercenaries = new MercenaryStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(), fixture.Warbands,
+            new PostBattleSequenceService(fixture.Warbands), new FakeConnectedGame());
+        mercenaries.Load(warband, MercenaryCatalog.Empty with { DramatisPersonae = [.. pair, aenur], FistfulOfCrownsRuleId = fistful.Id },
+            new FakeMercenaryRoster([]));
+        foreach (var contributor in mercenaries.Contributors) session.Register(contributor);
+        var (pairEntry, aenurEntry) = (mercenaries.FistfulOfCrownsEntries[0], mercenaries.FistfulOfCrownsEntries[1]);
+        pairEntry.WantsToRecordCorruption = true;
+        pairEntry.CorruptionAmount = (session.Opening.Treasury - 20).ToString();
+        aenurEntry.WantsToRecordCorruption = true;
+        aenurEntry.CorruptionAmount = "50";
+        var groupSteps = mercenaries.SaveSteps.ToDictionary(s => s.Name);
+        var steps = EndOfGameSaveOrder.Names
+            .Select(name => name == SaveStepName.Reserve ? ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)
+                : groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
+            .ToList();
+        var finalDraft = session.Draft(DraftStage.Final);
+
+        await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+
+        var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
+        Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
+        Assert.Equal((PairDebtPayment.Gold, PairDebtPayment.SeizeEquipment), (pairEntry.Payment, aenurEntry.Payment));
+        Assert.Equal(20, saved.Treasury);
+        Assert.Equal(axe.Id, saved.Reserve.Single().Item.Id);
     }
 
     [Fact]

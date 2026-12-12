@@ -654,8 +654,9 @@
                                         <VerticalStackLayout Grid.Column="0" Spacing="2">
                                             <Label Text="{Binding WarbandName}" FontAttributes="Bold"/>
                                             <Label Text="{Binding Detail}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
-                                            <!-- Présence du joueur : point vert « Connecté », ambre « Déconnecté depuis n min ». -->
-                                            <HorizontalStackLayout Spacing="6">
+                                            <!-- Présence du joueur : point vert « Connecté », ambre « Déconnecté depuis n min » ;
+                                                 masquée pendant la reconnexion de cet appareil. -->
+                                            <HorizontalStackLayout Spacing="6" IsVisible="{Binding ShowPresence}">
                                                 <Label Text="{x:Static icons:SolidFont.Circle}" FontFamily="FontSolid" FontSize="8"
                                                        VerticalOptions="Center" TextColor="{DynamicResource AppSuccess}">
                                                     <Label.Triggers>

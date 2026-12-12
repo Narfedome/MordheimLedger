@@ -425,10 +425,12 @@ public partial class WarbandDetailViewModel : BaseViewModel
         if (!HasConnectedGame && ShowOpponents) ShowOpponents = false;
         Opponents.Clear();
         if (!HasConnectedGame) return;
+        // Cet appareil en reconnexion : présence des autres périmée, non affichée.
+        var showPresence = !_lobby.IsReconnecting;
         foreach (var player in _lobby.Opponents)
             Opponents.Add(new Lobby.OpponentRow(player.Id, player.Warband!.Name,
                 string.Format(Loc["LobbyPlayerWarband"], player.Name, player.Warband.ArchetypeName, player.Warband.Rating),
-                player.Connected, PresenceText(player)));
+                player.Connected, showPresence ? PresenceText(player) : string.Empty, showPresence));
     }
 
     private string PresenceText(Core.Lobby.LobbyPlayer player)

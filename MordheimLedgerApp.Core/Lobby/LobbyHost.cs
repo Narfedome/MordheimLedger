@@ -10,11 +10,18 @@ public interface ILobbyConnection : IAsyncDisposable
     bool IsHost { get; }
     LobbySnapshot State { get; }
 
+    /// <summary>Faux pendant une coupure d'un invité, qui retente seul de reprendre sa place. Toujours vrai chez l'hôte.</summary>
+    bool IsConnected { get; }
+
+    /// <summary>Connexion perdue (false) ou retrouvée (true) par un invité (sur un thread du réseau). Jamais levé chez
+    /// l'hôte.</summary>
+    event Action<bool>? ConnectionChanged;
+
     /// <summary>Nouvel état diffusé par l'hôte (sur un thread du réseau).</summary>
     event Action<LobbySnapshot>? StateChanged;
 
-    /// <summary>Partie terminée pour cet appareil : fermée par l'hôte, connexion perdue (sur un thread du réseau). Pas
-    /// levé quand l'appareil la quitte lui-même.</summary>
+    /// <summary>Partie terminée pour cet appareil : fermée par l'hôte, ou retour refusé (joueur retiré, partie
+    /// disparue) (sur un thread du réseau). Pas levé pour une simple coupure, ni quand l'appareil la quitte lui-même.</summary>
     event Action<LobbyCloseReason>? Closed;
 
     /// <summary>Bande choisie par ce joueur : paquet d'échange (ExchangeArchive.ToJson) et résumé pour la salle d'attente.</summary>
@@ -32,24 +39,33 @@ public interface ILobbyConnection : IAsyncDisposable
 
 /// <summary>Hôte d'une partie connectée (v2, lot 4a) : écoute en TCP sur le réseau local, accepte jusqu'à 3 invités qui
 /// présentent le bon code, diffuse l'état complet (joueurs, bandes, partie commencée) à chaque changement, et annonce la
-/// partie en UDP (LobbyDiscovery). Sans serveur : l'hôte est l'un des appareils de la table.</summary>
+/// partie en UDP (LobbyDiscovery). Sans serveur : l'hôte est l'un des appareils de la table.
+/// Partie résiliente : un invité coupé (erreur ou silence) garde sa place, marquée déconnectée, sans limite de temps ; les
+/// messages qui lui sont adressés l'attendent et lui sont remis à son retour, reconnu par le jeton remis à son arrivée.
+/// Seuls son départ (leave) ou la fermeture de la partie libèrent sa place.</summary>
 public sealed class LobbyHost : ILobbyConnection
 {
     public const int MaxPlayers = 4;
     private const string HostPlayerId = "host";
+    private static readonly TimeSpan HelloTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan ClosingTimeout = TimeSpan.FromSeconds(2);
 
-    private sealed class Guest(TcpClient client)
+    /// <summary>Place d'un invité, gardée pendant ses coupures. Link null tant qu'il est déconnecté.</summary>
+    private sealed class Seat(string id, string rejoinToken)
     {
-        public TcpClient Client { get; } = client;
-        public NetworkStream Stream { get; } = client.GetStream();
+        public string Id { get; } = id;
+        public string RejoinToken { get; } = rejoinToken;
         public SemaphoreSlim WriteLock { get; } = new(1, 1);
-        public string Id { get; set; } = string.Empty;
+        public LobbyOutbox Outbox { get; } = new();
+        public LobbyLink? Link { get; set; }
     }
 
     private readonly TcpListener _listener;
+    private readonly LobbyTimings _timings;
+    private readonly string _hostName;
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _gate = new();
-    private readonly List<Guest> _guests = [];
+    private readonly List<Seat> _seats = [];
     private readonly List<LobbyPlayer> _players = [];
     private readonly Dictionary<string, string> _packages = new(StringComparer.Ordinal);
     private bool _started;
@@ -59,6 +75,7 @@ public sealed class LobbyHost : ILobbyConnection
     public int Port { get; }
     public string PlayerId => HostPlayerId;
     public bool IsHost => true;
+    public bool IsConnected => true;
     public LobbySnapshot State { get; private set; } = LobbySnapshot.Empty;
 
     public event Action<LobbySnapshot>? StateChanged;
@@ -67,14 +84,20 @@ public sealed class LobbyHost : ILobbyConnection
     /// <summary>Jamais levé côté hôte : c'est lui qui ferme.</summary>
     public event Action<LobbyCloseReason>? Closed { add { } remove { } }
 
-    private LobbyHost(string hostName, int port, bool announce)
+    /// <summary>Jamais levé côté hôte : il tient la partie.</summary>
+    public event Action<bool>? ConnectionChanged { add { } remove { } }
+
+    private LobbyHost(string hostName, bool announce, LobbyTimings timings)
     {
-        _listener = new TcpListener(IPAddress.Any, port);
+        _hostName = hostName;
+        _timings = timings;
+        _listener = new TcpListener(IPAddress.Any, 0);
         _listener.Start(MaxPlayers);
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _players.Add(new LobbyPlayer(HostPlayerId, hostName, IsHost: true, Warband: null));
         State = BuildSnapshot();
         _ = AcceptLoopAsync();
+        _ = WatchGuestsAsync();
         if (announce)
             _ = LobbyDiscovery.AnnounceAsync(() => new LobbyAnnouncement
             {
@@ -86,9 +109,11 @@ public sealed class LobbyHost : ILobbyConnection
             }, _cts.Token);
     }
 
-    /// <param name="port">0 = un port libre choisi par le système (il voyage dans le QR et l'annonce).</param>
+    /// <summary>Ouvre une partie sur un port libre choisi par le système (il voyage dans le QR et l'annonce).</summary>
     /// <param name="announce">Faux en test : pas de diffusion UDP.</param>
-    public static LobbyHost Start(string hostName, int port = 0, bool announce = true) => new(hostName, port, announce);
+    /// <param name="timings">Délais de la présence ; LobbyTimings.Default si null.</param>
+    public static LobbyHost Start(string hostName, bool announce = true, LobbyTimings? timings = null) =>
+        new(hostName, announce, timings ?? LobbyTimings.Default);
 
     /// <summary>Adresse à mettre dans le QR, sur le premier réseau local de l'appareil (null si aucun).</summary>
     public LobbyAddress? AddressOnLocalNetwork() =>
@@ -96,7 +121,7 @@ public sealed class LobbyHost : ILobbyConnection
 
     public Task SetWarbandAsync(string packageJson, LobbyWarbandSummary summary) => SetWarbandAsync(HostPlayerId, packageJson, summary);
 
-    /// <summary>Lancement de la partie : plus personne ne peut rejoindre.</summary>
+    /// <summary>Lancement de la partie : plus personne de nouveau ne peut rejoindre (les retours restent acceptés).</summary>
     public Task StartGameAsync()
     {
         lock (_gate) _started = true;
@@ -105,18 +130,21 @@ public sealed class LobbyHost : ILobbyConnection
 
     public async Task LeaveAsync()
     {
-        List<Guest> guests;
+        List<Seat> seats;
         lock (_gate)
         {
             if (_closed) return;
             _closed = true;
-            guests = [.. _guests];
+            seats = [.. _seats];
         }
-        foreach (var guest in guests)
-            await SendAsync(guest, new LobbyMessage { Type = "closed", Reason = LobbyCloseReason.HostClosed });
+        using (var closing = new CancellationTokenSource(ClosingTimeout))
+        {
+            foreach (var seat in seats)
+                await WriteAsync(seat, new LobbyMessage { Type = "closed", Reason = LobbyCloseReason.HostClosed }, closing.Token);
+        }
         _cts.Cancel();
         _listener.Stop();
-        foreach (var guest in guests) guest.Client.Dispose();
+        foreach (var seat in seats) seat.Link?.Dispose();
     }
 
     public async ValueTask DisposeAsync() => await LeaveAsync();
@@ -138,78 +166,204 @@ public sealed class LobbyHost : ILobbyConnection
             {
                 continue;
             }
-            _ = HandleGuestAsync(new Guest(client));
+            _ = HandleConnectionAsync(new LobbyLink(client));
         }
     }
 
-    private async Task HandleGuestAsync(Guest guest)
+    /// <summary>Signal de présence vers chaque invité connecté, et coupure de ceux dont rien n'est arrivé depuis
+    /// SilenceTimeout (leur boucle de lecture les marque alors déconnectés).</summary>
+    private async Task WatchGuestsAsync()
     {
+        using var timer = new PeriodicTimer(_timings.PingInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token))
+            {
+                List<(Seat Seat, LobbyLink Link)> linked;
+                lock (_gate) linked = [.. _seats.Where(s => s.Link is not null).Select(s => (s, s.Link!))];
+                foreach (var (seat, link) in linked)
+                {
+                    if (link.SilentFor(_timings.SilenceTimeout)) link.Dispose();
+                    else _ = PingAsync(seat, link);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Partie fermée.
+        }
+    }
+
+    /// <summary>Un message en cours d'écriture vaut signal : le ping n'attend pas son tour.</summary>
+    private async Task PingAsync(Seat seat, LobbyLink link)
+    {
+        if (!await seat.WriteLock.WaitAsync(0)) return;
+        try
+        {
+            if (seat.Link == link)
+                await WriteOnAsync(link, new LobbyMessage { Type = "ping", Ack = seat.Outbox.LastReceived }, CancellationToken.None);
+        }
+        finally
+        {
+            seat.WriteLock.Release();
+        }
+    }
+
+    private async Task HandleConnectionAsync(LobbyLink link)
+    {
+        Seat? seat = null;
         try
         {
             using var helloTimeout = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
-            helloTimeout.CancelAfter(TimeSpan.FromSeconds(10));
-            var hello = await LobbyProtocol.ReadAsync(guest.Stream, helloTimeout.Token);
+            helloTimeout.CancelAfter(HelloTimeout);
+            var hello = await LobbyProtocol.ReadAsync(link.Stream, helloTimeout.Token, link.Heard);
             if (hello is not { Type: "hello" })
             {
-                guest.Client.Dispose();
+                link.Dispose();
                 return;
             }
 
             LobbyCloseReason? refusal;
+            LobbyLink? replaced = null;
             lock (_gate)
             {
-                refusal = hello.ProtocolVersion != LobbyProtocol.Version || hello.Token != Code ? LobbyCloseReason.WrongCode
-                    : _started ? LobbyCloseReason.AlreadyStarted
-                    : _players.Count >= MaxPlayers ? LobbyCloseReason.Full
-                    : null;
-                if (refusal is null)
-                {
-                    guest.Id = Guid.NewGuid().ToString("N")[..8];
-                    _guests.Add(guest);
-                    _players.Add(new LobbyPlayer(guest.Id, string.IsNullOrWhiteSpace(hello.Name) ? "?" : hello.Name.Trim(), IsHost: false, Warband: null));
-                }
+                refusal = Admit(hello, out seat);
+                if (seat is not null) replaced = seat.Link;
             }
-            if (refusal is { } reason)
+            if (refusal is not null || seat is null)
             {
-                await SendAsync(guest, new LobbyMessage { Type = "reject", Reason = reason });
-                guest.Client.Dispose();
+                await WriteOnAsync(link, new LobbyMessage { Type = "reject", Reason = refusal ?? LobbyCloseReason.WrongCode }, _cts.Token);
+                link.Dispose();
                 return;
             }
 
-            await SendAsync(guest, new LobbyMessage { Type = "welcome", PlayerId = guest.Id });
+            // Retour alors que l'ancienne connexion est encore tenue (à moitié ouverte) : une seule place, la nouvelle.
+            replaced?.Dispose();
+            await AttachAsync(seat, link, hello.Ack ?? 0);
             await BroadcastAsync();
 
-            while (!_cts.IsCancellationRequested)
-            {
-                var message = await LobbyProtocol.ReadAsync(guest.Stream, _cts.Token);
-                if (message is null || message.Type == "leave") break;
-                if (message is { Type: "warband", Package: { } package, Summary: { } summary })
-                    await SetWarbandAsync(guest.Id, package, summary);
-                else if (message is { Type: "relay", Event: { } relayed })
-                    await RouteAsync(relayed with { From = guest.Id });
-            }
+            var left = await ReadGuestAsync(seat, link);
+            if (left) await RemoveSeatAsync(seat);
+            else await MarkDisconnectedAsync(seat, link);
         }
         catch (Exception) when (_cts.IsCancellationRequested)
         {
-            return;
+            link.Dispose();
         }
         catch (Exception)
         {
-            // Connexion coupée (Wi-Fi perdu, appli fermée) : le joueur sort de la partie comme s'il l'avait quittée.
+            // Connexion coupée (Wi-Fi perdu, appli fermée, silence) : la place reste, en attente du retour.
+            if (seat is null) link.Dispose();
+            else await MarkDisconnectedAsync(seat, link);
         }
-        await RemoveGuestAsync(guest);
     }
 
-    private async Task RemoveGuestAsync(Guest guest)
+    /// <summary>Refus (raison) ou place de ce joueur : nouvelle place, ou la sienne s'il revient avec son jeton.</summary>
+    private LobbyCloseReason? Admit(LobbyMessage hello, out Seat? seat)
     {
+        seat = null;
+        if (_closed || hello.ProtocolVersion != LobbyProtocol.Version || hello.Token != Code) return LobbyCloseReason.WrongCode;
+        if (hello.PlayerId is { } returningId)
+        {
+            // Retour : ni « partie commencée » ni « pleine », la place est déjà là. Partie quittée = place libérée = refus.
+            seat = _seats.FirstOrDefault(s => s.Id == returningId && LobbyProtocol.SameRejoinToken(s.RejoinToken, hello.RejoinToken));
+            return seat is null ? LobbyCloseReason.WrongCode : null;
+        }
+        if (_started) return LobbyCloseReason.AlreadyStarted;
+        if (_players.Count >= MaxPlayers) return LobbyCloseReason.Full;
+        seat = new Seat(Guid.NewGuid().ToString("N")[..8], LobbyProtocol.NewRejoinToken());
+        _seats.Add(seat);
+        _players.Add(new LobbyPlayer(seat.Id, string.IsNullOrWhiteSpace(hello.Name) ? "?" : hello.Name.Trim(), IsHost: false, Warband: null));
+        return null;
+    }
+
+    /// <summary>Branche la connexion sur la place : welcome, état courant, puis les messages qu'il n'a pas reçus (ack =
+    /// dernier reçu selon lui), dans l'ordre. Sous le verrou d'écriture, pour qu'aucun nouveau message ne les double.</summary>
+    private async Task AttachAsync(Seat seat, LobbyLink link, long ack)
+    {
+        await seat.WriteLock.WaitAsync();
+        try
+        {
+            lock (_gate)
+            {
+                seat.Link = link;
+                SetConnected(seat.Id, true);
+                State = BuildSnapshot();
+            }
+            var welcome = new LobbyMessage
+            {
+                Type = "welcome",
+                PlayerId = seat.Id,
+                RejoinToken = seat.RejoinToken,
+                Name = _hostName,
+                Ack = seat.Outbox.LastReceived,
+            };
+            await WriteOnAsync(link, welcome, _cts.Token);
+            await WriteOnAsync(link, new LobbyMessage { Type = "state", Snapshot = State }, _cts.Token);
+            foreach (var missed in seat.Outbox.Resume(ack)) await WriteOnAsync(link, missed, _cts.Token);
+        }
+        finally
+        {
+            seat.WriteLock.Release();
+        }
+    }
+
+    /// <summary>Lit les messages de l'invité jusqu'à la fin de la connexion. Vrai s'il a quitté la partie.</summary>
+    private async Task<bool> ReadGuestAsync(Seat seat, LobbyLink link)
+    {
+        while (!_cts.IsCancellationRequested)
+        {
+            var message = await LobbyProtocol.ReadAsync(link.Stream, _cts.Token, link.Heard);
+            if (message is null) return false;
+            if (message.Type == "leave") return true;
+            if (message.Type == "ping")
+            {
+                seat.Outbox.Acknowledge(message.Ack ?? 0);
+                continue;
+            }
+            // Déjà reçu avant la coupure (renvoyé faute d'accusé de réception) : ignoré.
+            if (message.Seq is { } seq && !seat.Outbox.Accept(seq)) continue;
+            if (message is { Type: "warband", Package: { } package, Summary: { } summary })
+                await SetWarbandAsync(seat.Id, package, summary);
+            else if (message is { Type: "relay", Event: { } relayed })
+                await RouteAsync(relayed with { From = seat.Id });
+        }
+        return false;
+    }
+
+    private async Task MarkDisconnectedAsync(Seat seat, LobbyLink link)
+    {
+        link.Dispose();
         lock (_gate)
         {
-            if (_closed || !_guests.Remove(guest)) return;
-            _players.RemoveAll(p => p.Id == guest.Id);
-            _packages.Remove(guest.Id);
+            // Connexion déjà remplacée par un retour, ou place libérée : rien à signaler.
+            if (_closed || seat.Link != link) return;
+            seat.Link = null;
+            SetConnected(seat.Id, false);
         }
-        guest.Client.Dispose();
         await BroadcastAsync();
+    }
+
+    private async Task RemoveSeatAsync(Seat seat)
+    {
+        LobbyLink? link;
+        lock (_gate)
+        {
+            if (_closed || !_seats.Remove(seat)) return;
+            _players.RemoveAll(p => p.Id == seat.Id);
+            _packages.Remove(seat.Id);
+            link = seat.Link;
+            seat.Link = null;
+        }
+        link?.Dispose();
+        await BroadcastAsync();
+    }
+
+    /// <summary>Sous _gate.</summary>
+    private void SetConnected(string playerId, bool connected)
+    {
+        var index = _players.FindIndex(p => p.Id == playerId);
+        if (index >= 0) _players[index] = _players[index] with { Connected = connected };
     }
 
     private Task SetWarbandAsync(string playerId, string packageJson, LobbyWarbandSummary summary)
@@ -227,19 +381,19 @@ public sealed class LobbyHost : ILobbyConnection
     public Task SendEventAsync(string? to, string kind, string payload) => RouteAsync(new LobbyEvent(HostPlayerId, to, kind, payload));
 
     /// <summary>Remet un message à son destinataire (ou à tous sauf l'expéditeur) : l'hôte le lève chez lui, l'envoie aux
-    /// invités concernés.</summary>
+    /// invités concernés - gardé pour un invité déconnecté jusqu'à son retour.</summary>
     private async Task RouteAsync(LobbyEvent message)
     {
-        List<Guest> targets;
+        List<Seat> targets;
         lock (_gate)
         {
             if (_closed) return;
-            targets = _guests.Where(g => g.Id != message.From && (message.To is null || message.To == g.Id)).ToList();
+            targets = _seats.Where(s => s.Id != message.From && (message.To is null || message.To == s.Id)).ToList();
         }
         if (message.From != HostPlayerId && (message.To is null || message.To == HostPlayerId))
             EventReceived?.Invoke(message);
-        foreach (var guest in targets)
-            await SendAsync(guest, new LobbyMessage { Type = "relay", Event = message });
+        foreach (var seat in targets)
+            await SendKeptAsync(seat, new LobbyMessage { Type = "relay", Event = message });
     }
 
     private LobbySnapshot BuildSnapshot() => new([.. _players], _started, new Dictionary<string, string>(_packages, StringComparer.Ordinal));
@@ -247,32 +401,88 @@ public sealed class LobbyHost : ILobbyConnection
     private async Task BroadcastAsync()
     {
         LobbySnapshot snapshot;
-        List<Guest> guests;
+        List<Seat> seats;
         lock (_gate)
         {
             if (_closed) return;
             snapshot = State = BuildSnapshot();
-            guests = [.. _guests];
+            seats = [.. _seats];
         }
         StateChanged?.Invoke(snapshot);
-        foreach (var guest in guests)
-            await SendAsync(guest, new LobbyMessage { Type = "state", Snapshot = snapshot });
+        foreach (var seat in seats)
+            await SendStateAsync(seat);
     }
 
-    private async Task SendAsync(Guest guest, LobbyMessage message)
+    /// <summary>Envoie l'état le plus récent au moment de l'écriture : deux diffusions simultanées n'envoient jamais un état
+    /// plus ancien après un plus récent.</summary>
+    private async Task SendStateAsync(Seat seat)
     {
-        await guest.WriteLock.WaitAsync();
+        await seat.WriteLock.WaitAsync();
         try
         {
-            await LobbyProtocol.WriteAsync(guest.Stream, message, CancellationToken.None);
-        }
-        catch (Exception)
-        {
-            // Invité injoignable : sa boucle de lecture le retirera.
+            LobbyLink? link;
+            LobbySnapshot snapshot;
+            lock (_gate)
+            {
+                link = seat.Link;
+                snapshot = State;
+            }
+            if (link is not null) await WriteOnAsync(link, new LobbyMessage { Type = "state", Snapshot = snapshot }, CancellationToken.None);
         }
         finally
         {
-            guest.WriteLock.Release();
+            seat.WriteLock.Release();
+        }
+    }
+
+    /// <summary>Message gardé jusqu'à son accusé de réception : envoyé tout de suite si l'invité est là, à son retour sinon.</summary>
+    private async Task SendKeptAsync(Seat seat, LobbyMessage message)
+    {
+        await seat.WriteLock.WaitAsync();
+        try
+        {
+            seat.Outbox.Add(message);
+            LobbyLink? link;
+            lock (_gate) link = seat.Link;
+            if (link is not null) await WriteOnAsync(link, message, CancellationToken.None);
+        }
+        finally
+        {
+            seat.WriteLock.Release();
+        }
+    }
+
+    private static async Task WriteAsync(Seat seat, LobbyMessage message, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await seat.WriteLock.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        try
+        {
+            if (seat.Link is { } link) await WriteOnAsync(link, message, cancellationToken);
+        }
+        finally
+        {
+            seat.WriteLock.Release();
+        }
+    }
+
+    /// <summary>Écriture sur une connexion ; en cas d'échec, la connexion est fermée et sa boucle de lecture marque
+    /// l'invité déconnecté.</summary>
+    private static async Task WriteOnAsync(LobbyLink link, LobbyMessage message, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await LobbyProtocol.WriteAsync(link.Stream, message, cancellationToken);
+        }
+        catch (Exception)
+        {
+            link.Dispose();
         }
     }
 }

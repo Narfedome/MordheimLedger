@@ -1,0 +1,211 @@
+using System.Collections.Concurrent;
+using MordheimLedgerApp.Core.Lobby;
+
+namespace MordheimLedgerApp.Tests.Lobby;
+
+/// <summary>Partie connectée résiliente : coupures, silences, retours avec jeton. Un hôte sur cette machine, ses invités
+/// passent par un CuttableRelay que le test coupe, gèle ou ralentit.</summary>
+public class LobbyResilienceTests : IAsyncLifetime
+{
+    private static readonly LobbyTimings Fast = new(TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50));
+
+    private LobbyHost _host = null!;
+    private readonly List<IAsyncDisposable> _owned = [];
+
+    public Task InitializeAsync()
+    {
+        _host = StartHost(Fast);
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        for (var i = _owned.Count - 1; i >= 0; i--) await _owned[i].DisposeAsync();
+        await _host.DisposeAsync();
+    }
+
+    private static LobbyHost StartHost(LobbyTimings timings) => LobbyHost.Start("Cyril", announce: false, timings: timings);
+
+    private CuttableRelay Relay()
+    {
+        var relay = new CuttableRelay(_host.Port);
+        _owned.Add(relay);
+        return relay;
+    }
+
+    private async Task<LobbyClient> JoinAsync(string name, CuttableRelay? relay = null, LobbyTimings? timings = null)
+    {
+        var client = await LobbyClient.JoinAsync(new LobbyAddress("127.0.0.1", relay?.Port ?? _host.Port, _host.Code), name, timings ?? Fast);
+        _owned.Add(client);
+        return client;
+    }
+
+    private async Task<LobbyClient> RejoinAsync(LobbyRejoinTicket ticket)
+    {
+        var client = await LobbyClient.RejoinAsync(ticket, Fast);
+        _owned.Add(client);
+        return client;
+    }
+
+    private LobbyPlayer? HostSees(string playerId) => _host.State.Players.SingleOrDefault(p => p.Id == playerId);
+
+    private static async Task WaitUntilAsync(Func<bool> condition, int timeoutMs = 5000)
+    {
+        for (var waited = 0; waited < timeoutMs && !condition(); waited += 20) await Task.Delay(20);
+        Assert.True(condition(), "état attendu non atteint");
+    }
+
+    private static LobbyWarbandSummary Summary(string name) => new(name, "Skavens", 9, 112);
+
+    [Fact]
+    public async Task CutGuest_IsShownDisconnected_ThenReturnsToSamePlace()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        await marc.SetWarbandAsync("{\"marc\":1}", Summary("Les Rats du Puits"));
+        await WaitUntilAsync(() => HostSees(marc.PlayerId)?.Warband is not null);
+
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+
+        relay.Restore();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: true } && marc.IsConnected);
+        Assert.Single(_host.State.Players, p => p.Id == marc.PlayerId);
+        Assert.Equal("Les Rats du Puits", HostSees(marc.PlayerId)!.Warband!.Name);
+        Assert.Equal("{\"marc\":1}", _host.State.Packages[marc.PlayerId]);
+    }
+
+    [Fact]
+    public async Task MessagesSentDuringCut_AreDeliveredOnReturn_BothWays()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var toMarc = new ConcurrentQueue<string>();
+        var toHost = new ConcurrentQueue<string>();
+        marc.EventReceived += e => toMarc.Enqueue(e.Payload);
+        _host.EventReceived += e => toHost.Enqueue(e.Payload);
+
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+        await _host.SendEventAsync(marc.PlayerId, "test", "un");
+        await _host.SendEventAsync(marc.PlayerId, "test", "deux");
+        await _host.SendEventAsync(null, "test", "à tous");
+        await marc.SendEventAsync(_host.PlayerId, "test", "retour");
+
+        relay.Restore();
+        await WaitUntilAsync(() => toMarc.Count >= 3 && toHost.Count >= 1);
+        await Task.Delay(300); // rien ne doit arriver en double
+        Assert.Equal(["un", "deux", "à tous"], toMarc);
+        Assert.Equal(["retour"], toHost);
+    }
+
+    [Fact]
+    public async Task SilenceWithoutError_IsDetected()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+
+        relay.Freeze();
+
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+    }
+
+    [Fact]
+    public async Task SlowLargeMessage_IsNotASilence()
+    {
+        // Délais plus longs que Fast : avec toute la suite en parallèle, le relais ralenti peut prendre du retard sur 300 ms.
+        await _host.DisposeAsync();
+        var timings = new LobbyTimings(TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(100));
+        _host = StartHost(timings);
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay, timings);
+        var hostSawDisconnected = false;
+        var marcSawDisconnected = false;
+        _host.StateChanged += state => hostSawDisconnected |= state.Players.Any(p => !p.Connected);
+        marc.ConnectionChanged += connected => marcSawDisconnected |= !connected;
+
+        // 60 000 octets à 20 000 octets/s : trois secondes de transfert dans chaque sens, 3 × SilenceTimeout.
+        relay.Throttle(20_000);
+        var package = new string('x', 60_000);
+        await marc.SetWarbandAsync(package, Summary("Les Rats du Puits"));
+
+        await WaitUntilAsync(() => marc.State.Packages.ContainsKey(marc.PlayerId), timeoutMs: 20_000);
+        Assert.False(hostSawDisconnected);
+        Assert.False(marcSawDisconnected);
+        Assert.True(marc.IsConnected);
+    }
+
+    [Fact]
+    public async Task Rejoin_WhileOldConnectionHalfOpen_KeepsOnePlace()
+    {
+        // Silence long : l'hôte tient encore l'ancienne connexion, gelée, quand le joueur revient par une autre.
+        await _host.DisposeAsync();
+        var patient = new LobbyTimings(TimeSpan.FromMilliseconds(50), TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(50));
+        _host = StartHost(patient);
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay, patient);
+        await marc.SetWarbandAsync("{\"marc\":1}", Summary("Les Rats du Puits"));
+        await WaitUntilAsync(() => HostSees(marc.PlayerId)?.Warband is not null);
+
+        relay.Freeze();
+        var back = await RejoinAsync(marc.Ticket with { Port = _host.Port });
+
+        await WaitUntilAsync(() => relay.ClosedByTarget == 1);
+        Assert.Equal(marc.PlayerId, back.PlayerId);
+        Assert.Single(_host.State.Players, p => p.Id == marc.PlayerId);
+        Assert.True(HostSees(marc.PlayerId)!.Connected);
+        Assert.Equal("Les Rats du Puits", HostSees(marc.PlayerId)!.Warband!.Name);
+        await WaitUntilAsync(() => back.State.Players.Count == 2);
+    }
+
+    [Fact]
+    public async Task StartedGame_RefusesNewcomers_ButAcceptsRejoin()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State.Started);
+
+        var late = await Assert.ThrowsAsync<LobbyJoinException>(() => JoinAsync("Retardataire"));
+        Assert.Equal(LobbyCloseReason.AlreadyStarted, late.Reason);
+
+        relay.Cut();
+        var back = await RejoinAsync(marc.Ticket with { Port = _host.Port });
+        Assert.Equal(marc.PlayerId, back.PlayerId);
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: true } && back.State.Started);
+    }
+
+    [Fact]
+    public async Task Rejoin_WithWrongToken_IsRefused()
+    {
+        var marc = await JoinAsync("Marc");
+
+        var refused = await Assert.ThrowsAsync<LobbyJoinException>(() => RejoinAsync(marc.Ticket with { Token = new string('0', 32) }));
+
+        Assert.Equal(LobbyCloseReason.WrongCode, refused.Reason);
+    }
+
+    [Fact]
+    public async Task HostCut_GuestsRetry_AndCatchUp()
+    {
+        var marcRelay = Relay();
+        var julieRelay = Relay();
+        var marc = await JoinAsync("Marc", marcRelay);
+        var julie = await JoinAsync("Julie", julieRelay);
+        await _host.SetWarbandAsync("{\"host\":1}", Summary("Les Roses Sanglantes"));
+
+        marcRelay.Cut();
+        julieRelay.Cut();
+        await WaitUntilAsync(() => !marc.IsConnected && !julie.IsConnected && _host.State.Players.Count(p => !p.Connected) == 2);
+        await _host.SetWarbandAsync("{\"host\":2}", Summary("Les Roses Fanées"));
+        marcRelay.Restore();
+        julieRelay.Restore();
+
+        foreach (var guest in new[] { marc, julie })
+        {
+            await WaitUntilAsync(() => guest.IsConnected && guest.State.Packages.GetValueOrDefault(_host.PlayerId) == "{\"host\":2}");
+            Assert.Equal("Les Roses Fanées", guest.State.Players.Single(p => p.IsHost).Warband!.Name);
+        }
+        await WaitUntilAsync(() => julie.State.Players.All(p => p.Connected) && marc.State.Players.All(p => p.Connected));
+    }
+}

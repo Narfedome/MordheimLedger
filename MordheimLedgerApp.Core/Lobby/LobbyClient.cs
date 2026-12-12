@@ -18,11 +18,6 @@ public sealed class LobbyClient : ILobbyConnection
     private static readonly TimeSpan LeaveTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan LastChanceTimeout = TimeSpan.FromSeconds(3);
 
-    private readonly string _host;
-    private readonly int _port;
-    private readonly string _code;
-    private readonly string _rejoinToken;
-    private readonly string _hostName;
     private readonly LobbyTimings _timings;
     private readonly LobbyOutbox _outbox = new();
     private readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -31,27 +26,23 @@ public sealed class LobbyClient : ILobbyConnection
     private volatile bool _connected;
     private volatile bool _leaving;
 
-    public string PlayerId { get; }
+    public string PlayerId => Ticket.PlayerId;
+    public string HostName => Ticket.HostName;
     public bool IsHost => false;
     public bool IsConnected => _connected;
     public LobbySnapshot State { get; private set; } = LobbySnapshot.Empty;
 
     /// <summary>De quoi reprendre la place après un relancement de l'appli (WarbandId à 0, voir WithWarband).</summary>
-    public LobbyRejoinTicket Ticket => new(_host, _port, _code, PlayerId, _rejoinToken, _hostName, WarbandId: 0);
+    public LobbyRejoinTicket Ticket { get; }
 
     public event Action<LobbySnapshot>? StateChanged;
     public event Action<LobbyCloseReason>? Closed;
     public event Action<LobbyEvent>? EventReceived;
     public event Action<bool>? ConnectionChanged;
 
-    private LobbyClient(string host, int port, string code, string playerId, string rejoinToken, string hostName, LobbyTimings timings)
+    private LobbyClient(LobbyRejoinTicket ticket, LobbyTimings timings)
     {
-        _host = host;
-        _port = port;
-        _code = code;
-        PlayerId = playerId;
-        _rejoinToken = rejoinToken;
-        _hostName = hostName;
+        Ticket = ticket with { WarbandId = 0 };
         _timings = timings;
     }
 
@@ -68,8 +59,9 @@ public sealed class LobbyClient : ILobbyConnection
             link.Dispose();
             throw new LobbyJoinException(LobbyCloseReason.ConnectionLost);
         }
-        var client = new LobbyClient(address.Host, address.Port, address.Code, playerId, rejoinToken, welcome.Name ?? string.Empty,
-            timings ?? LobbyTimings.Default);
+        var ticket = new LobbyRejoinTicket(address.Host, address.Port, address.Code, playerId, rejoinToken, welcome.Name ?? string.Empty,
+            WarbandId: 0);
+        var client = new LobbyClient(ticket, timings ?? LobbyTimings.Default);
         await client.StartAsync(link, welcome);
         return client;
     }
@@ -79,16 +71,15 @@ public sealed class LobbyClient : ILobbyConnection
     public static async Task<LobbyClient> RejoinAsync(LobbyRejoinTicket ticket, LobbyTimings? timings = null,
         CancellationToken cancellationToken = default)
     {
-        var hello = RejoinHello(ticket.Code, ticket.PlayerId, ticket.Token, ack: 0);
+        var hello = RejoinHello(ticket, ack: 0);
         var (link, welcome) = await HandshakeAsync(ticket.Host, ticket.Port, hello, JoinTimeout, cancellationToken);
-        var client = new LobbyClient(ticket.Host, ticket.Port, ticket.Code, ticket.PlayerId, ticket.Token,
-            welcome.Name ?? ticket.HostName, timings ?? LobbyTimings.Default);
+        var client = new LobbyClient(ticket with { HostName = welcome.Name ?? ticket.HostName }, timings ?? LobbyTimings.Default);
         await client.StartAsync(link, welcome);
         return client;
     }
 
-    private static LobbyMessage RejoinHello(string code, string playerId, string rejoinToken, long ack) =>
-        new() { Type = "hello", Token = code, PlayerId = playerId, RejoinToken = rejoinToken, Ack = ack };
+    private static LobbyMessage RejoinHello(LobbyRejoinTicket ticket, long ack) =>
+        new() { Type = "hello", Token = ticket.Code, PlayerId = ticket.PlayerId, RejoinToken = ticket.Token, Ack = ack };
 
     /// <summary>Connexion et hello, jusqu'au welcome. LobbyJoinException : refus (raison de l'hôte) ou injoignable
     /// (ConnectionLost) ; OperationCanceledException si cancellationToken est annulé.</summary>
@@ -177,8 +168,8 @@ public sealed class LobbyClient : ILobbyConnection
         using var budget = new CancellationTokenSource(LastChanceTimeout);
         try
         {
-            var hello = RejoinHello(_code, PlayerId, _rejoinToken, _outbox.LastReceived);
-            var (link, _) = await HandshakeAsync(_host, _port, hello, LastChanceTimeout, budget.Token);
+            var hello = RejoinHello(Ticket, _outbox.LastReceived);
+            var (link, _) = await HandshakeAsync(Ticket.Host, Ticket.Port, hello, LastChanceTimeout, budget.Token);
             try
             {
                 await LobbyProtocol.WriteAsync(link.Stream, new LobbyMessage { Type = "leave" }, budget.Token);
@@ -276,16 +267,7 @@ public sealed class LobbyClient : ILobbyConnection
                     link.Dispose();
                     return;
                 }
-                // Un message en cours d'écriture vaut signal : le ping n'attend pas son tour.
-                if (!await _writeLock.WaitAsync(0, cancellationToken)) continue;
-                try
-                {
-                    if (_link == link) await WriteOnAsync(link, new LobbyMessage { Type = "ping", Ack = _outbox.LastReceived });
-                }
-                finally
-                {
-                    _writeLock.Release();
-                }
+                await link.PingIfIdleAsync(_writeLock, () => _link, _outbox);
             }
         }
         catch (OperationCanceledException)
@@ -302,8 +284,8 @@ public sealed class LobbyClient : ILobbyConnection
             try
             {
                 await Task.Delay(_timings.RetryDelay, _cts.Token);
-                var hello = RejoinHello(_code, PlayerId, _rejoinToken, _outbox.LastReceived);
-                var (link, welcome) = await HandshakeAsync(_host, _port, hello, _timings.SilenceTimeout, _cts.Token);
+                var hello = RejoinHello(Ticket, _outbox.LastReceived);
+                var (link, welcome) = await HandshakeAsync(Ticket.Host, Ticket.Port, hello, _timings.SilenceTimeout, _cts.Token);
                 await AttachAsync(link, welcome.Ack ?? 0);
                 return link;
             }
@@ -331,7 +313,7 @@ public sealed class LobbyClient : ILobbyConnection
         await _writeLock.WaitAsync();
         try
         {
-            foreach (var missed in _outbox.Resume(ack)) await WriteOnAsync(link, missed);
+            foreach (var missed in _outbox.Resume(ack)) await link.WriteAsync(missed, CancellationToken.None);
             _link = link;
         }
         finally
@@ -378,24 +360,11 @@ public sealed class LobbyClient : ILobbyConnection
         {
             if (_leaving) return;
             _outbox.Add(message);
-            if (_link is { } link) await WriteOnAsync(link, message);
+            if (_link is { } link) await link.WriteAsync(message, CancellationToken.None);
         }
         finally
         {
             _writeLock.Release();
-        }
-    }
-
-    /// <summary>Écriture sur la connexion ; en cas d'échec, elle est fermée et la lecture passe à la reconnexion.</summary>
-    private static async Task WriteOnAsync(LobbyLink link, LobbyMessage message)
-    {
-        try
-        {
-            await LobbyProtocol.WriteAsync(link.Stream, message, CancellationToken.None);
-        }
-        catch (Exception)
-        {
-            link.Dispose();
         }
     }
 }

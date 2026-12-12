@@ -8,6 +8,9 @@ public interface ILobbyConnection : IAsyncDisposable
 {
     string PlayerId { get; }
     bool IsHost { get; }
+
+    /// <summary>Nom du joueur qui tient la partie (chez l'hôte, le sien).</summary>
+    string HostName { get; }
     LobbySnapshot State { get; }
 
     /// <summary>Faux pendant une coupure d'un invité, qui retente seul de reprendre sa place. Toujours vrai chez l'hôte.</summary>
@@ -62,7 +65,6 @@ public sealed class LobbyHost : ILobbyConnection
 
     private readonly TcpListener _listener;
     private readonly LobbyTimings _timings;
-    private readonly string _hostName;
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _gate = new();
     private readonly List<Seat> _seats = [];
@@ -75,6 +77,7 @@ public sealed class LobbyHost : ILobbyConnection
     public int Port { get; }
     public string PlayerId => HostPlayerId;
     public bool IsHost => true;
+    public string HostName { get; }
     public bool IsConnected => true;
     public LobbySnapshot State { get; private set; } = LobbySnapshot.Empty;
 
@@ -89,7 +92,7 @@ public sealed class LobbyHost : ILobbyConnection
 
     private LobbyHost(string hostName, bool announce, LobbyTimings timings)
     {
-        _hostName = hostName;
+        HostName = hostName;
         _timings = timings;
         _listener = new TcpListener(IPAddress.Any, 0);
         _listener.Start(MaxPlayers);
@@ -184,28 +187,13 @@ public sealed class LobbyHost : ILobbyConnection
                 foreach (var (seat, link) in linked)
                 {
                     if (link.SilentFor(_timings.SilenceTimeout)) link.Dispose();
-                    else _ = PingAsync(seat, link);
+                    else _ = link.PingIfIdleAsync(seat.WriteLock, () => seat.Link, seat.Outbox);
                 }
             }
         }
         catch (OperationCanceledException)
         {
             // Partie fermée.
-        }
-    }
-
-    /// <summary>Un message en cours d'écriture vaut signal : le ping n'attend pas son tour.</summary>
-    private async Task PingAsync(Seat seat, LobbyLink link)
-    {
-        if (!await seat.WriteLock.WaitAsync(0)) return;
-        try
-        {
-            if (seat.Link == link)
-                await WriteOnAsync(link, new LobbyMessage { Type = "ping", Ack = seat.Outbox.LastReceived }, CancellationToken.None);
-        }
-        finally
-        {
-            seat.WriteLock.Release();
         }
     }
 
@@ -232,7 +220,7 @@ public sealed class LobbyHost : ILobbyConnection
             }
             if (refusal is not null || seat is null)
             {
-                await WriteOnAsync(link, new LobbyMessage { Type = "reject", Reason = refusal ?? LobbyCloseReason.WrongCode }, _cts.Token);
+                await link.WriteAsync(new LobbyMessage { Type = "reject", Reason = refusal ?? LobbyCloseReason.WrongCode }, _cts.Token);
                 link.Dispose();
                 return;
             }
@@ -295,12 +283,12 @@ public sealed class LobbyHost : ILobbyConnection
                 Type = "welcome",
                 PlayerId = seat.Id,
                 RejoinToken = seat.RejoinToken,
-                Name = _hostName,
+                Name = HostName,
                 Ack = seat.Outbox.LastReceived,
             };
-            await WriteOnAsync(link, welcome, _cts.Token);
-            await WriteOnAsync(link, new LobbyMessage { Type = "state", Snapshot = State }, _cts.Token);
-            foreach (var missed in seat.Outbox.Resume(ack)) await WriteOnAsync(link, missed, _cts.Token);
+            await link.WriteAsync(welcome, _cts.Token);
+            await link.WriteAsync(new LobbyMessage { Type = "state", Snapshot = State }, _cts.Token);
+            foreach (var missed in seat.Outbox.Resume(ack)) await link.WriteAsync(missed, _cts.Token);
         }
         finally
         {
@@ -427,7 +415,7 @@ public sealed class LobbyHost : ILobbyConnection
                 link = seat.Link;
                 snapshot = State;
             }
-            if (link is not null) await WriteOnAsync(link, new LobbyMessage { Type = "state", Snapshot = snapshot }, CancellationToken.None);
+            if (link is not null) await link.WriteAsync(new LobbyMessage { Type = "state", Snapshot = snapshot }, CancellationToken.None);
         }
         finally
         {
@@ -444,7 +432,7 @@ public sealed class LobbyHost : ILobbyConnection
             seat.Outbox.Add(message);
             LobbyLink? link;
             lock (_gate) link = seat.Link;
-            if (link is not null) await WriteOnAsync(link, message, CancellationToken.None);
+            if (link is not null) await link.WriteAsync(message, CancellationToken.None);
         }
         finally
         {
@@ -464,25 +452,11 @@ public sealed class LobbyHost : ILobbyConnection
         }
         try
         {
-            if (seat.Link is { } link) await WriteOnAsync(link, message, cancellationToken);
+            if (seat.Link is { } link) await link.WriteAsync(message, cancellationToken);
         }
         finally
         {
             seat.WriteLock.Release();
-        }
-    }
-
-    /// <summary>Écriture sur une connexion ; en cas d'échec, la connexion est fermée et sa boucle de lecture marque
-    /// l'invité déconnecté.</summary>
-    private static async Task WriteOnAsync(LobbyLink link, LobbyMessage message, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await LobbyProtocol.WriteAsync(link.Stream, message, cancellationToken);
-        }
-        catch (Exception)
-        {
-            link.Dispose();
         }
     }
 }

@@ -46,12 +46,7 @@ public sealed class LobbySession
     public bool IsReconnecting => Connection is { IsConnected: false };
 
     /// <summary>Nom de l'hôte de la partie (ce joueur s'il l'est).</summary>
-    public string HostName => Connection switch
-    {
-        LobbyClient client => client.Ticket.HostName,
-        { } connection => PlayerNameOf(connection.PlayerId),
-        null => string.Empty,
-    };
+    public string HostName => Connection?.HostName ?? string.Empty;
 
     /// <summary>Les autres joueurs déconnectés, dont la place est gardée.</summary>
     public IReadOnlyList<LobbyPlayer> DisconnectedPlayers =>

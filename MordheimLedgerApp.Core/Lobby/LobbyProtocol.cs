@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -11,31 +10,6 @@ public sealed record LobbyWarbandSummary(string Name, string ArchetypeName, int 
 /// <summary>Un joueur de la partie connectée. Warband null tant qu'il n'a pas choisi sa bande. Connected faux pendant la
 /// coupure d'un invité : sa place est gardée jusqu'à son retour.</summary>
 public sealed record LobbyPlayer(string Id, string Name, bool IsHost, LobbyWarbandSummary? Warband, bool Connected = true);
-
-/// <summary>De quoi reprendre sa place dans une partie connectée après une coupure ou un relancement de l'appli : adresse
-/// de l'hôte, joueur et jeton secret remis par l'hôte à l'arrivée. WarbandId = bande de l'appli qui joue la partie.</summary>
-public sealed record LobbyRejoinTicket(string Host, int Port, string Code, string PlayerId, string Token, string HostName, int WarbandId)
-{
-    public string ToJson() => JsonSerializer.Serialize(this, LobbyProtocol.Options);
-
-    /// <summary>Ticket gardé par l'appli, ou null s'il est absent ou illisible.</summary>
-    public static LobbyRejoinTicket? FromJson(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json)) return null;
-        try
-        {
-            var ticket = JsonSerializer.Deserialize<LobbyRejoinTicket>(json, LobbyProtocol.Options);
-            return ticket is { Host: not null, Code: not null, PlayerId: not null, Token: not null } ? ticket : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>Vrai si ce ticket reprend la partie de cette bande.</summary>
-    public bool IsFor(int warbandId) => WarbandId == warbandId;
-}
 
 /// <summary>État de la partie, tel que l'hôte le diffuse à chaque changement.</summary>
 /// <param name="Packages">Paquet d'échange (ExchangeArchive.ToJson) de la bande de chaque joueur, par Id de joueur.</param>
@@ -157,92 +131,6 @@ internal static class LobbyProtocol
         catch (JsonException)
         {
             return null;
-        }
-    }
-}
-
-/// <summary>Une connexion TCP d'une partie connectée, avec l'heure du dernier octet reçu (silence).</summary>
-internal sealed class LobbyLink(TcpClient client)
-{
-    private long _lastHeard = Environment.TickCount64;
-
-    public TcpClient Client { get; } = client;
-    public NetworkStream Stream { get; } = client.GetStream();
-
-    public void Heard() => Volatile.Write(ref _lastHeard, Environment.TickCount64);
-
-    /// <summary>Rien reçu depuis timeout. Des octets arrivés mais pas encore lus (lecture retenue par l'envoi d'un long
-    /// message à un autre joueur) ne sont pas un silence.</summary>
-    public bool SilentFor(TimeSpan timeout)
-    {
-        if (Environment.TickCount64 - Volatile.Read(ref _lastHeard) <= timeout.TotalMilliseconds) return false;
-        try
-        {
-            return Client.Available == 0;
-        }
-        catch (Exception ex) when (ex is ObjectDisposedException or SocketException)
-        {
-            return true;
-        }
-    }
-
-    public void Dispose() => Client.Dispose();
-}
-
-/// <summary>Messages d'un sens de la partie connectée qui doivent arriver une seule fois et dans l'ordre, même à travers
-/// une coupure : chacun reçoit un numéro (Seq) et reste gardé jusqu'à ce que l'autre bout en accuse réception (Ack, porté
-/// par ping, hello et welcome) ; à la reconnexion, ceux qui n'ont pas été reçus repartent. Tient aussi le dernier numéro
-/// reçu de l'autre bout, pour ignorer un message déjà reçu.</summary>
-internal sealed class LobbyOutbox
-{
-    private readonly Lock _gate = new();
-    private readonly List<LobbyMessage> _unacknowledged = [];
-    private long _lastSent;
-    private long _lastReceived;
-
-    public long LastReceived
-    {
-        get
-        {
-            lock (_gate) return _lastReceived;
-        }
-    }
-
-    /// <summary>Numérote le message et le garde jusqu'à son accusé de réception.</summary>
-    public void Add(LobbyMessage message)
-    {
-        lock (_gate)
-        {
-            message.Seq = ++_lastSent;
-            _unacknowledged.Add(message);
-        }
-    }
-
-    public void Acknowledge(long ack)
-    {
-        lock (_gate) _unacknowledged.RemoveAll(m => m.Seq <= ack);
-    }
-
-    /// <summary>Reconnexion : messages à renvoyer, dans l'ordre, après le dernier reçu par l'autre bout (ack). La
-    /// numérotation repart au-delà de ack (appli relancée : l'autre bout connaît déjà ces numéros).</summary>
-    public IReadOnlyList<LobbyMessage> Resume(long ack)
-    {
-        lock (_gate)
-        {
-            _unacknowledged.RemoveAll(m => m.Seq <= ack);
-            _lastSent = Math.Max(_lastSent, ack);
-            return [.. _unacknowledged];
-        }
-    }
-
-    /// <summary>Vrai si ce numéro n'a pas encore été reçu (le message est à traiter).</summary>
-    public bool Accept(long seq)
-    {
-        lock (_gate)
-        {
-            if (seq <= _lastReceived) return false;
-            _lastReceived = seq;
-            return true;
         }
     }
 }

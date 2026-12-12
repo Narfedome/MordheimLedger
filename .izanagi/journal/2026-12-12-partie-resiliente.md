@@ -17,3 +17,7 @@
 - Tâche 2 : mineur (jugement) : FromJson accepte un ticket sans HostName ; le welcome porte le nom de l'hôte (tâche 1), l'appli prévoit un repli « ? ».
 - Tâche 2 : terminée (commits ff0b936..a9e35c6, 2 constats notés)
 - Décision : la recette à deux appareils de la tâche 3 (étape 3) est faite au test ciblé de la tranche, pas par l'implémenteur, parce qu'elle demande le téléphone réel de l'utilisateur. Si c'est faux : une recette de plus, rien d'autre.
+- Tâche 3 : mineur (jugement) : FormPageLayout modifié hors table (TopContent masqué avec son contenu) ; gabarit partagé, à vérifier en recette.
+- Tâche 3 : mineur (jugement) : onglet Adversaires garde les points « Connecté » d'avant la coupure chez l'invité qui se reconnecte ; « depuis n min » part de la réception du snapshot (~45 s de retard). À reprendre à la revue de tranche.
+- Tâche 3 : mineur (préexistant) : SlowLargeMessage_IsNotASilence instable dans la suite complète (2/3) ; diagnostic lancé.
+- Tâche 3 : terminée (commits bb1989e..b954410, 3 constats notés)

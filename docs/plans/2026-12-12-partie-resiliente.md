@@ -171,11 +171,11 @@ place, reçoit l'offre de rançon envoyée entre-temps, « De retour dans la par
   {0}… » / « Reconnecting to {0}'s game… » ; `LobbyReconnected` « De retour dans la partie. » / « Back in the game. » ;
   `LobbyDisconnectedSince` « Déconnecté depuis {0} min » / « Disconnected for {0} min » ; `LobbyConnected` « Connecté » / « Connected ».
 
-- [ ] **Étape 1 : brancher `LobbySession`, écrire le bandeau, le poser sur les trois écrans.**
-- [ ] **Étape 2 : build Windows avec `-p:MauiXamlInflator=XamlC` sans XC0045 ; `scripts/check.sh` vert.**
+- [x] **Étape 1 : brancher `LobbySession`, écrire le bandeau, le poser sur les trois écrans.**
+- [x] **Étape 2 : build Windows avec `-p:MauiXamlInflator=XamlC` sans XC0045 ; `scripts/check.sh` vert.**
 - [ ] **Étape 3 : recette à deux appareils** (PC hôte, téléphone invité) : coupure Wi-Fi 60 s pendant « Avant la partie »
   puis pendant la Fin de partie avec une offre de rançon envoyée pendant la coupure ; captures des bandeaux des deux côtés.
-- [ ] **Étape 4 : commiter.**
+- [x] **Étape 4 : commiter.**
 
 ---
 

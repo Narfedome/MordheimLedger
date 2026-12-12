@@ -4,6 +4,7 @@
                xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
                xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
                xmlns:form="clr-namespace:MordheimLedgerApp.Components.FormPage"
+               xmlns:banner="clr-namespace:MordheimLedgerApp.Components.LobbyBanner"
                xmlns:converters="clr-namespace:MordheimLedgerApp.Converters"
                x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.EndOfGamePage"
                x:DataType="local:EndOfGamePageViewModel"
@@ -33,6 +34,10 @@
                          SecondaryEnabled="{Binding CanGoBack}"
                          PrimaryText="{Binding PrimaryButtonText}"
                          PrimaryCommand="{Binding PrimaryButtonCommand}">
+        <!-- Présence des joueurs de la partie connectée, sous l'en-tête (invisible hors partie connectée). -->
+        <form:FormPageLayout.TopContent>
+            <banner:LobbyBannerView/>
+        </form:FormPageLayout.TopContent>
         <ContentView Content="{Binding CurrentStepKind, Converter={StaticResource StepViewConverter}}"/>
     </form:FormPageLayout>
 </ContentPage>

@@ -53,17 +53,11 @@ public partial class FormPageLayout : ContentView
             propertyChanged: (b, _, n) => ((FormPageLayout)b).HeaderActionsHost.Content = n as View);
     public View? HeaderActions { get => (View?)GetValue(HeaderActionsProperty); set => SetValue(HeaderActionsProperty, value); }
 
-    /// <summary>Zone fixe entre l'en-tête et le contenu (onglets d'un formulaire à onglets).</summary>
+    /// <summary>Zone fixe entre l'en-tête et le contenu (onglets d'un formulaire à onglets, bandeau de présence).</summary>
     public static readonly BindableProperty TopContentProperty =
         BindableProperty.Create(nameof(TopContent), typeof(View), typeof(FormPageLayout),
-            propertyChanged: (b, _, n) =>
-            {
-                var layout = (FormPageLayout)b;
-                layout.TopContentHost.Content = n as View;
-                layout.OnPropertyChanged(nameof(HasTopContent));
-            });
+            propertyChanged: (b, _, n) => ((FormPageLayout)b).TopContentHost.Content = n as View);
     public View? TopContent { get => (View?)GetValue(TopContentProperty); set => SetValue(TopContentProperty, value); }
-    public bool HasTopContent => TopContent is not null;
 
     public static readonly BindableProperty BodyProperty =
         BindableProperty.Create(nameof(Body), typeof(View), typeof(FormPageLayout),

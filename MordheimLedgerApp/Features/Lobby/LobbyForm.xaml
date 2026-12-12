@@ -2,6 +2,7 @@
 <form:FormContent xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                xmlns:form="clr-namespace:MordheimLedgerApp.Components.FormPage"
+               xmlns:banner="clr-namespace:MordheimLedgerApp.Components.LobbyBanner"
                xmlns:system="clr-namespace:System;assembly=mscorlib"
                xmlns:local="clr-namespace:MordheimLedgerApp.Features.Lobby"
                xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
@@ -17,6 +18,10 @@
                          SecondaryCommand="{Binding CancelCommand}"
                          PrimaryText="{Binding PrimaryText}"
                          PrimaryCommand="{Binding StartCommand}">
+        <!-- Présence des joueurs de la partie connectée, sous l'en-tête (invisible hors partie connectée). -->
+        <form:FormPageLayout.TopContent>
+            <banner:LobbyBannerView/>
+        </form:FormPageLayout.TopContent>
         <VerticalStackLayout Spacing="12">
             <Border Style="{StaticResource SectionCardBorderStyle}" IsVisible="{Binding IsHost}">
                 <VerticalStackLayout Spacing="8" HorizontalOptions="Center">

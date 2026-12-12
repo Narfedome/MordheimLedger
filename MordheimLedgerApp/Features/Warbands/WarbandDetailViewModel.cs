@@ -427,7 +427,16 @@ public partial class WarbandDetailViewModel : BaseViewModel
         if (!HasConnectedGame) return;
         foreach (var player in _lobby.Opponents)
             Opponents.Add(new Lobby.OpponentRow(player.Id, player.Warband!.Name,
-                string.Format(Loc["LobbyPlayerWarband"], player.Name, player.Warband.ArchetypeName, player.Warband.Rating)));
+                string.Format(Loc["LobbyPlayerWarband"], player.Name, player.Warband.ArchetypeName, player.Warband.Rating),
+                player.Connected, PresenceText(player)));
+    }
+
+    private string PresenceText(Core.Lobby.LobbyPlayer player)
+    {
+        if (player.Connected) return Loc["LobbyConnected"];
+        var since = _lobby.DisconnectedSince(player.Id) ?? DateTime.UtcNow;
+        // Au moins 1 min : le joueur n'est annoncé qu'après un silence de 45 s.
+        return string.Format(Loc["LobbyDisconnectedSince"], Math.Max(1, (int)(DateTime.UtcNow - since).TotalMinutes));
     }
 
     /// <summary>Après chargement : lancer la partie d'un invité quand l'hôte vient de la commencer, et quitter la partie

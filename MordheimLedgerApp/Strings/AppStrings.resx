@@ -4214,6 +4214,27 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyPlayers" xml:space="preserve">
     <value>Joueurs ({0}/{1})</value>
   </data>
+  <data name="LobbyPlayerDisconnected" xml:space="preserve">
+    <value>{0} est déconnecté, en attente…</value>
+  </data>
+  <data name="LobbyPlayerReturned" xml:space="preserve">
+    <value>{0} est revenu</value>
+  </data>
+  <data name="LobbyPlayerLeft" xml:space="preserve">
+    <value>{0} a quitté la partie</value>
+  </data>
+  <data name="LobbyReconnecting" xml:space="preserve">
+    <value>Reconnexion à la partie de {0}…</value>
+  </data>
+  <data name="LobbyReconnected" xml:space="preserve">
+    <value>De retour dans la partie.</value>
+  </data>
+  <data name="LobbyDisconnectedSince" xml:space="preserve">
+    <value>Déconnecté depuis {0} min</value>
+  </data>
+  <data name="LobbyConnected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
   <data name="LobbyWrongCode" xml:space="preserve">
     <value>Code incorrect, ou appareil d'une autre version de l'application.</value>
   </data>

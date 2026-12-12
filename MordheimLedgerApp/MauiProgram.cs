@@ -176,6 +176,7 @@ namespace MordheimLedgerApp
             builder.Services.AddTransient<WarbandDetailPage>();
             // Partie connectée (v2, lot 4a) : une seule à la fois pour tout l'appareil.
             builder.Services.AddSingleton<LobbySession>();
+            builder.Services.AddSingleton<Components.LobbyBanner.LobbyBannerViewModel>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandViewModel>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandPage>();
             builder.Services.AddTransient<EndOfGamePageViewModel>();

@@ -24,6 +24,8 @@ public partial class WarbandDetailPage : ContentPage
             Header.HorizontalOptions = LayoutOptions.Center;
             RosterScroll.WidthRequest = 560;
             RosterScroll.HorizontalOptions = LayoutOptions.Center;
+            PresenceBanner.WidthRequest = 560;
+            PresenceBanner.HorizontalOptions = LayoutOptions.Center;
         }
     }
 

@@ -18,6 +18,15 @@ public sealed class LobbySession
     private readonly Dictionary<string, (string Package, OpponentRoster Roster)> _opponents = new(StringComparer.Ordinal);
     private bool _started;
 
+    /// <summary>Dernier état reçu, comparé au suivant pour annoncer les changements de présence (LobbyPresence.Compare).</summary>
+    private LobbySnapshot _previousState = LobbySnapshot.Empty;
+
+    /// <summary>Heure à laquelle cet appareil a vu chaque joueur déconnecté, pour « Déconnecté depuis n min ».</summary>
+    private readonly Dictionary<string, DateTime> _disconnectedSince = new(StringComparer.Ordinal);
+
+    /// <summary>Tant qu'un joueur est déconnecté, rafraîchit les écrans pour que « depuis n min » avance.</summary>
+    private IDispatcherTimer? _presenceClock;
+
     public LobbySession(ExchangeService exchange, IWarbandService warbands)
     {
         _exchange = exchange;
@@ -32,6 +41,25 @@ public sealed class LobbySession
     public bool IsActive => Connection is not null;
     public LobbySnapshot State => Connection?.State ?? LobbySnapshot.Empty;
     public bool IsStarted => _started;
+
+    /// <summary>Invité coupé de l'hôte, qui retente seul de reprendre sa place : la présence des autres n'est plus à jour.</summary>
+    public bool IsReconnecting => Connection is { IsConnected: false };
+
+    /// <summary>Nom de l'hôte de la partie (ce joueur s'il l'est).</summary>
+    public string HostName => Connection switch
+    {
+        LobbyClient client => client.Ticket.HostName,
+        { } connection => PlayerNameOf(connection.PlayerId),
+        null => string.Empty,
+    };
+
+    /// <summary>Les autres joueurs déconnectés, dont la place est gardée.</summary>
+    public IReadOnlyList<LobbyPlayer> DisconnectedPlayers =>
+        Connection is { } c ? LobbyPresence.Disconnected(c.State, c.PlayerId) : [];
+
+    /// <summary>Depuis quand ce joueur est vu déconnecté sur cet appareil, null s'il est connecté.</summary>
+    public DateTime? DisconnectedSince(string playerId) =>
+        _disconnectedSince.TryGetValue(playerId, out var since) ? since : null;
 
     /// <summary>Partie connectée commencée avec cette bande : l'onglet Adversaires de sa fiche apparaît.</summary>
     public bool IsPlayingWith(int warbandId) => IsActive && _started && WarbandId == warbandId;
@@ -148,7 +176,7 @@ public sealed class LobbySession
     public async Task JoinAsync(LobbyAddress address, int warbandId)
     {
         await LeaveAsync();
-        var client = await LobbyClient.JoinAsync(address, PlayerName);
+        var client = await LobbyClient.JoinAsync(address, PlayerName, LobbyTimings.Default);
         Attach(client, warbandId);
         await ShareWarbandAsync();
     }
@@ -229,6 +257,8 @@ public sealed class LobbySession
         connection.StateChanged += OnStateChanged;
         connection.Closed += OnClosed;
         connection.EventReceived += OnEvent;
+        connection.ConnectionChanged += OnConnectionChanged;
+        _previousState = connection.State;
         Captures = new CaptureLedger(connection.PlayerId);
         GameResult = null;
         _resultChoices.Clear();
@@ -241,7 +271,11 @@ public sealed class LobbySession
             connection.StateChanged -= OnStateChanged;
             connection.Closed -= OnClosed;
             connection.EventReceived -= OnEvent;
+            connection.ConnectionChanged -= OnConnectionChanged;
         }
+        _previousState = LobbySnapshot.Empty;
+        _disconnectedSince.Clear();
+        UpdatePresenceClock();
         Captures = null;
         GameResult = null;
         Connection = null;
@@ -262,11 +296,14 @@ public sealed class LobbySession
 
     private void OnStateChanged(LobbySnapshot snapshot) => MainThread.BeginInvokeOnMainThread(() =>
     {
-        if (Connection is null) return;
+        if (Connection is not { } connection) return;
+        var notices = LobbyPresence.Compare(_previousState, snapshot, connection.PlayerId);
+        _previousState = snapshot;
         // Joueur parti : ses échanges de captifs en cours passent à la table.
-        if (Captures is { } captures)
-            foreach (var gone in captures.Mine.Select(c => c.CaptorPlayerId).Concat(captures.Held.Select(c => c.OwnerPlayerId)).Distinct().ToList())
-                if (snapshot.Players.All(p => p.Id != gone)) captures.PlayerLeft(gone);
+        foreach (var notice in notices.Where(n => n.Change == PresenceChange.Left))
+            Captures?.PlayerLeft(notice.PlayerId);
+        TrackDisconnections(snapshot, connection.PlayerId);
+        if (notices.Count > 0) WeakReferenceMessenger.Default.Send(new LobbyPresenceMessage(notices));
         if (snapshot.Started && !_started)
         {
             _started = true;
@@ -276,6 +313,43 @@ public sealed class LobbySession
         Changed?.Invoke();
         WeakReferenceMessenger.Default.Send(new LobbyChangedMessage());
     });
+
+    /// <summary>Invité coupé (false) ou revenu (true) : le bandeau passe de « Reconnexion… » à « De retour dans la partie ».
+    /// Le retour de ce joueur est annoncé comme celui d'un autre, avec son propre id.</summary>
+    private void OnConnectionChanged(bool connected) => MainThread.BeginInvokeOnMainThread(() =>
+    {
+        if (Connection is not { } connection) return;
+        if (connected)
+            WeakReferenceMessenger.Default.Send(new LobbyPresenceMessage(
+                new[] { new PresenceNotice(connection.PlayerId, PlayerNameOf(connection.PlayerId), PresenceChange.Returned) }));
+        NotifyChanged();
+    });
+
+    private void TrackDisconnections(LobbySnapshot snapshot, string selfId)
+    {
+        var disconnected = LobbyPresence.Disconnected(snapshot, selfId).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var id in _disconnectedSince.Keys.Where(id => !disconnected.Contains(id)).ToList())
+            _disconnectedSince.Remove(id);
+        foreach (var id in disconnected)
+            _disconnectedSince.TryAdd(id, DateTime.UtcNow);
+        UpdatePresenceClock();
+    }
+
+    private void UpdatePresenceClock()
+    {
+        if (_disconnectedSince.Count == 0)
+        {
+            _presenceClock?.Stop();
+            return;
+        }
+        if (_presenceClock is null)
+        {
+            _presenceClock = Application.Current!.Dispatcher.CreateTimer();
+            _presenceClock.Interval = TimeSpan.FromSeconds(30);
+            _presenceClock.Tick += (_, _) => NotifyChanged();
+        }
+        if (!_presenceClock.IsRunning) _presenceClock.Start();
+    }
 
     private void OnClosed(LobbyCloseReason reason) => MainThread.BeginInvokeOnMainThread(() =>
     {
@@ -295,6 +369,10 @@ public sealed class LobbySession
 /// <summary>La partie connectée a changé (joueurs, lancement, fin) - pour les écrans qui ne s'abonnent pas à LobbySession
 /// (référence faible : une fiche fermée ne reste pas en mémoire).</summary>
 public sealed record LobbyChangedMessage;
+
+/// <summary>Présence des autres joueurs changée (déconnecté, revenu, parti), ou retour de ce joueur après une coupure
+/// (notice à son propre id). Pour le bandeau de présence.</summary>
+public sealed record LobbyPresenceMessage(IReadOnlyList<Core.Lobby.PresenceNotice> Notices);
 
 /// <summary>La partie connectée s'est terminée sans que ce joueur la quitte (hôte parti, connexion perdue).</summary>
 public sealed record LobbyEndedMessage(Core.Lobby.LobbyCloseReason Reason);

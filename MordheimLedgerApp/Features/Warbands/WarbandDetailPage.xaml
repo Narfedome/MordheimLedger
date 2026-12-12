@@ -6,6 +6,7 @@
              xmlns:models="clr-namespace:MordheimLedgerApp.Core.Models;assembly=MordheimLedgerApp.Core"
              xmlns:library="clr-namespace:MordheimLedgerApp.Core.Models.Library;assembly=MordheimLedgerApp.Core"
              xmlns:header="clr-namespace:MordheimLedgerApp.Components.DetailPageHeader"
+             xmlns:banner="clr-namespace:MordheimLedgerApp.Components.LobbyBanner"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:xp="clr-namespace:MordheimLedgerApp.Components.ExperienceTrack"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
@@ -349,7 +350,7 @@
     </ContentPage.Resources>
 
     <components:WatermarkedLayout>
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
         <Grid Grid.Row="0" x:Name="Header" ColumnDefinitions="*,Auto">
             <header:DetailPageHeaderView Grid.Column="0" Title="{Binding Warband.Name}" BackCommand="{Binding BackCommand}"/>
             <!-- Centrés, pas étirés : un bouton étiré à la hauteur de la barre agrandissait d'autant le
@@ -413,7 +414,10 @@
         <!-- Contenu de la page (trésorerie/rating, onglets Roster/Historique, recruter, roster,
              historique) entièrement masqué pendant Loading.IsLoading - seul le header (titre + retour)
              reste visible, pour ne pas bloquer la navigation pendant un chargement/rechargement. -->
-        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" IsVisible="{Binding Loading.IsLoading, Converter={StaticResource InverseBoolConverter}}">
+        <!-- Présence des joueurs de la partie connectée, sous l'en-tête (invisible hors partie connectée). -->
+        <banner:LobbyBannerView Grid.Row="1" x:Name="PresenceBanner" Margin="16,0,16,8"/>
+
+        <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*" IsVisible="{Binding Loading.IsLoading, Converter={StaticResource InverseBoolConverter}}">
         <VerticalStackLayout Grid.Row="0" Spacing="6" Margin="16,0,16,8">
             <Label TextColor="{DynamicResource AppTextMuted}">
                 <Label.Behaviors>
@@ -650,6 +654,24 @@
                                         <VerticalStackLayout Grid.Column="0" Spacing="2">
                                             <Label Text="{Binding WarbandName}" FontAttributes="Bold"/>
                                             <Label Text="{Binding Detail}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                                            <!-- Présence du joueur : point vert « Connecté », ambre « Déconnecté depuis n min ». -->
+                                            <HorizontalStackLayout Spacing="6">
+                                                <Label Text="{x:Static icons:SolidFont.Circle}" FontFamily="FontSolid" FontSize="8"
+                                                       VerticalOptions="Center" TextColor="{DynamicResource AppSuccess}">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsConnected}" Value="False">
+                                                            <Setter Property="TextColor" Value="{DynamicResource AppWarning}"/>
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                                <Label Text="{Binding PresenceText}" FontSize="12" TextColor="{DynamicResource AppTextMuted}">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsConnected}" Value="False">
+                                                            <Setter Property="TextColor" Value="{DynamicResource AppWarning}"/>
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                            </HorizontalStackLayout>
                                         </VerticalStackLayout>
                                         <Label Grid.Column="1" Text="{x:Static icons:SolidFont.ChevronRight}" FontFamily="FontSolid" FontSize="14"
                                                TextColor="{DynamicResource AppTextMuted}" VerticalOptions="Center"/>
@@ -657,6 +679,7 @@
                                 </Border>
                                 <Button BackgroundColor="Transparent" BorderWidth="0" CornerRadius="8" Padding="0"
                                         SemanticProperties.Description="{Binding WarbandName}"
+                                        SemanticProperties.Hint="{Binding PresenceText}"
                                         CommandParameter="{Binding .}"
                                         Command="{Binding Source={RelativeSource AncestorType={x:Type vm:WarbandDetailViewModel}}, Path=OpenOpponentCommand}"/>
                             </Grid>
@@ -669,9 +692,9 @@
         </ScrollView>
         </Grid>
 
-        <!-- Même emplacement (Grid.Row="1") que le contenu qu'il remplace pendant le chargement - même
+        <!-- Même emplacement (Grid.Row="2") que le contenu qu'il remplace pendant le chargement - même
              idiome que les dialogs (ActivityIndicator + Loading.IsLoading). -->
-        <ActivityIndicator Grid.Row="1" IsRunning="{Binding Loading.IsLoading}" IsVisible="{Binding Loading.IsLoading}"
+        <ActivityIndicator Grid.Row="2" IsRunning="{Binding Loading.IsLoading}" IsVisible="{Binding Loading.IsLoading}"
                             HorizontalOptions="Center" VerticalOptions="Center" WidthRequest="60" HeightRequest="60"/>
     </Grid>
     </components:WatermarkedLayout>

@@ -4214,6 +4214,27 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="LobbyPlayers" xml:space="preserve">
     <value>Players ({0}/{1})</value>
   </data>
+  <data name="LobbyPlayerDisconnected" xml:space="preserve">
+    <value>{0} is disconnected, waiting…</value>
+  </data>
+  <data name="LobbyPlayerReturned" xml:space="preserve">
+    <value>{0} is back</value>
+  </data>
+  <data name="LobbyPlayerLeft" xml:space="preserve">
+    <value>{0} left the game</value>
+  </data>
+  <data name="LobbyReconnecting" xml:space="preserve">
+    <value>Reconnecting to {0}'s game…</value>
+  </data>
+  <data name="LobbyReconnected" xml:space="preserve">
+    <value>Back in the game.</value>
+  </data>
+  <data name="LobbyDisconnectedSince" xml:space="preserve">
+    <value>Disconnected for {0} min</value>
+  </data>
+  <data name="LobbyConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
   <data name="LobbyWrongCode" xml:space="preserve">
     <value>Wrong code, or a device with another version of the app.</value>
   </data>

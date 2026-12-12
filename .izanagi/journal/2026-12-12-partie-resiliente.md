@@ -25,3 +25,5 @@
 - Tâche 1 : tour de correction 2/3 (1 traité, 0 ouvert : instabilité de SlowLargeMessage, marge de 3 s et tests réseau hors parallélisation, commits 05f7576..03d0cfe)
 - Tâche 1 : mineur (jugement) : le test ..._WhenTheTestProcessStalls protège la marge de délai plus que le code (~20 s) ; à trancher avec l'utilisateur.
 - Tâche 1 : mineur (jugement) : couche intégration de check.sh passée de ~46 s à ~1 min 50 s.
+- Revue tranche 1, tour 1 (niveau eleve) : Standards 0 Important / 2 Nit / 5 Jugement ; Spec 1 Important / 1 Nit / 3 Jugement ; Sécurité 2 Jugement. Important corrigé (LobbyPresenceTests et CaptureLedgerTests en unitaire) et Nit du nom de test, commit 7907829. Jugements soumis à l'utilisateur.
+- Revue tranche 1 : écartés par le relecteur Spec : Seq/Ack (nécessaires au point de revue 3), délais des tests (raisons tenables), FromJson sans HostName (repli dans l'appli).

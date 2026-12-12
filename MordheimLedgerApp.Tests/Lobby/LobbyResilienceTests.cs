@@ -3,8 +3,17 @@ using MordheimLedgerApp.Core.Lobby;
 
 namespace MordheimLedgerApp.Tests.Lobby;
 
+/// <summary>Tests réseau sensibles aux délais : jamais en même temps que le reste de la suite, dont la charge suspend le
+/// processus de test pendant près d'une seconde (faux silences).</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class LobbyNetworkCollection
+{
+    public const string Name = "Réseau de la partie connectée";
+}
+
 /// <summary>Partie connectée résiliente : coupures, silences, retours avec jeton. Un hôte sur cette machine, ses invités
 /// passent par un CuttableRelay que le test coupe, gèle ou ralentit.</summary>
+[Collection(LobbyNetworkCollection.Name)]
 public class LobbyResilienceTests : IAsyncLifetime
 {
     private static readonly LobbyTimings Fast = new(TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50));
@@ -56,6 +65,15 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     private static LobbyWarbandSummary Summary(string name) => new(name, "Skavens", 9, 112);
+
+    /// <summary>Transfert lent : 3 s de silence toléré, au-dessus des pauses du processus de test (jusqu'à 0,94 s mesurées).</summary>
+    private static readonly LobbyTimings SlowTransferTimings =
+        new(TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(3), TimeSpan.FromMilliseconds(100));
+
+    private const int SlowTransferBytesPerSecond = 20_000;
+
+    /// <summary>200 000 octets à 20 000 octets/s : dix secondes de transfert dans chaque sens, plus de 3 × SilenceTimeout.</summary>
+    private static string SlowTransferPackage() => new('x', 200_000);
 
     [Fact]
     public async Task CutGuest_IsShownDisconnected_ThenReturnsToSamePlace()
@@ -113,9 +131,9 @@ public class LobbyResilienceTests : IAsyncLifetime
     [Fact]
     public async Task SlowLargeMessage_IsNotASilence()
     {
-        // Délais plus longs que Fast : avec toute la suite en parallèle, le relais ralenti peut prendre du retard sur 300 ms.
+        // Délais plus longs que Fast : le processus de test peut être suspendu près d'une seconde, relais compris.
         await _host.DisposeAsync();
-        var timings = new LobbyTimings(TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(100));
+        var timings = SlowTransferTimings;
         _host = StartHost(timings);
         var relay = Relay();
         var marc = await JoinAsync("Marc", relay, timings);
@@ -124,15 +142,51 @@ public class LobbyResilienceTests : IAsyncLifetime
         _host.StateChanged += state => hostSawDisconnected |= state.Players.Any(p => !p.Connected);
         marc.ConnectionChanged += connected => marcSawDisconnected |= !connected;
 
-        // 60 000 octets à 20 000 octets/s : trois secondes de transfert dans chaque sens, 3 × SilenceTimeout.
-        relay.Throttle(20_000);
-        var package = new string('x', 60_000);
+        relay.Throttle(SlowTransferBytesPerSecond);
+        var package = SlowTransferPackage();
         await marc.SetWarbandAsync(package, Summary("Les Rats du Puits"));
 
-        await WaitUntilAsync(() => marc.State.Packages.ContainsKey(marc.PlayerId), timeoutMs: 20_000);
+        await WaitUntilAsync(() => marc.State.Packages.ContainsKey(marc.PlayerId), timeoutMs: 60_000);
         Assert.False(hostSawDisconnected);
         Assert.False(marcSawDisconnected);
         Assert.True(marc.IsConnected);
+    }
+
+    [Fact]
+    public async Task SlowLargeMessage_IsNotASilence_WhenTheTestProcessStalls()
+    {
+        // Suite complète en parallèle : le processus de test subit des pauses de planification de 0,3 à 0,9 s (minuteurs
+        // et continuations du pool en retard, hôte, invité et relais ensemble). Simulées ici par une famine du pool de
+        // threads d'environ 2,5 s au milieu du transfert : le relais, qui joue le réseau, s'arrête avec les deux bouts.
+        await _host.DisposeAsync();
+        var timings = SlowTransferTimings;
+        _host = StartHost(timings);
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay, timings);
+        var hostSawDisconnected = false;
+        var marcSawDisconnected = false;
+        _host.StateChanged += state => hostSawDisconnected |= state.Players.Any(p => !p.Connected);
+        marc.ConnectionChanged += connected => marcSawDisconnected |= !connected;
+
+        relay.Throttle(SlowTransferBytesPerSecond);
+        var package = SlowTransferPackage();
+        await marc.SetWarbandAsync(package, Summary("Les Rats du Puits"));
+        await Task.Delay(1000);
+        StarveThreadPool(TimeSpan.FromMilliseconds(2500));
+
+        await WaitUntilAsync(() => marc.State.Packages.ContainsKey(marc.PlayerId), timeoutMs: 60_000);
+        Assert.False(hostSawDisconnected);
+        Assert.False(marcSawDisconnected);
+        Assert.True(marc.IsConnected);
+    }
+
+    /// <summary>Occupe tous les threads du pool (et ceux qu'il ajoute en attendant) jusqu'à une même échéance, dans
+    /// duration : une pause d'environ duration, quel que soit l'ordre où le pool exécute ces attentes.</summary>
+    private static void StarveThreadPool(TimeSpan duration)
+    {
+        var end = Environment.TickCount64 + (long)duration.TotalMilliseconds;
+        for (var i = 0; i < ThreadPool.ThreadCount + 16; i++)
+            ThreadPool.UnsafeQueueUserWorkItem(_ => Thread.Sleep((int)Math.Max(0, end - Environment.TickCount64)), null);
     }
 
     [Fact]

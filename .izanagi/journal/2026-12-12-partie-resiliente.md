@@ -40,3 +40,6 @@
 - Tâche 4 : tour de correction 1/3 (2 traités, 0 ouvert : test réseau d'une trame altérée, test de trame hors d'ordre, commits f87baaf..4ee3668)
 - Tâche 4 : mineur (Nit) : CuttableRelay.CorruptNextFromGuest altère le dernier octet du prochain bloc, qui peut être l'en-tête de longueur ; la doc dit « une trame de message ».
 - Tâche 4 : terminée (commits 5a057fc..4ee3668, 3 constats notés). AesGcm.IsSupported sur le téléphone : au test ciblé.
+- Revue tranche 2, tour 1 (niveau eleve) : Standards 0 Important / 2 Jugement / 1 Nit ; Spec 0 / 2 Jugement / 1 Nit ; Sécurité 0 / 1 Jugement / 1 Préexistant (connexions en attente sans plafond → issue #108). Utilisateur : les 5 retouches acceptées (clé hors P-256 et poignée de main ratée sans tuer la reconnexion, test hôte→invité, cadrage commun, WriteOrCloseAsync, relais de test) ; appareil v2 qui voit « injoignable » au lieu de WrongCode : accepté.
+- Revue tranche 2 : écarté : « Seal pas sûr entre threads » (Spec et Sécurité ont vérifié que toutes les écritures passent sous le verrou de leur connexion).
+- Revue tranche 2 : corrections du tour 1, commits c119d07..1cd3e54 (64f8856, 430b3a1, 1cd3e54).

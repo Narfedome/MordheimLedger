@@ -17,6 +17,9 @@ public partial class QrScanViewModel : DialogViewModel<QrScanResult?>
     private string? _lastCode;
     private bool _closed;
 
+    /// <summary>Fenêtre « QR n/N lu » ouverte : la caméra continue de lire, mais rien ne compte avant qu'elle soit fermée.</summary>
+    private bool _progressShown;
+
     protected override QrScanResult? CancelResult => null;
 
     public string Title => Loc["QrScanTitle"];
@@ -45,13 +48,14 @@ public partial class QrScanViewModel : DialogViewModel<QrScanResult?>
     /// seul un code différent du précédent compte.</summary>
     public void OnScanned(string text)
     {
-        if (_closed || text == _lastCode) return;
+        if (_closed || _progressShown || text == _lastCode) return;
         _lastCode = text;
         if (_lobbyMode)
         {
             if (Core.Lobby.LobbyAddress.TryParseQr(text, out var address))
             {
                 _closed = true;
+                Vibrate();
                 Close(new QrScanResult(null, PickFile: false, address));
             }
             else
@@ -63,19 +67,54 @@ public partial class QrScanViewModel : DialogViewModel<QrScanResult?>
         }
         try
         {
+            var received = _collector.Received;
             if (_collector.Add(text) is { } package)
             {
                 _closed = true;
+                Vibrate();
                 Close(new QrScanResult(package, PickFile: false));
                 return;
             }
             IsWarning = false;
-            Status = string.Format(Loc["QrScanProgress"], _collector.Received, _collector.Total);
+            Status = string.Format(Loc["QrScanProgress"], _collector.LastRead, _collector.Total, MissingText());
+            // Un QR déjà lu (relu après un autre) ne compte pas : ni vibration ni fenêtre.
+            if (_collector.Received > received) _ = ShowProgressAsync();
         }
         catch (ExchangeFormatException)
         {
             IsWarning = true;
             Status = Loc["QrScanForeign"];
+        }
+    }
+
+    /// <summary>Un QR de plus sur plusieurs : la ligne d'état seule passait inaperçue, le téléphone tenu face à l'autre
+    /// écran (recette du 2026-12-09) - vibration et fenêtre qui dit quoi faire ensuite.</summary>
+    private async Task ShowProgressAsync()
+    {
+        _progressShown = true;
+        Vibrate();
+        try
+        {
+            await ShowInfoAsync(Title, string.Format(Loc["QrScanProgressPopup"], _collector.LastRead, _collector.Total, MissingText()));
+        }
+        finally
+        {
+            _progressShown = false;
+        }
+    }
+
+    /// <summary>« QR 1/3, QR 3/3 » : les QR que l'autre appareil doit encore afficher.</summary>
+    private string MissingText() => string.Join(", ", _collector.Missing.Select(i => $"QR {i}/{_collector.Total}"));
+
+    private static void Vibrate()
+    {
+        try
+        {
+            Vibration.Default.Vibrate(TimeSpan.FromMilliseconds(200));
+        }
+        catch (Exception)
+        {
+            // Pas de vibreur (ou désactivé) : la fenêtre et la ligne d'état suffisent.
         }
     }
 

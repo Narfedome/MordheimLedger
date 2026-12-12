@@ -4134,7 +4134,10 @@ All the current data on this device will be replaced. A copy is kept: you can un
     <value>Point at the QR code shown on the other device.</value>
   </data>
   <data name="QrScanProgress" xml:space="preserve">
-    <value>QR {0}/{1} read: go to the next one.</value>
+    <value>QR {0}/{1} read. Still to read: {2}.</value>
+  </data>
+  <data name="QrScanProgressPopup" xml:space="preserve">
+    <value>QR {0}/{1} read. Now show on the other device: {2}, then point at it.</value>
   </data>
   <data name="QrScanForeign" xml:space="preserve">
     <value>This QR is not a Mordheim Ledger code.</value>

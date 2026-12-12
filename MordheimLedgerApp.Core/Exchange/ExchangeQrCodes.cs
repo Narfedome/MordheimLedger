@@ -52,6 +52,13 @@ public static class ExchangeQrCodes
         /// <summary>Nombre de QR de l'envoi en cours (0 tant que rien n'est lu).</summary>
         public int Total => _parts.Length;
 
+        /// <summary>Numéro (à partir de 1) du dernier QR lu de l'envoi en cours, 0 tant que rien n'est lu : le joueur peut
+        /// viser les QR dans n'importe quel ordre, l'écran dit lequel vient d'être lu plutôt qu'un simple compte.</summary>
+        public int LastRead { get; private set; }
+
+        /// <summary>Numéros (à partir de 1) des QR de l'envoi en cours qui restent à lire.</summary>
+        public IReadOnlyList<int> Missing => Enumerable.Range(1, _parts.Length).Where(i => _parts[i - 1] is null).ToList();
+
         /// <summary>Ajoute un QR lu. Renvoie le paquet complet quand le dernier morceau arrive, sinon null. Lève
         /// ExchangeFormatException pour un QR qui n'est pas de l'appli (ou endommagé).</summary>
         public ExchangePackage? Add(string text)
@@ -77,6 +84,7 @@ public static class ExchangeQrCodes
                 _parts = new string?[count];
             }
             _parts[index - 1] = fields[2];
+            LastRead = index;
             if (_parts.Any(p => p is null)) return null;
 
             var package = ExchangeArchive.FromCompactText(ExchangeArchive.CompactPrefix + string.Concat(_parts));
@@ -88,6 +96,7 @@ public static class ExchangeQrCodes
         {
             _set = null;
             _parts = [];
+            LastRead = 0;
         }
     }
 }

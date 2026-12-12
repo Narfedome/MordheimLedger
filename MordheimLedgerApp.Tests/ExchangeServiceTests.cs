@@ -376,6 +376,23 @@ public class ExchangeServiceTests : IDisposable
     }
 
     [Fact]
+    public void QrCollector_TellsWhichCodeWasJustRead_AndWhichAreStillMissing()
+    {
+        var package = new ExchangePackage { SharedEntries = Enumerable.Range(0, 60).Select(i => $"entrée {i} {Guid.NewGuid()}").ToList() };
+        var codes = ExchangeQrCodes.Encode(package, charactersPerCode: 600);
+        Assert.True(codes.Count > 2);
+
+        var collector = new ExchangeQrCodes.Collector();
+        Assert.Null(collector.Add(codes[^1])); // lus dans le désordre : le dernier d'abord
+        Assert.Equal(codes.Count, collector.LastRead);
+        Assert.Equal(Enumerable.Range(1, codes.Count - 1), collector.Missing);
+
+        Assert.Null(collector.Add(codes[0]));
+        Assert.Equal(1, collector.LastRead);
+        Assert.Equal(Enumerable.Range(2, codes.Count - 2), collector.Missing);
+    }
+
+    [Fact]
     public void Package_FromANewerVersion_OrAnotherApp_IsRefused()
     {
         var json = ExchangeArchive.ToJson(new ExchangePackage { Version = ExchangePackage.CurrentVersion + 1 });

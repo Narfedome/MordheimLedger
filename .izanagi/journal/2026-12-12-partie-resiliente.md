@@ -21,3 +21,7 @@
 - Tâche 3 : mineur (jugement) : onglet Adversaires garde les points « Connecté » d'avant la coupure chez l'invité qui se reconnecte ; « depuis n min » part de la réception du snapshot (~45 s de retard). À reprendre à la revue de tranche.
 - Tâche 3 : mineur (préexistant) : SlowLargeMessage_IsNotASilence instable dans la suite complète (2/3) ; diagnostic lancé.
 - Tâche 3 : terminée (commits bb1989e..b954410, 3 constats notés)
+- Tâche 1 : diagnostic de SlowLargeMessage_IsNotASilence : test fragile sous charge (pauses de planification de 0,3-0,94 s du processus de test, relais dans le même processus), pas un défaut du code. Décision : marge de silence à 3 s dans les tests de transfert lent et LobbyResilienceTests hors parallélisation, parce que les pauses mesurées approchent 1 s. Si c'est faux : tests réseau un peu plus longs.
+- Tâche 1 : tour de correction 2/3 (1 traité, 0 ouvert : instabilité de SlowLargeMessage, marge de 3 s et tests réseau hors parallélisation, commits 05f7576..03d0cfe)
+- Tâche 1 : mineur (jugement) : le test ..._WhenTheTestProcessStalls protège la marge de délai plus que le code (~20 s) ; à trancher avec l'utilisateur.
+- Tâche 1 : mineur (jugement) : couche intégration de check.sh passée de ~46 s à ~1 min 50 s.

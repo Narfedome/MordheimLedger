@@ -12,14 +12,22 @@ public sealed record ConsumedItem(int? WarriorEquipmentId, int? WarbandEquipment
 /// effet : rien à écrire).</summary>
 public sealed record AfterBattleResult(int WarriorId, int EquipmentItemId, AfterBattleOutcome Outcome);
 
+/// <summary>Voir SingleUseService.</summary>
+public interface ISingleUseService
+{
+    Task StartGameAsync(int warbandId, IReadOnlyList<GameItemUse> uses);
+    Task LeaveForAddictionAsync(Warrior warrior);
+    Task FinishGameAsync(int warbandId, IReadOnlyCollection<Warrior> roster, IReadOnlyList<ConsumedItem> usedDuringBattle, IReadOnlyList<AfterBattleResult> results, string languageCode);
+}
+
 /// <summary>Écritures des objets à usage unique. Comme les services de la Fin de partie, il applique des décisions déjà
 /// prises dans l'appli (cases, jets) et n'écrit aucune phrase d'Historique.</summary>
-public sealed class SingleUseService
+public sealed class SingleUseService : ISingleUseService
 {
     private readonly IWarbandService _warbands;
-    private readonly ILibraryService _library;
+    private readonly ILibraryReader _library;
 
-    public SingleUseService(IWarbandService warbands, ILibraryService library)
+    public SingleUseService(IWarbandService warbands, ILibraryReader library)
     {
         _warbands = warbands;
         _library = library;

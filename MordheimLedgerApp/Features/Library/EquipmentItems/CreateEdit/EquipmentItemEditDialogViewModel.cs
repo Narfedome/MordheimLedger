@@ -117,7 +117,7 @@ public partial class EquipmentItemEditDialogViewModel : DialogViewModel<bool>
     private bool lossLeaderOnly;
 
     public EquipmentItemEditDialogViewModel(EquipmentItem item, string title, IWarbandArchetypePickerService warbandPicker,
-        IReadOnlyList<WarbandArchetype> allWarbandArchetypes, ISpecialRulePickerService specialRulePicker, ILibraryService libraryService)
+        IReadOnlyList<WarbandArchetype> allWarbandArchetypes, ISpecialRulePickerService specialRulePicker, ILibraryReader libraryService)
     {
         this.item = item;
         this.title = title;
@@ -158,10 +158,10 @@ public partial class EquipmentItemEditDialogViewModel : DialogViewModel<bool>
         _ = ResolveRulesAsync(libraryService);
     }
 
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
 
     /// <summary>Règles gagnées de la table : retrouvées dans le catalogue pour afficher leur nom.</summary>
-    private async Task ResolveRulesAsync(ILibraryService libraryService)
+    private async Task ResolveRulesAsync(ILibraryReader libraryService)
     {
         var outcomes = Item.SingleUse?.AfterBattle ?? new List<AfterBattleOutcome>();
         if (outcomes.All(o => o.Kind != AfterBattleOutcomeKind.GainSpecialRule)) return;
@@ -251,7 +251,7 @@ public partial class EquipmentItemEditDialogViewModel : DialogViewModel<bool>
         };
     }
 
-    private async Task LoadRacesAsync(ILibraryService libraryService)
+    private async Task LoadRacesAsync(ILibraryReader libraryService)
     {
         _allRaces = await libraryService.GetRacesAsync(LocalizationService.Instance.Language);
         foreach (var race in _allRaces.Where(r => Item.NoEffectOnRaceIds.Contains(r.Id)))

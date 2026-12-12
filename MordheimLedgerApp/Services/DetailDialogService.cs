@@ -28,7 +28,7 @@ namespace MordheimLedgerApp.Services;
 /// chips, added in the same session) briefly used the wrong dialog (the generic ChipDetailDialog)
 /// instead of the full recap. Centralizing here means every future caller gets full parity for free.
 ///
-/// Singleton (matches ILibraryService/IWarbandService) - MAUI has no real per-request DI scope like
+/// Singleton (matches ILibraryReader/IWarbandService) - MAUI has no real per-request DI scope like
 /// ASP.NET Core, so Scoped would behave identically to Singleton here anyway, and this service is
 /// stateless besides. Doesn't extend BaseViewModel/DialogViewModel (this is a plain service, not a
 /// ViewModel) - CurrentPage is duplicated from BaseViewModel.ShowDialogAsync's own resolution rather
@@ -83,9 +83,9 @@ public interface IDetailDialogService
 
 public class DetailDialogService : IDetailDialogService
 {
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
 
-    public DetailDialogService(ILibraryService libraryService) => _libraryService = libraryService;
+    public DetailDialogService(ILibraryReader libraryService) => _libraryService = libraryService;
 
     // Voir BaseViewModel.CurrentPage - même résolution exacte, dupliquée ici car privée là-bas et
     // c'est le seul autre endroit qui en a besoin (ce service n'est pas un ViewModel).

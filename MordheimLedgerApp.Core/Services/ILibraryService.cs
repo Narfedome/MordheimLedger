@@ -5,8 +5,9 @@ namespace MordheimLedgerApp.Core.Services;
 /// <summary>The editable catalog side: warband/warrior archetypes and the equipment Trading Post.
 /// Name/Description are resolved translations - every method takes the caller's current UI language
 /// code (see MordheimLedgerApp.Services.LocalizationService.Language) so Core stays free of any MAUI
-/// dependency while still being able to resolve/write per-language text.</summary>
-public interface ILibraryService
+/// dependency while still being able to resolve/write per-language text.
+/// Lecture seule ici - ce dont ont besoin la plupart des écrans (recrutement, Fin de partie, sélecteurs).</summary>
+public interface ILibraryReader
 {
     /// <summary>Voir AppDatabase.DataVersion.</summary>
     int DataVersion { get; }
@@ -90,6 +91,13 @@ public interface ILibraryService
     /// per creature body type, see Models.Library.RacialProfile.</summary>
     Task<List<RacialProfile>> GetRacialProfilesAsync(string languageCode);
 
+    /// <summary>Où une race est citée (bandes, types de guerrier, Francs-Tireurs, Dramatis Personae).</summary>
+    Task<Core.Rules.RaceUsage> GetRaceUsageAsync(int raceId);
+}
+
+/// <summary>Écriture du catalogue - réservée au Codex (formulaires d'édition, suppressions).</summary>
+public interface ILibraryWriter
+{
     /// <summary>Inserts (Id == 0) or updates. Editing a row whose current Source is Official flips it
     /// to Modified. Name/Description are written as the translation value for languageCode - any other
     /// language's existing translation is left untouched. Also replaces the band's SpecialRule and
@@ -146,7 +154,10 @@ public interface ILibraryService
     /// « race de la bande », une bande sur aucune race. Voir GetRaceUsageAsync pour prévenir avant.</summary>
     Task DeleteRaceAsync(int raceId);
 
-    /// <summary>Où une race est citée (bandes, types de guerrier, Francs-Tireurs, Dramatis Personae).</summary>
-    Task<Core.Rules.RaceUsage> GetRaceUsageAsync(int raceId);
     Task DeleteRacialProfileAsync(int racialProfileId);
+}
+
+/// <summary>Lecture et écriture : le service complet, pour les écrans du Codex qui font les deux.</summary>
+public interface ILibraryService : ILibraryReader, ILibraryWriter
+{
 }

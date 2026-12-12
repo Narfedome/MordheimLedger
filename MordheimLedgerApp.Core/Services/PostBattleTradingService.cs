@@ -18,9 +18,16 @@ public enum PersonaPayment
 
 public sealed record PersonaRecruitment(DramatisPersona Persona, PersonaPayment Payment, int Amount);
 
+/// <summary>Voir PostBattleTradingService.</summary>
+public interface IPostBattleTradingService
+{
+    Task ApplyReserveAsync(int warbandId, IReadOnlyList<StashLine> original, IReadOnlyList<StashLine> final);
+    Task ApplyRareItemSearchAsync(Warband warband, IEnumerable<int> itemCosts, IEnumerable<PersonaRecruitment> recruitments, IReadOnlyList<EquipmentItem> catalog);
+}
+
 /// <summary>Écritures de la réserve et de la recherche d'objets rares en fin de partie (sorties du wizard le
 /// 2026-11-11, même principe qu'AdvancementService) : le wizard décide, ce service applique.</summary>
-public sealed class PostBattleTradingService
+public sealed class PostBattleTradingService : IPostBattleTradingService
 {
     private readonly IWarbandService _warbands;
 

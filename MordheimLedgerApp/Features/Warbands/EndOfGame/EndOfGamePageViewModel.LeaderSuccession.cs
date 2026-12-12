@@ -264,7 +264,7 @@ public partial class EndOfGamePageViewModel
 
     // --- Terminer ---------------------------------------------------------------------------------------
 
-    private LeaderSuccessionService LeaderSuccession => new(_warbandService);
+    private ILeaderSuccessionService LeaderSuccession => _services.LeaderSuccession;
 
     /// <summary>Applique le choix de l'étape : le Héros choisi gagne la règle Chef (et la magie de la bande si elle le
     /// prévoit). Après la promotion (un promu a alors son Id) et toutes les morts de la partie.</summary>

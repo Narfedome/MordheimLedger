@@ -34,7 +34,7 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
     private readonly ISpecialRulePickerService _specialRulePicker;
     private readonly IMagicSchoolPickerService _magicSchoolPicker;
     private readonly IDetailDialogService _detailDialogs;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
 
     protected override bool CancelResult => false;
 
@@ -84,7 +84,7 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
 
     public HiredSwordEditDialogViewModel(HiredSword item, string title, IWarbandArchetypePickerService warbandPicker,
         IEquipmentPickerService equipmentPicker, ISpecialRulePickerService specialRulePicker, IMagicSchoolPickerService magicSchoolPicker,
-        IDetailDialogService detailDialogs, ILibraryService libraryService, IReadOnlyList<WarbandArchetype> allWarbandArchetypes,
+        IDetailDialogService detailDialogs, ILibraryReader libraryService, IReadOnlyList<WarbandArchetype> allWarbandArchetypes,
         IReadOnlyList<EquipmentItem> initialStartingEquipment)
     {
         this.item = item;

@@ -3978,4 +3978,444 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   <data name="HonorableMentionEquipmentFormat" xml:space="preserve">
     <value>Equipment when leaving: {0}</value>
   </data>
+  <data name="BackupTitle" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="BackupExportDesc" xml:space="preserve">
+    <value>Saves all your warbands, the Codex, photos and settings to a file, to keep or to open on another device.</value>
+  </data>
+  <data name="BackupExportButton" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="BackupExportDone" xml:space="preserve">
+    <value>Backup saved: {0}</value>
+  </data>
+  <data name="BackupRestoreDesc" xml:space="preserve">
+    <value>Replaces all the data on this device with the content of a backup file.</value>
+  </data>
+  <data name="BackupRestoreButton" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="BackupRestorePick" xml:space="preserve">
+    <value>Choose a backup</value>
+  </data>
+  <data name="BackupRestoreTitle" xml:space="preserve">
+    <value>Restore a backup</value>
+  </data>
+  <data name="BackupRestoreConfirm" xml:space="preserve">
+    <value>Backup from {0} ({1} warband(s)).
+
+All the current data on this device will be replaced. A copy is kept: you can undo this restore from the Settings.</value>
+  </data>
+  <data name="BackupRestoreAction" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="BackupRestoreDone" xml:space="preserve">
+    <value>Backup restored. Restart the app to refresh the screens already open and apply the settings.</value>
+  </data>
+  <data name="BackupUndoDesc" xml:space="preserve">
+    <value>Go back to the data from before the restore of {0}.</value>
+  </data>
+  <data name="BackupUndoButton" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="BackupUndoTitle" xml:space="preserve">
+    <value>Undo the restore</value>
+  </data>
+  <data name="BackupUndoConfirm" xml:space="preserve">
+    <value>The data from before the last restore will replace the current data.</value>
+  </data>
+  <data name="BackupUndoAction" xml:space="preserve">
+    <value>Go back</value>
+  </data>
+  <data name="BackupUndoDone" xml:space="preserve">
+    <value>Restore undone. Restart the app to refresh the screens already open.</value>
+  </data>
+  <data name="BackupNotABackup" xml:space="preserve">
+    <value>This file is not a Mordheim Ledger backup.</value>
+  </data>
+  <data name="BackupDamaged" xml:space="preserve">
+    <value>This backup is damaged: nothing was changed.</value>
+  </data>
+  <data name="BackupFromNewerApp" xml:space="preserve">
+    <value>This backup comes from a newer version of the app: update it to restore the backup.</value>
+  </data>
+  <data name="ShareButton" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ImportButton" xml:space="preserve">
+    <value>Import a file</value>
+  </data>
+  <data name="ImportPick" xml:space="preserve">
+    <value>Choose a Mordheim Ledger file</value>
+  </data>
+  <data name="ImportTitle" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="ImportAction" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="ImportWarbandHeading" xml:space="preserve">
+    <value>Warband</value>
+  </data>
+  <data name="ImportWarbandDetail" xml:space="preserve">
+    <value>{0} · {1} model(s)</value>
+  </data>
+  <data name="ImportWarbandExisting" xml:space="preserve">
+    <value>Already on this device ("{0}").</value>
+  </data>
+  <data name="ImportReplace" xml:space="preserve">
+    <value>Replace my version</value>
+  </data>
+  <data name="ImportReplaceHint" xml:space="preserve">
+    <value>It becomes the one from the file.</value>
+  </data>
+  <data name="ImportAddCopy" xml:space="preserve">
+    <value>Add a copy</value>
+  </data>
+  <data name="ImportAddCopyHint" xml:space="preserve">
+    <value>Both warbands are kept.</value>
+  </data>
+  <data name="ImportNewHeading" xml:space="preserve">
+    <value>New in your Codex</value>
+  </data>
+  <data name="ImportNewOfficial" xml:space="preserve">
+    <value>{0} · official, from a newer version of the app</value>
+  </data>
+  <data name="ImportConflictNote" xml:space="preserve">
+    <value>Different from yours.</value>
+  </data>
+  <data name="ImportReceived" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="ImportTakeIncoming" xml:space="preserve">
+    <value>Take the received one</value>
+  </data>
+  <data name="ImportUnchanged" xml:space="preserve">
+    <value>{0} Codex entr(y/ies) already present: nothing to do.</value>
+  </data>
+  <data name="ImportMissingContent" xml:space="preserve">
+    <value>This file uses content this device doesn't know: update the app, then try again.</value>
+  </data>
+  <data name="ImportUnreadable" xml:space="preserve">
+    <value>This file is not a Mordheim Ledger file, or it comes from a newer version of the app.</value>
+  </data>
+  <data name="ImportDone" xml:space="preserve">
+    <value>Import done: {0} warband(s), {1} entr(y/ies) added to the Codex, {2} replaced.</value>
+  </data>
+  <data name="ImportNothing" xml:space="preserve">
+    <value>Everything in this file is already on this device: nothing to import.</value>
+  </data>
+  <data name="ShareTitle" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ShareAsFile" xml:space="preserve">
+    <value>File (photos and Codex included)</value>
+  </data>
+  <data name="ShareAsQr" xml:space="preserve">
+    <value>QR code</value>
+  </data>
+  <data name="QrTooLarge" xml:space="preserve">
+    <value>Too large for QR codes: share the file instead.</value>
+  </data>
+  <data name="QrPosition" xml:space="preserve">
+    <value>QR {0}/{1}</value>
+  </data>
+  <data name="QrWarbandHint" xml:space="preserve">
+    <value>Scan with Mordheim Ledger: Warbands › Import › Scan a QR code. The warband travels alone: its custom or modified Codex entries are shared separately, with their own QR.</value>
+  </data>
+  <data name="QrCatalogHint" xml:space="preserve">
+    <value>Scan with Mordheim Ledger: Warbands › Import › Scan a QR code.</value>
+  </data>
+  <data name="QrScanTitle" xml:space="preserve">
+    <value>Scan a QR code</value>
+  </data>
+  <data name="QrScanHint" xml:space="preserve">
+    <value>Point at the QR code shown on the other device.</value>
+  </data>
+  <data name="QrScanProgress" xml:space="preserve">
+    <value>QR {0}/{1} read. Still to read: {2}.</value>
+  </data>
+  <data name="QrScanProgressPopup" xml:space="preserve">
+    <value>QR {0}/{1} read. Now show on the other device: {2}, then point at it.</value>
+  </data>
+  <data name="QrScanForeign" xml:space="preserve">
+    <value>This QR is not a Mordheim Ledger code.</value>
+  </data>
+  <data name="QrScanPickFile" xml:space="preserve">
+    <value>Choose a file</value>
+  </data>
+  <data name="QrScanNoCamera" xml:space="preserve">
+    <value>Without camera access the app can't read QR codes. You can allow it in Android settings, or import the file.</value>
+  </data>
+  <data name="QrCodeName" xml:space="preserve">
+    <value>QR code</value>
+  </data>
+  <data name="ImportChooseFile" xml:space="preserve">
+    <value>Choose a file</value>
+  </data>
+  <data name="ImportScanQr" xml:space="preserve">
+    <value>Scan a QR code</value>
+  </data>
+  <data name="ImportMissingCustom" xml:space="preserve">
+    <value>This warband uses {0} Codex entr(y/ies) that are not on this device. Have them shared first (QR or file), then try again.</value>
+  </data>
+  <data name="StartGameSolo" xml:space="preserve">
+    <value>Solo game</value>
+  </data>
+  <data name="StartGameConnected" xml:space="preserve">
+    <value>Connected game (other players on the same Wi-Fi)</value>
+  </data>
+  <data name="LobbyTitle" xml:space="preserve">
+    <value>Connected game</value>
+  </data>
+  <data name="LobbySubtitleHost" xml:space="preserve">
+    <value>You are the host</value>
+  </data>
+  <data name="LobbySubtitleGuest" xml:space="preserve">
+    <value>Waiting for the host to start</value>
+  </data>
+  <data name="LobbyAddress" xml:space="preserve">
+    <value>Local network · {0}</value>
+  </data>
+  <data name="LobbyOrCode" xml:space="preserve">
+    <value>Scan the QR, or enter the code:</value>
+  </data>
+  <data name="LobbyHostHint" xml:space="preserve">
+    <value>Other players: Warbands › Join a game. Everyone must be on the same Wi-Fi, or on one phone's hotspot.</value>
+  </data>
+  <data name="LobbyStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="LobbyWaitingHost" xml:space="preserve">
+    <value>Waiting…</value>
+  </data>
+  <data name="LobbyCloseGame" xml:space="preserve">
+    <value>Close the game</value>
+  </data>
+  <data name="LobbyLeave" xml:space="preserve">
+    <value>Leave the game</value>
+  </data>
+  <data name="LobbyLeaveTitle" xml:space="preserve">
+    <value>Leave the connected game</value>
+  </data>
+  <data name="LobbyLeaveConfirm" xml:space="preserve">
+    <value>Opposing warbands will no longer be available. If you are the host, the game closes for everyone.</value>
+  </data>
+  <data name="LobbyYou" xml:space="preserve">
+    <value>{0} (you)</value>
+  </data>
+  <data name="LobbyPlayerWarband" xml:space="preserve">
+    <value>{0} · {1} · Rating {2}</value>
+  </data>
+  <data name="LobbyChoosingWarband" xml:space="preserve">
+    <value>choosing a warband…</value>
+  </data>
+  <data name="LobbyPlayers" xml:space="preserve">
+    <value>Players ({0}/{1})</value>
+  </data>
+  <data name="LobbyWrongCode" xml:space="preserve">
+    <value>Wrong code, or a device with another version of the app.</value>
+  </data>
+  <data name="LobbyFull" xml:space="preserve">
+    <value>The game is full (4 players).</value>
+  </data>
+  <data name="LobbyAlreadyStarted" xml:space="preserve">
+    <value>The game has already started.</value>
+  </data>
+  <data name="LobbyHostClosed" xml:space="preserve">
+    <value>The host closed the game.</value>
+  </data>
+  <data name="LobbyConnectionLost" xml:space="preserve">
+    <value>The connection to the game was lost. Check that you are on the same Wi-Fi as the host.</value>
+  </data>
+  <data name="ConnectedGameEndedCaptives" xml:space="preserve">
+    <value>Captive exchanges still in progress are now decided at the table.</value>
+  </data>
+  <data name="LobbyNoNetworkTitle" xml:space="preserve">
+    <value>No local network</value>
+  </data>
+  <data name="LobbyNoNetwork" xml:space="preserve">
+    <value>Devices must be on the same Wi-Fi. Without Wi-Fi, one player turns on their phone's hotspot and the others connect to it: the game uses no mobile data. Offline, you can still exchange warbands by QR code or file.</value>
+  </data>
+  <data name="LobbyJoinTitle" xml:space="preserve">
+    <value>Join a game</value>
+  </data>
+  <data name="LobbyJoinAction" xml:space="preserve">
+    <value>Join</value>
+  </data>
+  <data name="LobbyYourName" xml:space="preserve">
+    <value>Your name</value>
+  </data>
+  <data name="LobbyNearbyGames" xml:space="preserve">
+    <value>Nearby games</value>
+  </data>
+  <data name="LobbySearching" xml:space="preserve">
+    <value>Looking for open games on this network…</value>
+  </data>
+  <data name="LobbyGameOf" xml:space="preserve">
+    <value>{0}'s game</value>
+  </data>
+  <data name="LobbyGamePlayers" xml:space="preserve">
+    <value>{0}/{1} players</value>
+  </data>
+  <data name="LobbyScanQr" xml:space="preserve">
+    <value>Scan the QR</value>
+  </data>
+  <data name="LobbyEnterCode" xml:space="preserve">
+    <value>Enter the code</value>
+  </data>
+  <data name="LobbyEnterCodeTitle" xml:space="preserve">
+    <value>Game code</value>
+  </data>
+  <data name="LobbyEnterCodeMessage" xml:space="preserve">
+    <value>The code shown in the host's waiting room (6 characters).</value>
+  </data>
+  <data name="LobbyCodeInvalid" xml:space="preserve">
+    <value>This code is not valid: 6 letters and digits.</value>
+  </data>
+  <data name="LobbyCodeNotFound" xml:space="preserve">
+    <value>No game with this code on this network. Check the code and that you are on the same Wi-Fi as the host, or scan their QR.</value>
+  </data>
+  <data name="LobbyYourWarband" xml:space="preserve">
+    <value>Your warband</value>
+  </data>
+  <data name="LobbyNoWarband" xml:space="preserve">
+    <value>No warband available (a warband already in a game can't join another).</value>
+  </data>
+  <data name="LobbyWarbandChoiceDetail" xml:space="preserve">
+    <value>{0} · Rating {1}</value>
+  </data>
+  <data name="LobbyScanHint" xml:space="preserve">
+    <value>Point at the QR in the host's waiting room.</value>
+  </data>
+  <data name="LobbyScanForeign" xml:space="preserve">
+    <value>This QR is not a connected game.</value>
+  </data>
+  <data name="TabOpponents" xml:space="preserve">
+    <value>Opponents</value>
+  </data>
+  <data name="OpponentSubtitle" xml:space="preserve">
+    <value>{0}'s warband · read only</value>
+  </data>
+  <data name="OpponentSummary" xml:space="preserve">
+    <value>{0} · Treasury: {1} GC · Wyrdstone: {2} · Rating {3}</value>
+  </data>
+  <data name="OpponentInjuries" xml:space="preserve">
+    <value>Injuries</value>
+  </data>
+  <data name="ConnectedWinnerHeading" xml:space="preserve">
+    <value>Winner of the game (shared with the other players)</value>
+  </data>
+  <data name="ConnectedWinnerYou" xml:space="preserve">
+    <value>You ({0})</value>
+  </data>
+  <data name="ConnectedWinnerPlayer" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="ConnectedResultChosenBy" xml:space="preserve">
+    <value>Chosen by {0}: {1}. You can change it if you disagree.</value>
+  </data>
+  <data name="ConnectedResultDisagreeDraw" xml:space="preserve">
+    <value>{0} declared a draw.</value>
+  </data>
+  <data name="ConnectedResultDisagreeYou" xml:space="preserve">
+    <value>{0} declared your warband the winner.</value>
+  </data>
+  <data name="ConnectedResultDisagreeSelf" xml:space="preserve">
+    <value>{0} declared themselves the winner.</value>
+  </data>
+  <data name="ConnectedResultDisagreeOther" xml:space="preserve">
+    <value>{0} declared {1} the winner.</value>
+  </data>
+  <data name="ConnectedCaptorPh" xml:space="preserve">
+    <value>Captured by</value>
+  </data>
+  <data name="ConnectedCaptureWaiting" xml:space="preserve">
+    <value>Waiting for {0}'s ransom offer…</value>
+  </data>
+  <data name="ConnectedCapturePaid" xml:space="preserve">
+    <value>Ransom paid ({0} gc): the warrior returns.</value>
+  </data>
+  <data name="ConnectedCaptureRefused" xml:space="preserve">
+    <value>Ransom refused: the warrior is lost.</value>
+  </data>
+  <data name="ConnectedCaptureManual" xml:space="preserve">
+    <value>Decided at the table: enter the outcome below.</value>
+  </data>
+  <data name="ConnectedCaptureChooseCaptor" xml:space="preserve">
+    <value>Choose who captured this warrior.</value>
+  </data>
+  <data name="ConnectedCaptureOffer" xml:space="preserve">
+    <value>{0} offers to return them for {1} gc.</value>
+  </data>
+  <data name="ConnectedCaptureTreasury" xml:space="preserve">
+    <value>Treasury: {0} gc → {1} gc</value>
+  </data>
+  <data name="ConnectedCapturePendingError" xml:space="preserve">
+    <value>Answer the offer, or decide at the table.</value>
+  </data>
+  <data name="ConnectedRansomPay" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="ConnectedRansomRefuse" xml:space="preserve">
+    <value>Refuse</value>
+  </data>
+  <data name="ConnectedRansomSend" xml:space="preserve">
+    <value>Offer ransom</value>
+  </data>
+  <data name="ConnectedDecideAtTable" xml:space="preserve">
+    <value>Decide at the table</value>
+  </data>
+  <data name="ConnectedCaptiveDetail" xml:space="preserve">
+    <value>{1}'s {0} ({2})</value>
+  </data>
+  <data name="ConnectedCaptiveOffered" xml:space="preserve">
+    <value>Ransom of {0} gc offered, waiting for {1}'s answer…</value>
+  </data>
+  <data name="ConnectedCaptiveAccepted" xml:space="preserve">
+    <value>Ransom paid: {0} gc received.</value>
+  </data>
+  <data name="ConnectedCaptiveRefused" xml:space="preserve">
+    <value>{0} refused the ransom: choose the prisoner's fate.</value>
+  </data>
+  <data name="ConnectedCaptiveManual" xml:space="preserve">
+    <value>Decided at the table: enter them in the prisoners below if needed.</value>
+  </data>
+  <data name="ConnectedCaptiveOfferRequired" xml:space="preserve">
+    <value>Offer a ransom, or decide at the table.</value>
+  </data>
+  <data name="ConnectedCaptiveAwaitingAnswer" xml:space="preserve">
+    <value>Waiting for the answer to your offer.</value>
+  </data>
+  <data name="HistoryConnectedCaptiveRansomedSentence" xml:space="preserve">
+    <value>{0} was returned to {1} for a ransom of {2} gc.</value>
+  </data>
+  <data name="ConnectedPairCorruptionOptionFormat" xml:space="preserve">
+    <value>Corruption of {0}, with {1} (A Fistful of Crowns)</value>
+  </data>
+  <data name="CancelGameButton" xml:space="preserve">
+    <value>Cancel game</value>
+  </data>
+  <data name="CancelGameTitle" xml:space="preserve">
+    <value>Cancel this game?</value>
+  </data>
+  <data name="CancelGameConfirm" xml:space="preserve">
+    <value>The warband will no longer be in a game and can start a new one. Nothing is recorded: no experience, income or injuries. What was noted before the game stays in the History.</value>
+  </data>
+  <data name="CancelGameKeep" xml:space="preserve">
+    <value>Keep playing</value>
+  </data>
+  <data name="SupportReminderMessage" xml:space="preserve">
+    <value>Mordheim Ledger is free and will stay free, connected games included. If it helps at your table, a coffee helps keep it going.</value>
+  </data>
+  <data name="SupportReminderSupport" xml:space="preserve">
+    <value>Buy me a coffee</value>
+  </data>
+  <data name="SupportReminderLater" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="SupportReminderNever" xml:space="preserve">
+    <value>Don't ask again</value>
+  </data>
 </root>

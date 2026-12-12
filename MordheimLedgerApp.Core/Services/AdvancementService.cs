@@ -12,10 +12,17 @@ public sealed record AdvanceResult(IReadOnlyList<Skill> Skills, Spell? Spell, Ch
     public static AdvanceResult None { get; } = new([], null, null);
 }
 
+/// <summary>Voir AdvancementService.</summary>
+public interface IAdvancementService
+{
+    Task ApplyAdvanceAsync(Warrior target, AdvanceResult result);
+    Task<Warrior> PromoteHenchmanAsync(Warrior group, Warrior promotedDraft, AdvanceResult heroAdvance, AdvanceResult? remainderAdvance, int explorationExperience = 0);
+}
+
 /// <summary>Application en base des progressions de la Fin de partie - sortie du wizard (MAUI) le 2026-11-11
 /// pour être couverte par des tests d'intégration, après quatre bugs trouvés en recette sur la promotion.
 /// Ne fait aucun jet et n'écrit aucune phrase d'Historique : le wizard décide, ce service applique.</summary>
-public sealed class AdvancementService
+public sealed class AdvancementService : IAdvancementService
 {
     private readonly IWarbandService _warbands;
 

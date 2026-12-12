@@ -2,11 +2,21 @@ using MordheimLedgerApp.Core.Models;
 
 namespace MordheimLedgerApp.Core.Services;
 
+/// <summary>Voir LeaderSuccessionService.</summary>
+public interface ILeaderSuccessionService
+{
+    Task ApplySuccessionAsync(IReadOnlyList<Warrior> roster, Warrior newLeader, bool successorLearnsMagic, bool alreadySpellcaster);
+    Task ApplyRehiredLeaderAsync(IReadOnlyList<Warrior> roster, Warrior rehiredLeader);
+    Task ConsumePendingSuccessorSpellAsync(Warrior warrior);
+    Task ArchiveAsync(Warband warband, DateTime archivedAt);
+    Task UnarchiveAsync(Warband warband);
+}
+
 /// <summary>Écritures liées au chef de la bande : succession après sa mort, retour d'un chef racheté (le Vampire), et
 /// archivage d'une bande (effondrée ou abandonnée). Comme les autres services de la Fin de partie, il applique des
 /// décisions déjà prises (le choix du Héros est fait dans le wizard, voir Core.Rules.LeaderSuccessionRules) et n'écrit
 /// aucune phrase d'Historique.</summary>
-public sealed class LeaderSuccessionService
+public sealed class LeaderSuccessionService : ILeaderSuccessionService
 {
     private readonly IWarbandService _warbands;
 

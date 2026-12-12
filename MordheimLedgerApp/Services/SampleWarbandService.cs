@@ -13,9 +13,9 @@ namespace MordheimLedgerApp.Services
         private const string ImportedKey = "sample_warband_imported";
 
         private readonly IWarbandService _warbandService;
-        private readonly ILibraryService _libraryService;
+        private readonly ILibraryReader _libraryService;
 
-        public SampleWarbandService(IWarbandService warbandService, ILibraryService libraryService)
+        public SampleWarbandService(IWarbandService warbandService, ILibraryReader libraryService)
         {
             _warbandService = warbandService;
             _libraryService = libraryService;

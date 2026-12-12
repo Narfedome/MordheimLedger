@@ -4,6 +4,20 @@ using MordheimLedgerApp.Core.Rules;
 
 namespace MordheimLedgerApp.Core.Services;
 
+/// <summary>Voir InjuryService.</summary>
+public interface IInjuryService
+{
+    Task<Injury> ResolveInjuryAsync(int roll, bool isHero, string fallbackText, string languageCode, int? branchSubRoll = null);
+    Task<bool> RecordInjuryAsync(Warrior warrior, Injury injury, SeriousInjuryOutcome? outcome);
+    Task<bool> ApplyEffectAsync(Warrior warrior, SeriousInjuryOutcome outcome);
+    Task AddHatredAsync(Warrior warrior, int? targetWarbandArchetypeId, string? targetFreeText);
+    Task CaptureAsync(Warband warband, Warrior warrior, int? ransom);
+    void WinPitFight(Warband warband, Warrior warrior);
+    Task LosePitFightAsync(Warrior warrior);
+    Task FinishWarriorAsync(Warrior warrior, bool changed);
+    Task StripEquipmentAsync(Warrior warrior);
+}
+
 /// <summary>Écritures des blessures de la Fin de partie (sorties du wizard le 2026-11-11, même principe
 /// qu'AdvancementService) : le wizard résout les jets et choisit l'ordre (jet principal, sous-jets de
 /// « Blessures multiples », relance d'un combat de gladiateur perdu), ce service applique chaque résultat.
@@ -11,7 +25,7 @@ namespace MordheimLedgerApp.Core.Services;
 /// La trésorerie (rançon, gain d'un combat de gladiateur) est modifiée sur l'objet Warband passé, sans le
 /// sauvegarder : la Fin de partie sauvegarde la bande une fois tout appliqué. Le guerrier non plus n'est pas
 /// sauvegardé à chaque résultat : voir FinishWarriorAsync.</summary>
-public sealed class InjuryService
+public sealed class InjuryService : IInjuryService
 {
     /// <summary>Gain d'un combat de gladiateur remporté (Vendu aux Fosses, 65).</summary>
     public const int PitFightWinGold = 50;
@@ -21,21 +35,24 @@ public sealed class InjuryService
 
     private readonly IWarbandService _warbands;
     private readonly ILibraryService _library;
-    private readonly string _languageCode;
     private List<Injury>? _catalog;
+    private string? _catalogLanguage;
 
-    public InjuryService(IWarbandService warbands, ILibraryService library, string languageCode)
+    public InjuryService(IWarbandService warbands, ILibraryService library)
     {
         _warbands = warbands;
         _library = library;
-        _languageCode = languageCode;
     }
 
     /// <summary>L'entrée du catalogue de blessures pour ce jet (et cette branche, pour 23/25) - créée à partir
     /// de fallbackText seulement si le jet ne correspond à aucune entrée officielle.</summary>
-    public async Task<Injury> ResolveInjuryAsync(int roll, bool isHero, string fallbackText, int? branchSubRoll = null)
+    public async Task<Injury> ResolveInjuryAsync(int roll, bool isHero, string fallbackText, string languageCode, int? branchSubRoll = null)
     {
-        _catalog ??= await _library.GetInjuriesAsync(_languageCode);
+        if (_catalog is null || _catalogLanguage != languageCode)
+        {
+            _catalog = await _library.GetInjuriesAsync(languageCode);
+            _catalogLanguage = languageCode;
+        }
         var category = isHero ? InjuryCategory.Hero : InjuryCategory.Henchman;
         // Jet hors table : une blessure déjà créée sous ce nom est réutilisée plutôt que dupliquée à chaque fois.
         var injury = InjuryCatalogLookup.Find(_catalog, category, roll, branchSubRoll)
@@ -43,7 +60,7 @@ public sealed class InjuryService
         if (injury is not null) return injury;
 
         injury = new Injury { Name = fallbackText, Category = category, Source = ContentSource.Official };
-        await _library.SaveInjuryAsync(injury, _languageCode);
+        await _library.SaveInjuryAsync(injury, languageCode);
         _catalog.Add(injury);
         return injury;
     }

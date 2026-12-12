@@ -31,7 +31,7 @@ public static class SampleWarband
     /// départ. Retourne null si la bibliothèque n'a plus l'une des entrées officielles nécessaires.</summary>
     /// <param name="henchmanGroupNames">Noms localisés des deux groupes d'hommes de main (Guerriers,
     /// Tireurs), dans l'ordre du roster - les héros gardent leur nom propre quelle que soit la langue.</param>
-    public static async Task<Warband?> CreateAsync(IWarbandService warbands, ILibraryService library,
+    public static async Task<Warband?> CreateAsync(IWarbandService warbands, ILibraryReader library,
         string languageCode, string warbandName, IReadOnlyList<string> henchmanGroupNames)
     {
         var archetype = (await library.GetWarbandArchetypesAsync(languageCode))

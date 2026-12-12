@@ -18,7 +18,7 @@ namespace MordheimLedgerApp.Features.Warbands;
 public partial class WarbandDetailViewModel : BaseViewModel
 {
     private readonly IWarbandService _warbandService;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly IDetailDialogService _detailDialogs;
     private readonly IEquipmentPickerService _equipmentPicker;
     private readonly ISkillPickerService _skillPicker;
@@ -69,7 +69,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
     private async Task UnarchiveAsync()
     {
         if (Warband is not { IsArchived: true } warband) return;
-        await new LeaderSuccessionService(_warbandService).UnarchiveAsync(warband);
+        await _leaderSuccession.UnarchiveAsync(warband);
         await LoadAsync(WarbandId);
     }
 
@@ -179,13 +179,42 @@ public partial class WarbandDetailViewModel : BaseViewModel
     private ObservableCollection<HistoryEntry> historyEntries = new();
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowRosterTab))]
     private bool showHistory;
 
-    public WarbandDetailViewModel(IWarbandService warbandService, ILibraryService libraryService, IDetailDialogService detailDialogs,
+    /// <summary>Onglet Adversaires (v2, lot 4a - maquette « Partie connectée », variante 3A) : visible pendant une partie
+    /// connectée jouée avec cette bande.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowRosterTab))]
+    private bool showOpponents;
+
+    public bool ShowRosterTab => !ShowHistory && !ShowOpponents;
+
+    [ObservableProperty]
+    private bool hasConnectedGame;
+
+    public ObservableCollection<Lobby.OpponentRow> Opponents { get; } = [];
+
+    private readonly LobbySession _lobby;
+
+    private readonly ILeaderSuccessionService _leaderSuccession;
+    private readonly IWarriorDepartureService _departures;
+    private readonly ISingleUseService _singleUse;
+
+    public WarbandDetailViewModel(IWarbandService warbandService, ILibraryReader libraryService, IDetailDialogService detailDialogs,
         IEquipmentPickerService equipmentPicker, ISkillPickerService skillPicker, IInjuryPickerService injuryPicker,
         ISpellPickerService spellPicker, IMutationPickerService mutationPicker, IHiredSwordPickerService hiredSwordPicker,
-        IDramatisPersonaPickerService dramatisPersonaPicker, ISellEquipmentPickerService sellEquipmentPicker)
+        IDramatisPersonaPickerService dramatisPersonaPicker, ISellEquipmentPickerService sellEquipmentPicker,
+        Core.Exchange.ExchangeService exchange, LobbySession lobby, ILeaderSuccessionService leaderSuccession,
+        IWarriorDepartureService departures, ISingleUseService singleUse)
     {
+        _exchange = exchange;
+        _leaderSuccession = leaderSuccession;
+        _departures = departures;
+        _singleUse = singleUse;
+        _lobby = lobby;
+        WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, m) => ((WarbandDetailViewModel)r).RefreshConnectedGame());
+        WeakReferenceMessenger.Default.Register<LobbyEndedMessage>(this, (r, m) => ((WarbandDetailViewModel)r).OnConnectedGameEnded(m.Reason));
         _warbandService = warbandService;
         _libraryService = libraryService;
         _detailDialogs = detailDialogs;
@@ -290,6 +319,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
             HistoryEntries = new ObservableCollection<HistoryEntry>(data.History);
             GameBanner = data.GameBanner;
         });
+        await SyncConnectedGameAsync();
     }
 
     private sealed record RosterData(
@@ -344,6 +374,15 @@ public partial class WarbandDetailViewModel : BaseViewModel
             bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames, rows, inventory, history, gameBanner);
     }
 
+    private readonly Core.Exchange.ExchangeService _exchange;
+
+    /// <summary>Partage de la bande (v2, lots 2 et 3) : fichier .mordheim (bande, photos, contenu du Codex qu'elle
+    /// utilise) ou QR code(s) de la bande seule, voir BaseViewModel.ShareAsync.</summary>
+    [RelayCommand]
+    private Task ShareWarband() => Warband is { } warband
+        ? ShareAsync(warband.Name, isWarband: true, options => _exchange.ExportWarbandsAsync(new[] { warband.Id }, options))
+        : Task.CompletedTask;
+
     /// <summary>Ouvre l'inventaire de bande dans un dialog dédié (WarbandInventoryDialog) où chaque objet
     /// peut être réattribué à un guerrier via un simple ActionSheet - toujours recharger le roster à la
     /// fermeture, quel que soit le mode de fermeture (X ou auto-fermeture sur liste vide côté dialog),
@@ -363,10 +402,75 @@ public partial class WarbandDetailViewModel : BaseViewModel
     private static async Task BackAsync() => await Shell.Current.GoToAsync("..");
 
     [RelayCommand]
-    private void ShowRoster() => ShowHistory = false;
+    private void ShowRoster() => ShowHistory = ShowOpponents = false;
 
     [RelayCommand]
-    private void ShowHistoryTab() => ShowHistory = true;
+    private void ShowHistoryTab()
+    {
+        ShowOpponents = false;
+        ShowHistory = true;
+    }
+
+    [RelayCommand]
+    private void ShowOpponentsTab()
+    {
+        ShowHistory = false;
+        ShowOpponents = true;
+    }
+
+    /// <summary>Partie connectée de cette bande : adversaires à jour, onglet masqué quand elle se termine.</summary>
+    private void RefreshConnectedGame()
+    {
+        HasConnectedGame = Warband is { } warband && _lobby.IsPlayingWith(warband.Id);
+        if (!HasConnectedGame && ShowOpponents) ShowOpponents = false;
+        Opponents.Clear();
+        if (!HasConnectedGame) return;
+        foreach (var player in _lobby.Opponents)
+            Opponents.Add(new Lobby.OpponentRow(player.Id, player.Warband!.Name,
+                string.Format(Loc["LobbyPlayerWarband"], player.Name, player.Warband.ArchetypeName, player.Warband.Rating)));
+    }
+
+    /// <summary>Après chargement : lancer la partie d'un invité quand l'hôte vient de la commencer, et quitter la partie
+    /// connectée une fois la Fin de partie de cette bande terminée.</summary>
+    private async Task SyncConnectedGameAsync()
+    {
+        if (Warband is not { } warband) return;
+        if (_lobby.TakePendingStart(warband.Id) && !warband.GameInProgress) await RunStartGameAsync();
+        else if (_lobby.IsPlayingWith(warband.Id) && _lobby.LocalGameStarted && !warband.GameInProgress) await _lobby.LeaveAsync();
+        RefreshConnectedGame();
+    }
+
+    /// <summary>Hôte parti ou connexion perdue : prévenir, si c'est la fiche affichée qui jouait cette partie.</summary>
+    private async void OnConnectedGameEnded(Core.Lobby.LobbyCloseReason reason)
+    {
+        if (!HasConnectedGame || Shell.Current?.CurrentPage?.BindingContext != this) return;
+        await ShowInfoAsync(Loc["LobbyTitle"], Loc[Lobby.LobbyTexts.CloseReasonKey(reason)]);
+    }
+
+    [RelayCommand]
+    private Task OpenOpponent(Lobby.OpponentRow row) => Shell.Current.GoToAsync($"{nameof(Lobby.OpponentWarbandPage)}?playerId={row.PlayerId}");
+
+    /// <summary>« Annuler la partie » (v2, lot 4b) : la bande n'est plus « en partie », rien d'autre n'est enregistré ni
+    /// défait (ce que « Avant la partie » a noté reste dans l'Historique), sauf les objets à usage unique pris pour la partie
+    /// (1.6), qui restent sur la fiche. Quitte aussi la partie connectée en cours.</summary>
+    [RelayCommand]
+    private async Task CancelGame()
+    {
+        if (Warband is not { GameInProgress: true } warband) return;
+        if (!await ConfirmAsync(Loc["CancelGameTitle"], Loc["CancelGameConfirm"], Loc["CancelGameButton"], Loc["CancelGameKeep"], destructive: true)) return;
+        warband.GameInProgress = false;
+        await _warbandService.SaveWarbandAsync(warband);
+        await _warbandService.ReplaceGameItemUsesAsync(warband.Id, Array.Empty<GameItemUse>());
+        if (_lobby.IsPlayingWith(warband.Id)) await _lobby.LeaveAsync();
+        await LoadAsync(warband.Id);
+    }
+
+    [RelayCommand]
+    private async Task LeaveConnectedGame()
+    {
+        if (!await ConfirmAsync(Loc["LobbyLeaveTitle"], Loc["LobbyLeaveConfirm"], Loc["LobbyLeave"], Loc["BtnCancel"], destructive: true)) return;
+        await _lobby.LeaveAsync();
+    }
 
     /// <summary>"Rendre hostile" - Une Poignée d'Or (2026-09-01, Ulli &amp; Marquand uniquement, see
     /// WarriorRow.CanToggleHostile). Purely a manual player-facing bookkeeping toggle: the app can't

@@ -31,6 +31,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
     /// au Save - rien n'est persisté avant.</summary>
     public partial class WarbandEditDialogViewModel : DialogViewModel<bool>
     {
+
         /// <summary>Général/Guerriers/Équipement/Noms/Mercenaires/Noms - la 6e étape (noms des
         /// Francs-Tireurs) n'existe que si au moins un Franc-Tireur est engagé (2026-09-24, retour
         /// utilisateur - rien à nommer sinon). Un Franc-Tireur reste recrutable dès la toute première
@@ -40,15 +41,25 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         private int StepCount => (HasRecruitedHiredSwords ? 6 : 5) + (IsWizardMode ? 1 : 0);
 
         private readonly IWarbandArchetypePickerService _warbandArchetypePicker;
+
         private readonly IWarbandService _warbandService;
-        private readonly ILibraryService _libraryService;
+
+        private readonly ILibraryReader _libraryService;
+
         private readonly IDetailDialogService _detailDialogs;
+
         private readonly IEquipmentPickerService _equipmentPicker;
+
         private readonly ISkillPickerService _skillPicker;
+
         private readonly ISpellPickerService _spellPicker;
+
         private readonly IInjuryPickerService _injuryPicker;
+
         private readonly IMutationPickerService _mutationPicker;
+
         private readonly IHiredSwordPickerService _hiredSwordPicker;
+
         private bool _recruitableLoaded;
 
         /// <summary>Guerriers déjà en base retirés cette session (decrement confirmé sous leur effectif
@@ -60,6 +71,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         private readonly List<Warrior> _pendingFullDeletions = new();
 
         public bool IsWizardMode { get; }
+
         protected override bool CancelResult => false;
 
         /// <summary>Voir DialogViewModel.EditableState - les lignes de recrutement sont projetées sur leurs
@@ -92,6 +104,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         /// WarriorArchetypeId déjà liés à ses guerriers, ça n'a plus de sens une fois la bande créée. La
         /// puce elle-même (nom/récap) reste affichée et tapable (ShowArchetypeDetailCommand, inchangé).</summary>
         public ICommand? ArchetypeAddCommandOrNull => IsWizardMode ? AddArchetypeCommand : null;
+
         public ICommand? ArchetypeRemoveCommandOrNull => IsWizardMode ? RemoveArchetypeCommand : null;
 
         [ObservableProperty]
@@ -134,8 +147,11 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         [NotifyPropertyChangedFor(nameof(PrimaryButtonCommand))]
         [NotifyPropertyChangedFor(nameof(SecondaryButtonEnabled))]
         private int selectedTab;
+
         public bool IsGeneralTab => SelectedTab == 0;
+
         public bool IsWarriorsTab => SelectedTab == 1;
+
         public bool IsEquipmentTab => SelectedTab == 2;
 
         /// <summary>Juste après Équipement - nommage des Héros/groupes d'Hommes de main une fois leur
@@ -144,6 +160,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         /// equipement noms, franc tireur nom") - auparavant une 3e section partagée de la même étape,
         /// après Mercenaires.</summary>
         private const int WarriorNamesTabIndex = 3;
+
         public bool IsWarriorNamesTab => SelectedTab == WarriorNamesTabIndex;
 
         /// <summary>Juste après Noms (Héros/Hommes de main) - engagement des Francs-Tireurs, séparé de
@@ -158,83 +175,18 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         /// avant, dans sa propre étape depuis le 2026-09-01 (voir WarriorNamesTabIndex's own doc) plutôt
         /// que la 3e section de la même étape que les Héros/Hommes de main.</summary>
         private const int HiredSwordNamesTabIndex = 5;
+
         public bool IsHiredSwordNamesTab => SelectedTab == HiredSwordNamesTabIndex && HasRecruitedHiredSwords;
 
         /// <summary>Dernière étape en création pas à pas (voir StepCount) - 6e ou 7e selon qu'un Franc-Tireur
         /// est engagé : lecture seule de toute la bande avant Enregistrer (RecapLines).</summary>
         public bool IsRecapTab => IsWizardMode && SelectedTab == StepCount - 1;
 
-        /// <summary>"Nom — Rôle", ou le nom seul quand le guerrier n'a pas été nommé et porte donc déjà
-        /// le nom de son rôle (évite "Noble Nain — Noble Nain" dans le récapitulatif).</summary>
-        private static string WithRole(string name, string role, string suffix = "")
-            => string.Equals(name, role, StringComparison.CurrentCultureIgnoreCase)
-                ? $"{name}{suffix}"
-                : $"{name}{suffix} — {role}";
-
-        public string RecapTitle => Archetype is null ? Item.Name : $"{Item.Name} — {Archetype.Name}";
-
-        /// <summary>Mode Libre uniquement - Warband n'est pas observable, d'où une propriété du ViewModel
-        /// rafraîchie à chaque changement d'étape plutôt qu'un binding direct sur Item.WyrdstoneShards.</summary>
-        public string RecapWyrdstoneDisplay => $"{Loc["WarbandsWyrdstoneLabel"]} {Item.WyrdstoneShards}";
-
-        /// <summary>Valeur de bande des recrues de cette session (Core.Rules.WarbandRatingRules - même formule
-        /// que la fiche de bande), Francs-Tireurs compris.</summary>
-        public string RecapRatingDisplay
-        {
-            get
-            {
-                var rating = RecruitRows.Where(r => r.Count > 0).Sum(r =>
-                        r.NameSlots.Sum(s => WarbandRatingRules.WarriorContribution(r.Archetype.IsLargeCreature, s.Experience, 1, null))
-                        + r.HenchmanGroupDrafts.Sum(g => WarbandRatingRules.WarriorContribution(r.Archetype.IsLargeCreature, g.Experience, g.Count, null)))
-                    + RecruitedHiredSwordRows.Sum(h => WarbandRatingRules.WarriorContribution(false, 0, 1, h.HiredSword.BaseRating));
-                return $"{Loc["WarbandRatingPh"]} : {rating}";
-            }
-        }
-
-        /// <summary>Une ligne par Héros, groupe d'Hommes de main et Franc-Tireur recruté (voir WarbandRecapLine).</summary>
-        public IReadOnlyList<WarbandRecapLine> RecapLines
-        {
-            get
-            {
-                var lines = new List<WarbandRecapLine>();
-                foreach (var row in RecruitRows.Where(r => r.Count > 0))
-                {
-                    foreach (var slot in row.NameSlots)
-                    {
-                        var name = string.IsNullOrWhiteSpace(slot.Name) ? slot.DisplayLabel : slot.Name.Trim();
-                        lines.Add(new WarbandRecapLine(WithRole(name, row.Archetype.Name), RecapSlotDetails(slot)));
-                    }
-                    foreach (var group in row.HenchmanGroupDrafts)
-                        lines.Add(new WarbandRecapLine(WithRole(group.Name.Trim(), row.Archetype.Name, $" ({group.Count}×)"), RecapSlotDetails(group)));
-                }
-                foreach (var hiredSword in RecruitedHiredSwordRows)
-                    lines.Add(new WarbandRecapLine(WithRole(hiredSword.Name.Trim(), hiredSword.HiredSword.Name), string.Empty));
-                return lines;
-            }
-        }
-
-        private string RecapSlotDetails(RecruitSlot slot)
-        {
-            var parts = new List<string>();
-            void AddPart(string headingKey, IEnumerable<string> names)
-            {
-                var list = names.ToList();
-                if (list.Count > 0) parts.Add($"{Loc[headingKey]} : {string.Join(", ", list)}");
-            }
-
-            AddPart("WarbandCreateTabEquipment", slot.Equipment.Select(e => e.Name));
-            AddPart("WarriorsSkillsHeading", slot.Skills.Select(s => s.Name));
-            AddPart("WarriorsSpellsHeading", slot.Spells.Select(s => s.Name));
-            AddPart("WarriorsMutationsHeading", slot.Mutations.Select(m => m.Name));
-            AddPart("WarriorsInjuriesHeading", slot.Injuries.Select(i => i.Name));
-            if (IsExistingWarband && slot.Experience > 0) parts.Add($"{Loc["WarriorExperiencePh"]} : {slot.Experience}");
-            if (IsExistingWarband && slot.Profile.IsModified) parts.Add($"{Loc["WarbandCreateTabProfile"]} : {slot.Profile.CurrentDisplay}");
-            return string.Join(" · ", parts);
-        }
-
         /// <summary>Mode assistant (IsWizardMode) uniquement : pilote Précédent/le libellé d'étape.</summary>
         public bool CanGoBack => SelectedTab > 0;
+
         public bool IsLastStep => SelectedTab == StepCount - 1;
+
         public string StepLabel => string.Format(Loc["LibStepLabel"], SelectedTab + 1, StepCount);
 
         // --- En-tête et pied de la page plein écran (FormPageLayout, voir WarbandEditForm) ----------------
@@ -252,12 +204,19 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         };
 
         public string HeaderSubtitle => IsWizardMode ? StepName : Item.Name;
+
         public string HeaderStepText => IsWizardMode ? StepLabel : string.Empty;
+
         public double StepProgress => IsWizardMode ? (SelectedTab + 1d) / StepCount : -1;
+
         public string PrimaryButtonText => !IsWizardMode || IsLastStep ? Loc["BtnSave"] : Loc["LibNext"];
+
         public ICommand PrimaryButtonCommand => !IsWizardMode || IsLastStep ? SaveCommand : NextCommand;
+
         public string SecondaryButtonText => IsWizardMode ? Loc["LibBack"] : Loc["BtnCancel"];
+
         public ICommand SecondaryButtonCommand => IsWizardMode ? BackCommand : CancelCommand;
+
         public bool SecondaryButtonEnabled => !IsWizardMode || CanGoBack;
 
         /// <summary>Une ligne par WarriorArchetype recrutable pour l'Archetype choisi - voir
@@ -342,63 +301,8 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         [ObservableProperty]
         private string? hiredSwordNamesError;
 
-        /// <summary>Coché = on importe une bande déjà jouée sur papier plutôt qu'un recrutement neuf :
-        /// trésorerie libre (TreasuryOverride), aucun contrôle budgétaire (recrutement/achats), et
-        /// possibilité d'assigner des compétences/sorts déjà appris pendant l'étape Équipement (voir
-        /// WarriorNameSlot.Skills/HenchmanGroupDraft.Skills). Pertinent dans les deux modes (création ET
-        /// édition d'une bande déjà sauvegardée, voir Item.Id) - libellé XAML "Mode libre" plutôt que
-        /// "Bande existante" (qui ne fait plus sens hors création), même flag et même comportement dans
-        /// les deux cas. Transmis à EditExistingWarrior comme skipCosts pour que "Roster actuel" respecte
-        /// aussi ce mode.</summary>
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(RemainingTreasuryDisplay))]
-        private bool isExistingWarband;
-
-        /// <summary>Trésorerie saisie librement par l'utilisateur en mode Libre - remplace
-        /// RosterStartingTreasury - TotalSpent (voir RemainingTreasury) puisque les achats/recrues ne
-        /// doivent pas être décomptés dans ce mode.</summary>
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(RemainingTreasuryDisplay))]
-        private int treasuryOverride;
-
-        partial void OnIsExistingWarbandChanged(bool value)
-        {
-            if (value) TreasuryOverride = RosterStartingTreasury;
-
-            // Propage rétroactivement aux slots déjà créés (le joueur a coché/décoché après être
-            // retourné en arrière depuis l'étape Équipement) - sans ça, RecruitSlot.IsExistingWarband
-            // resterait figé sur sa valeur de construction. Réinitialise aussi SelectedSection au défaut
-            // du nouveau mode (voir RecruitSlot constructeur) : sans ça, un slot resterait bloqué sur un
-            // onglet qui vient de devenir masqué (ex. "Compétences" en quittant Bande existante).
-            foreach (var row in RecruitRows)
-            {
-                foreach (var slot in row.NameSlots)
-                {
-                    slot.IsExistingWarband = value;
-                    slot.SelectedSection = slot.DefaultSection;
-                }
-                foreach (var group in row.HenchmanGroupDrafts)
-                {
-                    group.IsExistingWarband = value;
-                    group.SelectedSection = group.DefaultSection;
-                }
-            }
-
-            UpdateRecruitability();
-            if (value) ShowExistingWarbandHint();
-        }
-
-        /// <summary>Même idiome que l'avertissement de limite d'armes (ShowInfoAsync fire-and-forget
-        /// depuis un callback synchrone) - OnIsExistingWarbandChanged ne peut pas être async (signature
-        /// imposée par le générateur ObservableProperty).</summary>
-        private async void ShowExistingWarbandHint()
-        {
-            await Services.UiErrors.RunAsync(() => ShowInfoAsync(Loc["WarbandsExistingWarbandTitle"], Loc["WarbandsExistingWarbandHint"]),
-                nameof(WarbandEditDialogViewModel), showMessage: false);
-        }
-
         public WarbandEditDialogViewModel(Warband item, string title, IWarbandArchetypePickerService warbandArchetypePicker,
-            IWarbandService warbandService, ILibraryService libraryService, IDetailDialogService detailDialogs, IEquipmentPickerService equipmentPicker,
+            IWarbandService warbandService, ILibraryReader libraryService, IDetailDialogService detailDialogs, IEquipmentPickerService equipmentPicker,
             ISkillPickerService skillPicker, ISpellPickerService spellPicker, IInjuryPickerService injuryPicker,
             IMutationPickerService mutationPicker, IHiredSwordPickerService hiredSwordPicker)
         {
@@ -466,803 +370,12 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             await EnsureRecruitableArchetypesLoadedAsync();
         }
 
-        [RelayCommand]
-        private async Task AddArchetype()
-        {
-            var picked = await _warbandArchetypePicker.PickWarbandArchetypeAsync();
-            if (picked is null || picked.Id == 0) return;
-
-            Archetype = picked;
-            ArchetypeError = null;
-            if (IsExistingWarband) TreasuryOverride = picked.StartingTreasury;
-
-            // Change d'archetype en cours de création : les recrues déjà choisies venaient du catalogue
-            // de l'ancien archetype, plus valides pour le nouveau (idem éligibilité Franc-Tireur).
-            _recruitableLoaded = false;
-            RecruitRows.Clear();
-            HiredSwordRows.Clear();
-        }
-
-        [RelayCommand]
-        private void RemoveArchetype()
-        {
-            Archetype = null;
-            _recruitableLoaded = false;
-            RecruitRows.Clear();
-            HiredSwordRows.Clear();
-        }
-
-        [RelayCommand]
-        private async Task ShowArchetypeDetail(WarbandArchetype _)
-        {
-            if (Archetype is null) return;
-            var language = LocalizationService.Instance.Language;
-            WarbandArchetype? fullWarband = null;
-            await Loading.RunAsync(async () =>
-            {
-                fullWarband = await Task.Run(() => _libraryService.GetWarbandArchetypeAsync(Archetype.Id, language));
-            });
-            if (fullWarband is null) return;
-
-            await _detailDialogs.ShowWarbandArchetypeDetailDialogAsync(fullWarband);
-        }
-
-        /// <summary>Charge le catalogue recrutable ET, si Item.Id != 0 (bande rouverte pour édition), le
-        /// roster déjà en base - fusionnés en un seul passage plutôt que deux méthodes séparées : le
-        /// roster existant se pré-remplit directement DANS RecruitRows (un WarriorNameSlot/
-        /// HenchmanGroupDraft par Warrior déjà recruté, voir RecruitSlot.ExistingWarrior), pas dans une
-        /// liste à part - retour utilisateur explicite : l'édition doit rester le même wizard 4 étapes que
-        /// la création, pas un flux parallèle.</summary>
-        private async Task EnsureRecruitableArchetypesLoadedAsync()
-        {
-            if (_recruitableLoaded || Archetype is null) return;
-            // Le roster existant pré-remplit RecruitRows (bande rouverte) - pas une modification de
-            // l'utilisateur, voir EditableState.
-            await RunBaselineNeutralAsync(LoadRecruitableArchetypesAsync);
-        }
-
-        private async Task LoadRecruitableArchetypesAsync()
-        {
-            if (Archetype is null) return;
-            var language = LocalizationService.Instance.Language;
-            List<WarriorArchetype> loaded = new();
-            List<HiredSword> loadedHiredSwords = new();
-            List<Warrior> existingWarriors = new();
-            await Loading.RunAsync(async () =>
-            {
-                loaded = await Task.Run(() => _libraryService.GetWarriorArchetypesAsync(Archetype.Id, language));
-                loadedHiredSwords = await Task.Run(() => _libraryService.GetHiredSwordsAsync(language));
-                if (Item.Id != 0)
-                    existingWarriors = await Task.Run(() => _warbandService.GetWarriorsAsync(Item.Id, language));
-            });
-
-            var isEditingWarband = Item.Id != 0;
-            var rows = new ObservableCollection<WarriorRecruitRow>();
-            foreach (var archetype in loaded)
-            {
-                var row = new WarriorRecruitRow(archetype, isEditingWarband);
-                // Triés par Id pour un ordre stable (ordre de recrutement d'origine) - plusieurs groupes
-                // d'Hommes de main du même archétype si le joueur en avait déjà scindé un (voir
-                // SplitHenchmanGroupDraft), chacun devient son propre HenchmanGroupDraft ici.
-                foreach (var w in existingWarriors.Where(w => w.WarriorArchetypeId == archetype.Id && w.Status != WarriorStatus.Dead && w.Status != WarriorStatus.Retired).OrderBy(w => w.Id))
-                {
-                    if (w.IsHero)
-                        row.NameSlots.Add(new WarriorNameSlot(row, IsExistingWarband, existingWarrior: w));
-                    else
-                        row.HenchmanGroupDrafts.Add(new HenchmanGroupDraft(row, w.Name, w.HeadCount, IsExistingWarband, existingWarrior: w));
-                    row.Count += w.HeadCount;
-                }
-                rows.Add(row);
-            }
-            RecruitRows = rows;
-
-            var hiredSwordRowsList = new ObservableCollection<HiredSwordRecruitRow>();
-            foreach (var hiredSword in loadedHiredSwords.Where(h => h.RestrictedToWarbandArchetypeIds.Count == 0 || h.RestrictedToWarbandArchetypeIds.Contains(Archetype.Id)))
-            {
-                var existing = existingWarriors.FirstOrDefault(w => w.HiredSwordId == hiredSword.Id && w.Status != WarriorStatus.Dead && w.Status != WarriorStatus.Retired);
-                hiredSwordRowsList.Add(new HiredSwordRecruitRow(hiredSword, existing));
-            }
-            HiredSwordRows = hiredSwordRowsList;
-
-            _recruitableLoaded = true;
-            UpdateRecruitability();
-        }
-
-        [RelayCommand]
-        private async Task ShowWarriorDetail(WarriorRecruitRow row)
-        {
-            var language = LocalizationService.Instance.Language;
-            WarriorArchetype? fullWarrior = null;
-            await Loading.RunAsync(async () =>
-            {
-                fullWarrior = await Task.Run(() => _libraryService.GetWarriorArchetypeAsync(row.Archetype.Id, language));
-            });
-            if (fullWarrior is null) return;
-
-            // Pas de listes d'équipement chargées à ce stade (le nom de la liste, pas son contenu, n'est
-            // pas utile ici) - EquipmentListDisplay retombe sur "aucune" dans le dialog récap.
-            await _detailDialogs.ShowWarriorArchetypeDetailDialogAsync(fullWarrior, Array.Empty<NamedRef>());
-        }
-
-        /// <summary>Un guerrier de plus de ce type : bloqué si son MaxCount, l'effectif max de la bande ou
-        /// la trésorerie restante ne le permet plus (IncrementCommand.CanIncrement reflète déjà ça sur
-        /// le bouton, ce garde-fou couvre le cas où l'état a changé entre-temps). Héros : ajoute un slot
-        /// de nom vide, à renseigner avant de pouvoir Enregistrer (voir ValidateWarriorsStep). Hommes de
-        /// main : grossit le dernier HenchmanGroupDraft (ou en crée un premier, nommé d'après l'archétype) -
-        /// SplitHenchmanGroupDraft est le seul moyen d'en avoir plusieurs.</summary>
-        [RelayCommand]
-        private void IncrementWarrior(WarriorRecruitRow row)
-        {
-            if (Archetype is null) return;
-            if (!RecruitmentRules.CanRecruit(row.Count, row.Archetype.MaxCount, TotalWarriorCount,
-                    Archetype.MaxWarriors, IsExistingWarband, RemainingTreasury, row.Cost)) return;
-
-            row.Count++;
-            if (row.IsHero)
-            {
-                row.NameSlots.Add(new WarriorNameSlot(row, IsExistingWarband));
-                RenumberHeroLabels(row);
-            }
-            else if (row.HenchmanGroupDrafts.Count == 0) row.HenchmanGroupDrafts.Add(new HenchmanGroupDraft(row, row.Archetype.Name, 1, IsExistingWarband));
-            else row.HenchmanGroupDrafts[^1].Count++;
-            UpdateRecruitability();
-        }
-
-        /// <summary>Cas nouvelle recrue de cette session (dernier slot/groupe pas encore backé par un
-        /// Warrior réel) : comportement d'origine, aucune confirmation - rien n'est encore en base.
-        /// Cas slot déjà existant (bande rouverte pour édition) et la réduction va passer sous son
-        /// effectif réellement recruté (BaselineHeadCount) : demande confirmation (remboursement au Save,
-        /// pas avant) - retour utilisateur explicite, décrémenter sous l'effectif existant supprime
-        /// réellement le guerrier plutôt que d'être bloqué.</summary>
-        [RelayCommand]
-        private async Task DecrementWarrior(WarriorRecruitRow row)
-        {
-            if (row.Count == 0) return;
-
-            if (row.IsHero && row.NameSlots.Count > 0)
-            {
-                var last = row.NameSlots[^1];
-                if (last.ExistingWarrior is { } existingHero)
-                {
-                    if (!await ConfirmAsync(Loc["DialogDelete"], string.Format(Loc["WarriorDeleteConfirm"], last.DisplayLabel)))
-                        return;
-                    _pendingFullDeletions.Add(existingHero);
-                }
-                row.Count--;
-                row.NameSlots.RemoveAt(row.NameSlots.Count - 1);
-                RenumberHeroLabels(row);
-            }
-            else if (!row.IsHero && row.HenchmanGroupDrafts.Count > 0)
-            {
-                var last = row.HenchmanGroupDrafts[^1];
-                if (last.ExistingWarrior is not null && last.Count <= last.BaselineHeadCount)
-                {
-                    if (!await ConfirmAsync(Loc["DialogDelete"], string.Format(Loc["WarriorDeleteConfirm"], last.Name)))
-                        return;
-                }
-                row.Count--;
-                last.Count--;
-                if (last.Count <= 0)
-                {
-                    if (last.ExistingWarrior is { } existingGroup) _pendingFullDeletions.Add(existingGroup);
-                    row.HenchmanGroupDrafts.RemoveAt(row.HenchmanGroupDrafts.Count - 1);
-                }
-            }
-            else
-            {
-                row.Count--;
-            }
-            UpdateRecruitability();
-        }
-
         /// <summary>Sous-ensemble de HiredSwordRows effectivement recruté - alimente le ChipListView de
         /// l'étape Mercenaires ET la 3e section de l'étape Noms (voir WarbandEditDialog.xaml). Recalculée
         /// à chaque tap Add/Remove (voir UpdateRecruitability), même idiome que RecruitedRows.</summary>
         public IEnumerable<HiredSwordRecruitRow> RecruitedHiredSwordRows => HiredSwordRows.Where(r => r.IsRecruited);
 
         public bool HasRecruitedHiredSwords => RecruitedHiredSwordRows.Any();
-
-        /// <summary>Ouvre IHiredSwordPickerService (ChipListView.AddCommand) - catalogue déjà filtré par
-        /// éligibilité à CETTE bande et par "pas déjà recruté" (ExcludedHiredSwordIds), donc "un seul de
-        /// chaque type" (livre des règles) n'a même pas besoin d'être revérifié ici. Seule la trésorerie
-        /// reste à checker (sauf en Mode Libre, comme IncrementWarrior) - s'arrête au premier
-        /// inabordable plutôt que de tout annuler, même idiome qu'AddEquipment.</summary>
-        [RelayCommand]
-        private async Task AddHiredSword()
-        {
-            if (Archetype is null) return;
-
-            var excludedIds = HiredSwordRows.Where(r => r.IsRecruited).Select(r => r.HiredSword.Id).ToList();
-            var picked = await _hiredSwordPicker.PickHiredSwordsAsync(Archetype.Id, excludedIds);
-            foreach (var hiredSword in picked)
-            {
-                var row = HiredSwordRows.FirstOrDefault(r => r.HiredSword.Id == hiredSword.Id);
-                if (row is null || row.IsRecruited) continue;
-
-                if (!IsExistingWarband && !RecruitmentRules.CanRecruitHiredSword(alreadyHasThisType: false, RemainingTreasury, row.Cost))
-                {
-                    await ShowInfoAsync(Loc["WarbandsInsufficientFundsTitle"], Loc["WarbandsInsufficientFundsMessage"]);
-                    break;
-                }
-                row.IsRecruited = true;
-            }
-
-            UpdateRecruitability();
-        }
-
-        /// <summary>Décocher un Franc-Tireur déjà en base (ChipListView.RemoveCommand) ne fait rien
-        /// d'autre que marquer la ligne - la suppression réelle (DeleteWarriorAsync, sans remboursement : bande
-        /// déjà créée = correction) n'a lieu qu'au Save(), sans confirmation (voir HiredSwordRecruitRow).</summary>
-        [RelayCommand]
-        private void RemoveHiredSword(HiredSwordRecruitRow row)
-        {
-            row.IsRecruited = false;
-            UpdateRecruitability();
-        }
-
-        [RelayCommand]
-        private Task ShowHiredSwordDetail(HiredSwordRecruitRow row) => _detailDialogs.ShowHiredSwordDetailDialogAsync(row.HiredSword);
-
-        /// <summary>Détache un second HenchmanGroupDraft du groupe tapé - le seul moyen d'obtenir des Hommes de
-        /// main du même type équipés différemment (livre des règles : "if your Henchman group has four
-        /// warriors, and you want to buy them swords, you must buy four swords" - deux équipements
-        /// différents pour le même type = deux groupes). Demande combien d'unités transférer vers le
-        /// nouveau groupe (1..group.Count-1, il doit toujours en rester au moins une de chaque côté) - le
-        /// nouveau groupe démarre sans équipement, et les deux groupes sont renumérotés "{Archétype} 1"/
-        /// "{Archétype} 2"... (RenumberHenchmanGroupDrafts) plutôt que de partager le même nom d'archétype brut,
-        /// toujours personnalisable ensuite comme n'importe quel nom de groupe.</summary>
-        [RelayCommand]
-        private async Task SplitHenchmanGroupDraft(HenchmanGroupDraft group)
-        {
-            if (group.Count <= 1) return;
-
-            var input = await ShowPromptAsync(Loc["WarbandsSplitGroupTitle"], string.Format(Loc["WarbandsSplitGroupPrompt"], group.Count - 1));
-            if (!int.TryParse(input, out var moved) || moved <= 0 || moved >= group.Count) return;
-
-            group.Count -= moved;
-            var newGroup = new HenchmanGroupDraft(group.Row, group.Row.Archetype.Name, moved, group.IsExistingWarband);
-            var index = group.Row.HenchmanGroupDrafts.IndexOf(group);
-            group.Row.HenchmanGroupDrafts.Insert(index + 1, newGroup);
-            RenumberHenchmanGroupDrafts(group.Row);
-        }
-
-        /// <summary>Voir WarriorNameSlot.ArchetypeLabel - numérote "{Archétype} 1", "{Archétype} 2"...
-        /// seulement s'il y a plusieurs héros de ce type, sinon juste le nom d'archétype brut.</summary>
-        private static void RenumberHeroLabels(WarriorRecruitRow row)
-        {
-            var multiple = row.NameSlots.Count > 1;
-            for (var i = 0; i < row.NameSlots.Count; i++)
-                row.NameSlots[i].ArchetypeLabel = multiple ? $"{row.Archetype.Name} {i + 1}" : row.Archetype.Name;
-        }
-
-        /// <summary>Même idée que RenumberHeroLabels, mais sur le vrai champ Name (déjà affiché/éditable
-        /// dès l'étape Équipement pour les Hommes de main, contrairement au Name des héros) - appelé après
-        /// tout Split, seul moyen d'obtenir un second groupe.</summary>
-        private static void RenumberHenchmanGroupDrafts(WarriorRecruitRow row)
-        {
-            var multiple = row.HenchmanGroupDrafts.Count > 1;
-            for (var i = 0; i < row.HenchmanGroupDrafts.Count; i++)
-                row.HenchmanGroupDrafts[i].Name = multiple ? $"{row.Archetype.Name} {i + 1}" : row.Archetype.Name;
-        }
-
-        /// <summary>Recalcule les affichages récap (effectif/trésorerie) et CanIncrement de chaque ligne -
-        /// appelé après tout changement de compteur, car le MaxWarriors de la bande et la trésorerie
-        /// restante dépendent de TOUTES les lignes, pas seulement celle qui vient de changer.</summary>
-        private void UpdateRecruitability()
-        {
-            OnPropertyChanged(nameof(RosterCountDisplay));
-            OnPropertyChanged(nameof(RemainingTreasuryDisplay));
-            OnPropertyChanged(nameof(RecruitedRows));
-            OnPropertyChanged(nameof(RecruitedHiredSwordRows));
-            OnPropertyChanged(nameof(HasRecruitedHiredSwords));
-            // Le nombre d'étapes suit HasRecruitedHiredSwords (voir StepCount) - dernier Franc-Tireur retiré
-            // alors qu'on est sur l'étape de leurs noms : on retombe sur Mercenaires.
-            if (SelectedTab >= StepCount) SelectedTab = StepCount - 1;
-            OnPropertyChanged(nameof(IsLastStep));
-            OnPropertyChanged(nameof(StepLabel));
-            OnPropertyChanged(nameof(HeaderSubtitle));
-            OnPropertyChanged(nameof(HeaderStepText));
-            OnPropertyChanged(nameof(StepProgress));
-            OnPropertyChanged(nameof(PrimaryButtonText));
-            OnPropertyChanged(nameof(PrimaryButtonCommand));
-            OnPropertyChanged(nameof(IsHiredSwordNamesTab));
-            OnPropertyChanged(nameof(IsRecapTab));
-            // Une erreur de l'étape Équipement (fonds, mutation) se réévalue dès que les achats changent.
-            if (EquipmentError is not null) ValidateEquipmentStep();
-            // Idem pour l'étape Guerriers : « Recrutez au moins 3 guerriers » restait affiché une fois le
-            // compte atteint, jusqu'au prochain Suivant (vu après la visite guidée, recette du 2026-11-05).
-            if (WarriorsError is not null) ValidateWarriorsStep();
-
-            if (Archetype is null) return;
-            var total = TotalWarriorCount;
-            foreach (var row in RecruitRows)
-                row.CanIncrement = RecruitmentRules.CanRecruit(row.Count, row.Archetype.MaxCount, total,
-                    Archetype.MaxWarriors, IsExistingWarband, RemainingTreasury, row.Cost);
-        }
-
-        /// <summary>Achat d'équipement pour une cible : un HenchmanGroupDraft (un seul achat, appliqué à tout le
-        /// sous-groupe) ou un WarriorNameSlot (Héros - propre à cette recrue) - pas encore de WarriorId réel
-        /// pour appeler AddWarriorEquipmentAsync, donc on garde des EquipmentPick en mémoire jusqu'au Save.
-        /// Aucun dialog bloquant après le sélecteur en mode Coûts appliqués (retour utilisateur 2026-09-25,
-        /// un dialog ouvert juste après le sélecteur cassait la pile modale) : les fonds insuffisants sont
-        /// signalés sur l'étape (ValidateEquipmentStep) et la limite d'armes au clic sur Suivant
-        /// (WarnWeaponLimitsAsync), comme dans le wizard Fin de Partie. Seul le mode Libre ouvre
-        /// MaterialPickerDialog, et seulement si le lot contient une arme de corps à corps.</summary>
-        [RelayCommand]
-        private async Task AddEquipment(object target)
-        {
-            WarriorRecruitRow row;
-            ObservableCollection<EquipmentPick> destination;
-            int perUnitCost;
-            switch (target)
-            {
-                case WarriorNameSlot slot:
-                    row = slot.Row;
-                    destination = slot.Equipment;
-                    perUnitCost = 1;
-                    break;
-                case HenchmanGroupDraft group:
-                    row = group.Row;
-                    destination = group.Equipment;
-                    perUnitCost = group.Count;
-                    break;
-                default:
-                    return;
-            }
-            if (Archetype is null) return;
-
-            // Coûts appliqués : liste d'équipement du guerrier uniquement (livre - une bande en création
-            // n'achète que dans sa liste, rien du Trading Post hors liste). Mode Libre (bande déjà jouée
-            // sur papier) : tout le catalogue, objets rares/artefacts trouvés en campagne compris.
-            // Mode libre : rien n'est débité, pas de budget dans le sélecteur (null le masque).
-            var items = await _equipmentPicker.PickEquipmentAsync(Archetype.Id, row.Archetype.EquipmentListId, row.Archetype.Id,
-                IsExistingWarband ? null : RemainingTreasury, perUnitCost,
-                destination.Any(p => p.Item.IsFreeDagger), equipmentListOnly: !IsExistingWarband, unrestricted: IsExistingWarband,
-                allowQuantity: target is not HenchmanGroupDraft);
-            if (items.Count == 0) return;
-
-            // Matériau (corps à corps) et bénédiction (toute arme) - Tout normal / tap à l'extérieur du
-            // dialog = ni l'un ni l'autre, voir MaterialPickerDialogViewModel.ResolveChoices.
-            List<MaterialChoice> choices = [];
-            bool? confirmed = null;
-            if (IsExistingWarband)
-            {
-                choices = await MaterialPickerDialogViewModel.BuildChoicesAsync(_libraryService, items, destination.Any(p => p.Item.IsFreeDagger));
-                if (choices.Count > 0)
-                    confirmed = await ShowDialogAsync(new MaterialPickerDialog(new MaterialPickerDialogViewModel(choices, _detailDialogs)));
-            }
-            var resolved = MaterialPickerDialogViewModel.ResolveChoices(items, choices, confirmed);
-
-            for (var i = 0; i < items.Count; i++)
-            {
-                var equipmentItem = items[i];
-                var (materialRule, blessingRule) = resolved[i];
-                destination.Add(new EquipmentPick(equipmentItem, materialRule)
-                {
-                    BlessingRule = blessingRule,
-                    // La première dague est gratuite par guerrier/groupe, uniquement sans matériau (livre des
-                    // règles : "in addition to his free dagger") - une deuxième dague, ou un matériau
-                    // délibérément choisi sur celle-ci, coûte le prix normal et compte dans la limite
-                    // d'armes (voir EquipmentItem.IsFreeDagger/WeaponLimits).
-                    IsFree = EquipmentPricing.IsFreeDaggerEligible(equipmentItem.IsFreeDagger, destination.Any(p => p.Item.IsFreeDagger)) && materialRule is null
-                });
-            }
-
-            UpdateRecruitability();
-        }
-
-        /// <summary>Avertissement non-bloquant (2 armes de corps à corps / 2 armes de tir différentes max par
-        /// guerrier, livre des règles "Starting a Warband") - certaines règles spéciales de bande (ex. Combat
-        /// de Queue Skaven) autorisent à dépasser, donc jamais bloquant - voir WeaponLimits. Déclenché au clic
-        /// sur Suivant (ou Enregistrer hors assistant) plutôt qu'à la sélection, comme
-        /// EndOfGamePageViewModel.ShowWeaponLimitWarningIfNeededAsync : un dialog ouvert juste après le
-        /// sélecteur cassait la pile modale. Seulement pour les cibles ayant reçu au moins un nouvel achat -
-        /// un guerrier déjà en base resté tel quel n'est pas réaverti.</summary>
-        private async Task WarnWeaponLimitsAsync()
-        {
-            foreach (var row in RecruitRows)
-            {
-                var slots = row.NameSlots.Select(s => (Slot: (RecruitSlot)s, Label: s.DisplayLabel))
-                    .Concat(row.HenchmanGroupDrafts.Select(g => (Slot: (RecruitSlot)g, Label: g.Name)));
-                foreach (var (slot, label) in slots)
-                {
-                    if (slot.Equipment.All(p => p.ExistingId is not null)) continue;
-                    if (WeaponLimits.ExceedsLimits(slot.Equipment.Select(p => p.Item)))
-                        await ShowInfoAsync(Loc["WarbandsWeaponLimitWarningTitle"], string.Format(Loc["WarbandsWeaponLimitWarningMessage"], label));
-                }
-            }
-        }
-
-        /// <summary>Tap sur un chip d'équipement acheté (groupe ou slot Héros) - même recap qu'ailleurs
-        /// dans l'app (EquipmentListEditDialogViewModel.ShowItemDetail, EquipmentItemViewModel.ShowDetails),
-        /// pas juste le mini-popup Nom+Description générique (ChipDetailDialog) : un objet d'équipement a
-        /// coût/rareté/restrictions propres, pas seulement une description.</summary>
-        [RelayCommand]
-        private Task ShowEquipmentDetail(EquipmentPick pick) => _detailDialogs.ShowEquipmentDetailDialogAsync(pick.Item, pick.MaterialRule, blessingRule: pick.BlessingRule);
-
-        /// <summary>Retire un EquipmentPick de quelle que collection le contient (Equipment d'un
-        /// HenchmanGroupDraft ou d'un slot Héros) - identité de référence, pas besoin de savoir d'avance
-        /// laquelle puisque chaque instance n'est ajoutée qu'à une seule collection.</summary>
-        [RelayCommand]
-        private void RemoveEquipment(EquipmentPick pick)
-        {
-            foreach (var row in RecruitRows)
-            {
-                foreach (var group in row.HenchmanGroupDrafts)
-                {
-                    if (group.Equipment.Remove(pick))
-                    {
-                        UpdateRecruitability();
-                        return;
-                    }
-                }
-                foreach (var slot in row.NameSlots)
-                {
-                    if (slot.Equipment.Remove(pick))
-                    {
-                        UpdateRecruitability();
-                        return;
-                    }
-                }
-            }
-        }
-
-        /// <summary>Mode Bande existante uniquement - assigne une ou plusieurs compétences déjà apprises à
-        /// un HenchmanGroupDraft ou un WarriorNameSlot, en mémoire jusqu'au Save (voir WarriorNameSlot.Skills/
-        /// HenchmanGroupDraft.Skills). Même cible que AddEquipment.</summary>
-        [RelayCommand]
-        private async Task AddSkill(object target)
-        {
-            WarriorRecruitRow row;
-            ObservableCollection<Skill> destination;
-            switch (target)
-            {
-                case WarriorNameSlot slot:
-                    row = slot.Row;
-                    destination = slot.Skills;
-                    break;
-                case HenchmanGroupDraft group:
-                    row = group.Row;
-                    destination = group.Skills;
-                    break;
-                default:
-                    return;
-            }
-            if (Archetype is null) return;
-
-            // Mode Bande existante : toutes les catégories (on recopie une fiche papier telle quelle, sans
-            // avertissement) - sinon les listes du type, comme avant.
-            var skills = await _skillPicker.PickSkillAsync(Archetype.Id, row.Archetype.Id, IsExistingWarband ? null : row.Archetype.AllowedSkillCategories);
-            foreach (var skill in skills)
-                destination.Add(skill);
-        }
-
-        [RelayCommand]
-        private Task ShowSkillDetail(Skill skill) => _detailDialogs.ShowSkillDetailDialogAsync(skill);
-
-        /// <summary>Retire une compétence de quelle que collection la contient - même idiome que
-        /// RemoveEquipment.</summary>
-        [RelayCommand]
-        private void RemoveSkill(Skill skill)
-        {
-            foreach (var row in RecruitRows)
-            {
-                foreach (var group in row.HenchmanGroupDrafts)
-                {
-                    if (group.Skills.Remove(skill)) return;
-                }
-                foreach (var slot in row.NameSlots)
-                {
-                    if (slot.Skills.Remove(skill)) return;
-                }
-            }
-        }
-
-        /// <summary>Sous-onglet Mutations (Possédés/Mutants, RecruitSlot.CanBuyMutations) - les deux modes :
-        /// livre, "90 gold crowns to hire (+ the cost of mutations)", donc facturé au recrutement en mode Coûts
-        /// appliqués (TotalSpent), en mémoire jusqu'au Save. Même cible/idiome qu'AddSkill ; catalogue
-        /// restreint à cette bande (Bénédictions de Nurgle réservées aux Impurs, etc.).</summary>
-        [RelayCommand]
-        private async Task AddMutation(object target)
-        {
-            ObservableCollection<Mutation> destination;
-            switch (target)
-            {
-                case WarriorNameSlot slot:
-                    destination = slot.Mutations;
-                    break;
-                case HenchmanGroupDraft group:
-                    destination = group.Mutations;
-                    break;
-                default:
-                    return;
-            }
-            if (Archetype is null) return;
-
-            var unitCount = target is HenchmanGroupDraft henchmen ? henchmen.Count : 1;
-            var mutations = await _mutationPicker.PickMutationsAsync(Archetype.Id, RemainingTreasury, unitCount);
-            foreach (var mutation in mutations)
-                destination.Add(mutation);
-            UpdateRecruitability();
-        }
-
-        [RelayCommand]
-        private Task ShowMutationDetail(Mutation mutation) => _detailDialogs.ShowMutationDetailDialogAsync(mutation);
-
-        /// <summary>Retire une mutation de quelle que collection la contient - même idiome que RemoveSkill.</summary>
-        [RelayCommand]
-        private void RemoveMutation(Mutation mutation)
-        {
-            foreach (var row in RecruitRows)
-            {
-                foreach (var group in row.HenchmanGroupDrafts)
-                {
-                    if (group.Mutations.Remove(mutation)) { UpdateRecruitability(); return; }
-                }
-                foreach (var slot in row.NameSlots)
-                {
-                    if (slot.Mutations.Remove(mutation)) { UpdateRecruitability(); return; }
-                }
-            }
-        }
-
-        /// <summary>Sous-onglet Blessures (Héros, mode Bande existante - RecruitSlot.ShowInjuriesTab) : blessures
-        /// déjà subies par un guerrier importé d'une bande jouée sur papier, en mémoire jusqu'au Save où leur
-        /// malus permanent s'applique au profil (ApplyInjuryPenalties).</summary>
-        [RelayCommand]
-        private async Task AddInjury(object target)
-        {
-            if (target is not RecruitSlot slot) return;
-            foreach (var injury in await _injuryPicker.PickInjuriesAsync())
-                slot.Injuries.Add(injury);
-        }
-
-        [RelayCommand]
-        private Task ShowInjuryDetail(Injury injury) => _detailDialogs.ShowInjuryDetailDialogAsync(injury);
-
-        /// <summary>Retire une blessure de quelle que collection la contient - même idiome que RemoveSkill.</summary>
-        [RelayCommand]
-        private void RemoveInjury(Injury injury)
-        {
-            foreach (var slot in RecruitRows.SelectMany(r => r.NameSlots.Cast<RecruitSlot>().Concat(r.HenchmanGroupDrafts)))
-                if (slot.Injuries.Remove(injury)) return;
-        }
-
-        /// <summary>Malus permanent de chaque blessure (Core.Rules.SeriousInjuryEffectTable.TryGetPermanentPenalty
-        /// - Jambe blessée -1 M, Main blessée -1 CC...) appliqué au profil du guerrier : direction -1 pour une
-        /// blessure ajoutée, +1 pour une blessure déjà en base retirée (annule son malus). Renvoie true si le
-        /// profil a changé (à sauvegarder).</summary>
-        private static bool ApplyInjuryPenalties(Warrior warrior, IEnumerable<Injury> injuries, int direction)
-        {
-            var changed = false;
-            foreach (var injury in injuries)
-            {
-                if (!SeriousInjuryEffectTable.TryGetPermanentPenalty(injury.Category, injury.RollRange, out var field)) continue;
-                CharacteristicModifier.Apply(warrior, field, direction);
-                changed = true;
-            }
-            return changed;
-        }
-
-        /// <summary>Mode Bande existante uniquement, sous-onglet Sorts (masqué si le type recruté n'est
-        /// pas lanceur de sorts - voir RecruitSlot.IsSpellcaster) - assigne un ou plusieurs sorts déjà
-        /// appris, filtrés par les écoles de magie de la bande (Archetype.MagicSchools, déjà pleinement
-        /// résolu par le picker - voir GetWarbandArchetypesAsync). Même cible/idiome qu'AddSkill.</summary>
-        [RelayCommand]
-        private async Task AddSpell(object target)
-        {
-            ObservableCollection<Spell> destination;
-            switch (target)
-            {
-                case WarriorNameSlot slot:
-                    destination = slot.Spells;
-                    break;
-                case HenchmanGroupDraft group:
-                    destination = group.Spells;
-                    break;
-                default:
-                    return;
-            }
-            if (Archetype is null) return;
-
-            var magicSchoolIds = Archetype.MagicSchools.Select(s => s.Id).ToList();
-            var spells = await _spellPicker.PickSpellsAsync(magicSchoolIds);
-            foreach (var spell in spells)
-                destination.Add(spell);
-        }
-
-        /// <summary>Sort de départ d'un lanceur de sorts fraîchement recruté (hors mode Bande existante,
-        /// où AddSpell reste un choix libre - importer une bande déjà jouée, c'est enregistrer un
-        /// historique déjà déterminé, pas faire un nouveau tirage). Ouvre SpellRollDialog (contexte école
-        /// de magie + saisie du jet, résolution et récap à la demande gérés dans le dialog lui-même) -
-        /// n'ajoute le sort que si le joueur ferme via Accept (résultat non-null), Annuler renvoie null.</summary>
-        [RelayCommand]
-        private async Task ShowSpellRollDialog(object target)
-        {
-            RecruitSlot? slot = target switch
-            {
-                WarriorNameSlot s => s,
-                HenchmanGroupDraft g => g,
-                _ => null
-            };
-            if (slot is null || Archetype is null) return;
-
-            var knownSpellIds = slot.Spells.Select(s => s.Id).ToList();
-            var spell = await ShowDialogAsync(new SpellRollDialog(new SpellRollDialogViewModel(Archetype.MagicSchools, _libraryService, _detailDialogs, knownSpellIds)));
-            if (spell is null) return;
-
-            slot.Spells.Add(spell);
-        }
-
-        [RelayCommand]
-        private Task ShowSpellDetail(Spell spell) => _detailDialogs.ShowSpellDetailDialogAsync(spell);
-
-        /// <summary>Retire un sort de quelle que collection le contient - même idiome que RemoveSkill.</summary>
-        [RelayCommand]
-        private void RemoveSpell(Spell spell)
-        {
-            foreach (var row in RecruitRows)
-            {
-                foreach (var group in row.HenchmanGroupDrafts)
-                {
-                    if (group.Spells.Remove(spell)) return;
-                }
-                foreach (var slot in row.NameSlots)
-                {
-                    if (slot.Spells.Remove(spell)) return;
-                }
-            }
-        }
-
-        /// <summary>Nom de la bande, lié au champ de l'étape Général (Item.Name n'avertit pas de ses changements) :
-        /// une erreur « Ce champ est obligatoire » déjà affichée s'efface dès que le nom est saisi, au lieu de rester
-        /// jusqu'au prochain Suivant (vu après la visite guidée, recette du 2026-11-05).</summary>
-        public string WarbandName
-        {
-            get => Item.Name;
-            set
-            {
-                if (Item.Name == value) return;
-                Item.Name = value;
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(HeaderSubtitle));
-                OnPropertyChanged(nameof(RecapTitle));
-                if (NameError is not null) ValidateGeneralStep();
-            }
-        }
-
-        /// <summary>Onglet Général : Nom et Archetype obligatoires. Pose NameError/ArchetypeError (texte
-        /// affiché sous le champ, pas juste une couleur) si invalide.</summary>
-        private bool ValidateGeneralStep()
-        {
-            NameError = string.IsNullOrWhiteSpace(Item.Name) ? Loc["LibFieldRequired"] : null;
-            ArchetypeError = Archetype is null ? Loc["LibFieldRequired"] : null;
-            return NameError is null && ArchetypeError is null;
-        }
-
-        /// <summary>Onglet Guerriers : effectif minimum de la bande, présence au bon nombre de chaque type
-        /// "obligatoire" (MinCount &gt; 0, ex. le meneur unique d'une bande - voir WarriorArchetype.
-        /// MinCount). Les noms se valident séparément, à l'étape Noms (voir ValidateWarriorNamesStep).</summary>
-        private bool ValidateWarriorsStep()
-        {
-            if (Archetype is null) return false;
-
-            if (!RecruitmentRules.MeetsMinWarriors(TotalWarriorCount, Archetype.MinWarriors))
-            {
-                WarriorsError = string.Format(Loc["WarbandsMinWarriorsError"], Archetype.MinWarriors);
-                return false;
-            }
-
-            foreach (var row in RecruitRows.Where(r => !RecruitmentRules.MeetsMinCount(r.Count, r.Archetype.MinCount)))
-            {
-                WarriorsError = string.Format(Loc["WarbandsRequiredWarriorMissing"], row.Name, row.Archetype.MinCount);
-                return false;
-            }
-
-            WarriorsError = null;
-            return true;
-        }
-
-        /// <summary>Étape Équipement : chaque NOUVELLE recrue d'un type à mutation obligatoire (Mutant -
-        /// RecruitmentRules.IsMissingMandatoryMutation) doit en avoir au moins une. Mode Coûts appliqués
-        /// uniquement (le mode Libre enregistre un historique tel quel) et jamais pour un guerrier déjà en
-        /// base (ExistingWarrior) - une bande recrutée avant cette règle ne doit pas se retrouver bloquée
-        /// à l'enregistrement.</summary>
-        private bool ValidateEquipmentStep()
-        {
-            if (!IsExistingWarband)
-            {
-                // Fonds insuffisants signalés ici plutôt que par un dialog juste après le sélecteur
-                // d'équipement (voir AddEquipment) - le sélecteur affiche déjà le restant en direct.
-                if (RemainingTreasury < 0)
-                {
-                    EquipmentError = Loc["WarbandsInsufficientFundsMessage"];
-                    return false;
-                }
-
-                foreach (var row in RecruitRows.Where(r => r.Archetype.MustStartWithMutation))
-                {
-                    var slots = row.NameSlots.Select(s => (Slot: (RecruitSlot)s, Label: s.DisplayLabel))
-                        .Concat(row.HenchmanGroupDrafts.Select(g => (Slot: (RecruitSlot)g, Label: g.Name)));
-                    foreach (var (slot, label) in slots)
-                    {
-                        if (slot.ExistingWarrior is null && RecruitmentRules.IsMissingMandatoryMutation(true, slot.Mutations.Count))
-                        {
-                            EquipmentError = string.Format(Loc["WarbandsMandatoryMutationMissing"], label);
-                            return false;
-                        }
-                    }
-                }
-            }
-
-            EquipmentError = null;
-            return true;
-        }
-
-        /// <summary>Étape Noms (Héros/Hommes de main) : un nom renseigné pour chaque recrue Héros et
-        /// chaque sous-groupe d'Hommes de main (livre des règles : "you will need to... name each
-        /// Henchman group") - PopulateSuggestedNames pré-remplit déjà tout à l'entrée de cette étape,
-        /// donc ce garde-fou ne mord que si le joueur a vidé un champ après coup. Les Francs-Tireurs ont
-        /// leur propre étape/validation séparée depuis le 2026-09-01 - voir ValidateHiredSwordNamesStep.</summary>
-        private bool ValidateWarriorNamesStep()
-        {
-            foreach (var row in RecruitRows.Where(r => r.IsHero))
-            {
-                if (row.NameSlots.Any(slot => string.IsNullOrWhiteSpace(slot.Name)))
-                {
-                    NamesError = string.Format(Loc["WarbandsWarriorNameRequired"], row.Name);
-                    return false;
-                }
-            }
-
-            foreach (var row in RecruitRows.Where(r => !r.IsHero))
-            {
-                if (row.HenchmanGroupDrafts.Any(group => string.IsNullOrWhiteSpace(group.Name)))
-                {
-                    NamesError = string.Format(Loc["WarbandsWarriorNameRequired"], row.Name);
-                    return false;
-                }
-            }
-
-            NamesError = null;
-            return true;
-        }
-
-        /// <summary>Étape Noms (Francs-Tireurs) : même exigence qu'un Héros, une identité propre pour
-        /// chaque Franc-Tireur recruté à l'étape Mercenaires (IsMercenariesTab/RecruitedHiredSwordRows) -
-        /// dans sa propre étape/validation depuis le 2026-09-01 (retour utilisateur), auparavant une 3e
-        /// section de ValidateNamesStep partagée avec les Héros/Hommes de main.</summary>
-        private bool ValidateHiredSwordNamesStep()
-        {
-            foreach (var row in HiredSwordRows.Where(r => r.IsRecruited))
-            {
-                if (string.IsNullOrWhiteSpace(row.Name))
-                {
-                    HiredSwordNamesError = string.Format(Loc["WarbandsWarriorNameRequired"], row.HiredSword.Name);
-                    return false;
-                }
-            }
-
-            HiredSwordNamesError = null;
-            return true;
-        }
-
-        /// <summary>Pré-remplit le nom de chaque héros à l'entrée de l'étape Noms, avec l'étiquette déjà
-        /// affichée à l'étape Équipement (WarriorNameSlot.ArchetypeLabel, tenue à jour par
-        /// RenumberHeroLabels) - ne touche jamais un nom déjà personnalisé par le joueur (non vide). Les
-        /// groupes d'Hommes de main n'ont rien à faire ici : leur Name est déjà tenu à jour en direct par
-        /// RenumberHenchmanGroupDrafts, dès l'étape Équipement.</summary>
-        private void PopulateSuggestedNames()
-        {
-            foreach (var row in RecruitRows.Where(r => r.IsHero && r.Count > 0))
-            {
-                foreach (var slot in row.NameSlots)
-                {
-                    if (string.IsNullOrWhiteSpace(slot.Name))
-                        slot.Name = slot.ArchetypeLabel;
-                }
-            }
-        }
 
         /// <summary>Mode assistant uniquement (bouton Suivant) - avance d'une étape, Général→Guerriers→
         /// Équipement→Noms→Mercenaires→Noms. Validé par étape : en quittant Général, bloque tant que

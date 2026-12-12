@@ -21,7 +21,7 @@ public partial class RaceChoice : ObservableObject
     [ObservableProperty]
     private string selectedLabel;
 
-    public RaceChoice(int? currentRaceId, string noneLabel, ILibraryService libraryService, Action<int?> apply)
+    public RaceChoice(int? currentRaceId, string noneLabel, ILibraryReader libraryService, Action<int?> apply)
     {
         _apply = apply;
         Options.Add(noneLabel);
@@ -29,7 +29,7 @@ public partial class RaceChoice : ObservableObject
         _ = LoadAsync(currentRaceId, libraryService);
     }
 
-    private async Task LoadAsync(int? currentRaceId, ILibraryService libraryService)
+    private async Task LoadAsync(int? currentRaceId, ILibraryReader libraryService)
     {
         var races = await libraryService.GetRacesAsync(LocalizationService.Instance.Language);
         _loading = true;

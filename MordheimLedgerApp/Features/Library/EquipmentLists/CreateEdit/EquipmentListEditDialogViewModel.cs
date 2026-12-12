@@ -11,7 +11,7 @@ namespace MordheimLedgerApp.Features.Library.EquipmentLists.CreateEdit;
 public partial class EquipmentListEditDialogViewModel : DialogViewModel<bool>
 {
     private readonly IEquipmentPickerService _equipmentPicker;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly IDetailDialogService _detailDialogs;
 
     protected override bool CancelResult => false;
@@ -44,7 +44,7 @@ public partial class EquipmentListEditDialogViewModel : DialogViewModel<bool>
     public ObservableCollection<EquipmentItem> Items { get; }
 
     public EquipmentListEditDialogViewModel(EquipmentList item, string title, IEquipmentPickerService equipmentPicker,
-        IReadOnlyList<EquipmentItem> initialItems, ILibraryService libraryService, IDetailDialogService detailDialogs)
+        IReadOnlyList<EquipmentItem> initialItems, ILibraryReader libraryService, IDetailDialogService detailDialogs)
     {
         this.item = item;
         this.title = title;

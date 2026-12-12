@@ -3978,4 +3978,444 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   <data name="HonorableMentionEquipmentFormat" xml:space="preserve">
     <value>Équipement au départ : {0}</value>
   </data>
+  <data name="BackupTitle" xml:space="preserve">
+    <value>Sauvegarde</value>
+  </data>
+  <data name="BackupExportDesc" xml:space="preserve">
+    <value>Enregistre toutes vos bandes, le Codex, les photos et vos réglages dans un fichier, à garder ou à ouvrir sur un autre appareil.</value>
+  </data>
+  <data name="BackupExportButton" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="BackupExportDone" xml:space="preserve">
+    <value>Sauvegarde enregistrée : {0}</value>
+  </data>
+  <data name="BackupRestoreDesc" xml:space="preserve">
+    <value>Remplace toutes les données de cet appareil par celles d'un fichier de sauvegarde.</value>
+  </data>
+  <data name="BackupRestoreButton" xml:space="preserve">
+    <value>Restaurer</value>
+  </data>
+  <data name="BackupRestorePick" xml:space="preserve">
+    <value>Choisir une sauvegarde</value>
+  </data>
+  <data name="BackupRestoreTitle" xml:space="preserve">
+    <value>Restaurer une sauvegarde</value>
+  </data>
+  <data name="BackupRestoreConfirm" xml:space="preserve">
+    <value>Sauvegarde du {0} ({1} bande(s)).
+
+Toutes les données actuelles de cet appareil seront remplacées. Une copie en est gardée : vous pourrez annuler cette restauration depuis les Paramètres.</value>
+  </data>
+  <data name="BackupRestoreAction" xml:space="preserve">
+    <value>Restaurer</value>
+  </data>
+  <data name="BackupRestoreDone" xml:space="preserve">
+    <value>Sauvegarde restaurée. Redémarrez l'application pour rafraîchir les écrans déjà ouverts et appliquer les réglages.</value>
+  </data>
+  <data name="BackupUndoDesc" xml:space="preserve">
+    <value>Revenir aux données d'avant la restauration du {0}.</value>
+  </data>
+  <data name="BackupUndoButton" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="BackupUndoTitle" xml:space="preserve">
+    <value>Annuler la restauration</value>
+  </data>
+  <data name="BackupUndoConfirm" xml:space="preserve">
+    <value>Les données d'avant la dernière restauration remplaceront les données actuelles.</value>
+  </data>
+  <data name="BackupUndoAction" xml:space="preserve">
+    <value>Revenir en arrière</value>
+  </data>
+  <data name="BackupUndoDone" xml:space="preserve">
+    <value>Restauration annulée. Redémarrez l'application pour rafraîchir les écrans déjà ouverts.</value>
+  </data>
+  <data name="BackupNotABackup" xml:space="preserve">
+    <value>Ce fichier n'est pas une sauvegarde Mordheim Ledger.</value>
+  </data>
+  <data name="BackupDamaged" xml:space="preserve">
+    <value>Cette sauvegarde est endommagée : rien n'a été modifié.</value>
+  </data>
+  <data name="BackupFromNewerApp" xml:space="preserve">
+    <value>Cette sauvegarde vient d'une version plus récente de l'application : mettez-la à jour pour la restaurer.</value>
+  </data>
+  <data name="ShareButton" xml:space="preserve">
+    <value>Partager</value>
+  </data>
+  <data name="ImportButton" xml:space="preserve">
+    <value>Importer un fichier</value>
+  </data>
+  <data name="ImportPick" xml:space="preserve">
+    <value>Choisir un fichier Mordheim Ledger</value>
+  </data>
+  <data name="ImportTitle" xml:space="preserve">
+    <value>Importer</value>
+  </data>
+  <data name="ImportAction" xml:space="preserve">
+    <value>Importer</value>
+  </data>
+  <data name="ImportWarbandHeading" xml:space="preserve">
+    <value>Bande</value>
+  </data>
+  <data name="ImportWarbandDetail" xml:space="preserve">
+    <value>{0} · {1} figurine(s)</value>
+  </data>
+  <data name="ImportWarbandExisting" xml:space="preserve">
+    <value>Déjà sur cet appareil (« {0} »).</value>
+  </data>
+  <data name="ImportReplace" xml:space="preserve">
+    <value>Remplacer ma version</value>
+  </data>
+  <data name="ImportReplaceHint" xml:space="preserve">
+    <value>Elle devient celle du fichier reçu.</value>
+  </data>
+  <data name="ImportAddCopy" xml:space="preserve">
+    <value>Ajouter une copie</value>
+  </data>
+  <data name="ImportAddCopyHint" xml:space="preserve">
+    <value>Les deux bandes restent.</value>
+  </data>
+  <data name="ImportNewHeading" xml:space="preserve">
+    <value>Nouveau dans votre Codex</value>
+  </data>
+  <data name="ImportNewOfficial" xml:space="preserve">
+    <value>{0} · officiel, d'une version plus récente de l'appli</value>
+  </data>
+  <data name="ImportConflictNote" xml:space="preserve">
+    <value>Différente de la vôtre.</value>
+  </data>
+  <data name="ImportReceived" xml:space="preserve">
+    <value>Reçue</value>
+  </data>
+  <data name="ImportTakeIncoming" xml:space="preserve">
+    <value>Prendre la reçue</value>
+  </data>
+  <data name="ImportUnchanged" xml:space="preserve">
+    <value>{0} entrée(s) du Codex déjà présente(s) : rien à faire.</value>
+  </data>
+  <data name="ImportMissingContent" xml:space="preserve">
+    <value>Ce fichier utilise du contenu que cet appareil ne connaît pas : mettez l'application à jour, puis réessayez.</value>
+  </data>
+  <data name="ImportUnreadable" xml:space="preserve">
+    <value>Ce fichier n'est pas un fichier Mordheim Ledger, ou il vient d'une version plus récente de l'application.</value>
+  </data>
+  <data name="ImportDone" xml:space="preserve">
+    <value>Import terminé : {0} bande(s), {1} entrée(s) ajoutée(s) au Codex, {2} remplacée(s).</value>
+  </data>
+  <data name="ImportNothing" xml:space="preserve">
+    <value>Tout le contenu de ce fichier est déjà sur cet appareil : rien à importer.</value>
+  </data>
+  <data name="ShareTitle" xml:space="preserve">
+    <value>Partager</value>
+  </data>
+  <data name="ShareAsFile" xml:space="preserve">
+    <value>Fichier (photos et Codex compris)</value>
+  </data>
+  <data name="ShareAsQr" xml:space="preserve">
+    <value>QR code</value>
+  </data>
+  <data name="QrTooLarge" xml:space="preserve">
+    <value>Trop volumineux pour des QR codes : partagez plutôt le fichier.</value>
+  </data>
+  <data name="QrPosition" xml:space="preserve">
+    <value>QR {0}/{1}</value>
+  </data>
+  <data name="QrWarbandHint" xml:space="preserve">
+    <value>À scanner avec Mordheim Ledger : Bandes › Importer › Scanner un QR code. La bande voyage seule : ses entrées du Codex personnalisées ou modifiées se partagent à part, par leur propre QR.</value>
+  </data>
+  <data name="QrCatalogHint" xml:space="preserve">
+    <value>À scanner avec Mordheim Ledger : Bandes › Importer › Scanner un QR code.</value>
+  </data>
+  <data name="QrScanTitle" xml:space="preserve">
+    <value>Scanner un QR code</value>
+  </data>
+  <data name="QrScanHint" xml:space="preserve">
+    <value>Visez le QR code affiché par l'autre appareil.</value>
+  </data>
+  <data name="QrScanProgress" xml:space="preserve">
+    <value>QR {0}/{1} lu. Reste à lire : {2}.</value>
+  </data>
+  <data name="QrScanProgressPopup" xml:space="preserve">
+    <value>QR {0}/{1} lu. Affichez maintenant sur l'autre appareil : {2}, puis visez-le.</value>
+  </data>
+  <data name="QrScanForeign" xml:space="preserve">
+    <value>Ce QR n'est pas un code Mordheim Ledger.</value>
+  </data>
+  <data name="QrScanPickFile" xml:space="preserve">
+    <value>Choisir un fichier</value>
+  </data>
+  <data name="QrScanNoCamera" xml:space="preserve">
+    <value>Sans accès à la caméra, l'appli ne peut pas lire de QR code. Vous pouvez l'autoriser dans les réglages d'Android, ou importer le fichier.</value>
+  </data>
+  <data name="QrCodeName" xml:space="preserve">
+    <value>QR code</value>
+  </data>
+  <data name="ImportChooseFile" xml:space="preserve">
+    <value>Choisir un fichier</value>
+  </data>
+  <data name="ImportScanQr" xml:space="preserve">
+    <value>Scanner un QR code</value>
+  </data>
+  <data name="ImportMissingCustom" xml:space="preserve">
+    <value>Cette bande utilise {0} entrée(s) du Codex qui ne sont pas sur cet appareil. Faites-les d'abord partager (QR ou fichier), puis réessayez.</value>
+  </data>
+  <data name="StartGameSolo" xml:space="preserve">
+    <value>Partie seule</value>
+  </data>
+  <data name="StartGameConnected" xml:space="preserve">
+    <value>Partie connectée (autres joueurs sur le même Wi-Fi)</value>
+  </data>
+  <data name="LobbyTitle" xml:space="preserve">
+    <value>Partie connectée</value>
+  </data>
+  <data name="LobbySubtitleHost" xml:space="preserve">
+    <value>Vous êtes l'hôte</value>
+  </data>
+  <data name="LobbySubtitleGuest" xml:space="preserve">
+    <value>En attente du lancement par l'hôte</value>
+  </data>
+  <data name="LobbyAddress" xml:space="preserve">
+    <value>Réseau local · {0}</value>
+  </data>
+  <data name="LobbyOrCode" xml:space="preserve">
+    <value>Scannez le QR, ou saisissez le code :</value>
+  </data>
+  <data name="LobbyHostHint" xml:space="preserve">
+    <value>Les autres joueurs : Bandes › Rejoindre une partie. Tout le monde doit être sur le même Wi-Fi, ou sur le point d'accès d'un des téléphones.</value>
+  </data>
+  <data name="LobbyStart" xml:space="preserve">
+    <value>Commencer</value>
+  </data>
+  <data name="LobbyWaitingHost" xml:space="preserve">
+    <value>En attente…</value>
+  </data>
+  <data name="LobbyCloseGame" xml:space="preserve">
+    <value>Fermer la partie</value>
+  </data>
+  <data name="LobbyLeave" xml:space="preserve">
+    <value>Quitter la partie</value>
+  </data>
+  <data name="LobbyLeaveTitle" xml:space="preserve">
+    <value>Quitter la partie connectée</value>
+  </data>
+  <data name="LobbyLeaveConfirm" xml:space="preserve">
+    <value>Les bandes adverses ne seront plus consultables. Si vous êtes l'hôte, la partie se ferme pour tous.</value>
+  </data>
+  <data name="LobbyYou" xml:space="preserve">
+    <value>{0} (vous)</value>
+  </data>
+  <data name="LobbyPlayerWarband" xml:space="preserve">
+    <value>{0} · {1} · Valeur {2}</value>
+  </data>
+  <data name="LobbyChoosingWarband" xml:space="preserve">
+    <value>choisit sa bande…</value>
+  </data>
+  <data name="LobbyPlayers" xml:space="preserve">
+    <value>Joueurs ({0}/{1})</value>
+  </data>
+  <data name="LobbyWrongCode" xml:space="preserve">
+    <value>Code incorrect, ou appareil d'une autre version de l'application.</value>
+  </data>
+  <data name="LobbyFull" xml:space="preserve">
+    <value>La partie est complète (4 joueurs).</value>
+  </data>
+  <data name="LobbyAlreadyStarted" xml:space="preserve">
+    <value>La partie a déjà commencé.</value>
+  </data>
+  <data name="LobbyHostClosed" xml:space="preserve">
+    <value>L'hôte a fermé la partie.</value>
+  </data>
+  <data name="LobbyConnectionLost" xml:space="preserve">
+    <value>La connexion avec la partie est perdue. Vérifiez que vous êtes sur le même Wi-Fi que l'hôte.</value>
+  </data>
+  <data name="ConnectedGameEndedCaptives" xml:space="preserve">
+    <value>Les échanges de captifs encore en cours se décident désormais à la table.</value>
+  </data>
+  <data name="LobbyNoNetworkTitle" xml:space="preserve">
+    <value>Aucun réseau local</value>
+  </data>
+  <data name="LobbyNoNetwork" xml:space="preserve">
+    <value>Les appareils doivent être sur le même Wi-Fi. Sans Wi-Fi, un joueur active le partage de connexion (point d'accès) de son téléphone et les autres s'y connectent : la partie ne consomme pas de données. Hors réseau, vous pouvez toujours échanger les bandes par QR code ou par fichier.</value>
+  </data>
+  <data name="LobbyJoinTitle" xml:space="preserve">
+    <value>Rejoindre une partie</value>
+  </data>
+  <data name="LobbyJoinAction" xml:space="preserve">
+    <value>Rejoindre</value>
+  </data>
+  <data name="LobbyYourName" xml:space="preserve">
+    <value>Votre nom</value>
+  </data>
+  <data name="LobbyNearbyGames" xml:space="preserve">
+    <value>Parties à proximité</value>
+  </data>
+  <data name="LobbySearching" xml:space="preserve">
+    <value>Recherche des parties ouvertes sur ce réseau…</value>
+  </data>
+  <data name="LobbyGameOf" xml:space="preserve">
+    <value>Partie de {0}</value>
+  </data>
+  <data name="LobbyGamePlayers" xml:space="preserve">
+    <value>{0}/{1} joueurs</value>
+  </data>
+  <data name="LobbyScanQr" xml:space="preserve">
+    <value>Scanner le QR</value>
+  </data>
+  <data name="LobbyEnterCode" xml:space="preserve">
+    <value>Saisir le code</value>
+  </data>
+  <data name="LobbyEnterCodeTitle" xml:space="preserve">
+    <value>Code de la partie</value>
+  </data>
+  <data name="LobbyEnterCodeMessage" xml:space="preserve">
+    <value>Le code affiché dans la salle d'attente de l'hôte (6 caractères).</value>
+  </data>
+  <data name="LobbyCodeInvalid" xml:space="preserve">
+    <value>Ce code n'a pas la bonne forme : 6 lettres et chiffres.</value>
+  </data>
+  <data name="LobbyCodeNotFound" xml:space="preserve">
+    <value>Aucune partie avec ce code sur ce réseau. Vérifiez le code et que vous êtes sur le même Wi-Fi que l'hôte, ou scannez son QR.</value>
+  </data>
+  <data name="LobbyYourWarband" xml:space="preserve">
+    <value>Votre bande</value>
+  </data>
+  <data name="LobbyNoWarband" xml:space="preserve">
+    <value>Aucune bande disponible (une bande déjà en partie ne peut pas en rejoindre une autre).</value>
+  </data>
+  <data name="LobbyWarbandChoiceDetail" xml:space="preserve">
+    <value>{0} · Valeur {1}</value>
+  </data>
+  <data name="LobbyScanHint" xml:space="preserve">
+    <value>Visez le QR de la salle d'attente de l'hôte.</value>
+  </data>
+  <data name="LobbyScanForeign" xml:space="preserve">
+    <value>Ce QR n'est pas celui d'une partie connectée.</value>
+  </data>
+  <data name="TabOpponents" xml:space="preserve">
+    <value>Adversaires</value>
+  </data>
+  <data name="OpponentSubtitle" xml:space="preserve">
+    <value>Bande de {0} · lecture seule</value>
+  </data>
+  <data name="OpponentSummary" xml:space="preserve">
+    <value>{0} · Trésorerie : {1} CO · Pierres magiques : {2} · Valeur {3}</value>
+  </data>
+  <data name="OpponentInjuries" xml:space="preserve">
+    <value>Blessures</value>
+  </data>
+  <data name="ConnectedWinnerHeading" xml:space="preserve">
+    <value>Vainqueur de la partie (partagé avec les autres joueurs)</value>
+  </data>
+  <data name="ConnectedWinnerYou" xml:space="preserve">
+    <value>Vous ({0})</value>
+  </data>
+  <data name="ConnectedWinnerPlayer" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="ConnectedResultChosenBy" xml:space="preserve">
+    <value>Choisi par {0} : {1}. Modifiable si vous n'êtes pas d'accord.</value>
+  </data>
+  <data name="ConnectedResultDisagreeDraw" xml:space="preserve">
+    <value>{0} a déclaré un match nul.</value>
+  </data>
+  <data name="ConnectedResultDisagreeYou" xml:space="preserve">
+    <value>{0} a déclaré votre bande victorieuse.</value>
+  </data>
+  <data name="ConnectedResultDisagreeSelf" xml:space="preserve">
+    <value>{0} s'est déclaré vainqueur.</value>
+  </data>
+  <data name="ConnectedResultDisagreeOther" xml:space="preserve">
+    <value>{0} a déclaré {1} vainqueur.</value>
+  </data>
+  <data name="ConnectedCaptorPh" xml:space="preserve">
+    <value>Capturé par</value>
+  </data>
+  <data name="ConnectedCaptureWaiting" xml:space="preserve">
+    <value>En attente de la proposition de rançon de {0}…</value>
+  </data>
+  <data name="ConnectedCapturePaid" xml:space="preserve">
+    <value>Rançon payée ({0} CO) : le guerrier revient.</value>
+  </data>
+  <data name="ConnectedCaptureRefused" xml:space="preserve">
+    <value>Rançon refusée : le guerrier est perdu.</value>
+  </data>
+  <data name="ConnectedCaptureManual" xml:space="preserve">
+    <value>Décidé à la table : saisissez l'issue ci-dessous.</value>
+  </data>
+  <data name="ConnectedCaptureChooseCaptor" xml:space="preserve">
+    <value>Choisissez qui a capturé ce guerrier.</value>
+  </data>
+  <data name="ConnectedCaptureOffer" xml:space="preserve">
+    <value>{0} propose de vous le rendre pour {1} CO.</value>
+  </data>
+  <data name="ConnectedCaptureTreasury" xml:space="preserve">
+    <value>Trésorerie : {0} CO → {1} CO</value>
+  </data>
+  <data name="ConnectedCapturePendingError" xml:space="preserve">
+    <value>Répondez à la proposition, ou décidez à la table.</value>
+  </data>
+  <data name="ConnectedRansomPay" xml:space="preserve">
+    <value>Payer</value>
+  </data>
+  <data name="ConnectedRansomRefuse" xml:space="preserve">
+    <value>Refuser</value>
+  </data>
+  <data name="ConnectedRansomSend" xml:space="preserve">
+    <value>Proposer la rançon</value>
+  </data>
+  <data name="ConnectedDecideAtTable" xml:space="preserve">
+    <value>Décider à la table</value>
+  </data>
+  <data name="ConnectedCaptiveDetail" xml:space="preserve">
+    <value>{0} de {1} ({2})</value>
+  </data>
+  <data name="ConnectedCaptiveOffered" xml:space="preserve">
+    <value>Rançon de {0} CO proposée, en attente de la réponse de {1}…</value>
+  </data>
+  <data name="ConnectedCaptiveAccepted" xml:space="preserve">
+    <value>Rançon payée : {0} CO reçues.</value>
+  </data>
+  <data name="ConnectedCaptiveRefused" xml:space="preserve">
+    <value>{0} a refusé la rançon : choisissez le sort du prisonnier.</value>
+  </data>
+  <data name="ConnectedCaptiveManual" xml:space="preserve">
+    <value>Décidé à la table : saisissez-le dans les prisonniers ci-dessous s'il y a lieu.</value>
+  </data>
+  <data name="ConnectedCaptiveOfferRequired" xml:space="preserve">
+    <value>Proposez une rançon, ou décidez à la table.</value>
+  </data>
+  <data name="ConnectedCaptiveAwaitingAnswer" xml:space="preserve">
+    <value>En attente de la réponse à votre proposition.</value>
+  </data>
+  <data name="HistoryConnectedCaptiveRansomedSentence" xml:space="preserve">
+    <value>{0} a été rendu à {1} contre une rançon de {2} CO.</value>
+  </data>
+  <data name="ConnectedPairCorruptionOptionFormat" xml:space="preserve">
+    <value>Corruption de {0}, chez {1} (Une Poignée d'Or)</value>
+  </data>
+  <data name="CancelGameButton" xml:space="preserve">
+    <value>Annuler la partie</value>
+  </data>
+  <data name="CancelGameTitle" xml:space="preserve">
+    <value>Annuler la partie ?</value>
+  </data>
+  <data name="CancelGameConfirm" xml:space="preserve">
+    <value>La bande ne sera plus en partie et pourra en relancer une. Rien n'est enregistré : pas d'expérience, de revenus ni de blessures. Ce qui a été noté avant la partie reste dans l'Historique.</value>
+  </data>
+  <data name="CancelGameKeep" xml:space="preserve">
+    <value>Continuer la partie</value>
+  </data>
+  <data name="SupportReminderMessage" xml:space="preserve">
+    <value>Mordheim Ledger est gratuit et le restera, partie connectée comprise. S'il vous sert à la table, un café aide à le faire vivre.</value>
+  </data>
+  <data name="SupportReminderSupport" xml:space="preserve">
+    <value>Offrir un café</value>
+  </data>
+  <data name="SupportReminderLater" xml:space="preserve">
+    <value>Plus tard</value>
+  </data>
+  <data name="SupportReminderNever" xml:space="preserve">
+    <value>Ne plus demander</value>
+  </data>
 </root>

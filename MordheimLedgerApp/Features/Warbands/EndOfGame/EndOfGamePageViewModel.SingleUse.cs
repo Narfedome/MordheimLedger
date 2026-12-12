@@ -117,7 +117,7 @@ public partial class EndOfGamePageViewModel
         foreach (var loss in OutOfActionLosses.Where(e => e.IsLost))
             sentences.Add(string.Format(Loc["HistoryOutOfActionLossSentence"], loss.Item.Name, loss.Warrior.Name));
 
-        await new SingleUseService(_warbandService, _libraryService).FinishGameAsync(Warband!.Id,
+        await _services.SingleUse.FinishGameAsync(Warband!.Id,
             _allActiveWarriorRows.Select(r => r.Warrior).ToList(),
             UsedInBattleEntries.Where(e => e.IsUsed).Select(e => new ConsumedItem(e.WarriorEquipmentId, null))
                 .Concat(OutOfActionLosses.Where(e => e.IsLost).Select(e => new ConsumedItem(e.WarriorEquipmentId, null))).ToList(),

@@ -36,7 +36,7 @@ public sealed class SkillEffectNames
             _byOfficialId.TryAdd(id, name);
     }
 
-    public static async Task<SkillEffectNames> LoadAsync(ILibraryService library, string language)
+    public static async Task<SkillEffectNames> LoadAsync(ILibraryReader library, string language)
     {
         var equipment = await library.GetEquipmentItemsAsync(language);
         var schools = await library.GetMagicSchoolsAsync(language);

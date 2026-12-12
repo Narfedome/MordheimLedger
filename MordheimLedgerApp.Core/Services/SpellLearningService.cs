@@ -4,10 +4,17 @@ using MordheimLedgerApp.Core.Rules;
 
 namespace MordheimLedgerApp.Core.Services;
 
+/// <summary>Voir SpellLearningService.</summary>
+public interface ISpellLearningService
+{
+    Task<SpellLearningOutcome> LearnAsync(Warrior target, Spell spell);
+    Task<SpellLearningOutcome> LearnSchoolAsync(Warrior target, MagicSchool school, Spell firstSpell);
+}
+
 /// <summary>Écrit un sort tiré au dé sur la fiche d'un guerrier : nouveau sort, ou doublon qui réduit de 1 la difficulté
 /// du sort déjà connu (Core.Rules.SpellRules). Sert à la progression, au successeur qui apprend la magie et au
 /// Grimoire. Le tirage lui-même est fait par l'appli.</summary>
-public sealed class SpellLearningService
+public sealed class SpellLearningService : ISpellLearningService
 {
     private readonly IWarbandService _warbands;
 

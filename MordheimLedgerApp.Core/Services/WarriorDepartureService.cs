@@ -2,10 +2,16 @@ using MordheimLedgerApp.Core.Models;
 
 namespace MordheimLedgerApp.Core.Services;
 
+/// <summary>Voir WarriorDepartureService.</summary>
+public interface IWarriorDepartureService
+{
+    Task RetireAsync(Warrior warrior, OutOfPlayReason reason);
+}
+
 /// <summary>Un guerrier quitte la bande sans mourir (renvoyé, parti, dépendant sans dose…) : il reste sur la fiche parmi
 /// les Mentions honorables, en lecture seule. Son équipement réel quitte la bande avec lui (le livre : il part avec ce qu'il
 /// porte) ; la carte n'en garde que le rappel (Warrior.EquipmentAtDeparture). Aucune phrase d'Historique ici.</summary>
-public sealed class WarriorDepartureService
+public sealed class WarriorDepartureService : IWarriorDepartureService
 {
     private readonly IWarbandService _warbands;
 

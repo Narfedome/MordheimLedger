@@ -14,4 +14,17 @@ public static class HistoryText
             .Select(s => s.Trim())
             .Where(s => s.Length > 0)
             .Select(s => SentenceEnds.Contains(s[^1]) ? s : s + "."));
+
+    /// <summary>Titre d'un résultat de table pour une liste (récap de Fin de partie) : la partie avant « : » (« Blessure
+    /// à la jambe : Mouvement -1… » → « Blessure à la jambe »), sinon la première phrase sans son point (« Mort. Le guerrier
+    /// est perdu… » → « Mort », « Rétablissement complet. » → « Rétablissement complet »).</summary>
+    public static string Title(string result)
+    {
+        var text = result.Trim();
+        var colon = text.IndexOf(" :", StringComparison.Ordinal) is var c and >= 0 ? c : text.IndexOf(':');
+        if (colon > 0) return text[..colon].Trim();
+        var sentenceEnd = text.IndexOf(". ", StringComparison.Ordinal);
+        if (sentenceEnd > 0) text = text[..sentenceEnd];
+        return text.TrimEnd('.', ' ');
+    }
 }

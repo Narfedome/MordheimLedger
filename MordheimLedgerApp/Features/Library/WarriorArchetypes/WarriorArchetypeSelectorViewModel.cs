@@ -14,7 +14,7 @@ namespace MordheimLedgerApp.Features.Library.WarriorArchetypes;
 /// or 1 warband is selected when this picker opens).</summary>
 public partial class WarriorArchetypeSelectorViewModel : BaseViewModel
 {
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly IWarriorArchetypePickerNavigationService _pickerNavigation;
 
     [ObservableProperty]
@@ -30,7 +30,7 @@ public partial class WarriorArchetypeSelectorViewModel : BaseViewModel
     /// only warriors of one of these warbands are shown.</summary>
     public List<int> AllowedWarbandArchetypeIds { get; set; } = new();
 
-    public WarriorArchetypeSelectorViewModel(ILibraryService libraryService, IWarriorArchetypePickerNavigationService pickerNavigation)
+    public WarriorArchetypeSelectorViewModel(ILibraryReader libraryService, IWarriorArchetypePickerNavigationService pickerNavigation)
     {
         _libraryService = libraryService;
         _pickerNavigation = pickerNavigation;

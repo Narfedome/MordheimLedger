@@ -16,6 +16,7 @@ public sealed class LobbyClient : ILobbyConnection
 {
     private static readonly TimeSpan JoinTimeout = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan LeaveTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan LastChanceTimeout = TimeSpan.FromSeconds(3);
 
     private readonly string _host;
     private readonly int _port;
@@ -133,11 +134,14 @@ public sealed class LobbyClient : ILobbyConnection
     public Task SendEventAsync(string? to, string kind, string payload) =>
         SendKeptAsync(new LobbyMessage { Type = "relay", Event = new LobbyEvent(PlayerId, to, kind, payload) });
 
+    /// <summary>Quitte la partie : l'hôte libère la place. Pendant une coupure, un dernier essai court (LastChanceTimeout)
+    /// reprend la place le temps d'annoncer le départ ; hôte injoignable = départ local seulement, sans erreur.</summary>
     public async Task LeaveAsync()
     {
         if (_leaving) return;
         _leaving = true;
         _connected = false;
+        var connected = false;
         using (var timeout = new CancellationTokenSource(LeaveTimeout))
         {
             try
@@ -145,7 +149,11 @@ public sealed class LobbyClient : ILobbyConnection
                 await _writeLock.WaitAsync(timeout.Token);
                 try
                 {
-                    if (_link is { } link) await LobbyProtocol.WriteAsync(link.Stream, new LobbyMessage { Type = "leave" }, timeout.Token);
+                    if (_link is { } link)
+                    {
+                        connected = true;
+                        await LobbyProtocol.WriteAsync(link.Stream, new LobbyMessage { Type = "leave" }, timeout.Token);
+                    }
                 }
                 finally
                 {
@@ -154,11 +162,40 @@ public sealed class LobbyClient : ILobbyConnection
             }
             catch (Exception)
             {
-                // Déjà déconnecté : l'hôte ne le saura pas, rien d'autre à faire.
+                // Connexion perdue pendant l'écriture : l'hôte ne le saura pas, rien d'autre à faire.
             }
         }
         _cts.Cancel();
         _link?.Dispose();
+        if (!connected) await AnnounceLeaveDuringCutAsync();
+    }
+
+    /// <summary>Dernière connexion, le temps de dire à l'hôte que ce joueur part (hello de retour puis leave), jusqu'à ce
+    /// que l'hôte ferme la connexion : la place est alors libérée.</summary>
+    private async Task AnnounceLeaveDuringCutAsync()
+    {
+        using var budget = new CancellationTokenSource(LastChanceTimeout);
+        try
+        {
+            var hello = RejoinHello(_code, PlayerId, _rejoinToken, _outbox.LastReceived);
+            var (link, _) = await HandshakeAsync(_host, _port, hello, LastChanceTimeout, budget.Token);
+            try
+            {
+                await LobbyProtocol.WriteAsync(link.Stream, new LobbyMessage { Type = "leave" }, budget.Token);
+                while (await LobbyProtocol.ReadAsync(link.Stream, budget.Token) is not null)
+                {
+                    // État et messages de retour, sans objet : on attend que l'hôte ferme.
+                }
+            }
+            finally
+            {
+                link.Dispose();
+            }
+        }
+        catch (Exception)
+        {
+            // Hôte injoignable, refus ou délai dépassé : départ local seulement.
+        }
     }
 
     public async ValueTask DisposeAsync() => await LeaveAsync();

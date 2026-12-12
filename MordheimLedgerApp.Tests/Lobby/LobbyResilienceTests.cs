@@ -276,6 +276,42 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LeaveDuringCut_AnnouncesDeparture_WhenHostReachable()
+    {
+        // Prochain essai de reconnexion lointain : le départ arrive pendant que l'invité attend encore.
+        var waiting = Fast with { RetryDelay = TimeSpan.FromSeconds(30) };
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay, waiting);
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+
+        relay.Restore();
+        await marc.LeaveAsync();
+
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is null);
+    }
+
+    [Fact]
+    public async Task LeaveDuringCut_HostUnreachable_LeavesLocally()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var closed = new ConcurrentQueue<LobbyCloseReason>();
+        marc.Closed += closed.Enqueue;
+        relay.Cut();
+        await WaitUntilAsync(() => !marc.IsConnected);
+
+        var leaving = System.Diagnostics.Stopwatch.StartNew();
+        await marc.LeaveAsync();
+        leaving.Stop();
+
+        Assert.True(leaving.Elapsed < TimeSpan.FromSeconds(4), $"départ en {leaving.Elapsed}");
+        await Task.Delay(300); // plusieurs RetryDelay : aucun Closed
+        Assert.Empty(closed);
+        Assert.False(marc.IsConnected);
+    }
+
+    [Fact]
     public async Task HostCut_GuestsRetry_AndCatchUp()
     {
         var marcRelay = Relay();

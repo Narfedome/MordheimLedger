@@ -79,15 +79,8 @@ internal static class LobbyProtocol
         Converters = { new JsonStringEnumConverter() },
     };
 
-    public static async Task WriteAsync(Stream stream, LobbyCipher cipher, LobbyMessage message, CancellationToken cancellationToken)
-    {
-        var frame = cipher.Seal(JsonSerializer.SerializeToUtf8Bytes(message, Options));
-        var header = new byte[4];
-        BinaryPrimitives.WriteInt32BigEndian(header, frame.Length);
-        await stream.WriteAsync(header, cancellationToken);
-        await stream.WriteAsync(frame, cancellationToken);
-        await stream.FlushAsync(cancellationToken);
-    }
+    public static Task WriteAsync(Stream stream, LobbyCipher cipher, LobbyMessage message, CancellationToken cancellationToken) =>
+        WriteFrameAsync(stream, cipher.Seal(JsonSerializer.SerializeToUtf8Bytes(message, Options)), cancellationToken);
 
     /// <summary>Message suivant, ou null si la connexion est fermée proprement. CryptographicException si la trame ne
     /// s'ouvre pas (altérée, rejouée).</summary>
@@ -96,14 +89,32 @@ internal static class LobbyProtocol
     public static async Task<LobbyMessage?> ReadAsync(Stream stream, LobbyCipher cipher, CancellationToken cancellationToken,
         Action? bytesReceived = null)
     {
+        var frame = await ReadFrameAsync(stream, LobbyCipher.TagSize + 1, LobbyMessage.MaxBytes + LobbyCipher.TagSize,
+            cancellationToken, bytesReceived);
+        return frame is null ? null : JsonSerializer.Deserialize<LobbyMessage>(cipher.Open(frame), Options);
+    }
+
+    /// <summary>Écrit une trame : sa longueur sur 4 octets gros-boutiste, puis ses octets.</summary>
+    public static async Task WriteFrameAsync(Stream stream, byte[] frame, CancellationToken cancellationToken)
+    {
+        var header = new byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(header, frame.Length);
+        await stream.WriteAsync(header, cancellationToken);
+        await stream.WriteAsync(frame, cancellationToken);
+        await stream.FlushAsync(cancellationToken);
+    }
+
+    /// <summary>Trame suivante, ou null si la connexion est fermée proprement. InvalidDataException si sa longueur annoncée
+    /// sort de [minLength, maxLength].</summary>
+    public static async Task<byte[]?> ReadFrameAsync(Stream stream, int minLength, int maxLength, CancellationToken cancellationToken,
+        Action? bytesReceived = null)
+    {
         var header = new byte[4];
         if (!await ReadExactlyOrEndAsync(stream, header, bytesReceived, cancellationToken)) return null;
         var length = BinaryPrimitives.ReadInt32BigEndian(header);
-        if (length <= LobbyCipher.TagSize || length > LobbyMessage.MaxBytes + LobbyCipher.TagSize)
-            throw new InvalidDataException($"Trame de {length} octets");
+        if (length < minLength || length > maxLength) throw new InvalidDataException($"Trame de {length} octets");
         var frame = new byte[length];
-        if (!await ReadExactlyOrEndAsync(stream, frame, bytesReceived, cancellationToken)) return null;
-        return JsonSerializer.Deserialize<LobbyMessage>(cipher.Open(frame), Options);
+        return await ReadExactlyOrEndAsync(stream, frame, bytesReceived, cancellationToken) ? frame : null;
     }
 
     private static async Task<bool> ReadExactlyOrEndAsync(Stream stream, byte[] buffer, Action? bytesReceived, CancellationToken cancellationToken)

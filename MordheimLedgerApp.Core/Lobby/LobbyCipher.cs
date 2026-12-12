@@ -38,17 +38,9 @@ internal sealed class LobbyCipher : IDisposable
         if (!AesGcm.IsSupported) throw new PlatformNotSupportedException("AES-GCM indisponible sur cet appareil");
         using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         var ownKey = ecdh.ExportSubjectPublicKeyInfo();
-        var header = new byte[4];
-        BinaryPrimitives.WriteInt32BigEndian(header, ownKey.Length);
-        await stream.WriteAsync(header, cancellationToken);
-        await stream.WriteAsync(ownKey, cancellationToken);
-        await stream.FlushAsync(cancellationToken);
-
-        await stream.ReadExactlyAsync(header, cancellationToken);
-        var length = BinaryPrimitives.ReadInt32BigEndian(header);
-        if (length <= 0 || length > MaxPublicKeyBytes) throw new InvalidDataException($"Clé publique de {length} octets");
-        var peerKey = new byte[length];
-        await stream.ReadExactlyAsync(peerKey, cancellationToken);
+        await LobbyProtocol.WriteFrameAsync(stream, ownKey, cancellationToken);
+        var peerKey = await LobbyProtocol.ReadFrameAsync(stream, 1, MaxPublicKeyBytes, cancellationToken)
+                      ?? throw new EndOfStreamException("Connexion fermée pendant l'échange de clés");
 
         using var peer = ECDiffieHellman.Create();
         peer.ImportSubjectPublicKeyInfo(peerKey, out _);

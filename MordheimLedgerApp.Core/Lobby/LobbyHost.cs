@@ -224,7 +224,7 @@ public sealed class LobbyHost : ILobbyConnection
             }
             if (refusal is not null || seat is null)
             {
-                await link.WriteAsync(new LobbyMessage { Type = "reject", Reason = refusal ?? LobbyCloseReason.WrongCode }, _cts.Token);
+                await link.WriteOrCloseAsync(new LobbyMessage { Type = "reject", Reason = refusal ?? LobbyCloseReason.WrongCode }, _cts.Token);
                 link.Dispose();
                 return;
             }
@@ -291,9 +291,9 @@ public sealed class LobbyHost : ILobbyConnection
                 Name = HostName,
                 Ack = seat.Outbox.LastReceived,
             };
-            await link.WriteAsync(welcome, _cts.Token);
-            await link.WriteAsync(new LobbyMessage { Type = "state", Snapshot = State }, _cts.Token);
-            foreach (var missed in seat.Outbox.Resume(ack)) await link.WriteAsync(missed, _cts.Token);
+            await link.WriteOrCloseAsync(welcome, _cts.Token);
+            await link.WriteOrCloseAsync(new LobbyMessage { Type = "state", Snapshot = State }, _cts.Token);
+            foreach (var missed in seat.Outbox.Resume(ack)) await link.WriteOrCloseAsync(missed, _cts.Token);
         }
         finally
         {
@@ -420,7 +420,7 @@ public sealed class LobbyHost : ILobbyConnection
                 link = seat.Link;
                 snapshot = State;
             }
-            if (link is not null) await link.WriteAsync(new LobbyMessage { Type = "state", Snapshot = snapshot }, CancellationToken.None);
+            if (link is not null) await link.WriteOrCloseAsync(new LobbyMessage { Type = "state", Snapshot = snapshot }, CancellationToken.None);
         }
         finally
         {
@@ -437,7 +437,7 @@ public sealed class LobbyHost : ILobbyConnection
             seat.Outbox.Add(message);
             LobbyLink? link;
             lock (_gate) link = seat.Link;
-            if (link is not null) await link.WriteAsync(message, CancellationToken.None);
+            if (link is not null) await link.WriteOrCloseAsync(message, CancellationToken.None);
         }
         finally
         {
@@ -457,7 +457,7 @@ public sealed class LobbyHost : ILobbyConnection
         }
         try
         {
-            if (seat.Link is { } link) await link.WriteAsync(message, cancellationToken);
+            if (seat.Link is { } link) await link.WriteOrCloseAsync(message, cancellationToken);
         }
         finally
         {

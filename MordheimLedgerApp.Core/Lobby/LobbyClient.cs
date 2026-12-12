@@ -320,7 +320,7 @@ public sealed class LobbyClient : ILobbyConnection
         await _writeLock.WaitAsync();
         try
         {
-            foreach (var missed in _outbox.Resume(ack)) await link.WriteAsync(missed, CancellationToken.None);
+            foreach (var missed in _outbox.Resume(ack)) await link.WriteOrCloseAsync(missed, CancellationToken.None);
             _link = link;
         }
         finally
@@ -367,7 +367,7 @@ public sealed class LobbyClient : ILobbyConnection
         {
             if (_leaving) return;
             _outbox.Add(message);
-            if (_link is { } link) await link.WriteAsync(message, CancellationToken.None);
+            if (_link is { } link) await link.WriteOrCloseAsync(message, CancellationToken.None);
         }
         finally
         {

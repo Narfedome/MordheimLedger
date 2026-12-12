@@ -41,7 +41,8 @@ internal sealed class LobbyLink
     public Task<LobbyMessage?> ReadAsync(CancellationToken cancellationToken) =>
         LobbyProtocol.ReadAsync(Stream, _cipher, cancellationToken, Heard);
 
-    /// <summary>Écrit un message, et lève si l'écriture échoue. Sous le verrou d'écriture de la connexion.</summary>
+    /// <summary>Écrit un message, et lève si l'écriture échoue. Le verrou d'écriture de la connexion est à la charge de
+    /// l'appelant (Seal et l'envoi de la trame doivent partir dans l'ordre).</summary>
     public Task SendAsync(LobbyMessage message, CancellationToken cancellationToken) =>
         LobbyProtocol.WriteAsync(Stream, _cipher, message, cancellationToken);
 
@@ -62,7 +63,7 @@ internal sealed class LobbyLink
 
     /// <summary>Écrit un message ; en cas d'échec, la connexion est fermée et sa boucle de lecture passe à la suite
     /// (reconnexion chez l'invité, place marquée déconnectée chez l'hôte).</summary>
-    public async Task WriteAsync(LobbyMessage message, CancellationToken cancellationToken)
+    public async Task WriteOrCloseAsync(LobbyMessage message, CancellationToken cancellationToken)
     {
         try
         {
@@ -81,7 +82,7 @@ internal sealed class LobbyLink
         if (!await writeLock.WaitAsync(0)) return;
         try
         {
-            if (current() == this) await WriteAsync(new LobbyMessage { Type = "ping", Ack = outbox.LastReceived }, CancellationToken.None);
+            if (current() == this) await WriteOrCloseAsync(new LobbyMessage { Type = "ping", Ack = outbox.LastReceived }, CancellationToken.None);
         }
         finally
         {

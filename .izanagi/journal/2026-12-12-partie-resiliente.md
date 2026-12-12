@@ -32,3 +32,11 @@
 - Revue tranche 1, tour 2 (niveau eleve) : Standards 0 Important / 2 Jugement (triplet verrou/lien/file passé à PingIfIdleAsync ; WarbandId mis à 0 deux fois dans LobbyClient) ; Spec 0 ; Sécurité 0. Revue convergée en 2 tours, niveau eleve ; check.sh --host --complet vert (619 unitaires, 298 intégration). Reste : relecture du diff par l'utilisateur.
 - Test ciblé tranche 1 (PC hôte + Redmi, 2026-12-12) : coupures de 60 s en salle d'attente et en Fin de partie, bandeaux des deux côtés, retour sur la place, offre de rançon envoyée pendant la coupure reçue puis payée, présence masquée pendant la reconnexion, « De retour dans la partie ». Aucun retour à traiter.
 - Tranche 1 : fusionnée, 2 tours de revue, niveau eleve
+- Tranche 2, contrôle avant tâche : une seule tâche (4). Ses tests (LobbyCipherTests unitaire, 3 tests réseau dans LobbyResilienceTests) concordent avec LobbyCipher et le branchement dans LobbyLink/LobbyProtocol ; elle touche les fichiers remaniés en tranche 1 (LobbyLink.cs séparé) : brief mis à jour avec ces interfaces.
+- Décision : l'étape 4 « AesGcm.IsSupported sur le téléphone réel » est faite par l'orchestrateur au test ciblé, parce que l'implémenteur n'a pas l'appareil en main. Si c'est faux : un téléphone sans AES-GCM matériel serait découvert à la recette, pas avant.
+- Décision : LobbyCipherTests rangé en unitaire dans check.sh, comme LobbyPresenceTests (constat de la revue de tranche 1). Si c'est faux : rien, ces tests sont purs.
+- Tâche 4 : mineur : un appareil v2 ne reçoit pas WrongCode, il voit la connexion fermée (« injoignable ») — conforme au brief.
+- Tâche 4 : mineur : LobbyCipher.Seal n'est pas sûr entre threads ; toutes les écritures passent sous le verrou de leur connexion.
+- Tâche 4 : tour de correction 1/3 (2 traités, 0 ouvert : test réseau d'une trame altérée, test de trame hors d'ordre, commits f87baaf..4ee3668)
+- Tâche 4 : mineur (Nit) : CuttableRelay.CorruptNextFromGuest altère le dernier octet du prochain bloc, qui peut être l'en-tête de longueur ; la doc dit « une trame de message ».
+- Tâche 4 : terminée (commits 5a057fc..4ee3668, 3 constats notés). AesGcm.IsSupported sur le téléphone : au test ciblé.

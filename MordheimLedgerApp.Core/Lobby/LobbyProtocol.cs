@@ -33,6 +33,12 @@ public enum LobbyCloseReason
 
     /// <summary>Cet appareil ne sait pas chiffrer la partie (AES-GCM absent) : refus à l'arrivée, côté invité.</summary>
     EncryptionUnsupported,
+
+    /// <summary>Retour refusé : l'hôte a retiré ce joueur pendant sa coupure (définitif).</summary>
+    Removed,
+
+    /// <summary>Retour refusé : ce joueur a quitté la partie (définitif).</summary>
+    Left,
 }
 
 /// <summary>Message échangé sur la connexion TCP (JSON scellé par LobbyCipher, précédé de la longueur de la trame sur 4

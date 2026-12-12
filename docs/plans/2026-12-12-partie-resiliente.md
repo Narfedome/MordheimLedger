@@ -241,13 +241,13 @@ autres joueurs (2) », les invités continuent leurs échanges ; quand le dernie
   retire de l'état, oublie sa file et son jeton, rediffuse l'état. Un `hello` de retour d'un joueur retiré → `reject`
   `Removed` ; d'un joueur parti par `leave` → `reject` `Left`. `LobbyClient` lève alors `Closed(Removed|Left)` et cesse de retenter.
 
-- [ ] **Étape 1 : tests** — `Remove_DisconnectedGuest_IsGoneForEveryone_AndRefusedOnReturn` (`Closed(Removed)` chez lui) ;
+- [x] **Étape 1 : tests** — `Remove_DisconnectedGuest_IsGoneForEveryone_AndRefusedOnReturn` (`Closed(Removed)` chez lui) ;
   `Remove_ConnectedGuest_ReturnsFalse` ; `LeftGuest_CannotRejoinWithToken` (`RejoinAsync` → `LobbyJoinException(Left)`) ;
   `Remove_DropsQueuedMessages` (rien n'est livré après un retrait).
-- [ ] **Étape 2 : constater l'échec.**
-- [ ] **Étape 3 : écrire `RemoveAsync`, les deux raisons, l'arrêt des essais chez l'invité.**
-- [ ] **Étape 4 : tests verts (trois passes).**
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 2 : constater l'échec.**
+- [x] **Étape 3 : écrire `RemoveAsync`, les deux raisons, l'arrêt des essais chez l'invité.**
+- [x] **Étape 4 : tests verts (trois passes).**
+- [x] **Étape 5 : commiter.**
 
 ### Tâche 6 : écrans de l'hôte et des départs
 

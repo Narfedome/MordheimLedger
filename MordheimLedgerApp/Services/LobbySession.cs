@@ -198,11 +198,15 @@ public sealed class LobbySession
     /// <summary>Invités encore dans la partie (connectés ou non), que l'hôte attend.</summary>
     public int GuestsStillIn => LobbyPresence.GuestsStillIn(State);
 
+    /// <summary>Invités pour qui la partie se fermerait si cet appareil la quittait (hôte) : à confirmer d'abord.</summary>
+    public IReadOnlyList<string> GuestsLeftBehind => LobbyPresence.GuestsLeftBehind(Connection?.IsHost == true, State);
+
     /// <summary>Fin de partie de cette bande enregistrée : l'invité quitte la partie ; l'hôte la garde ouverte tant qu'un
     /// invité y est encore.</summary>
     public async Task FinishLocalGameAsync()
     {
-        if (Connection is not { IsHost: true })
+        if (Connection is not { } connection) return;
+        if (LobbyPresence.OnLocalGameFinished(connection.IsHost) == LocalGameEnd.Leave)
         {
             await LeaveAsync();
             return;
@@ -219,7 +223,8 @@ public sealed class LobbySession
 
     private async Task CloseIfEveryoneFinishedAsync()
     {
-        if (Connection is { IsHost: true } && LocalGameFinished && GuestsStillIn == 0) await LeaveAsync();
+        if (Connection is { } connection && LobbyPresence.HostClosesByItself(connection.IsHost, LocalGameFinished, connection.State))
+            await LeaveAsync();
     }
 
     public bool TakePendingStart(int warbandId)

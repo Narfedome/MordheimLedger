@@ -38,6 +38,8 @@ public partial class WarbandDetailViewModel
             await ShowInfoAsync(Loc["LobbyNoNetworkTitle"], Loc["LobbyNoNetwork"]);
             return false;
         }
+        // Hôte qui attend encore les invités d'une partie précédente : en créer une autre la ferme pour eux (décision 7).
+        if (!await ConfirmCloseForAllAsync(_lobby.GuestsLeftBehind)) return false;
         Core.Lobby.LobbyHost host = null!;
         try
         {

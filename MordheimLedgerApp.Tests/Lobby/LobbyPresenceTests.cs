@@ -68,6 +68,62 @@ public class LobbyPresenceTests
     }
 
     [Fact]
+    public void GuestsLeftBehind_HostWithGuests_NamesEveryGuest()
+    {
+        var state = State(Host, Guest("p1", "Marc", connected: false), Guest("p2", "Léa"));
+
+        Assert.Equal(["Marc", "Léa"], LobbyPresence.GuestsLeftBehind(isHost: true, state));
+    }
+
+    [Fact]
+    public void GuestsLeftBehind_Guest_ClosesNothingForOthers()
+    {
+        var state = State(Host, Guest("p1", "Marc"), Guest("p2", "Léa"));
+
+        Assert.Empty(LobbyPresence.GuestsLeftBehind(isHost: false, state));
+    }
+
+    [Fact]
+    public void GuestsLeftBehind_HostAlone_ClosesNothingForOthers()
+    {
+        Assert.Empty(LobbyPresence.GuestsLeftBehind(isHost: true, State(Host)));
+    }
+
+    [Theory]
+    [InlineData(true, LocalGameEnd.WaitForGuests)]
+    [InlineData(false, LocalGameEnd.Leave)]
+    public void OnLocalGameFinished_HostWaits_GuestLeaves(bool isHost, LocalGameEnd expected)
+    {
+        Assert.Equal(expected, LobbyPresence.OnLocalGameFinished(isHost));
+    }
+
+    [Fact]
+    public void HostClosesByItself_FinishedAndLastGuestGone()
+    {
+        Assert.True(LobbyPresence.HostClosesByItself(isHost: true, localGameFinished: true, State(Host)));
+    }
+
+    [Fact]
+    public void HostClosesByItself_NotWhileAGuestIsStillIn()
+    {
+        var state = State(Host, Guest("p1", "Marc", connected: false));
+
+        Assert.False(LobbyPresence.HostClosesByItself(isHost: true, localGameFinished: true, state));
+    }
+
+    [Fact]
+    public void HostClosesByItself_NotBeforeHostFinished()
+    {
+        Assert.False(LobbyPresence.HostClosesByItself(isHost: true, localGameFinished: false, State(Host)));
+    }
+
+    [Fact]
+    public void HostClosesByItself_NeverForAGuest()
+    {
+        Assert.False(LobbyPresence.HostClosesByItself(isHost: false, localGameFinished: true, State(Host)));
+    }
+
+    [Fact]
     public void Ticket_RoundTrip()
     {
         var ticket = new LobbyRejoinTicket("192.168.1.20", 47822, "K7M2QX", "p1", "0123456789ABCDEF0123456789ABCDEF", "Cyril", 12);

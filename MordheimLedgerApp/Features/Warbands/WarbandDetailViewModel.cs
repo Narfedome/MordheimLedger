@@ -481,6 +481,8 @@ public partial class WarbandDetailViewModel : BaseViewModel
     {
         if (Warband is not { GameInProgress: true } warband) return;
         if (!await ConfirmAsync(Loc["CancelGameTitle"], Loc["CancelGameConfirm"], Loc["CancelGameButton"], Loc["CancelGameKeep"], destructive: true)) return;
+        // Hôte d'une partie connectée : l'annuler la ferme pour les invités (décision 7).
+        if (_lobby.IsPlayingWith(warband.Id) && !await ConfirmCloseForAllAsync(_lobby.GuestsLeftBehind)) return;
         warband.GameInProgress = false;
         await _warbandService.SaveWarbandAsync(warband);
         await _warbandService.ReplaceGameItemUsesAsync(warband.Id, Array.Empty<GameItemUse>());
@@ -493,10 +495,9 @@ public partial class WarbandDetailViewModel : BaseViewModel
     [RelayCommand]
     private async Task LeaveConnectedGame()
     {
-        var guests = _lobby.State.Players.Where(p => !p.IsHost).Select(p => p.Name).ToList();
-        var confirmed = _lobby.Connection?.IsHost == true && guests.Count > 0
-            ? await ConfirmAsync(Loc["LobbyCloseForAllTitle"], string.Format(Loc["LobbyCloseForAllConfirm"], string.Join(", ", guests)),
-                Loc["LobbyClose"], Loc["LobbyStay"], destructive: true)
+        var guests = _lobby.GuestsLeftBehind;
+        var confirmed = guests.Count > 0
+            ? await ConfirmCloseForAllAsync(guests)
             : await ConfirmAsync(Loc["LobbyLeaveTitle"], Loc["LobbyLeaveConfirm"], Loc["LobbyLeave"], Loc["BtnCancel"], destructive: true);
         if (confirmed) await _lobby.LeaveAsync();
     }

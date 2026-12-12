@@ -28,3 +28,31 @@ voit à l'état final.
 
 **Valeur projetée** :
 La valeur de bande du brouillon final, affichée au récapitulatif.
+
+## Partie connectée
+
+**Partie connectée** :
+Une partie où chaque joueur suit sa bande sur son propre appareil, reliés par le Wi-Fi de la table, pour partager le
+résultat, les bandes adverses et les échanges.
+_À éviter_ : lobby, multijoueur (dans les textes destinés au joueur)
+
+**Hôte** :
+Le joueur qui a créé la partie connectée ; son appareil relaie tout. Elle se termine quand il la quitte.
+
+**Invité** :
+Un joueur qui a rejoint la partie connectée d'un hôte.
+
+**Échange** :
+Une décision de la Fin de partie qui demande deux joueurs : proposer une rançon pour un captif, la payer ou la refuser.
+_À éviter_ : interaction, négociation
+
+**À la table** :
+Un échange réglé de vive voix plutôt que par l'appli ; chacun saisit ensuite son résultat lui-même.
+
+**Déconnecté** :
+Un joueur dont l'appareil ne répond plus. Il garde sa place, sa bande et ses échanges, et la reprend dès qu'il revient.
+_À éviter_ : parti (tant qu'il peut revenir)
+
+**Parti** :
+Un joueur qui a quitté la partie connectée, ou que l'hôte a retiré. Sa place est libérée et ses échanges passent à la
+table.

@@ -186,6 +186,42 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Rejoin_AfterLeave_IsRefused()
+    {
+        var marc = await JoinAsync("Marc");
+        var ticket = marc.Ticket;
+
+        await marc.LeaveAsync();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is null);
+
+        var refused = await Assert.ThrowsAsync<LobbyJoinException>(() => RejoinAsync(ticket));
+        Assert.Equal(LobbyCloseReason.WrongCode, refused.Reason);
+    }
+
+    [Fact]
+    public async Task CutGuest_RefusedOnRetry_IsClosedOnce_AndStopsRetrying()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var closed = new ConcurrentQueue<LobbyCloseReason>();
+        marc.Closed += closed.Enqueue;
+
+        relay.Cut();
+        await WaitUntilAsync(() => !marc.IsConnected);
+        // Sa place est libérée pendant la coupure : un autre appareil avec le même ticket la reprend puis quitte la partie.
+        var other = await RejoinAsync(marc.Ticket with { Port = _host.Port });
+        await other.LeaveAsync();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is null);
+        relay.Restore();
+
+        await WaitUntilAsync(() => !closed.IsEmpty);
+        await Task.Delay(300); // plusieurs RetryDelay : plus aucun essai, plus aucun Closed
+        Assert.Equal([LobbyCloseReason.WrongCode], closed);
+        Assert.False(marc.IsConnected);
+        Assert.Single(_host.State.Players);
+    }
+
+    [Fact]
     public async Task HostCut_GuestsRetry_AndCatchUp()
     {
         var marcRelay = Relay();

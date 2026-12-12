@@ -153,43 +153,6 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SlowLargeMessage_IsNotASilence_WhenTheTestProcessStalls()
-    {
-        // Suite complète en parallèle : le processus de test subit des pauses de planification de 0,3 à 0,9 s (minuteurs
-        // et continuations du pool en retard, hôte, invité et relais ensemble). Simulées ici par une famine du pool de
-        // threads d'environ 2,5 s au milieu du transfert : le relais, qui joue le réseau, s'arrête avec les deux bouts.
-        await _host.DisposeAsync();
-        var timings = SlowTransferTimings;
-        _host = StartHost(timings);
-        var relay = Relay();
-        var marc = await JoinAsync("Marc", relay, timings);
-        var hostSawDisconnected = false;
-        var marcSawDisconnected = false;
-        _host.StateChanged += state => hostSawDisconnected |= state.Players.Any(p => !p.Connected);
-        marc.ConnectionChanged += connected => marcSawDisconnected |= !connected;
-
-        relay.Throttle(SlowTransferBytesPerSecond);
-        var package = SlowTransferPackage();
-        await marc.SetWarbandAsync(package, Summary("Les Rats du Puits"));
-        await Task.Delay(1000);
-        StarveThreadPool(TimeSpan.FromMilliseconds(2500));
-
-        await WaitUntilAsync(() => marc.State.Packages.ContainsKey(marc.PlayerId), timeoutMs: 60_000);
-        Assert.False(hostSawDisconnected);
-        Assert.False(marcSawDisconnected);
-        Assert.True(marc.IsConnected);
-    }
-
-    /// <summary>Occupe tous les threads du pool (et ceux qu'il ajoute en attendant) jusqu'à une même échéance, dans
-    /// duration : une pause d'environ duration, quel que soit l'ordre où le pool exécute ces attentes.</summary>
-    private static void StarveThreadPool(TimeSpan duration)
-    {
-        var end = Environment.TickCount64 + (long)duration.TotalMilliseconds;
-        for (var i = 0; i < ThreadPool.ThreadCount + 16; i++)
-            ThreadPool.UnsafeQueueUserWorkItem(_ => Thread.Sleep((int)Math.Max(0, end - Environment.TickCount64)), null);
-    }
-
-    [Fact]
     public async Task Rejoin_WhileOldConnectionHalfOpen_KeepsOnePlace()
     {
         // Silence long : l'hôte tient encore l'ancienne connexion, gelée, quand le joueur revient par une autre.

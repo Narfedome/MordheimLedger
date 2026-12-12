@@ -6,7 +6,7 @@ namespace MordheimLedgerApp.Tests.Lobby;
 
 /// <summary>Relais TCP local placé entre un invité et l'hôte, pour simuler les coupures de réseau d'une partie connectée :
 /// Cut (connexions fermées, nouvelles refusées), Freeze (connexions gardées mais plus rien ne passe, comme un Wi-Fi perdu
-/// sans erreur), Throttle (débit limité, comme un téléphone lent) et Restore. Captured garde une copie de tout ce qui
+/// sans erreur), Throttle (débit limité, comme un téléphone lent), CorruptNextFromGuest (un octet altéré) et Restore. Captured garde une copie de tout ce qui
 /// passe, pour vérifier ce qu'un voisin du Wi-Fi verrait.</summary>
 public sealed class CuttableRelay : IAsyncDisposable
 {
@@ -35,6 +35,7 @@ public sealed class CuttableRelay : IAsyncDisposable
     private volatile bool _frozen;
     private volatile int _bytesPerSecond;
     private int _closedByTarget;
+    private int _corruptNextFromGuest;
 
     public CuttableRelay(int targetPort)
     {
@@ -73,6 +74,10 @@ public sealed class CuttableRelay : IAsyncDisposable
 
     /// <summary>Garde les connexions ouvertes mais ne transmet plus rien, dans aucun sens, jusqu'à Restore.</summary>
     public void Freeze() => _frozen = true;
+
+    /// <summary>Altère le dernier octet du prochain bloc envoyé par l'invité (une trame de message, si la poignée de main
+    /// est faite : son étiquette ne correspond plus).</summary>
+    public void CorruptNextFromGuest() => Volatile.Write(ref _corruptNextFromGuest, 1);
 
     /// <summary>Limite le débit de chaque sens de chaque connexion.</summary>
     public void Throttle(int bytesPerSecond) => _bytesPerSecond = bytesPerSecond;
@@ -143,7 +148,9 @@ public sealed class CuttableRelay : IAsyncDisposable
                 if (read == 0) break;
                 if (fromTarget) pair.TargetSentData = true;
                 lock (_captured) _captured.Write(buffer, 0, read);
-                chunks.Writer.TryWrite(buffer[..read]);
+                var chunk = buffer[..read];
+                if (!fromTarget && Interlocked.Exchange(ref _corruptNextFromGuest, 0) == 1) chunk[^1] ^= 0x01;
+                chunks.Writer.TryWrite(chunk);
             }
         }
         catch (Exception)

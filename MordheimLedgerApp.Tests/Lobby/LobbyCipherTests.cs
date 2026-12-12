@@ -115,6 +115,17 @@ public class LobbyCipherTests
     }
 
     [Fact]
+    public async Task Open_OutOfOrderFrame_Throws()
+    {
+        using var connection = await ConnectAsync();
+        var (host, guest) = connection;
+        host.Seal(Utf8("premier"));
+        var second = host.Seal(Utf8("second"));
+
+        Assert.ThrowsAny<CryptographicException>(() => guest.Open(second));
+    }
+
+    [Fact]
     public async Task TwoConnections_DifferentKeys()
     {
         using var firstConnection = await ConnectAsync();

@@ -345,6 +345,31 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TamperedFrame_DropsConnection_KeepsSeat_GuestReturns()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var playerId = marc.PlayerId;
+        var hostSawDisconnected = false;
+        _host.StateChanged += state => hostSawDisconnected |= state.Players.Any(p => p.Id == playerId && !p.Connected);
+        var closed = new ConcurrentQueue<LobbyCloseReason>();
+        marc.Closed += closed.Enqueue;
+        var toHost = new ConcurrentQueue<string>();
+        _host.EventReceived += e => toHost.Enqueue(e.Payload);
+
+        relay.CorruptNextFromGuest();
+        await marc.SendEventAsync(_host.PlayerId, "test", "rançon payée");
+
+        await WaitUntilAsync(() => hostSawDisconnected);
+        await WaitUntilAsync(() => HostSees(playerId) is { Connected: true } && marc.IsConnected && !toHost.IsEmpty);
+        await Task.Delay(300); // rien en double, aucune fermeture
+        Assert.Equal(playerId, marc.PlayerId);
+        Assert.Single(_host.State.Players, p => p.Id == playerId);
+        Assert.Empty(closed);
+        Assert.Equal(["rançon payée"], toHost);
+    }
+
+    [Fact]
     public async Task WrongProtocolVersion_IsRefused()
     {
         using (var old = new TcpClient(AddressFamily.InterNetwork))

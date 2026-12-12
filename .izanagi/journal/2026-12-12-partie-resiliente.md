@@ -27,3 +27,5 @@
 - Tâche 1 : mineur (jugement) : couche intégration de check.sh passée de ~46 s à ~1 min 50 s.
 - Revue tranche 1, tour 1 (niveau eleve) : Standards 0 Important / 2 Nit / 5 Jugement ; Spec 1 Important / 1 Nit / 3 Jugement ; Sécurité 2 Jugement. Important corrigé (LobbyPresenceTests et CaptureLedgerTests en unitaire) et Nit du nom de test, commit 7907829. Jugements soumis à l'utilisateur.
 - Revue tranche 1 : écartés par le relecteur Spec : Seq/Ack (nécessaires au point de revue 3), délais des tests (raisons tenables), FromJson sans HostName (repli dans l'appli).
+- Revue tranche 1 : décisions de l'utilisateur sur les jugements : jeton en clair → chiffrer (nouvelle tranche 2, décision 19 de la spec, plan renuméroté) ; Quitter pendant une coupure → essai rapide (décision 20) ; remaniements Standards → maintenant ; retouches laissées à Claude : présence masquée pendant la reconnexion, test de famine retiré, GameResultAgreementTests en unitaire, « depuis n min » inchangé. Occupation durable d'une place (sécurité 2) : acceptée, c'est la décision 3 ; « Retirer » arrive en tranche 3.
+- Revue tranche 1 : corrections du tour 2, commits 6cedd0c..ea8733a.

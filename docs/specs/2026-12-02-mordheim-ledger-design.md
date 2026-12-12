@@ -262,6 +262,15 @@ Décisions de l'utilisateur :
    Adversaires de l'hôte, bandeau « En attente des autres joueurs (n) » et « Quitter la partie » sur la fiche de l'hôte,
    « Reprendre » dans la liste des bandes, notification « Partie connectée en cours · chez Cyril · 3 joueurs ».
 
+19. 2026-12-12 — Revue de la tranche 1 : le protocole de la partie connectée est **chiffré** (le jeton de retour passait en
+   clair, un voisin du Wi-Fi qui écoute aurait pu prendre une place). Chaque connexion TCP commence par un échange de clés
+   éphémère (ECDH P-256), dont la clé de session (HKDF-SHA256) chiffre et authentifie chaque message (AES-GCM, compteur par
+   sens). Protège contre l'écoute ; pas contre un attaquant actif sur le même Wi-Fi, qui peut de toute façon rejoindre la
+   partie avec le code, annoncé en clair sur le réseau pour la liste des parties. Écarté : clé tirée du code de partie
+   (le code est diffusé en clair par l'annonce UDP), TLS (certificats à gérer sans serveur).
+20. 2026-12-12 — Revue de la tranche 1 : « Quitter » pendant une coupure tente une dernière connexion courte (3 s) pour
+   annoncer le départ ; sinon l'hôte retire le joueur (« Retirer »).
+
 ### Au choix du constructeur
 
 - Le signal de présence (fréquence, délai exact entre 30 s et 1 min) et le rythme des tentatives de reconnexion.

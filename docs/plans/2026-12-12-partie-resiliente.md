@@ -10,7 +10,7 @@ chacun voit qui est déconnecté, revenu ou parti, et un échange qui attend un 
 silences. Les règles qui lisent l'état (`LobbyPresence`, `LobbyRejoinTicket`) sont pures et testées en unitaire ; le
 réseau est testé sur un vrai TCP local à travers un relais que le test coupe. `LobbySession` (appli) ne fait que
 brancher ces événements sur les écrans (bandeau, Retirer, Reprendre, notification Android). La fenêtre d'échange
-(tranche 4) se construit sur Presentation, après l'extraction du jalon « Fin de partie en ViewModels d'étape ».
+(tranche 5) se construit sur Presentation, après l'extraction du jalon « Fin de partie en ViewModels d'étape ».
 
 **Pile :** .NET 10, MAUI, CommunityToolkit.Mvvm, xUnit ; `System.Net.Sockets` (TCP), JSON `System.Text.Json`.
 
@@ -24,8 +24,9 @@ décisions 1 à 18 ; maquette « Maquette Partie connectée résiliente » (clau
   refusés mais retours acceptés une fois la partie commencée.
 - `LobbyPresence` (unitaire) : notices déconnecté / revenu / parti entre deux états ; invités encore en jeu.
 - `LobbyRejoinTicket` (unitaire) : aller-retour JSON, bande concernée.
-- `CaptureLedger` (unitaire, tranche 4) : échanges qui attendent ce joueur, dans l'ordre d'arrivée.
-- `ExchangePromptViewModel` (unitaire, tranche 4, Presentation) : fenêtre d'échange, « n sur N », Plus tard, réouverture.
+- `LobbyCipher` (unitaire, tranche 2) : aller-retour, trame altérée ou rejouée refusée, clés propres à chaque connexion.
+- `CaptureLedger` (unitaire, tranche 5) : échanges qui attendent ce joueur, dans l'ordre d'arrivée.
+- `ExchangePromptViewModel` (unitaire, tranche 5, Presentation) : fenêtre d'échange, « n sur N », Plus tard, réouverture.
 
 Couches : `csharp | unitaire` et `csharp | integration` de `docs/agents/harness.md`, toutes deux dans
 `MordheimLedgerApp.Tests` (`dotnet test MordheimLedgerApp.Tests`). Le projet ne déclare pas de couche fonctionnelle
@@ -179,7 +180,46 @@ place, reçoit l'offre de rançon envoyée entre-temps, « De retour dans la par
 
 ---
 
-## Tranche 2 : départs définitifs, Retirer, l'hôte qui attend les autres
+## Tranche 2 : chiffrement du protocole
+
+**À essayer :** une partie connectée PC / téléphone se joue comme avant (rejoindre, bandes, résultat, rançon, coupure et
+retour) ; une capture du trafic (Wireshark sur le PC, port de la partie) ne montre plus ni code, ni jeton, ni nom de bande.
+
+**Risque :** élevé.
+
+### Tâche 4 : échange de clés et messages chiffrés (Core)
+
+**Coutures :** `LobbyHost` / `LobbyClient` sur TCP local à travers `CuttableRelay` (integration) ; `LobbyCipher` (unitaire).
+
+**Fichiers :**
+- Créer : `MordheimLedgerApp.Core/Lobby/LobbyCipher.cs`
+- Modifier : `MordheimLedgerApp.Core/Lobby/LobbyProtocol.cs` (`Version = 3`, lecture/écriture par `LobbyCipher`), `LobbyLink.cs`, `LobbyHost.cs`, `LobbyClient.cs`
+- Modifier (test) : `MordheimLedgerApp.Tests/Lobby/CuttableRelay.cs` (`byte[] Captured` : copie des octets transmis, pour les tests)
+- Test : `MordheimLedgerApp.Tests/Lobby/LobbyCipherTests.cs`, `MordheimLedgerApp.Tests/Lobby/LobbyResilienceTests.cs`
+
+**Interfaces :**
+- Produit : `internal sealed class LobbyCipher : IDisposable` —
+  `static async Task<LobbyCipher> HandshakeAsync(Stream stream, bool isHost, CancellationToken ct)` (chacun envoie sa clé
+  publique ECDH P-256 éphémère en clair, préfixée de sa longueur ; secret partagé → HKDF-SHA256, info `"mordheim-ledger lobby v3"`,
+  deux clés de 32 octets, une par sens) ; `byte[] Seal(ReadOnlySpan<byte> plain)` (AES-GCM, nonce = compteur 96 bits du sens
+  d'envoi, étiquette de 16 octets) ; `byte[] Open(ReadOnlySpan<byte> sealedFrame)` (lève `CryptographicException` si
+  l'étiquette est fausse ou le compteur rejoué/désordonné). La poignée de main a lieu à chaque connexion TCP, retour compris,
+  avant `hello`. `LobbyProtocol.Version = 3`. L'annonce UDP ne change pas.
+- Comportement : un message qui ne s'ouvre pas ferme la connexion (comme une coupure : l'invité retente).
+
+- [ ] **Étape 1 : tests** — `LobbyCipherTests` : `SealOpen_RoundTrip_BothDirections` (paire hôte/invité sur un `Stream` en
+  mémoire duplex) ; `Open_TamperedFrame_Throws` ; `Open_ReplayedFrame_Throws` ; `TwoConnections_DifferentKeys` (le même texte
+  scellé sur deux connexions donne deux trames différentes). `LobbyResilienceTests` : `Traffic_HidesCodeTokenAndWarband` (partie
+  à travers le relais, `Captured` ne contient ni le code, ni le jeton du ticket, ni le nom de la bande, en UTF-8) ;
+  `Rejoin_AfterCut_StillEncrypted_AndWorks` ; `WrongProtocolVersion_IsRefused` (un client v2 en clair → déconnecté sans planter l'hôte).
+- [ ] **Étape 2 : constater l'échec** (`dotnet test MordheimLedgerApp.Tests --filter "LobbyCipherTests|LobbyResilienceTests"`).
+- [ ] **Étape 3 : écrire `LobbyCipher` et le brancher** dans `LobbyLink`/`LobbyProtocol` ; tous les tests réseau existants restent verts sans changer leurs assertions.
+- [ ] **Étape 4 : tests verts (trois passes) ; `scripts/check.sh` vert ; `AesGcm.IsSupported` vérifié sur le téléphone réel (build Android Debug, partie connectée jouée).**
+- [ ] **Étape 5 : commiter.**
+
+---
+
+## Tranche 3 : départs définitifs, Retirer, l'hôte qui attend les autres
 
 **À essayer :** l'hôte retire un joueur déconnecté (confirmation) ; ce joueur, au retour, voit « L'hôte vous a retiré de
 la partie » ; un joueur qui a quitté ne revient pas. L'hôte enregistre sa Fin de partie : sa fiche affiche « En attente des
@@ -188,7 +228,7 @@ autres joueurs (2) », les invités continuent leurs échanges ; quand le dernie
 
 **Risque :** élevé.
 
-### Tâche 4 : Retirer et départ définitif (Core)
+### Tâche 5 : Retirer et départ définitif (Core)
 
 **Coutures :** `LobbyHost` / `LobbyClient` sur TCP local à travers `CuttableRelay` (integration).
 
@@ -209,7 +249,7 @@ autres joueurs (2) », les invités continuent leurs échanges ; quand le dernie
 - [ ] **Étape 4 : tests verts (trois passes).**
 - [ ] **Étape 5 : commiter.**
 
-### Tâche 5 : écrans de l'hôte et des départs
+### Tâche 6 : écrans de l'hôte et des départs
 
 **Coutures :** aucune nouvelle ; « invités encore en jeu » vient de `LobbyPresence.GuestsStillIn` (tâche 2).
 
@@ -238,7 +278,7 @@ autres joueurs (2) », les invités continuent leurs échanges ; quand le dernie
 
 ---
 
-## Tranche 3 : reprise après relancement et notification Android
+## Tranche 4 : reprise après relancement et notification Android
 
 **À essayer :** fermer l'appli du téléphone pendant la partie, la relancer : « Reprendre » sur la bande dans la liste,
 retour dans la partie à la même place ; si l'hôte a fermé entre-temps : « La partie de Cyril est terminée. Vos échanges se
@@ -247,7 +287,7 @@ partie ; écran éteint 10 min, la connexion tient (test de veille D3).
 
 **Risque :** normal.
 
-### Tâche 6 : ticket gardé et « Reprendre »
+### Tâche 7 : ticket gardé et « Reprendre »
 
 **Coutures :** `LobbyRejoinTicket` (unitaire, tâche 2) ; `LobbyClient.RejoinAsync` (integration, tâche 1) — ajouter
 `Rejoin_FromTicket_InNewClient_AfterHostClosed_IsRefused` (point de revue 4 : `LobbyJoinException`, raison `ConnectionLost` ou `HostClosed`).
@@ -271,7 +311,7 @@ partie ; écran éteint 10 min, la connexion tient (test de veille D3).
   l'hôte : message, bande toujours « en partie ».
 - [ ] **Étape 5 : commiter.**
 
-### Tâche 7 : notification « Partie connectée en cours » (Android)
+### Tâche 8 : notification « Partie connectée en cours » (Android)
 
 **Coutures :** aucune (plateforme) ; vérifiée par la recette de veille.
 
@@ -296,7 +336,7 @@ partie ; écran éteint 10 min, la connexion tient (test de veille D3).
 
 ---
 
-## Tranche 4 : fenêtre d'échange
+## Tranche 5 : fenêtre d'échange
 
 **Prérequis :** les tranches 3 (Résultat) et 5 (Blessures) du jalon « Fin de partie en ViewModels d'étape » sont fusionnées
 dans `master` et la branche de ce jalon est à jour. Au début de la tranche, relire `IConnectedGame` tel que la tranche 5
@@ -310,7 +350,7 @@ de l'en-tête rouvre la fenêtre ; Marc sur sa fiche (pas encore en Fin de parti
 
 **Risque :** élevé.
 
-### Tâche 8 : file des échanges en attente (Core)
+### Tâche 9 : file des échanges en attente (Core)
 
 **Coutures :** `CaptureLedger` (unitaire).
 
@@ -327,7 +367,7 @@ de l'en-tête rouvre la fenêtre ; Marc sur sa fiche (pas encore en Fin de parti
   `AwaitingMe_OrderedByArrival`, `AwaitingMe_ToTableOrSettled_Leaves`, `AwaitingMe_SecondArrivesWhileFirstPending_BothKept` (point de revue 5).
 - [ ] **Étape 2 : constater l'échec.** **Étape 3 : écrire.** **Étape 4 : tests verts.** **Étape 5 : commiter.**
 
-### Tâche 9 : `ExchangePromptViewModel` (Presentation)
+### Tâche 10 : `ExchangePromptViewModel` (Presentation)
 
 **Coutures :** `ExchangePromptViewModel` (unitaire).
 
@@ -348,7 +388,7 @@ de l'en-tête rouvre la fenêtre ; Marc sur sa fiche (pas encore en Fin de parti
   `ToTable_RemovesFromQueue`.
 - [ ] **Étape 2 : constater l'échec.** **Étape 3 : écrire.** **Étape 4 : tests verts.** **Étape 5 : commiter.**
 
-### Tâche 10 : dialog, puce et branchement
+### Tâche 11 : dialog, puce et branchement
 
 **Coutures :** aucune nouvelle (vues).
 

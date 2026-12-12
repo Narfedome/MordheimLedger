@@ -20,10 +20,13 @@
         <VerticalStackLayout Spacing="12">
             <Border Style="{StaticResource SectionCardBorderStyle}" IsVisible="{Binding IsHost}">
                 <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                    <!-- Taille fixe portée par le cadre, comme QrCodeDialog : sous Windows, le générateur ignore sa propre
+                         WidthRequest et le QR prenait toute la largeur, cachant le code et la liste des joueurs. -->
                     <Border BackgroundColor="White" StrokeThickness="0" Padding="8" StrokeShape="RoundRectangle 8"
-                            HorizontalOptions="Center" IsVisible="{Binding HasQr}">
+                            WidthRequest="196" HeightRequest="196" HorizontalOptions="Center" IsVisible="{Binding HasQr}">
                         <zxing:BarcodeGeneratorView Format="QrCode" Value="{Binding QrText}" ForegroundColor="Black"
-                                                    BackgroundColor="White" WidthRequest="180" HeightRequest="180"/>
+                                                    BackgroundColor="White" WidthRequest="180" HeightRequest="180"
+                                                    HorizontalOptions="Center" VerticalOptions="Center"/>
                     </Border>
                     <Label Text="{loc:Loc LobbyOrCode}" FontSize="12" TextColor="{DynamicResource AppTextMuted}" HorizontalOptions="Center"/>
                     <Label Text="{Binding CodeText}" FontSize="26" FontAttributes="Bold" CharacterSpacing="4"

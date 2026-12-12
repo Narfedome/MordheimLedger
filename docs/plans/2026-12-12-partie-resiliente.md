@@ -141,13 +141,13 @@ place, reçoit l'offre de rançon envoyée entre-temps, « De retour dans la par
     (`Left` = présent avant, absent après ; jamais de notice sur `selfId` ; `GuestsStillIn` compte les invités présents, connectés ou non).
   - `LobbyRejoinTicket.ToJson()` / `static LobbyRejoinTicket? FromJson(string? json)` (null si vide ou illisible), `bool IsFor(int warbandId)`.
 
-- [ ] **Étape 1 : tests** — `Compare_GuestGoesSilent_IsDisconnected`, `Compare_GuestBack_IsReturned`,
+- [x] **Étape 1 : tests** — `Compare_GuestGoesSilent_IsDisconnected`, `Compare_GuestBack_IsReturned`,
   `Compare_GuestGone_IsLeft`, `Compare_NewGuest_NoNotice`, `Compare_Self_NeverNotified`, `GuestsStillIn_CountsDisconnected`,
   `Ticket_RoundTrip`, `Ticket_Garbage_IsNull`, `Ticket_IsFor_ItsWarbandOnly`.
-- [ ] **Étape 2 : constater l'échec** (`dotnet test --filter LobbyPresenceTests`, ne compile pas).
-- [ ] **Étape 3 : écrire `LobbyPresence` et les méthodes du ticket.**
-- [ ] **Étape 4 : tests verts.**
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 2 : constater l'échec** (`dotnet test --filter LobbyPresenceTests`, ne compile pas).
+- [x] **Étape 3 : écrire `LobbyPresence` et les méthodes du ticket.**
+- [x] **Étape 4 : tests verts.**
+- [x] **Étape 5 : commiter.**
 
 ### Tâche 3 : bandeaux dans l'appli
 

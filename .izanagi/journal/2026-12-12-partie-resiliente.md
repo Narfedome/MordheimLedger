@@ -13,3 +13,7 @@
 - Tâche 1 : tour de correction 1/3 (1 traité, 0 ouvert : refus d'un retour testé après Quitter et pendant la reconnexion, commits f9ae40f..05f7576)
 - Tâche 1 : mineur : le nom « AndStopsRetrying » n'est pas vérifié par le test (comportement juste).
 - Tâche 1 : terminée (commits 9e5b6aa..05f7576, 3 constats notés)
+- Tâche 2 : mineur : LobbyPresenceTests tourne dans l'étape intégration de check.sh (le filtre unitaire ne liste que 4 classes) ; à revoir à la revue de tranche.
+- Tâche 2 : mineur (jugement) : FromJson accepte un ticket sans HostName ; le welcome porte le nom de l'hôte (tâche 1), l'appli prévoit un repli « ? ».
+- Tâche 2 : terminée (commits ff0b936..a9e35c6, 2 constats notés)
+- Décision : la recette à deux appareils de la tâche 3 (étape 3) est faite au test ciblé de la tranche, pas par l'implémenteur, parce qu'elle demande le téléphone réel de l'utilisateur. Si c'est faux : une recette de plus, rien d'autre.

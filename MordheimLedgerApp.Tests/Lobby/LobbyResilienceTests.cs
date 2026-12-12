@@ -370,6 +370,30 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TamperedFrameFromHost_GuestRetries_NotClosed()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var playerId = marc.PlayerId;
+        var guestSawCut = false;
+        marc.ConnectionChanged += connected => guestSawCut |= !connected;
+        var closed = new ConcurrentQueue<LobbyCloseReason>();
+        marc.Closed += closed.Enqueue;
+        var toMarc = new ConcurrentQueue<string>();
+        marc.EventReceived += e => toMarc.Enqueue(e.Payload);
+
+        relay.CorruptNextFromTarget();
+        await _host.SendEventAsync(playerId, "test", "rançon proposée");
+
+        await WaitUntilAsync(() => guestSawCut);
+        await WaitUntilAsync(() => HostSees(playerId) is { Connected: true } && marc.IsConnected && !toMarc.IsEmpty);
+        await Task.Delay(300); // rien en double, aucune fermeture
+        Assert.Equal(playerId, marc.PlayerId);
+        Assert.Empty(closed);
+        Assert.Equal(["rançon proposée"], toMarc);
+    }
+
+    [Fact]
     public async Task FailedHandshake_OnRetry_GuestKeepsRetrying_AndReturns()
     {
         var relay = Relay();

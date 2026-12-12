@@ -8,7 +8,8 @@ namespace MordheimLedgerApp.Tests.Lobby;
 
 /// <summary>Relais TCP local placé entre un invité et l'hôte, pour simuler les coupures de réseau d'une partie connectée :
 /// Cut (connexions fermées, nouvelles refusées), Freeze (connexions gardées mais plus rien ne passe, comme un Wi-Fi perdu
-/// sans erreur), Throttle (débit limité, comme un téléphone lent), CorruptNextFromGuest (un octet altéré) et Restore. Captured garde une copie de tout ce qui
+/// sans erreur), Throttle (débit limité, comme un téléphone lent), CorruptNextFromGuest/CorruptNextFromTarget (un octet altéré) et
+/// Restore. Captured garde une copie de tout ce qui
 /// passe, pour vérifier ce qu'un voisin du Wi-Fi verrait.</summary>
 public sealed class CuttableRelay : IAsyncDisposable
 {
@@ -38,6 +39,7 @@ public sealed class CuttableRelay : IAsyncDisposable
     private volatile int _bytesPerSecond;
     private int _closedByTarget;
     private int _corruptNextFromGuest;
+    private int _corruptNextFromTarget;
     private int _answerNextWithOtherCurve;
     private int _otherCurveKeysSent;
 
@@ -83,9 +85,12 @@ public sealed class CuttableRelay : IAsyncDisposable
     /// <summary>Garde les connexions ouvertes mais ne transmet plus rien, dans aucun sens, jusqu'à Restore.</summary>
     public void Freeze() => _frozen = true;
 
-    /// <summary>Altère le dernier octet du prochain bloc envoyé par l'invité (une trame de message, si la poignée de main
-    /// est faite : son étiquette ne correspond plus).</summary>
+    /// <summary>Altère un octet du corps de la prochaine trame envoyée par l'invité (jamais son en-tête de longueur) : une
+    /// fois la poignée de main faite, son étiquette AES-GCM ne correspond plus.</summary>
     public void CorruptNextFromGuest() => Volatile.Write(ref _corruptNextFromGuest, 1);
+
+    /// <summary>Même chose dans l'autre sens : la prochaine trame envoyée par l'hôte.</summary>
+    public void CorruptNextFromTarget() => Volatile.Write(ref _corruptNextFromTarget, 1);
 
     /// <summary>La prochaine connexion n'est pas transmise à l'hôte : le relais répond lui-même à l'échange de clés par une
     /// clé publique P-384 (faux hôte), puis ferme.</summary>
@@ -181,6 +186,7 @@ public sealed class CuttableRelay : IAsyncDisposable
         var chunks = Channel.CreateUnbounded<byte[]>();
         var writer = WriteAsync(chunks.Reader, destination);
         var buffer = new byte[8192];
+        var frames = new FrameCursor();
         try
         {
             while (true)
@@ -190,7 +196,9 @@ public sealed class CuttableRelay : IAsyncDisposable
                 if (fromTarget) pair.TargetSentData = true;
                 lock (_captured) _captured.Write(buffer, 0, read);
                 var chunk = buffer[..read];
-                if (!fromTarget && Interlocked.Exchange(ref _corruptNextFromGuest, 0) == 1) chunk[^1] ^= 0x01;
+                var bodyAt = frames.Advance(chunk);
+                if (bodyAt >= 0 && Interlocked.CompareExchange(ref fromTarget ? ref _corruptNextFromTarget : ref _corruptNextFromGuest, 0, 1) == 1)
+                    chunk[bodyAt] ^= 0x01;
                 chunks.Writer.TryWrite(chunk);
             }
         }
@@ -205,6 +213,40 @@ public sealed class CuttableRelay : IAsyncDisposable
         await writer;
         lock (_gate) _pairs.Remove(pair);
         pair.Close();
+    }
+
+    /// <summary>Position dans les trames d'un sens (longueur sur 4 octets gros-boutiste, puis corps), pour savoir où
+    /// commence le corps dans un bloc lu.</summary>
+    private sealed class FrameCursor
+    {
+        private readonly byte[] _header = new byte[4];
+        private int _headerFill;
+        private int _bodyRemaining;
+
+        /// <summary>Avance sur ce bloc ; position de son premier octet de corps, -1 s'il n'en contient pas.</summary>
+        public int Advance(ReadOnlySpan<byte> chunk)
+        {
+            var firstBody = -1;
+            var i = 0;
+            while (i < chunk.Length)
+            {
+                if (_bodyRemaining == 0)
+                {
+                    _header[_headerFill++] = chunk[i++];
+                    if (_headerFill < _header.Length) continue;
+                    _bodyRemaining = BinaryPrimitives.ReadInt32BigEndian(_header);
+                    _headerFill = 0;
+                }
+                else
+                {
+                    if (firstBody < 0) firstBody = i;
+                    var size = Math.Min(_bodyRemaining, chunk.Length - i);
+                    i += size;
+                    _bodyRemaining -= size;
+                }
+            }
+            return firstBody;
+        }
     }
 
     private async Task WriteAsync(ChannelReader<byte[]> chunks, NetworkStream destination)

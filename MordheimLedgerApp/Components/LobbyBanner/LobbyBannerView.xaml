@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
+             xmlns:local="clr-namespace:MordheimLedgerApp.Components.LobbyBanner"
+             x:Class="MordheimLedgerApp.Components.LobbyBanner.LobbyBannerView"
+             x:DataType="local:LobbyBannerViewModel"
+             IsVisible="{Binding HasItems}">
+    <!-- Bandeau de présence sous l'en-tête (maquette « Partie connectée résiliente », variante A) : ambre « X est
+         déconnecté, en attente… » tant que dure la coupure, roue « Reconnexion… » chez l'invité coupé, vert « X est
+         revenu » pendant 3 s. -->
+    <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Items}">
+        <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="local:LobbyBannerItem">
+                <Border StrokeShape="RoundRectangle 8" StrokeThickness="1" Padding="12,8"
+                        BackgroundColor="{DynamicResource AppSurface}" Stroke="{DynamicResource AppGameModifier}">
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding Kind}" Value="Disconnected">
+                            <Setter Property="Stroke" Value="{DynamicResource AppWarning}"/>
+                        </DataTrigger>
+                        <DataTrigger TargetType="Border" Binding="{Binding Kind}" Value="Returned">
+                            <Setter Property="Stroke" Value="{DynamicResource AppSuccess}"/>
+                        </DataTrigger>
+                        <DataTrigger TargetType="Border" Binding="{Binding Kind}" Value="Left">
+                            <Setter Property="Stroke" Value="{DynamicResource AppTextMuted}"/>
+                        </DataTrigger>
+                    </Border.Triggers>
+                    <Grid ColumnDefinitions="20,*" ColumnSpacing="10">
+                        <ActivityIndicator Grid.Column="0" IsRunning="{Binding IsReconnecting}" IsVisible="{Binding IsReconnecting}"
+                                           WidthRequest="18" HeightRequest="18" VerticalOptions="Center"
+                                           Color="{DynamicResource AppGameModifier}"/>
+                        <Label Grid.Column="0" FontFamily="FontSolid" FontSize="14" VerticalOptions="Center" HorizontalOptions="Center"
+                               AutomationProperties.IsInAccessibleTree="False">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding Kind}" Value="Disconnected">
+                                    <Setter Property="Text" Value="{x:Static icons:SolidFont.LinkSlash}"/>
+                                    <Setter Property="TextColor" Value="{DynamicResource AppWarning}"/>
+                                </DataTrigger>
+                                <DataTrigger TargetType="Label" Binding="{Binding Kind}" Value="Returned">
+                                    <Setter Property="Text" Value="{x:Static icons:SolidFont.Link}"/>
+                                    <Setter Property="TextColor" Value="{DynamicResource AppSuccess}"/>
+                                </DataTrigger>
+                                <DataTrigger TargetType="Label" Binding="{Binding Kind}" Value="Left">
+                                    <Setter Property="Text" Value="{x:Static icons:SolidFont.RightFromBracket}"/>
+                                    <Setter Property="TextColor" Value="{DynamicResource AppTextMuted}"/>
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                        <Label Grid.Column="1" Text="{Binding Text}" FontSize="13" VerticalOptions="Center" LineBreakMode="WordWrap"/>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </BindableLayout.ItemTemplate>
+    </VerticalStackLayout>
+</ContentView>

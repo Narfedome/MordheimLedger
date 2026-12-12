@@ -7,8 +7,9 @@ namespace MordheimLedgerApp.Core.Lobby;
 /// <summary>Résumé d'une bande dans la salle d'attente (le paquet complet voyage à part, voir LobbySnapshot.Packages).</summary>
 public sealed record LobbyWarbandSummary(string Name, string ArchetypeName, int WarriorCount, int Rating);
 
-/// <summary>Un joueur de la partie connectée. Warband null tant qu'il n'a pas choisi sa bande.</summary>
-public sealed record LobbyPlayer(string Id, string Name, bool IsHost, LobbyWarbandSummary? Warband);
+/// <summary>Un joueur de la partie connectée. Warband null tant qu'il n'a pas choisi sa bande. Connected faux pendant la
+/// coupure d'un invité : sa place est gardée jusqu'à son retour.</summary>
+public sealed record LobbyPlayer(string Id, string Name, bool IsHost, LobbyWarbandSummary? Warband, bool Connected = true);
 
 /// <summary>État de la partie, tel que l'hôte le diffuse à chaque changement.</summary>
 /// <param name="Packages">Paquet d'échange (ExchangeArchive.ToJson) de la bande de chaque joueur, par Id de joueur.</param>
@@ -33,9 +34,13 @@ public enum LobbyCloseReason
 
 /// <summary>Message échangé sur la connexion TCP (JSON précédé de sa longueur sur 4 octets). Un seul type, les champs
 /// utiles selon Type :
-/// invité → hôte : hello (Token, Name), warband (Package, Summary), leave ;
-/// hôte → invité : welcome (PlayerId), reject (Reason), state (Snapshot), closed (Reason) ;
-/// dans les deux sens : relay (Event), message d'un joueur à un autre que l'hôte fait suivre.</summary>
+/// invité → hôte : hello (Token = code, Name ; avec PlayerId et RejoinToken = retour d'un joueur, Ack), warband (Package,
+/// Summary, Seq), leave ;
+/// hôte → invité : welcome (PlayerId, RejoinToken, Name = nom de l'hôte, Ack), reject (Reason), state (Snapshot), closed
+/// (Reason) ;
+/// dans les deux sens : relay (Event, Seq), message d'un joueur à un autre que l'hôte fait suivre ; ping (Ack), signal de
+/// présence.
+/// Seq numérote les messages gardés jusqu'à leur réception (LobbyOutbox) ; Ack = dernier Seq reçu de l'autre bout.</summary>
 internal sealed class LobbyMessage
 {
     public const int MaxBytes = 16 * 1024 * 1024;
@@ -45,6 +50,9 @@ internal sealed class LobbyMessage
     public string? Token { get; set; }
     public string? Name { get; set; }
     public string? PlayerId { get; set; }
+    public string? RejoinToken { get; set; }
+    public long? Seq { get; set; }
+    public long? Ack { get; set; }
     public LobbyCloseReason? Reason { get; set; }
     public string? Package { get; set; }
     public LobbyWarbandSummary? Summary { get; set; }
@@ -56,12 +64,12 @@ internal static class LobbyProtocol
 {
     /// <summary>Version du protocole : un appareil d'une autre version est refusé à la connexion (message clair plutôt
     /// qu'un échange incompréhensible).</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     /// <summary>Port de l'annonce UDP des parties ouvertes (LobbyDiscovery).</summary>
     public const int DiscoveryPort = 47821;
 
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    internal static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter() },
@@ -78,28 +86,38 @@ internal static class LobbyProtocol
     }
 
     /// <summary>Message suivant, ou null si la connexion est fermée proprement.</summary>
-    public static async Task<LobbyMessage?> ReadAsync(Stream stream, CancellationToken cancellationToken)
+    /// <param name="bytesReceived">Appelé à chaque bloc d'octets reçu, même au milieu d'un long message : le silence se
+    /// compte depuis le dernier octet reçu.</param>
+    public static async Task<LobbyMessage?> ReadAsync(Stream stream, CancellationToken cancellationToken, Action? bytesReceived = null)
     {
         var header = new byte[4];
-        if (!await ReadExactlyOrEndAsync(stream, header, cancellationToken)) return null;
+        if (!await ReadExactlyOrEndAsync(stream, header, bytesReceived, cancellationToken)) return null;
         var length = BinaryPrimitives.ReadInt32BigEndian(header);
         if (length <= 0 || length > LobbyMessage.MaxBytes) throw new InvalidDataException($"Message de {length} octets");
         var body = new byte[length];
-        if (!await ReadExactlyOrEndAsync(stream, body, cancellationToken)) return null;
+        if (!await ReadExactlyOrEndAsync(stream, body, bytesReceived, cancellationToken)) return null;
         return JsonSerializer.Deserialize<LobbyMessage>(body, Options);
     }
 
-    private static async Task<bool> ReadExactlyOrEndAsync(Stream stream, byte[] buffer, CancellationToken cancellationToken)
+    private static async Task<bool> ReadExactlyOrEndAsync(Stream stream, byte[] buffer, Action? bytesReceived, CancellationToken cancellationToken)
     {
         var read = 0;
         while (read < buffer.Length)
         {
             var n = await stream.ReadAsync(buffer.AsMemory(read), cancellationToken);
             if (n == 0) return false;
+            bytesReceived?.Invoke();
             read += n;
         }
         return true;
     }
+
+    /// <summary>Jeton secret qui identifie un joueur à son retour : 32 caractères hexadécimaux aléatoires.</summary>
+    public static string NewRejoinToken() => Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+
+    public static bool SameRejoinToken(string expected, string? presented) =>
+        presented is not null && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(expected), System.Text.Encoding.UTF8.GetBytes(presented));
 
     public static byte[] SerializeAnnouncement(LobbyAnnouncement announcement) => JsonSerializer.SerializeToUtf8Bytes(announcement, Options);
 
@@ -115,5 +133,4 @@ internal static class LobbyProtocol
             return null;
         }
     }
-
 }

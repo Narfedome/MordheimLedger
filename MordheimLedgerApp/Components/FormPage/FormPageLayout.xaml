@@ -36,9 +36,10 @@
                      ProgressColor="{DynamicResource AppAccent}"
                      IsVisible="{Binding Source={x:Reference root}, Path=HasProgress}"/>
 
-        <!-- Zone fixe sous l'en-tête (barre d'onglets d'un formulaire à onglets) : ne défile pas avec le contenu. -->
+        <!-- Zone fixe sous l'en-tête (barre d'onglets d'un formulaire à onglets, bandeau de présence) : ne défile pas
+             avec le contenu. Masquée avec son contenu, pour que sa marge ne reste pas quand le bandeau disparaît. -->
         <ContentView Grid.Row="2" x:Name="TopContentHost" Padding="16,8,16,0"
-                     IsVisible="{Binding Source={x:Reference root}, Path=HasTopContent}"/>
+                     IsVisible="{Binding Source={x:Reference root}, Path=TopContent.IsVisible, FallbackValue=False}"/>
 
         <ScrollView Grid.Row="3" x:Name="BodyScroll">
             <ContentView x:Name="BodyHost" Padding="16,12,16,16"/>

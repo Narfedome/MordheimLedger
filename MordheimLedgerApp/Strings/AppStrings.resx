@@ -4134,7 +4134,10 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
     <value>Visez le QR code affiché par l'autre appareil.</value>
   </data>
   <data name="QrScanProgress" xml:space="preserve">
-    <value>QR {0}/{1} lu : passez au suivant.</value>
+    <value>QR {0}/{1} lu. Reste à lire : {2}.</value>
+  </data>
+  <data name="QrScanProgressPopup" xml:space="preserve">
+    <value>QR {0}/{1} lu. Affichez maintenant sur l'autre appareil : {2}, puis visez-le.</value>
   </data>
   <data name="QrScanForeign" xml:space="preserve">
     <value>Ce QR n'est pas un code Mordheim Ledger.</value>

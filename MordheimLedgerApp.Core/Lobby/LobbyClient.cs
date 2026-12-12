@@ -81,32 +81,39 @@ public sealed class LobbyClient : ILobbyConnection
     private static LobbyMessage RejoinHello(LobbyRejoinTicket ticket, long ack) =>
         new() { Type = "hello", Token = ticket.Code, PlayerId = ticket.PlayerId, RejoinToken = ticket.Token, Ack = ack };
 
-    /// <summary>Connexion et hello, jusqu'au welcome. LobbyJoinException : refus (raison de l'hôte) ou injoignable
-    /// (ConnectionLost) ; OperationCanceledException si cancellationToken est annulé.</summary>
+    /// <summary>Connexion, échange de clés et hello, jusqu'au welcome. LobbyJoinException : refus (raison de l'hôte),
+    /// appareil sans AES-GCM (EncryptionUnsupported) ou injoignable (ConnectionLost, pour toute autre erreur) ;
+    /// OperationCanceledException si cancellationToken est annulé.</summary>
     private static async Task<(LobbyLink Link, LobbyMessage Welcome)> HandshakeAsync(string host, int port, LobbyMessage hello,
         TimeSpan timeout, CancellationToken cancellationToken)
     {
         var client = new TcpClient(AddressFamily.InterNetwork);
+        LobbyLink? link = null;
         try
         {
             using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             attempt.CancelAfter(timeout);
             await client.ConnectAsync(host, port, attempt.Token);
-            var link = new LobbyLink(client);
-            await LobbyProtocol.WriteAsync(link.Stream, hello, attempt.Token);
-            var reply = await LobbyProtocol.ReadAsync(link.Stream, attempt.Token, link.Heard);
+            link = await LobbyLink.EstablishAsync(client, isHost: false, attempt.Token);
+            await link.SendAsync(hello, attempt.Token);
+            var reply = await link.ReadAsync(attempt.Token);
             if (reply is { Type: "welcome" }) return (link, reply);
             throw new LobbyJoinException(reply?.Reason ?? LobbyCloseReason.ConnectionLost);
         }
         catch (LobbyJoinException)
         {
-            client.Dispose();
+            LobbyLink.Close(client, link);
             throw;
         }
-        catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException or InvalidDataException
-                                       or System.Text.Json.JsonException)
+        catch (LobbyEncryptionUnsupportedException ex)
         {
-            client.Dispose();
+            LobbyLink.Close(client, link);
+            throw new LobbyJoinException(LobbyCloseReason.EncryptionUnsupported, ex);
+        }
+        catch (Exception ex)
+        {
+            // Toute autre erreur (réseau, clé ou trame invalide, délai) : cet essai échoue, l'hôte est vu injoignable.
+            LobbyLink.Close(client, link);
             cancellationToken.ThrowIfCancellationRequested();
             throw new LobbyJoinException(LobbyCloseReason.ConnectionLost, ex);
         }
@@ -143,7 +150,7 @@ public sealed class LobbyClient : ILobbyConnection
                     if (_link is { } link)
                     {
                         connected = true;
-                        await LobbyProtocol.WriteAsync(link.Stream, new LobbyMessage { Type = "leave" }, timeout.Token);
+                        await link.SendAsync(new LobbyMessage { Type = "leave" }, timeout.Token);
                     }
                 }
                 finally
@@ -172,8 +179,8 @@ public sealed class LobbyClient : ILobbyConnection
             var (link, _) = await HandshakeAsync(Ticket.Host, Ticket.Port, hello, LastChanceTimeout, budget.Token);
             try
             {
-                await LobbyProtocol.WriteAsync(link.Stream, new LobbyMessage { Type = "leave" }, budget.Token);
-                while (await LobbyProtocol.ReadAsync(link.Stream, budget.Token) is not null)
+                await link.SendAsync(new LobbyMessage { Type = "leave" }, budget.Token);
+                while (await link.ReadAsync(budget.Token) is not null)
                 {
                     // État et messages de retour, sans objet : on attend que l'hôte ferme.
                 }
@@ -221,7 +228,7 @@ public sealed class LobbyClient : ILobbyConnection
         {
             while (true)
             {
-                var message = await LobbyProtocol.ReadAsync(link.Stream, _cts.Token, link.Heard);
+                var message = await link.ReadAsync(_cts.Token);
                 if (message is null) return null;
                 if (message is { Type: "state", Snapshot: { } snapshot })
                 {
@@ -313,7 +320,7 @@ public sealed class LobbyClient : ILobbyConnection
         await _writeLock.WaitAsync();
         try
         {
-            foreach (var missed in _outbox.Resume(ack)) await link.WriteAsync(missed, CancellationToken.None);
+            foreach (var missed in _outbox.Resume(ack)) await link.WriteOrCloseAsync(missed, CancellationToken.None);
             _link = link;
         }
         finally
@@ -360,7 +367,7 @@ public sealed class LobbyClient : ILobbyConnection
         {
             if (_leaving) return;
             _outbox.Add(message);
-            if (_link is { } link) await link.WriteAsync(message, CancellationToken.None);
+            if (_link is { } link) await link.WriteOrCloseAsync(message, CancellationToken.None);
         }
         finally
         {

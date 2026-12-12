@@ -169,7 +169,7 @@ public sealed class LobbyHost : ILobbyConnection
             {
                 continue;
             }
-            _ = HandleConnectionAsync(new LobbyLink(client));
+            _ = HandleConnectionAsync(client);
         }
     }
 
@@ -197,14 +197,18 @@ public sealed class LobbyHost : ILobbyConnection
         }
     }
 
-    private async Task HandleConnectionAsync(LobbyLink link)
+    /// <summary>Échange de clés, hello, puis la vie de la connexion. Un appareil d'une autre version (v2 ne chiffre pas)
+    /// échoue à l'échange de clés : connexion fermée, sans effet sur la partie.</summary>
+    private async Task HandleConnectionAsync(TcpClient client)
     {
+        LobbyLink? link = null;
         Seat? seat = null;
         try
         {
             using var helloTimeout = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
             helloTimeout.CancelAfter(HelloTimeout);
-            var hello = await LobbyProtocol.ReadAsync(link.Stream, helloTimeout.Token, link.Heard);
+            link = await LobbyLink.EstablishAsync(client, isHost: true, helloTimeout.Token);
+            var hello = await link.ReadAsync(helloTimeout.Token);
             if (hello is not { Type: "hello" })
             {
                 link.Dispose();
@@ -220,7 +224,7 @@ public sealed class LobbyHost : ILobbyConnection
             }
             if (refusal is not null || seat is null)
             {
-                await link.WriteAsync(new LobbyMessage { Type = "reject", Reason = refusal ?? LobbyCloseReason.WrongCode }, _cts.Token);
+                await link.WriteOrCloseAsync(new LobbyMessage { Type = "reject", Reason = refusal ?? LobbyCloseReason.WrongCode }, _cts.Token);
                 link.Dispose();
                 return;
             }
@@ -236,12 +240,13 @@ public sealed class LobbyHost : ILobbyConnection
         }
         catch (Exception) when (_cts.IsCancellationRequested)
         {
-            link.Dispose();
+            LobbyLink.Close(client, link);
         }
         catch (Exception)
         {
-            // Connexion coupée (Wi-Fi perdu, appli fermée, silence) : la place reste, en attente du retour.
-            if (seat is null) link.Dispose();
+            // Connexion coupée (Wi-Fi perdu, appli fermée, silence, trame qui ne s'ouvre pas) : la place reste, en
+            // attente du retour.
+            if (seat is null || link is null) LobbyLink.Close(client, link);
             else await MarkDisconnectedAsync(seat, link);
         }
     }
@@ -286,9 +291,9 @@ public sealed class LobbyHost : ILobbyConnection
                 Name = HostName,
                 Ack = seat.Outbox.LastReceived,
             };
-            await link.WriteAsync(welcome, _cts.Token);
-            await link.WriteAsync(new LobbyMessage { Type = "state", Snapshot = State }, _cts.Token);
-            foreach (var missed in seat.Outbox.Resume(ack)) await link.WriteAsync(missed, _cts.Token);
+            await link.WriteOrCloseAsync(welcome, _cts.Token);
+            await link.WriteOrCloseAsync(new LobbyMessage { Type = "state", Snapshot = State }, _cts.Token);
+            foreach (var missed in seat.Outbox.Resume(ack)) await link.WriteOrCloseAsync(missed, _cts.Token);
         }
         finally
         {
@@ -301,7 +306,7 @@ public sealed class LobbyHost : ILobbyConnection
     {
         while (!_cts.IsCancellationRequested)
         {
-            var message = await LobbyProtocol.ReadAsync(link.Stream, _cts.Token, link.Heard);
+            var message = await link.ReadAsync(_cts.Token);
             if (message is null) return false;
             if (message.Type == "leave") return true;
             if (message.Type == "ping")
@@ -415,7 +420,7 @@ public sealed class LobbyHost : ILobbyConnection
                 link = seat.Link;
                 snapshot = State;
             }
-            if (link is not null) await link.WriteAsync(new LobbyMessage { Type = "state", Snapshot = snapshot }, CancellationToken.None);
+            if (link is not null) await link.WriteOrCloseAsync(new LobbyMessage { Type = "state", Snapshot = snapshot }, CancellationToken.None);
         }
         finally
         {
@@ -432,7 +437,7 @@ public sealed class LobbyHost : ILobbyConnection
             seat.Outbox.Add(message);
             LobbyLink? link;
             lock (_gate) link = seat.Link;
-            if (link is not null) await link.WriteAsync(message, CancellationToken.None);
+            if (link is not null) await link.WriteOrCloseAsync(message, CancellationToken.None);
         }
         finally
         {
@@ -452,7 +457,7 @@ public sealed class LobbyHost : ILobbyConnection
         }
         try
         {
-            if (seat.Link is { } link) await link.WriteAsync(message, cancellationToken);
+            if (seat.Link is { } link) await link.WriteOrCloseAsync(message, cancellationToken);
         }
         finally
         {

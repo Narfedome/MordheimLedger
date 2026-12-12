@@ -207,15 +207,15 @@ retour) ; une capture du trafic (Wireshark sur le PC, port de la partie) ne mont
   avant `hello`. `LobbyProtocol.Version = 3`. L'annonce UDP ne change pas.
 - Comportement : un message qui ne s'ouvre pas ferme la connexion (comme une coupure : l'invité retente).
 
-- [ ] **Étape 1 : tests** — `LobbyCipherTests` : `SealOpen_RoundTrip_BothDirections` (paire hôte/invité sur un `Stream` en
+- [x] **Étape 1 : tests** — `LobbyCipherTests` : `SealOpen_RoundTrip_BothDirections` (paire hôte/invité sur un `Stream` en
   mémoire duplex) ; `Open_TamperedFrame_Throws` ; `Open_ReplayedFrame_Throws` ; `TwoConnections_DifferentKeys` (le même texte
   scellé sur deux connexions donne deux trames différentes). `LobbyResilienceTests` : `Traffic_HidesCodeTokenAndWarband` (partie
   à travers le relais, `Captured` ne contient ni le code, ni le jeton du ticket, ni le nom de la bande, en UTF-8) ;
   `Rejoin_AfterCut_StillEncrypted_AndWorks` ; `WrongProtocolVersion_IsRefused` (un client v2 en clair → déconnecté sans planter l'hôte).
-- [ ] **Étape 2 : constater l'échec** (`dotnet test MordheimLedgerApp.Tests --filter "LobbyCipherTests|LobbyResilienceTests"`).
-- [ ] **Étape 3 : écrire `LobbyCipher` et le brancher** dans `LobbyLink`/`LobbyProtocol` ; tous les tests réseau existants restent verts sans changer leurs assertions.
+- [x] **Étape 2 : constater l'échec** (`dotnet test MordheimLedgerApp.Tests --filter "LobbyCipherTests|LobbyResilienceTests"`).
+- [x] **Étape 3 : écrire `LobbyCipher` et le brancher** dans `LobbyLink`/`LobbyProtocol` ; tous les tests réseau existants restent verts sans changer leurs assertions.
 - [ ] **Étape 4 : tests verts (trois passes) ; `scripts/check.sh` vert ; `AesGcm.IsSupported` vérifié sur le téléphone réel (build Android Debug, partie connectée jouée).**
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 5 : commiter.**
 
 ---
 

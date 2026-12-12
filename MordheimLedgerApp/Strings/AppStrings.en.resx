@@ -4247,6 +4247,9 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="LobbyHostClosed" xml:space="preserve">
     <value>The host closed the game.</value>
   </data>
+  <data name="LobbyEncryptionUnsupported" xml:space="preserve">
+    <value>This device cannot encrypt the connected game, so it cannot join.</value>
+  </data>
   <data name="LobbyConnectionLost" xml:space="preserve">
     <value>The connection to the game was lost. Check that you are on the same Wi-Fi as the host.</value>
   </data>

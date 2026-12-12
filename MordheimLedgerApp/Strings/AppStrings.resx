@@ -4247,6 +4247,9 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyHostClosed" xml:space="preserve">
     <value>L'hôte a fermé la partie.</value>
   </data>
+  <data name="LobbyEncryptionUnsupported" xml:space="preserve">
+    <value>Cet appareil ne sait pas chiffrer la partie connectée : impossible de la rejoindre.</value>
+  </data>
   <data name="LobbyConnectionLost" xml:space="preserve">
     <value>La connexion avec la partie est perdue. Vérifiez que vous êtes sur le même Wi-Fi que l'hôte.</value>
   </data>

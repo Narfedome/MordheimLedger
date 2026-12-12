@@ -67,10 +67,11 @@ internal sealed class LobbyCipher : IDisposable
             peer.ImportSubjectPublicKeyInfo(peerKey, out _);
             if (IsP256(peer.ExportParameters(includePrivateParameters: false).Curve)) return peer;
         }
-        catch (PlatformNotSupportedException ex)
+        catch (Exception ex)
         {
             peer.Dispose();
-            throw new InvalidDataException("Clé publique d'une courbe non gérée", ex);
+            if (ex is PlatformNotSupportedException) throw new InvalidDataException("Clé publique d'une courbe non gérée", ex);
+            throw;
         }
         peer.Dispose();
         throw new InvalidDataException("Clé publique hors de la courbe P-256");

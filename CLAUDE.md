@@ -320,6 +320,136 @@ qui n'est pas venu) retire l'équipement réel de la bande et n'en garde que le 
 groupe d'Hommes de main anéanti reste aussi, Mort, avec son dernier effectif (`InjuryService.RemoveDeadFigures`). Les
 guerriers supprimés avant la 1.6 ne reviennent pas.
 
+**Format d'échange (v2 lot 0, branche `feature/exchange-format`, 2026-11-15)** : socle du partage par fichier, du QR et du
+lobby (voir ROADMAP.md § V2), Core seulement, pas d'UI. `Core/Exchange/` : `ExchangePackage` (JSON : lignes du catalogue +
+bandes jouées, photos à côté), `ExchangeService` (`ExportWarbandsAsync`/`ExportCatalogAsync` → `PreviewAsync` → `ImportAsync`
+avec `ImportDecisions`), `ExchangeArchive` (.zip `.mordheim` = `package.json` + `photos/` ; texte compact `MLX1:` zlib+base64url
+pour le QR). Décisions de l'utilisateur : archive .zip ; contenu officiel référencé **et** embarqué en secours (créé s'il
+manque chez le destinataire ; option `EmbedOfficialContent: false` pour le QR) ; identité partagée. Une ligne du catalogue y
+est désignée par sa clé, jamais par son Id : `o:<OfficialId>` (Officiel/Modifié) ou `s:<GUID>` (Personnalisé). Le GUID d'une
+entrée Personnalisée ou d'une bande vit dans **`ShareIdentityEntity`** (table, Id local, GUID), attribué au premier export et
+gardé par qui importe - **pas** dans une colonne des entités : les `SaveXxxAsync` réécrivent la ligne entière depuis le
+modèle et l'effaçaient (essayé, deux tests l'ont montré). Import : Officiel présent = version locale ; Modifié/Personnalisé
+identique = réutilisé, différent = conflit (garder la sienne par défaut, `TakeIncoming`) ; bande déjà présente = nouvelle
+copie par défaut ou `Replace` ; référence introuvable = import refusé (`MissingReferences`), tout en une transaction.
+Parcours générique : catalogue par `OfficialContentSchema` (d'où `AppDatabase.ContentSnapshot` passé `internal`), parties
+jouées par `Exchange/PlayedDataSchema` - **toute nouvelle table rattachée à une bande/un guerrier ou colonne de référence
+au catalogue s'y déclare** (garde-fou `ExchangeServiceTests.PlayedSchema_CoversEveryIdColumn`). `ImagePath` du catalogue et
+`CampaignId` ne voyagent pas. La sauvegarde complète (lot 1) n'utilise pas ce format : copie de la base + photos (décision).
+
+**Sauvegarde et restauration (v2 lot 1, branche `feature/backup-restore`, 2026-11-15)** : carte « Sauvegarde » des Paramètres.
+`Core/Services/BackupService` : archive `.mordheimbackup` = `manifest.json` (version de l'appli, date, nombre de bandes, réglages
+`app_lang`/`app_theme`/`app_palette` - pas les repères accueil/nouveautés/visites, propres à l'appareil) + `database.db3`
+(`AppDatabase.CopyToAsync`, `VACUUM INTO`) + `warrior-photos/`. Restauration **en place, connexion ouverte** :
+`AppDatabase.RestoreFromAsync` copie la base par l'API de sauvegarde SQLite (`SQLiteConnection.Backup`) puis rejoue la préparation
+du lancement (tables, synchro officielle si l'empreinte diffère, réparations) ; les écrans se rechargent via `DataVersion`, le
+message demande quand même un redémarrage (réglages, écrans ouverts), comme la réinitialisation. Avant chaque restauration, copie
+de secours des données remplacées (`restore-undo.mordheimbackup` dans les données de l'appli, une seule), que « Annuler » remet
+en place puis supprime. Sauvegarde d'une version plus récente de l'appli refusée. Export par « Enregistrer sous… » (`FileSaver`) :
+sous Android il écrit le fichier mais renvoie « Unable to resolve absolute path » pour Téléchargements - compté comme réussi.
+Sauvegarde Google d'Android (déjà active, `allowBackup`) : `Platforms/Android/Resources/xml/backup_rules.xml` +
+`data_extraction_rules.xml` excluent les photos (plafond de 25 Mo, au-delà Google ne sauvegarde plus rien) et la copie de
+secours ; le transfert d'appareil à appareil garde les photos. Vérifié avec le transport local (`bmgr`).
+
+**Partage par fichier (v2 lot 2, branche `feature/share-file`, 2026-11-15)** : choix de l'utilisateur - partager depuis la fiche de
+bande (en-tête) et la barre de chaque section du Codex (`BaseViewModel.ShareCatalogEntryAsync`), par la feuille de partage du
+système (`Services/ExchangeFiles.ShareAsync`, fichier `.mordheim` dans le cache) ; recevoir par le bouton Importer de la liste des
+bandes, « Ouvrir avec »/« Partager vers » sous Android (filtres d'Intent VIEW/SEND sur `application/octet-stream`, les applis ne
+connaissent pas l'extension) et double-clic sous Windows (association dans `Package.appxmanifest`, appli installée seulement).
+Écran d'import = maquette « Importer un fichier reçu », variante A (`Features/Exchange/ImportPreviewForm`, page plein écran) :
+une carte par bande (déjà présente : Remplacer pré-coché / Ajouter une copie), une pour les nouveautés du Codex, une par conflit
+(Reçue / La vôtre par champ, Garder la mienne pré-coché) ; libellés de champs partagés avec « Versions à départager »
+(`ContentFieldText`). Fichier sans rien de nouveau : simple message, pas d'écran vide. Constats de recette Android, corrigés :
+**`MainActivity` en `LaunchMode.SingleTask`** (en SingleTop, l'appli qui envoie lançait une seconde activité = seconde fenêtre
+MAUI sur la même base, et `Shell.Current` levait une exception) ; un fichier reçu ramène à la liste **sauf** si un formulaire ou
+un dialog est ouvert (jamais fermer une Fin de partie en cours), et l'écran d'import ne s'ouvre qu'une fois la liste affichée
+(sinon plantage de Shell) ; les sections du Codex autres que Bandes, chargées une seule fois, se rechargent après un import qui
+touche le Codex (`CatalogImportedMessage`). Windows : instance unique (`AppInstance.FindOrRegisterForKey` dans `App.xaml.cs`,
+un second lancement confie son fichier à la première instance et s'arrête).
+
+**QR codes (v2 lot 3, branche `feature/qr-code`, 2026-11-15)** : bibliothèque ZXing.Net.Maui.Controls (`UseBarcodeReader`). Le
+bouton Partager (fiche, Codex) propose « Fichier / QR code » (`BaseViewModel.ShareAsync`) ; le bouton Importer de la liste propose
+« Choisir un fichier / Scanner un QR code » sous Android, fichier seul sous Windows (pas de webcam, décision 1.3 : le `.mordheim`
+y tient lieu de QR). Décisions de l'utilisateur (« bande et Codex mais séparés », « les deux ») : le QR d'une bande ne contient
+**que la bande** (`ExchangeExportOptions.QrWarband`, `IncludeReferencedCatalog: false`) - ses entrées Personnalisées/Modifiées se
+partagent par leur propre QR, sinon l'import le dit (`ImportMissingCustom`) ; le QR d'une entrée du Codex
+(`ExchangeExportOptions.QrCatalog`) désigne l'officiel par son id ; au-delà de `ExchangeQrCodes.CharactersPerCode` (1 200) le
+texte est **découpé en plusieurs QR** (`MLQ1:<lot>:<n°>/<total>:…`, au plus 10, sinon « partagez le fichier »), lus dans
+n'importe quel ordre (`ExchangeQrCodes.Collector`). Après le scan, même écran d'import que pour un fichier (décision). Dialog
+`Features/Exchange/QrCodeDialog` (QR noir sur blanc quel que soit le thème, Précédent/Suivant), page `QrScanForm` (caméra,
+« QR 1/3 lu », repli « Choisir un fichier »). Recette Android : QR affichés puis décodés depuis les captures par ZXing
+(réassemblage dans le désordre vérifié) ; la page de scan et la demande d'accès à la caméra fonctionnent, mais le scan réel n'a
+pas pu être fait sur l'émulateur (caméra virtuelle, QR hors champ).
+
+**Partie connectée (v2 lot 4a, branche `feature/lobby`, 2026-11-15)** : maquette « Partie connectée » (claude.ai), variantes **1A**
+(« Lancer la partie » de la fiche demande Partie seule / Partie connectée ; rejoindre = bouton Wi-Fi de la liste des bandes) et
+**3A** (onglet « Adversaires » de la fiche pendant la partie). Réseau local seulement, sans serveur (décision ; en 4G seule les
+téléphones ne se joignent pas, la parade est le point d'accès d'un téléphone, expliquée par l'appli). `Core/Lobby/` :
+`LobbyHost` (TCP, jusqu'à 4 joueurs, code exigé, diffuse l'état complet à chaque changement), `LobbyClient`, `LobbyProtocol`
+(JSON précédé de sa longueur, version de protocole), `LobbyDiscovery` (annonce UDP par seconde sur le port 47821 ; Android
+exige un verrou multicast, `Services/NetworkLocks`), `LobbyAddress` (QR `MLL1:<ip>:<port>:<code>`, code de 6 caractères sans
+ambiguïté, réseaux privés seulement). Rejoindre : parties trouvées sur le réseau, QR (Android), ou « Saisir le code », qui accepte
+aussi l'adresse complète (Wi-Fi qui bloque la diffusion). Chaque joueur envoie le paquet d'échange de sa bande (sans photos) ;
+les bandes adverses **ne vont jamais dans la base du joueur** (décision) : `OpponentRosterLoader` les importe dans une base
+temporaire par adversaire (copie de la seed.db3) et les relit avec les services habituels, `Features/Lobby/OpponentWarbandPage`
+les affiche en lecture seule ; effacées en quittant. `Services/LobbySession` (singleton) tient la partie ; les fiches l'écoutent par
+`WeakReferenceMessenger` (`LobbyChangedMessage`/`LobbyEndedMessage`), pas par événement, pour ne pas garder les anciennes fiches
+en mémoire. Lancement : l'hôte « Commencer » → chacun passe par « Avant la partie » (l'invité est amené sur sa fiche,
+`TakePendingStart`). La partie connectée se termine quand la Fin de partie de la bande est faite (`LocalGameStarted` : avant
+« Avant la partie » validé, un rechargement de fiche n'est pas une fin - défaut trouvé en recette), par « Quitter la partie »,
+ou quand l'hôte la ferme (message chez les invités). Recette Android avec un second joueur simulé sur le PC (programme de test
+sur Core.Lobby, l'émulateur étant isolé : redirection `adb forward`) ; découverte UDP et Windows non testés.
+
+**Fin de partie connectée (v2 lot 4b, branche `feature/connected-eog`, 2026-11-16)** : maquette « Fin de partie connectée »,
+variante **A** (captif négocié dans la ligne du jet 61). Messages entre joueurs relayés par l'hôte (`LobbyEvent`,
+`ILobbyConnection.SendEventAsync`/`EventReceived`, à un joueur ou à tous). Captifs : `Core/Lobby/CaptureLedger` (un registre par
+appareil, mêmes messages des deux côtés, expéditeur vérifié ; `CaptureLedgerTests`) - le propriétaire déclare son Héros capturé
+(61 confirmé + capteur choisi, auto s'il n'y a qu'un adversaire), le capteur propose une rançon depuis Prisonniers ennemis, le
+propriétaire paie ou refuse sous le jet 61, le capteur choisit ensuite le sort (sans la rançon, `CapturedEnemyEntry(allowRansom:
+false)`) ; Suivant bloqué tant que rien n'est tranché, « Décider à la table » repasse à la saisie habituelle des deux côtés (un
+joueur qui part = ses échanges en cours passent à la table). Sous-jets (Blessures multiples) restent en saisie manuelle.
+Résultat : le premier vainqueur choisi est proposé à tous (`LobbySession.GameResult`), modifiable, jamais écrasé une fois touché.
+« Une Poignée d'Or » ne propose la corruption que des personnages qu'un adversaire aligne (`OpponentRosterFacts`, lu dans son
+paquet sans l'importer, par clé officielle - une entrée Personnalisée n'est pas reconnue), « chez Marc ». Aide des Dramatis
+Personae : valeur de bande adverse pré-remplie (la plus haute). ViewModel : `EndOfGamePageViewModel.Connected.cs` +
+`ConnectedEndOfGameRows.cs` ; rien ne change hors partie connectée. Recette Android avec le joueur PC piloté par fichier de
+commandes (résultat reçu/envoyé, rançon payée, refusée puis vendu, à la table, Poignée d'Or ciblée, Historique et trésorerie),
+puis à 3 joueurs (deux joueurs PC : choix du capteur, changement de capteur retiré chez l'ancien) avec une bande importée
+portant Bertha (aide pré-remplie à 368, jet 3+) ; Windows rejoint aussi la partie du joueur PC (résultat, rançon payée des deux
+côtés). « Annuler la partie » (⊘ de la fiche à côté de « Fin de partie », `WarbandDetailViewModel.CancelGame`) lève
+`GameInProgress` sans rien enregistrer et quitte la partie connectée : avant lui, une bande lancée puis abandonnée restait
+« en partie » jusqu'à une Fin de partie complète, et n'était plus proposée pour rejoindre une partie connectée.
+
+**Rappel « Soutenir le projet » (branche `feature/support-reminder`, 2026-11-20)** : décision de l'utilisateur (le
+multijoueur reste gratuit, pas de fonction payante : contenu Games Workshop). Petite fenêtre `SupportReminderDialog` sur la
+fiche juste après une Fin de partie enregistrée, la 3e d'abord ; « Plus tard » (ou ✕) redemande 10 Fins de partie plus loin,
+« Offrir un café » (lien Buy Me a Coffee, `SupportReminderService.SupportUri`, aussi celui de la carte des Paramètres) ou
+« Ne plus demander » l'arrêtent. Règle dans `Core/Services/SupportReminder` (`SupportReminderTests`), état en préférences
+(`support_games`/`support_next`/`support_stopped`, propre à l'appareil, hors sauvegarde), jamais en mode E2E.
+
+**v2 rebasée sur la 1.6 (branche `v2`, 2026-12-02)** : croisements traités au rebase - le format d'échange transporte les
+colonnes 1.6 d'un guerrier (`AddictedToEquipmentItemId`, `ExtraMagicSchoolId`, `GainedSpecialRuleIds` en liste de références,
+`PlayedTable.ListReferences`), mais pas les objets pris pour la partie en cours (`PlayedDataSchema.NotTransported` :
+`GameItemUseEntity`) ; en partie connectée, les valeurs des bandes adverses pré-remplissent les champs « Adversaires » du
+début de partie (outsider et aide des Dramatis Personae, `LobbySession.OpponentRatings`) ; un Dramatis Persona mort ou
+parti (Mention honorable) n'est plus proposé pour « Une Poignée d'Or » (`OpponentRosterFacts`) ; « Rejoindre une partie »
+ne propose pas les bandes archivées ; « Annuler la partie » vide les objets pris pour la partie. Corrigé à la recette : « Revoir
+l'accueil » (Paramètres) s'affiche en modale par-dessus le Shell - remplacer la page de la fenêtre puis y remettre le même
+`AppShell` faisait planter l'ouverture d'une bande sous Android (`ShellItemRendererBase.CreateFragmentForPage`).
+
+**Clean Code / SOLID (plan `CLEAN_CODE_PLAN.md` de la branche `claude/loving-euler-0e1avt`, appliqué le 2026-12-02 sur
+`v2`)** : lot 1 - les 10 services Core de la Fin de partie ont leur interface (`IInjuryService`, `IAdvancementService`…),
+sont enregistrés dans `MauiProgram` et arrivent dans `EndOfGamePageViewModel` par un objet paramètre `PostBattleServices`
+(`InjuryService` reçoit la langue par appel) ; lot 2 - `ILibraryReader`/`ILibraryWriter` (`ILibraryService` = les deux),
+les écrans qui ne font que lire reçoivent `ILibraryReader` ; lot 3 - `Func<OnboardingPage>` injecté dans les Paramètres, les
+autres localisateurs (`BaseViewModel.Loading`, partage du Codex, `WarbandEditForm`) commentés comme exceptions ; lot 4 -
+`AppDatabase` découpé en `partial` (`.Schema`, `.Repairs`, `.Seed`) - phase B (seeder à part) non faite, code sans test
+direct ; lot 5 - `WarbandEditDialogViewModel` découpé en `partial` par étape (`.General`, `.Recruitment`, `.Outfit`,
+`.Names`, `.Recap`) plutôt qu'en classes d'étape, pour ne pas toucher au XAML ; lot 6 - la trésorerie de la Fin de partie
+est une règle Core testée (`Rules/PostBattleTreasury`, `PostBattleTreasuryTests`, mutée par Stryker). **Reste du lot 6** :
+les ViewModels par groupe d'étapes de la Fin de partie (`EndOfGameSession` + `XxxStepsVm`), plusieurs jours, une branche
+par groupe, test E2E « partie complète » comme filet.
+
 **Tests de mutation (Stryker.NET 5.1, 2026-11-11)** : `MordheimLedgerApp.Tests/stryker-config.json` mute les 5 services de la Fin de partie + `InjuryCatalogLookup` (95,38 %, les survivants restants sont équivalents). Local : `dotnet tool install -g dotnet-stryker` puis `dotnet stryker` depuis `MordheimLedgerApp.Tests` (~30 min ; `--since:master` pour les seuls fichiers modifiés), rapport dans `StrykerOutput/` (ignoré par git). CI : job « Mutation (Stryker) » de `.github/workflows/ci.yml` sur chaque PR, après les tests, en `--since` sur la branche cible, résumé markdown dans la page du check + rapport HTML en artefact ; casse sous 80 %. `coverage-analysis: off` (la capture de couverture rate l'async : faux « NoCoverage »). Les fichiers de requêtes sqlite-net (`AppDatabase*.cs`, `LibraryService`, `WarbandService`, `TranslationResolver`) portent `// Stryker disable all` : un mutant dans un arbre d'expression fait échouer le seed (« Cannot compile: Conditional ») et donne des scores faux. Service ajouté au mutate = l'ajouter aussi au `test-case-filter`.
 
 **Tests de bout en bout (branche `feature/e2e-tests`, 2026-11-12)** : `MordheimLedgerApp.UITests` (xUnit + Appium.WebDriver, pilote UiAutomator2), en local seulement (choix de l'utilisateur, pas dans la CI) et ignorés sans `MORDHEIM_E2E=1` - mode d'emploi dans son `README.md`. Chaque test part d'une installation neuve (données effacées) avec les visites guidées coupées par l'extra d'Intent `mordheim_e2e` (`Services/E2EMode`, lu dans `MainActivity`). Repérage par `AutomationId` (exposé par MAUI comme identifiant de ressource Android, indépendant de la langue) : boutons du gabarit de formulaire, accueil, liste, assistant, ✓ des sélecteurs du Codex, lancement de partie, Historique, dés d'Exploration, et `AutoRollButton` sur les 39 boutons de dé. **L'APK doit embarquer ses assemblies** (`-p:EmbedAssembliesIntoApk=true`) : en Debug, le Fast Deployment les range dans les données de l'appli, que chaque test efface (crash « No assemblies found »). Scénarios : création d'une bande, partie complète sur la bande d'exemple (~2 min).
@@ -743,6 +873,10 @@ mordheimer.net bloque WebFetch direct (403) — passer par le Browser pane (`pre
   `dotnet test MordheimLedgerApp.Tests`.
 - **Depuis la passe tuiles du Codex : dev par branche de fonctionnalité** (`feature/<nom>`), plus
   directement sur `master` — la base est maintenant stable, à protéger.
+- **v2 = branche longue `v2`** (créée le 2026-11-15) : chaque lot v2 part de `v2` et sa PR cible `v2` (`--base v2`),
+  où elle est fusionnée (protégée par les 3 mêmes vérifs que master, auto-merge permis) ; **rien de la v2 ne va sur
+  `master`** tant que l'utilisateur ne l'a pas demandé, donc jamais d'auto-merge vers master pour la v2. `master` reste la version publiée (correctifs 1.5.x, auto-merge comme
+  avant) ; remettre `v2` à jour depuis `master` quand il avance.
 - La taille des tuiles du Codex (`ResponsiveGridSpanBehavior.TileWidth`, calcul du span de colonnes) a
   été temporairement centralisée en constante C# (`DefaultTileWidth`) référencée par XAML via
   `x:Static`, puis explicitement annulée par l'utilisateur ("on retourne en arrière") en faveur du

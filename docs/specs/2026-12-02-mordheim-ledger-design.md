@@ -1,0 +1,190 @@
+# Mordheim Ledger — spec
+
+Spec des jalons conduits avec Izanagi. Le contexte produit et l'historique des versions sont dans
+[ROADMAP.md](../../ROADMAP.md) ; les décisions techniques antérieures, dans [CLAUDE.md](../../CLAUDE.md).
+Une section par jalon.
+
+## Jalon « Fin de partie en ViewModels d'étape »
+
+### But et raison
+
+La Fin de partie (wizard après une partie) est aujourd'hui **une seule classe**, `EndOfGamePageViewModel`, découpée en
+35 fichiers `partial` (~9 000 lignes) dans la tête MAUI, à laquelle les 33 vues d'étape (`Steps/*.xaml`) se lient
+toutes directement. Toutes les étapes ont été vérifiées à la main ; le comportement est le bon.
+
+Le but est de la rendre **plus simple, lisible, et testable par chacun des types de tests du projet** : tests xUnit
+(unitaires et d'intégration sur base temporaire), tests de mutation (Stryker) et test de bout en bout (Appium). Aujourd'hui
+seul le test E2E couvre le câblage du wizard, parce que `MordheimLedgerApp.Tests` ne référence que Core et que la CI
+(tests, Stryker) tourne sous `ubuntu-latest`, sans MAUI.
+
+Le principe qui doit tenir partout : **une seule source de vérité, malléable**. La session tient une bande ; chaque
+étape la modifie en ajoutant ou retirant selon les options choisies ; revenir en arrière défait proprement ce que
+l'étape avait apporté ; rien n'est écrit en base avant Terminer.
+
+### Buts
+
+1. Un ViewModel par groupe d'étapes, qui ne reçoit que la session et ses propres services. `EndOfGamePageViewModel`
+   ne garde que la navigation (`StepKind`, `WizardStep`) et l'ordre des écritures à Terminer.
+2. Une `EndOfGameSession` qui tient l'instantané d'ouverture de la bande et les décisions de chaque groupe, et expose
+   la bande projetée à un stade donné (le **brouillon**, voir § Brouillon).
+3. Ces ViewModels, la session et le brouillon vivent dans un nouveau projet sans MAUI, testable sous Linux.
+4. Chaque groupe extrait arrive avec ses tests, dans `MordheimLedgerApp.Tests` (décision 7) : il est piloté sans l'appli (choix, blocage de Suivant, lignes
+   reconstruites au retour en arrière, décisions transmises à l'écriture).
+5. Un test d'intégration rejoue une Fin de partie sur une base temporaire et vérifie que la bande en base après
+   Terminer est égale au brouillon final. Il arrive dès la première tranche (réserve), la trésorerie dès la deuxième, et s'étend à chaque groupe (décision 9).
+6. Le test E2E « partie complète » passe après chaque groupe.
+
+### Hors périmètre
+
+- Tout changement visible : mêmes écrans, mêmes textes, même ordre des étapes, mêmes phrases d'Historique.
+- La mise en page des vues : elles ne changent que leur liaison (`x:DataType`, `BindingContext`).
+- Les services Core d'écriture de la Fin de partie (`InjuryService`, `AdvancementService`, `ExplorationRewardService`,
+  `PostBattleTradingService`, `RosterChangeService`, `PostBattleSequenceService`, `LeaderSuccessionService`,
+  `SingleUseService`, `WarriorDepartureService`) et les règles déjà dans `Core/Rules` : réutilisés tels quels.
+- Les autres écrans (assistant de création, fiche, Codex), même s'ils profiteraient de la traduction injectée.
+- Aller sur `master` : le jalon vit sur `v2` (décision 2).
+
+### Ce qui serait un échec, même si tout compile
+
+- L'assistant qui se fige ou perd un choix quand on revient en arrière, en particulier les lignes qui se reconstruisent
+  quand l'état hors de combat ou tué change, et les Hommes de main promus.
+- Une écriture qui part dans un autre ordre qu'aujourd'hui (l'Exploration avant la promotion, la réserve en dernier,
+  les objets à usage unique consommés à la toute fin…).
+- Une deuxième source de vérité qui réapparaît : une étape qui garde sa propre copie d'un guerrier, de la réserve ou
+  de la trésorerie au lieu de lire le brouillon.
+- Une partie connectée (lot 4b : captifs négociés, résultat partagé, Poignée d'Or ciblée) qui ne fonctionne plus.
+
+### Contraintes
+
+- Branche de départ et cible des PR : `v2` (décision 2). `v2` se met à jour depuis `master` par rebase.
+- Le nouveau projet est en `net10.0`, sans `UseMaui`, et ne référence que Core et CommunityToolkit.Mvvm : il doit compiler
+  et se tester sous `ubuntu-latest` (jobs « Tests (Core) » et « Mutation (Stryker) » de `.github/workflows/ci.yml`).
+- Stryker : `MordheimLedgerApp.Tests/stryker-config.json` ne mute qu'un projet (`MordheimLedgerApp.Core.csproj`). Le
+  nouveau projet a besoin de sa propre passe, avec le même seuil (80 %) en `--since` sur la branche cible.
+- La passe Stryker complète dépasse déjà la limite CI de 120 min (2 h 43) : la passe du nouveau projet ne doit pas
+  s'ajouter au même job.
+- L'E2E (`MordheimLedgerApp.UITests`) repère les contrôles par `AutomationId` : aucun ne doit changer.
+- `LocalizationService` (textes `Loc[...]`, 316 usages dans la Fin de partie) et les dialogs/sélecteurs (moins de 10
+  points d'appel) vivent dans l'appli : le nouveau projet ne les connaît que par interface. Les fichiers de textes
+  (`AppStrings*.resx`) passent dans Presentation, pour que les tests voient les vraies phrases (décision 8).
+- Le job Stryker de Presentation devient une vérification obligatoire de `v2` dès qu'il est vert (décision 10).
+- La partie connectée est rejouée (émulateur + joueur simulé sur le PC) au test des tranches Résultat, Blessures et
+  Mercenaires, et au test du jalon (décision 11).
+- Règles du dépôt : commits courts, rien n'est commité sans relecture de l'utilisateur, recette Android avant de
+  demander un commit (CLAUDE.md).
+
+### Approches considérées
+
+- **ViewModels restés dans la tête MAUI, tests qui référencent l'appli.** Écartée : les tests deviendraient Windows
+  seulement et Stryker ne pourrait pas muter ce code (CI sous Linux).
+- **A. Nouveau projet `MordheimLedgerApp.Presentation`** (`net10.0`, CommunityToolkit.Mvvm, référence Core) : session,
+  brouillon, ViewModels de groupe, `WarriorOutcomeRow` et les entrées d'étape ; interfaces pour la traduction et les
+  dialogs, implémentées par l'appli. Coût : un projet à câbler (solution, CI, Stryker) et le passage des `Loc[...]`
+  par l'interface, surtout mécanique. Gain : l'objet que les vues utilisent est testé tel quel ; Core reste sans
+  notion d'écran.
+- **B. ViewModels dans Core.** Même gain sans nouveau projet, mais Core porterait des ViewModels et des clés de texte,
+  contre sa raison d'être (modèles, données, services, règles). Écartée.
+- **C. Logique en Core, ViewModels minces dans l'appli.** Deux classes par groupe plus le code de relais ; les liaisons
+  et reconstructions de lignes, ce qui casse le plus, resteraient couvertes par l'E2E seulement. Écartée.
+
+**Retenue : A** (décision 3).
+
+### Brouillon : une seule source de vérité
+
+Le modèle existe déjà pour la réserve (`EndOfGamePageViewModel.Reserve.cs`, décision du 2026-09-25) : elle n'est jamais
+mutée par une étape, elle est **recalculée** à partir de l'instantané d'ouverture et des décisions de toutes les étapes,
+dans l'ordre du livre, et chaque étape la lit à son stade (`ReserveStage`). Une décision qui vise un élément précis
+retient sa clé ; quitter une étape par Précédent annule les décisions qui pourraient pointer vers un élément disparu.
+La trésorerie suit déjà ce principe (`Core/Rules/PostBattleTreasury`).
+
+Le jalon l'étend à **toute la bande** :
+
+- `EndOfGameSession` garde l'instantané d'ouverture (guerriers, réserve, trésorerie, pierre magique, et ce que le
+  chargement prépare déjà, comme les objets pris pour la partie) et les décisions publiées par chaque groupe.
+- `Draft(stage)` rend la bande projetée à un stade : guerriers (XP, blessures, progressions, promus, recrues, renvois,
+  départs), réserve, trésorerie, pierre magique. Le brouillon est recalculé, jamais muté sur place.
+- Chaque ViewModel de groupe lit le brouillon à son stade et ne publie que ses décisions ; il ne garde aucune copie
+  d'un guerrier, de la réserve ou de la trésorerie.
+- Revenir en arrière = retirer ou corriger des décisions. Une décision devenue sans objet (guerrier mort entre-temps,
+  objet disparu de la réserve) est **ignorée** par la projection, pas effacée : elle revient si son objet revient. Seules
+  les étapes qui l'annulent déjà en quittant par Précédent (Achat/Vente, Réallouer) continuent de l'annuler ; le
+  comportement actuel de chaque étape est relevé au plan (décision 12).
+- **Écriture à Terminer** (décision 5) : inchangée dans son principe. Les décisions partent vers les services Core
+  existants, dans le même ordre qu'aujourd'hui, dans la même transaction, avec les mêmes phrases d'Historique. Le
+  brouillon sert à l'affichage, aux blocages et aux récapitulatifs.
+- **Garde-fou** : le test d'intégration du but 5 compare la bande en base après Terminer au brouillon final (guerriers
+  et leurs caractéristiques, XP, blessures, compétences, sorts, équipement porté, réserve, trésorerie, pierre magique).
+  Toute divergence entre la projection et l'écriture le fait échouer.
+
+### Groupes d'étapes (proposition)
+
+| Groupe | Partials actuels | Vues |
+|---|---|---|
+| Résultat | `.cs` (partie résultat), `ScenarioRewards`, `Gains`, `SingleUse` | Result, ScenarioRewards, SingleUse |
+| Blessures | `Injury`, `InjuryRecap`, `Captives`, `IndependentOutcomes` | OutOfAction, Injury, PitFight, InjuryRecap, Captives |
+| Progression | `Advance`, `Promotion`, `ExperiencePrefill`, `Effects` (partie progression) | Experience, Advance |
+| Exploration | `Exploration`, `Apply.Exploration` | ExplorationRoll, ExplorationResult, WyrdstoneSale |
+| Commerce | `RareItems`, `EquipmentTrading`, `Reserve`, `Reallocation`, `TomeOfMagic`, `Effects` (Marchandage) | RareItems, RareItemPurchase, EquipmentTrading, EquipmentReallocation, TomeOfMagic |
+| Mercenaires | `HiredSwords`, `DramatisPersonae`, `PairEngagement`, `PairDuel` | HiredSwords, DramatisPersonae, PairEngagement, PairDuel |
+| Recrutement | `Recruitment`, `Roster`, `Dismissal`, `LeaderSuccession`, `Apply.Recruitment` | AvailableVeterans, DismissWarriors, LeaderSuccession, RecruitHeroesCount, RecruitHeroDetail, RecruitHenchmenCount, RecruitHenchmenEquipment, RecruitHenchmenNames, RecruitVeteranTopUp |
+| Récap | `Recap`, `PostBattle` | Recap |
+
+`Connected` (partie connectée) touche Résultat, Blessures (captifs) et Mercenaires (Poignée d'Or) : il suit ces
+groupes, sans rien changer à son comportement. `Apply.WarriorOutcomes` et `Apply.PostBattleSequence` se répartissent
+entre les groupes dont ils écrivent les décisions. `WarriorOutcomeRow` passe dans le nouveau projet ; ses calculs de
+paliers et de blessures qui sont des règles du livre vont dans `Core/Rules`.
+
+### Décisions
+
+Décisions de l'utilisateur :
+
+1. 2026-12-04 — Le jalon vise un code plus simple, lisible et testable par chacun des types de tests du projet ; toutes
+   les étapes ont déjà été vérifiées à la main, aucun changement de comportement n'est attendu.
+2. 2026-12-04 — Le jalon part de `v2` et ses PR ciblent `v2` (pas `master`) : la Fin de partie connectée n'existe que
+   sur `v2`, on ne découpe qu'une fois la version complète.
+3. 2026-12-04 — Approche A : nouveau projet `MordheimLedgerApp.Presentation`, sans MAUI.
+4. 2026-12-04 — Une seule source de vérité, malléable : une bande que chaque étape modifie (ajoute, retire selon les
+   options), enregistrée à la fin. Étendu à toute la bande sur le modèle de la réserve (§ Brouillon).
+5. 2026-12-04 — À Terminer, on écrit les décisions par les services Core existants (option 1), avec un test
+   d'intégration qui vérifie que la bande en base est égale au brouillon final ; pas d'écriture par différence du
+   brouillon.
+
+6. 2026-12-04 — La bande projetée s'appelle le **brouillon** (`Draft` dans le code) ; « valeur projetée » reste le nom
+   de la valeur de bande du brouillon final au récap. « Aperçu » et « bande projetée » sont à éviter (`CONTEXT.md`).
+7. 2026-12-04 — Les tests de Presentation vont dans `MordheimLedgerApp.Tests`, qui référence aussi Presentation : un
+   seul `dotnet test`, job « Tests (Core) » inchangé, base temporaire et services Core déjà câblés.
+8. 2026-12-04 — Les textes (`AppStrings.resx`, `AppStrings.en.resx`) passent de l'appli à Presentation ;
+   `LocalizationService` les lit depuis là et implémente l'interface de traduction. Les tests voient les vraies phrases
+   (français et anglais), ce qui permet de vérifier l'Historique et les messages hors de l'appli. Écarté : un faux qui
+   rend la clé, qui ne vérifierait que les clés.
+9. 2026-12-04 — Le test d'égalité base = brouillon arrive dès la première tranche et s'étend à chaque groupe extrait,
+   plutôt qu'une fois à la fin. Précisé au plan : la réserve dès la tranche 1, la trésorerie dès la tranche 2, première
+   à déplacer des écritures d'or hors de l'appli (en tranche 1, le test n'exercerait pas le vrai code d'écriture).
+10. 2026-12-04 — Stryker sur Presentation : job CI à part, « Mutation (Presentation) », en `--since` sur la branche cible,
+   seuil 80 %, rendu vérification obligatoire de `v2` dès qu'il est vert sur la première tranche (réglage de la
+   protection fait par l'utilisateur, ou par Claude avec son accord explicite).
+11. 2026-12-04 — La partie connectée (émulateur + joueur simulé sur le PC, `adb forward`, comme pour le lot 4b) est
+   rejouée au test de chaque tranche qui touche `Connected` (Résultat, Blessures, Mercenaires) et au test du jalon.
+12. 2026-12-04 — Une décision devenue sans objet est ignorée par la projection, pas effacée ; seules les étapes qui
+   l'annulent déjà en quittant par Précédent (Achat/Vente, Réallouer) continuent de l'annuler. Le comportement actuel de
+   chaque étape est relevé pendant le plan, pour que chaque tranche le reproduise.
+
+Choix de Claude, à contrôler :
+
+13. 2026-12-04 — Un bug trouvé en cours de route se corrige dans le groupe où il apparaît, avec un test qui le montre
+   (comme lors des extractions vers Core), plutôt qu'à part.
+14. 2026-12-04 — Le découpage en 8 groupes du tableau ci-dessus, repris du plan clean code (`CLEAN_CODE_PLAN.md`, lot 6)
+   et complété des étapes ajoutées depuis (SingleUse, TomeOfMagic, LeaderSuccession, Connected).
+15. 2026-12-04 — La traduction passe par une interface (`ILocalizer` ou équivalent) que `LocalizationService` implémente ;
+   les dialogs et sélecteurs par une interface propre à la Fin de partie.
+16. 2026-12-04 — Le premier groupe extrait est un groupe feuille avec peu d'état partagé (Mercenaires), pour poser la
+   session, le brouillon et le câblage du projet avant les gros groupes (Exploration, Recrutement).
+
+### Au choix du constructeur
+
+- Les noms exacts des classes (`EndOfGameSession`, `XxxStepsViewModel`…), des interfaces et des stades du brouillon.
+- La forme des décisions publiées par un groupe (objets dédiés, listes typées) et la façon dont la session les ordonne.
+- Où vivent `ReserveCollection`, les entrées d'étape (`*Entry`, `*Row`) : dans Presentation, ou dans Core quand elles ne
+  portent que des règles.
+- La façon de câbler la passe Stryker du nouveau projet (config à part, job à part), dans le respect des contraintes.
+- L'ordre des groupes après le premier, tant que chaque groupe arrive avec ses tests et que l'E2E passe.

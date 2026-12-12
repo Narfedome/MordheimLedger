@@ -35,7 +35,7 @@ public partial class MaterialPickerDialogViewModel : DialogViewModel<bool>
     /// La bénédiction ("Blessed Weapon") est repérée par son id officiel (OfficialIds.BlessedWeaponRule)
     /// puis sortie des matériaux exclusifs. allowBlessing: false masque la case Bénie (récompenses de scénario en Fin de Partie :
     /// l'objet rejoint la réserve, qui ne conserve pas la bénédiction).</summary>
-    public static async Task<List<MaterialChoice>> BuildChoicesAsync(ILibraryService libraryService, IEnumerable<EquipmentItem> items, bool alreadyHasFreeDagger, bool allowBlessing = true)
+    public static async Task<List<MaterialChoice>> BuildChoicesAsync(ILibraryReader libraryService, IEnumerable<EquipmentItem> items, bool alreadyHasFreeDagger, bool allowBlessing = true)
     {
         var choices = new List<MaterialChoice>();
         var weapons = items.Where(IsWeapon).ToList();

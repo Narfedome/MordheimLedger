@@ -1,5 +1,6 @@
 using CommunityToolkit.Maui;
 using CommunityToolkit.Maui.Core;
+using ZXing.Net.Maui.Controls;
 using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Library;
@@ -51,6 +52,8 @@ namespace MordheimLedgerApp
             var builder = MauiApp.CreateBuilder();
             builder
                 .UseMauiApp<App>()
+                // QR codes (v2, lot 3) : affichage partout, lecture par la caméra sous Android seulement.
+                .UseBarcodeReader()
                 .UseMauiCommunityToolkit(options =>
                 {
                     // Every popup in the app (themed dialogs) draws its own card (Border): disable
@@ -140,10 +143,30 @@ namespace MordheimLedgerApp
             builder.Services.AddSingleton<AppShell>();
             builder.Services.AddTransient<OnboardingViewModel>();
             builder.Services.AddTransient<OnboardingPage>();
+            builder.Services.AddTransient<Func<OnboardingPage>>(sp => () => sp.GetRequiredService<OnboardingPage>());
             builder.Services.AddTransient<LoadingService>();
+            // Une seule instance du catalogue, vue en lecture seule (ILibraryReader) par la plupart des écrans.
             builder.Services.AddSingleton<ILibraryService, LibraryService>();
+            builder.Services.AddSingleton<ILibraryReader>(sp => sp.GetRequiredService<ILibraryService>());
             builder.Services.AddSingleton(WarriorPhotos.Store);
+            // Copie de secours d'avant la dernière restauration : exclue de la sauvegarde Google d'Android
+            // (Platforms/Android/Resources/xml/*backup*.xml).
+            builder.Services.AddSingleton(sp => new MordheimLedgerApp.Core.Exchange.ExchangeService(sp.GetRequiredService<AppDatabase>(), WarriorPhotos.Store));
+            builder.Services.AddSingleton(sp => new BackupService(sp.GetRequiredService<AppDatabase>(), WarriorPhotos.Store,
+                Path.Combine(FileSystem.AppDataDirectory, "restore-undo" + BackupService.FileExtension)));
             builder.Services.AddSingleton<IWarbandService, WarbandService>();
+            // Services Core de la Fin de partie (voir PostBattleServices) : transient, comme les ViewModels qui les reçoivent.
+            builder.Services.AddTransient<IInjuryService, InjuryService>();
+            builder.Services.AddTransient<IAdvancementService, AdvancementService>();
+            builder.Services.AddTransient<IRosterChangeService, RosterChangeService>();
+            builder.Services.AddTransient<IPostBattleSequenceService, PostBattleSequenceService>();
+            builder.Services.AddTransient<IPostBattleTradingService, PostBattleTradingService>();
+            builder.Services.AddTransient<IExplorationRewardService, ExplorationRewardService>();
+            builder.Services.AddTransient<ILeaderSuccessionService, LeaderSuccessionService>();
+            builder.Services.AddTransient<ISingleUseService, SingleUseService>();
+            builder.Services.AddTransient<ISpellLearningService, SpellLearningService>();
+            builder.Services.AddTransient<IWarriorDepartureService, WarriorDepartureService>();
+            builder.Services.AddTransient<Features.Warbands.EndOfGame.PostBattleServices>();
             builder.Services.AddSingleton<IDetailDialogService, DetailDialogService>();
             builder.Services.AddSingleton<SampleWarbandService>();
             builder.Services.AddSingleton<AppTourService>();
@@ -151,6 +174,10 @@ namespace MordheimLedgerApp
             builder.Services.AddTransient<WarbandListPage>();
             builder.Services.AddTransient<WarbandDetailViewModel>();
             builder.Services.AddTransient<WarbandDetailPage>();
+            // Partie connectée (v2, lot 4a) : une seule à la fois pour tout l'appareil.
+            builder.Services.AddSingleton<LobbySession>();
+            builder.Services.AddTransient<Features.Lobby.OpponentWarbandViewModel>();
+            builder.Services.AddTransient<Features.Lobby.OpponentWarbandPage>();
             builder.Services.AddTransient<EndOfGamePageViewModel>();
             builder.Services.AddTransient<EndOfGamePage>();
             builder.Services.AddTransient<SettingsViewModel>();

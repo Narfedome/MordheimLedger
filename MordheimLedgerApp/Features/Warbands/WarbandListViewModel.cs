@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
+using MordheimLedgerApp.Core.Exchange;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Library.WarbandArchetypes.CreateEdit;
@@ -14,7 +16,7 @@ public partial class WarbandListViewModel : BaseViewModel
     private readonly IWarbandArchetypePickerNavigationService _pickerNavigation;
     private readonly IWarbandService _warbandService;
     private readonly IWarbandArchetypePickerService _warbandArchetypePickerService;
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly IDetailDialogService _detailDialogs;
     private readonly IEquipmentPickerService _equipmentPickerService;
     private readonly ISkillPickerService _skillPickerService;
@@ -78,14 +80,22 @@ public partial class WarbandListViewModel : BaseViewModel
 
     public bool CanUnarchiveSelectedWarband => SelectedRow is { IsArchived: true };
 
+    private readonly ILeaderSuccessionService _leaderSuccession;
+
     public WarbandListViewModel(IWarbandArchetypePickerNavigationService pickerNavigation,
         IWarbandService warbandService, IWarbandArchetypePickerService warbandArchetypePickerService,
-        ILibraryService libraryService, IDetailDialogService detailDialogs, IEquipmentPickerService equipmentPickerService,
+        ILibraryReader libraryService, IDetailDialogService detailDialogs, IEquipmentPickerService equipmentPickerService,
         ISkillPickerService skillPickerService, ISpellPickerService spellPickerService, IInjuryPickerService injuryPickerService,
         IMutationPickerService mutationPickerService, IHiredSwordPickerService hiredSwordPickerService,
-        OfficialContentService officialContent)
+        OfficialContentService officialContent, ExchangeService exchange, LobbySession lobby, ILeaderSuccessionService leaderSuccession)
     {
+        _exchange = exchange;
+        _leaderSuccession = leaderSuccession;
+        _lobby = lobby;
         _officialContent = officialContent;
+        // Fichier .mordheim ouvert depuis une autre appli pendant que l'appli tourne (voir ExchangeFiles.Receive).
+        WeakReferenceMessenger.Default.Register<IncomingExchangeFileMessage>(this,
+            (r, m) => { _ = Services.UiErrors.RunAsync(((WarbandListViewModel)r).ImportPendingFileAsync, nameof(WarbandListViewModel)); });
         _pickerNavigation = pickerNavigation;
         _warbandService = warbandService;
         _warbandArchetypePickerService = warbandArchetypePickerService;
@@ -186,13 +196,149 @@ public partial class WarbandListViewModel : BaseViewModel
         if (SelectedRow is not { IsArchived: true } row) return;
         await Loading.RunAsync(async () =>
         {
-            await new LeaderSuccessionService(_warbandService).UnarchiveAsync(row.Warband);
+            await _leaderSuccession.UnarchiveAsync(row.Warband);
             await InitializeAsync();
         });
     }
 
     [RelayCommand]
     private void Select(WarbandRow row) => SelectedRow = row;
+
+    // --- Partie connectée (v2, lot 4a) --------------------------------------------------------------------------
+
+    private readonly LobbySession _lobby;
+
+    /// <summary>Rejoindre une partie connectée (maquette « Partie connectée », variante 1A : créer se fait depuis
+    /// « Lancer la partie » de la fiche) : choix de la partie et de la bande, salle d'attente, puis fiche de la bande, où
+    /// le lancement suit (LobbySession.TakePendingStart).</summary>
+    [RelayCommand]
+    private async Task JoinConnectedGame()
+    {
+        // Une bande archivée (1.6) ne joue plus : désarchivée d'abord.
+        var warbands = (await _warbandService.GetWarbandsAsync()).Where(w => !w.GameInProgress && !w.IsArchived).ToList();
+        var choices = new List<Lobby.WarbandChoiceRow>();
+        foreach (var warband in warbands)
+            choices.Add(new Lobby.WarbandChoiceRow(warband, string.Format(Loc["LobbyWarbandChoiceDetail"],
+                await _warbandService.GetWarbandArchetypeNameAsync(warband.WarbandArchetypeId, Loc.Language),
+                await _warbandService.GetWarbandRatingAsync(warband.Id))));
+        if (await ShowFormAsync(new Lobby.JoinLobbyForm(new Lobby.JoinLobbyViewModel(_lobby, choices))) != true) return;
+
+        if (await ShowFormAsync(new Lobby.LobbyForm(new Lobby.LobbyViewModel(_lobby, host: null))) == true
+            && _lobby.WarbandId is { } warbandId)
+            await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={warbandId}");
+        else
+            await _lobby.LeaveAsync();
+    }
+
+    // --- Import d'un fichier .mordheim (v2, lot 2) ------------------------------------------------------------
+
+    private readonly ExchangeService _exchange;
+
+    private static readonly FilePickerFileType ExchangeFileType = new(new Dictionary<DevicePlatform, IEnumerable<string>>
+    {
+        // Android ne connaît pas l'extension : tout fichier proposé, la lecture refuse ce qui n'est pas un fichier de l'appli.
+        [DevicePlatform.Android] = new[] { "*/*" },
+        [DevicePlatform.WinUI] = new[] { ExchangeArchive.FileExtension },
+    });
+
+    [RelayCommand]
+    private async Task ImportFileAsync()
+    {
+        // QR code (v2, lot 3) : Android seulement - pas de webcam sous Windows (décision 1.3), le fichier .mordheim y tient
+        // lieu de QR.
+        if (DeviceInfo.Current.Platform == DevicePlatform.Android)
+        {
+            var choice = await ShowActionSheetAsync(Loc["ImportTitle"], Loc["ImportChooseFile"], Loc["ImportScanQr"]);
+            if (choice is null) return;
+            if (choice == Loc["ImportScanQr"] && !await ScanQrWantsFileAsync()) return;
+        }
+        await PickAndImportFileAsync();
+    }
+
+    private async Task PickAndImportFileAsync()
+    {
+        var picked = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = Loc["ImportPick"], FileTypes = ExchangeFileType });
+        if (picked is null) return;
+        await ImportAsync(() => ReadArchiveAsync(picked.OpenReadAsync), picked.FileName);
+    }
+
+    /// <summary>Scan d'un ou plusieurs QR, puis import. Vrai si le joueur préfère finalement choisir un fichier
+    /// (bouton du pied de la page de scan).</summary>
+    private async Task<bool> ScanQrWantsFileAsync()
+    {
+        if (await Permissions.RequestAsync<Permissions.Camera>() != PermissionStatus.Granted)
+        {
+            await ShowInfoAsync(Loc["QrScanTitle"], Loc["QrScanNoCamera"]);
+            return false;
+        }
+        var result = await ShowFormAsync(new Exchange.QrScanForm(new Exchange.QrScanViewModel()));
+        if (result is { PickFile: true }) return true;
+        if (result?.Package is { } package) await ImportAsync(() => Task.FromResult(package), Loc["QrCodeName"]);
+        return false;
+    }
+
+    private static async Task<ExchangePackage> ReadArchiveAsync(Func<Task<Stream>> open)
+    {
+        await using var stream = await open();
+        return await ExchangeArchive.ReadAsync(stream);
+    }
+
+    /// <summary>Fichier reçu d'une autre appli (ExchangeFiles.Receive) : appelé au retour sur la liste et à l'arrivée
+    /// du fichier si l'appli tournait déjà.</summary>
+    public async Task ImportPendingFileAsync()
+    {
+        if (ExchangeFiles.TakePending() is not { } pending) return;
+        try
+        {
+            await ImportAsync(() => ReadArchiveAsync(() => Task.FromResult<Stream>(File.OpenRead(pending.Path))), pending.Name);
+        }
+        finally
+        {
+            if (pending.IsTemporary) File.Delete(pending.Path);
+        }
+    }
+
+    private async Task ImportAsync(Func<Task<ExchangePackage>> read, string fileName)
+    {
+        try
+        {
+            var package = await read();
+            var preview = await _exchange.PreviewAsync(package, Loc.Language);
+            if (!preview.CanImport)
+            {
+                // Entrée Personnalisée absente (QR d'une bande, qui voyage sans son Codex) : à partager d'abord ; sinon
+                // contenu officiel d'une version plus récente de l'appli.
+                var missingCustom = preview.MissingReferences.Any(r => r.Contains("|" + CatalogEntry.SharedPrefix, StringComparison.Ordinal));
+                await ShowInfoAsync(Loc["ImportTitle"], missingCustom
+                    ? string.Format(Loc["ImportMissingCustom"], preview.MissingReferences.Count)
+                    : Loc["ImportMissingContent"]);
+                return;
+            }
+            // Rien de nouveau ni de différent (fichier déjà importé tel quel) : pas d'écran sans choix à faire.
+            if (preview.Warbands.Count == 0 && preview.Catalog.All(c => c.Status is CatalogImportStatus.Existing or CatalogImportStatus.Identical))
+            {
+                await ShowInfoAsync(Loc["ImportTitle"], Loc["ImportNothing"]);
+                return;
+            }
+            if (await ShowFormAsync(new Exchange.ImportPreviewForm(new Exchange.ImportPreviewViewModel(preview, fileName))) is not { } decisions)
+                return;
+
+            ImportResult result = null!;
+            await Loading.RunAsync(async () => result = await _exchange.ImportAsync(package, decisions));
+            if (result.CatalogCreated + result.CatalogReplaced > 0)
+                WeakReferenceMessenger.Default.Send(new CatalogImportedMessage());
+            await InitializeAsync();
+            await ShowInfoAsync(Loc["ImportTitle"], string.Format(Loc["ImportDone"], result.WarbandIds.Count, result.CatalogCreated, result.CatalogReplaced));
+        }
+        catch (ExchangeFormatException)
+        {
+            await ShowInfoAsync(Loc["ImportTitle"], Loc["ImportUnreadable"]);
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(ex);
+        }
+    }
 
     [RelayCommand]
     private async Task CreateWarbandAsync()

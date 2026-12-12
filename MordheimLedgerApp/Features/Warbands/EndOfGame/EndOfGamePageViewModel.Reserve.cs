@@ -203,7 +203,7 @@ public partial class EndOfGamePageViewModel
 
         // Calcul d'écart et fusion des apports : PostBattleTradingService (Core, testé).
         static StashLine ToStashLine(ReserveLine l) => new(l.SourceId, l.Item, l.MaterialRule, l.Quantity, l.FoundValueOverride);
-        await new PostBattleTradingService(_warbandService).ApplyReserveAsync(Warband.Id,
+        await _services.Trading.ApplyReserveAsync(Warband.Id,
             _originalReserveSnapshot.Select(ToStashLine).ToList(), finalReserve.Lines.Select(ToStashLine).ToList());
     }
 }

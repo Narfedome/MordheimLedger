@@ -43,8 +43,8 @@
 		<ApplicationId>com.narfedome.mordheimledger</ApplicationId>
 
 		<!-- Versions — patch auto-incremented via git at build time, major/minor set by hand -->
-		<AppVersionMajor>1</AppVersionMajor>
-		<AppVersionMinor>6</AppVersionMinor>
+		<AppVersionMajor>2</AppVersionMajor>
+		<AppVersionMinor>0</AppVersionMinor>
 		<ApplicationDisplayVersion>$(AppVersionMajor).$(AppVersionMinor).0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
@@ -140,6 +140,7 @@
 		<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.80" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
 		<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
+		<PackageReference Include="ZXing.Net.Maui.Controls" Version="0.10.4" />
 	</ItemGroup>
 
 	<ItemGroup>

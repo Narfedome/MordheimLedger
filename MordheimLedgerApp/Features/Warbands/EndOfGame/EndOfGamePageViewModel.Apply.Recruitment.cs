@@ -21,7 +21,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 public partial class EndOfGamePageViewModel
 {
     /// <summary>Écritures du recrutement, des renvois, des ventes et de la réallocation (Core, testé).</summary>
-    private RosterChangeService Roster => new(_warbandService);
+    private IRosterChangeService Roster => _services.Roster;
 
     /// <summary>Étape "Recrutement" (livre, étape 8) - transforme WarriorRecruitRow/WarriorNameSlot
     /// (EndOfGamePageViewModel.Recruitment.cs, de simples brouillons en mémoire jusqu'ici) en vrais

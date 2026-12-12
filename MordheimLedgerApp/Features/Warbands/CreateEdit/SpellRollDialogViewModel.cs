@@ -21,7 +21,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit;
 /// puce (Reroll) permet de recommencer sans fermer le dialog si le joueur se ravise.</summary>
 public partial class SpellRollDialogViewModel : DialogViewModel<Spell?>
 {
-    private readonly ILibraryService _libraryService;
+    private readonly ILibraryReader _libraryService;
     private readonly IDetailDialogService _detailDialogs;
 
     /// <summary>Sorts déjà connus de ce guerrier (Id) - un jet retombant dessus est refusé (voir
@@ -57,7 +57,7 @@ public partial class SpellRollDialogViewModel : DialogViewModel<Spell?>
 
     public bool HasResolvedSpell => ResolvedSpell is not null;
 
-    public SpellRollDialogViewModel(List<MagicSchool> magicSchools, ILibraryService libraryService, IDetailDialogService detailDialogs,
+    public SpellRollDialogViewModel(List<MagicSchool> magicSchools, ILibraryReader libraryService, IDetailDialogService detailDialogs,
         IReadOnlyCollection<int> knownSpellIds, bool allowDuplicate = false)
     {
         _allowDuplicate = allowDuplicate;

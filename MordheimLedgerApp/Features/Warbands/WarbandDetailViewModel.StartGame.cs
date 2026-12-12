@@ -18,8 +18,43 @@ namespace MordheimLedgerApp.Features.Warbands;
 /// partie plutôt qu'une fois à la Fin de Partie précédente).</summary>
 public partial class WarbandDetailViewModel
 {
+    /// <summary>« Lancer la partie » (v2, lot 4a - maquette « Partie connectée », variante 1A) : partie seule comme avant,
+    /// ou partie connectée - l'appareil en devient l'hôte, et le lancement suit quand l'hôte commence.</summary>
     [RelayCommand]
     private async Task StartGame()
+    {
+        if (Warband is null) return;
+        var choice = await ShowActionSheetAsync(Loc["StartGameButtonText"], Loc["StartGameSolo"], Loc["StartGameConnected"]);
+        if (choice is null) return;
+        if (choice == Loc["StartGameConnected"] && !await HostConnectedGameAsync()) return;
+        await RunStartGameAsync();
+    }
+
+    /// <summary>Salle d'attente de l'hôte ; vrai quand la partie a commencé.</summary>
+    private async Task<bool> HostConnectedGameAsync()
+    {
+        if (Core.Lobby.LobbyAddress.LocalNetworks().Count == 0)
+        {
+            await ShowInfoAsync(Loc["LobbyNoNetworkTitle"], Loc["LobbyNoNetwork"]);
+            return false;
+        }
+        Core.Lobby.LobbyHost host = null!;
+        try
+        {
+            await Loading.RunAsync(async () => host = await _lobby.HostAsync(Warband!.Id));
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(ex);
+            return false;
+        }
+        if (await ShowFormAsync(new Lobby.LobbyForm(new Lobby.LobbyViewModel(_lobby, host))) == true) return true;
+        await _lobby.LeaveAsync();
+        return false;
+    }
+
+    /// <summary>Lancement proprement dit : rappels, Vieilles blessures, aide des Dramatis Personae, puis partie en cours.</summary>
+    private async Task RunStartGameAsync()
     {
         if (Warband is null) return;
 
@@ -58,9 +93,13 @@ public partial class WarbandDetailViewModel
             .Where(r => r.Warrior.DramatisPersonaId is { } id && dramatisPersonaeById.TryGetValue(id, out var persona) && persona.RequiresRatingDisadvantage)
             .Select(r => new DramatisPersonaAidEntry(r.Warrior, dramatisPersonaeById[r.Warrior.DramatisPersonaId!.Value].Name, Rating))
             .ToList();
+        // Partie connectée (v2, lot 4b) : les valeurs des bandes adverses sont connues - elles pré-remplissent les champs
+        // « Adversaires » (outsider, aide des Dramatis Personae), toujours modifiables.
+        var knownOpponentRatings = _lobby.IsPlayingWith(Warband!.Id) ? _lobby.OpponentRatings : [];
 
         var beforeBattleItems = await BuildBeforeBattleItemsAsync(Warband);
-        var dialogViewModel = new StartGameDialogViewModel(unavailableWarriors, oldWoundEntries, aidEntries, Warband.NextGameNote, Rating, beforeBattleItems);
+        var dialogViewModel = new StartGameDialogViewModel(unavailableWarriors, oldWoundEntries, aidEntries, Warband.NextGameNote, Rating,
+            beforeBattleItems, knownOpponentRatings);
         if (await ShowDialogAsync(new StartGameDialog(dialogViewModel)) != true) return;
 
         await Loading.RunAsync(async () =>
@@ -88,12 +127,12 @@ public partial class WarbandDetailViewModel
             // n'a jamais rejoint la bande pour cette partie, retour utilisateur 2026-09-01).
             foreach (var entry in dialogViewModel.AidEntries.Where(e => e.WontFight))
             {
-                await new WarriorDepartureService(_warbandService).RetireAsync(entry.Warrior, OutOfPlayReason.DidNotJoin);
+                await _departures.RetireAsync(entry.Warrior, OutOfPlayReason.DidNotJoin);
                 sentences.Add(string.Format(Loc["HistoryDramatisPersonaDepartedSentence"], entry.Warrior.Name));
             }
 
             // Objets à usage unique (« Avant la bataille ») : dépendants sans dose qui quittent la bande, objets pris.
-            var singleUse = new SingleUseService(_warbandService, _libraryService);
+            var singleUse = _singleUse;
             foreach (var entry in dialogViewModel.BeforeBattleItems.Where(e => e.Kind == BeforeBattleEntryKind.AddictionLeave && e.IsChecked))
             {
                 await singleUse.LeaveForAddictionAsync(entry.Warrior!);
@@ -110,6 +149,7 @@ public partial class WarbandDetailViewModel
             Warband.OpponentRatings = dialogViewModel.OpponentRatings;
             Warband.GameInProgress = true;
             await _warbandService.SaveWarbandAsync(Warband);
+            _lobby.MarkLocalGameStarted(Warband.Id);
             await LoadAsync(Warband.Id);
         });
     }

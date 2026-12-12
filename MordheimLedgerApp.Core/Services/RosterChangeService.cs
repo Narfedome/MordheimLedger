@@ -12,12 +12,23 @@ public sealed record RecruitDraft(
     IReadOnlyList<(EquipmentItem Item, SpecialRule? Material)> Equipment,
     IReadOnlyList<Mutation> Mutations);
 
+/// <summary>Voir RosterChangeService.</summary>
+public interface IRosterChangeService
+{
+    Task<Warrior> RecruitAsync(int warbandId, RecruitDraft draft);
+    Task TopUpAsync(Warrior group, int addCount);
+    Task<bool> DismissAsync(Warrior warrior, int count);
+    Task SellCarriedAsync(WarriorEquipment carried, int soldQuantity);
+    Task<IReadOnlyList<WarriorEquipment>> ApplyEquipmentChangesAsync(Warrior warrior, IReadOnlyDictionary<int, int> originalQuantities);
+    Task AdjustTreasuryAsync(Warband warband, int delta);
+}
+
 /// <summary>Recrutement, renforts, renvois, ventes et réallocation de la Fin de partie (sortis du wizard le
 /// 2026-11-11, même principe qu'AdvancementService) : le wizard décide et calcule les coûts, ce service écrit.
 ///
 /// Convention (confirmée par l'utilisateur le 2026-09-21) : WarriorEquipment.Quantity d'un groupe
 /// d'Hommes de main est une quantité PAR MODÈLE - un groupe de 3 armés d'une épée porte « Épée x1 ».</summary>
-public sealed class RosterChangeService
+public sealed class RosterChangeService : IRosterChangeService
 {
     private readonly IWarbandService _warbands;
 

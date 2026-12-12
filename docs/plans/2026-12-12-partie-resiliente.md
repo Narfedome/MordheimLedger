@@ -99,7 +99,7 @@ place, reçoit l'offre de rançon envoyée entre-temps, « De retour dans la par
   diffusé) et une file par joueur des messages `relay` qui lui étaient destinés (ou à tous) ; il la vide à son retour,
   après `welcome` et `state`. `Closed` n'est plus levé chez l'invité pour une simple coupure.
 
-- [ ] **Étape 1 : écrire `CuttableRelay`** (`CuttableRelay(int targetPort)`, `int Port`, `void Cut()` ferme les
+- [x] **Étape 1 : écrire `CuttableRelay`** (`CuttableRelay(int targetPort)`, `int Port`, `void Cut()` ferme les
   connexions en cours et refuse les nouvelles, `void Restore()`, `IAsyncDisposable`) et les tests qui échouent :
   - `CutGuest_IsShownDisconnected_ThenReturnsToSamePlace` : invité par le relais, `Cut()` → l'hôte voit
     `Connected == false` pour ce joueur (même `Id`), l'invité `IsConnected == false` ; `Restore()` → `Connected == true`,
@@ -118,10 +118,10 @@ place, reçoit l'offre de rançon envoyée entre-temps, « De retour dans la par
   - `HostCut_GuestsRetry_AndCatchUp` : deux invités par deux relais coupés en même temps ; l'hôte change sa bande pendant
     la coupure ; au retour, les deux ont le dernier état.
   - Tous avec `new LobbyTimings(50 ms, 300 ms, 50 ms)`.
-- [ ] **Étape 2 : lancer et constater l'échec** — `dotnet test MordheimLedgerApp.Tests --filter LobbyResilienceTests` : ne compile pas (`LobbyTimings`, `RejoinAsync` absents).
-- [ ] **Étape 3 : écrire le protocole v2, la présence et le retour** dans `LobbyProtocol.cs`, `LobbyHost.cs`, `LobbyClient.cs` aux signatures ci-dessus ; jeton = 32 caractères hexadécimaux aléatoires (`RandomNumberGenerator`).
-- [ ] **Étape 4 : lancer** `dotnet test MordheimLedgerApp.Tests --filter "LobbyResilienceTests|LobbyTests"` : tout vert, trois fois de suite (tests réseau : pas de test instable).
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer et constater l'échec** — `dotnet test MordheimLedgerApp.Tests --filter LobbyResilienceTests` : ne compile pas (`LobbyTimings`, `RejoinAsync` absents).
+- [x] **Étape 3 : écrire le protocole v2, la présence et le retour** dans `LobbyProtocol.cs`, `LobbyHost.cs`, `LobbyClient.cs` aux signatures ci-dessus ; jeton = 32 caractères hexadécimaux aléatoires (`RandomNumberGenerator`).
+- [x] **Étape 4 : lancer** `dotnet test MordheimLedgerApp.Tests --filter "LobbyResilienceTests|LobbyTests"` : tout vert, trois fois de suite (tests réseau : pas de test instable).
+- [x] **Étape 5 : commiter**
 
 ### Tâche 2 : `LobbyPresence` et ticket (Core)
 

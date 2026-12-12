@@ -255,6 +255,13 @@ Décisions de l'utilisateur :
    jeton (ses échanges sont déjà passés à la table) ; il peut rejoindre une nouvelle partie.
 17. 2026-12-12 — L'hôte ne peut « Retirer » qu'un joueur déconnecté, depuis la liste des joueurs, après confirmation.
 
+18. 2026-12-12 — Maquette « Maquette Partie connectée résiliente » (claude.ai) : fenêtre d'échange en **dialog centré**
+   (variante A, comme les autres dialogs : voile, « n sur N », « Plus tard » en lien) ; présence en **bandeau sous
+   l'en-tête** (variante A, durable pendant la coupure, « revenu » 3 s) ; le reste tel que maquetté : puce « n échanges »
+   dans l'en-tête de la Fin de partie qui rouvre la fenêtre, rappel dans la ligne du jet 61, « Retirer » dans l'onglet
+   Adversaires de l'hôte, bandeau « En attente des autres joueurs (n) » et « Quitter la partie » sur la fiche de l'hôte,
+   « Reprendre » dans la liste des bandes, notification « Partie connectée en cours · chez Cyril · 3 joueurs ».
+
 ### Au choix du constructeur
 
 - Le signal de présence (fréquence, délai exact entre 30 s et 1 min) et le rythme des tentatives de reconnexion.

@@ -370,6 +370,24 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task FailedHandshake_OnRetry_GuestKeepsRetrying_AndReturns()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var closed = new ConcurrentQueue<LobbyCloseReason>();
+        marc.Closed += closed.Enqueue;
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+
+        relay.AnswerNextWithKeyOnOtherCurve();
+        relay.Restore();
+
+        await WaitUntilAsync(() => relay.OtherCurveKeysSent == 1);
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: true } && marc.IsConnected);
+        Assert.Empty(closed);
+    }
+
+    [Fact]
     public async Task WrongProtocolVersion_IsRefused()
     {
         using (var old = new TcpClient(AddressFamily.InterNetwork))

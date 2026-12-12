@@ -31,9 +31,11 @@ internal sealed class LobbyCipher : IDisposable
 
     /// <summary>Échange de clés publiques (en clair, chacune précédée de sa longueur) et dérivation des clés de session.
     /// InvalidDataException ou CryptographicException si l'autre bout n'envoie pas une clé valable (appareil d'une autre
-    /// version) ; EndOfStreamException s'il ferme avant.</summary>
+    /// version, autre courbe que P-256) ; EndOfStreamException s'il ferme avant ; PlatformNotSupportedException si cet
+    /// appareil n'a pas AES-GCM.</summary>
     public static async Task<LobbyCipher> HandshakeAsync(Stream stream, bool isHost, CancellationToken cancellationToken)
     {
+        if (!AesGcm.IsSupported) throw new PlatformNotSupportedException("AES-GCM indisponible sur cet appareil");
         using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         var ownKey = ecdh.ExportSubjectPublicKeyInfo();
         var header = new byte[4];
@@ -50,6 +52,8 @@ internal sealed class LobbyCipher : IDisposable
 
         using var peer = ECDiffieHellman.Create();
         peer.ImportSubjectPublicKeyInfo(peerKey, out _);
+        if (!IsP256(peer.ExportParameters(includePrivateParameters: false).Curve))
+            throw new InvalidDataException("Clé publique hors de la courbe P-256");
         var secret = ecdh.DeriveRawSecretAgreement(peer.PublicKey);
         byte[] salt = isHost ? [.. ownKey, .. peerKey] : [.. peerKey, .. ownKey];
         var keys = HKDF.DeriveKey(HashAlgorithmName.SHA256, secret, 2 * KeySize, salt, KeyInfo);
@@ -58,6 +62,13 @@ internal sealed class LobbyCipher : IDisposable
         var guestToHost = keys[KeySize..];
         CryptographicOperations.ZeroMemory(keys);
         return isHost ? new LobbyCipher(hostToGuest, guestToHost) : new LobbyCipher(guestToHost, hostToGuest);
+    }
+
+    /// <summary>Courbe P-256, désignée par son OID (ou par son nom, selon ce que la plateforme renvoie).</summary>
+    private static bool IsP256(ECCurve curve)
+    {
+        var p256 = ECCurve.NamedCurves.nistP256.Oid;
+        return curve.IsNamed && (curve.Oid.Value is { } oid ? oid == p256.Value : curve.Oid.FriendlyName == p256.FriendlyName);
     }
 
     /// <summary>Texte chiffré suivi de son étiquette, avec le compteur suivant de ce sens.</summary>

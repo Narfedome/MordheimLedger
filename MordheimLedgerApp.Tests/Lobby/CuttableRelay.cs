@@ -1,5 +1,7 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Threading.Channels;
 
 namespace MordheimLedgerApp.Tests.Lobby;
@@ -36,6 +38,8 @@ public sealed class CuttableRelay : IAsyncDisposable
     private volatile int _bytesPerSecond;
     private int _closedByTarget;
     private int _corruptNextFromGuest;
+    private int _answerNextWithOtherCurve;
+    private int _otherCurveKeysSent;
 
     public CuttableRelay(int targetPort)
     {
@@ -49,6 +53,10 @@ public sealed class CuttableRelay : IAsyncDisposable
 
     /// <summary>Connexions que l'hôte a fermées lui-même après avoir parlé dessus (pas celles que le relais a coupées).</summary>
     public int ClosedByTarget => Volatile.Read(ref _closedByTarget);
+
+    /// <summary>Connexions auxquelles le relais a répondu lui-même par une clé d'une autre courbe
+    /// (AnswerNextWithKeyOnOtherCurve).</summary>
+    public int OtherCurveKeysSent => Volatile.Read(ref _otherCurveKeysSent);
 
     /// <summary>Copie des octets transmis jusqu'ici, dans les deux sens.</summary>
     public byte[] Captured
@@ -78,6 +86,10 @@ public sealed class CuttableRelay : IAsyncDisposable
     /// <summary>Altère le dernier octet du prochain bloc envoyé par l'invité (une trame de message, si la poignée de main
     /// est faite : son étiquette ne correspond plus).</summary>
     public void CorruptNextFromGuest() => Volatile.Write(ref _corruptNextFromGuest, 1);
+
+    /// <summary>La prochaine connexion n'est pas transmise à l'hôte : le relais répond lui-même à l'échange de clés par une
+    /// clé publique P-384 (faux hôte), puis ferme.</summary>
+    public void AnswerNextWithKeyOnOtherCurve() => Volatile.Write(ref _answerNextWithOtherCurve, 1);
 
     /// <summary>Limite le débit de chaque sens de chaque connexion.</summary>
     public void Throttle(int bytesPerSecond) => _bytesPerSecond = bytesPerSecond;
@@ -115,6 +127,11 @@ public sealed class CuttableRelay : IAsyncDisposable
                 guest.Dispose();
                 continue;
             }
+            if (Interlocked.Exchange(ref _answerNextWithOtherCurve, 0) == 1)
+            {
+                await AnswerWithKeyOnOtherCurveAsync(guest);
+                continue;
+            }
             var target = new TcpClient(AddressFamily.InterNetwork);
             try
             {
@@ -130,6 +147,30 @@ public sealed class CuttableRelay : IAsyncDisposable
             lock (_gate) _pairs.Add(pair);
             _ = PumpAsync(pair, guest.GetStream(), target.GetStream(), fromTarget: false);
             _ = PumpAsync(pair, target.GetStream(), guest.GetStream(), fromTarget: true);
+        }
+    }
+
+    private async Task AnswerWithKeyOnOtherCurveAsync(TcpClient guest)
+    {
+        using (guest)
+        {
+            using var otherCurve = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
+            var key = otherCurve.ExportSubjectPublicKeyInfo();
+            var header = new byte[4];
+            BinaryPrimitives.WriteInt32BigEndian(header, key.Length);
+            try
+            {
+                var stream = guest.GetStream();
+                await stream.WriteAsync(header, _cts.Token);
+                await stream.WriteAsync(key, _cts.Token);
+                Interlocked.Increment(ref _otherCurveKeysSent);
+                // Laisse à l'invité le temps de lire la clé avant la fermeture.
+                await Task.Delay(200, _cts.Token);
+            }
+            catch (Exception)
+            {
+                // Invité parti ou relais arrêté.
+            }
         }
     }
 

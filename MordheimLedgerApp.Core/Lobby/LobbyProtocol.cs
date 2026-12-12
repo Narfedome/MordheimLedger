@@ -30,6 +30,9 @@ public enum LobbyCloseReason
     Full,
     AlreadyStarted,
     ConnectionLost,
+
+    /// <summary>Cet appareil ne sait pas chiffrer la partie (AES-GCM absent) : refus à l'arrivée, côté invité.</summary>
+    EncryptionUnsupported,
 }
 
 /// <summary>Message échangé sur la connexion TCP (JSON scellé par LobbyCipher, précédé de la longueur de la trame sur 4

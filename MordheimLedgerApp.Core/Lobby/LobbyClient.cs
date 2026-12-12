@@ -81,8 +81,9 @@ public sealed class LobbyClient : ILobbyConnection
     private static LobbyMessage RejoinHello(LobbyRejoinTicket ticket, long ack) =>
         new() { Type = "hello", Token = ticket.Code, PlayerId = ticket.PlayerId, RejoinToken = ticket.Token, Ack = ack };
 
-    /// <summary>Connexion, échange de clés et hello, jusqu'au welcome. LobbyJoinException : refus (raison de l'hôte) ou
-    /// injoignable (ConnectionLost) ; OperationCanceledException si cancellationToken est annulé.</summary>
+    /// <summary>Connexion, échange de clés et hello, jusqu'au welcome. LobbyJoinException : refus (raison de l'hôte),
+    /// appareil sans AES-GCM (EncryptionUnsupported) ou injoignable (ConnectionLost, pour toute autre erreur) ;
+    /// OperationCanceledException si cancellationToken est annulé.</summary>
     private static async Task<(LobbyLink Link, LobbyMessage Welcome)> HandshakeAsync(string host, int port, LobbyMessage hello,
         TimeSpan timeout, CancellationToken cancellationToken)
     {
@@ -104,9 +105,14 @@ public sealed class LobbyClient : ILobbyConnection
             LobbyLink.Close(client, link);
             throw;
         }
-        catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException or InvalidDataException
-                                       or System.Text.Json.JsonException or System.Security.Cryptography.CryptographicException)
+        catch (PlatformNotSupportedException ex)
         {
+            LobbyLink.Close(client, link);
+            throw new LobbyJoinException(LobbyCloseReason.EncryptionUnsupported, ex);
+        }
+        catch (Exception ex)
+        {
+            // Toute autre erreur (réseau, clé ou trame invalide, délai) : cet essai échoue, l'hôte est vu injoignable.
             LobbyLink.Close(client, link);
             cancellationToken.ThrowIfCancellationRequested();
             throw new LobbyJoinException(LobbyCloseReason.ConnectionLost, ex);

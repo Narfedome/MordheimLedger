@@ -98,6 +98,7 @@ public static class LobbyTexts
         LobbyCloseReason.Full => "LobbyFull",
         LobbyCloseReason.AlreadyStarted => "LobbyAlreadyStarted",
         LobbyCloseReason.HostClosed => "LobbyHostClosed",
+        LobbyCloseReason.EncryptionUnsupported => "LobbyEncryptionUnsupported",
         _ => "LobbyConnectionLost",
     };
 }

@@ -4310,6 +4310,18 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="ConnectedResultChosenBy" xml:space="preserve">
     <value>Chosen by {0}: {1}. You can change it if you disagree.</value>
   </data>
+  <data name="ConnectedResultDisagreeDraw" xml:space="preserve">
+    <value>{0} declared a draw.</value>
+  </data>
+  <data name="ConnectedResultDisagreeYou" xml:space="preserve">
+    <value>{0} declared your warband the winner.</value>
+  </data>
+  <data name="ConnectedResultDisagreeSelf" xml:space="preserve">
+    <value>{0} declared themselves the winner.</value>
+  </data>
+  <data name="ConnectedResultDisagreeOther" xml:space="preserve">
+    <value>{0} declared {1} the winner.</value>
+  </data>
   <data name="ConnectedCaptorPh" xml:space="preserve">
     <value>Captured by</value>
   </data>

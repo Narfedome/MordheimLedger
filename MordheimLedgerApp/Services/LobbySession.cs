@@ -58,6 +58,11 @@ public sealed class LobbySession
     /// <summary>Vainqueur proposé (le premier choisi par un joueur), null tant que personne n'a choisi.</summary>
     public (string? WinnerPlayerId, string ChosenBy)? GameResult { get; private set; }
 
+    private readonly Dictionary<string, string?> _resultChoices = new(StringComparer.Ordinal);
+
+    /// <summary>Dernier vainqueur déclaré par chaque joueur (ce joueur compris), pour signaler un désaccord.</summary>
+    public IReadOnlyDictionary<string, string?> ResultChoices => _resultChoices;
+
     /// <summary>Dramatis Personae alignés par les adversaires : clé du catalogue (« o:… »/« s:… ») -> nom du joueur.</summary>
     public IReadOnlyDictionary<string, string> OpponentDramatisPersonae()
     {
@@ -75,11 +80,13 @@ public sealed class LobbySession
 
     public string PlayerNameOf(string playerId) => State.Players.FirstOrDefault(p => p.Id == playerId)?.Name ?? "?";
 
-    /// <summary>Propose le vainqueur à tous (null = match nul), seulement si personne ne l'a fait avant.</summary>
+    /// <summary>Déclare le vainqueur à tous (null = match nul). Le premier choix de la partie est proposé aux autres ;
+    /// chaque choix suivant leur est aussi envoyé, pour qu'un désaccord se voie.</summary>
     public async Task ProposeResultAsync(string? winnerPlayerId)
     {
-        if (Connection is not { } connection || GameResult is not null) return;
-        GameResult = (winnerPlayerId, connection.PlayerId);
+        if (Connection is not { } connection) return;
+        GameResult ??= (winnerPlayerId, connection.PlayerId);
+        _resultChoices[connection.PlayerId] = winnerPlayerId;
         await connection.SendEventAsync(null, LobbyEventKinds.Result, LobbyEventKinds.Serialize(new GameResultPayload(winnerPlayerId)));
     }
 
@@ -104,9 +111,10 @@ public sealed class LobbySession
         if (Connection is null) return;
         if (message.Kind == LobbyEventKinds.Result)
         {
-            if (GameResult is null && LobbyEventKinds.Deserialize<GameResultPayload>(message.Payload) is { } result)
+            if (LobbyEventKinds.Deserialize<GameResultPayload>(message.Payload) is { } result)
             {
-                GameResult = (result.WinnerPlayerId, message.From);
+                GameResult ??= (result.WinnerPlayerId, message.From);
+                _resultChoices[message.From] = result.WinnerPlayerId;
                 NotifyChanged();
             }
             return;
@@ -223,6 +231,7 @@ public sealed class LobbySession
         connection.EventReceived += OnEvent;
         Captures = new CaptureLedger(connection.PlayerId);
         GameResult = null;
+        _resultChoices.Clear();
     }
 
     private void Detach()

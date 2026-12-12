@@ -4310,6 +4310,18 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="ConnectedResultChosenBy" xml:space="preserve">
     <value>Choisi par {0} : {1}. Modifiable si vous n'êtes pas d'accord.</value>
   </data>
+  <data name="ConnectedResultDisagreeDraw" xml:space="preserve">
+    <value>{0} a déclaré un match nul.</value>
+  </data>
+  <data name="ConnectedResultDisagreeYou" xml:space="preserve">
+    <value>{0} a déclaré votre bande victorieuse.</value>
+  </data>
+  <data name="ConnectedResultDisagreeSelf" xml:space="preserve">
+    <value>{0} s'est déclaré vainqueur.</value>
+  </data>
+  <data name="ConnectedResultDisagreeOther" xml:space="preserve">
+    <value>{0} a déclaré {1} vainqueur.</value>
+  </data>
   <data name="ConnectedCaptorPh" xml:space="preserve">
     <value>Capturé par</value>
   </data>

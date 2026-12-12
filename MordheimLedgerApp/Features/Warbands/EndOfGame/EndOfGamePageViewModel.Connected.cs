@@ -25,6 +25,11 @@ public partial class EndOfGamePageViewModel
     [ObservableProperty]
     private string resultChosenByText = string.Empty;
 
+    /// <summary>Message ambre : le résultat de cette bande contredit le vainqueur déclaré par un autre joueur (jamais
+    /// bloquant, le joueur décide) - recette 2.0, deux joueurs pouvaient se déclarer vainqueurs.</summary>
+    [ObservableProperty]
+    private string resultDisagreementText = string.Empty;
+
     /// <summary>Le joueur a choisi lui-même le vainqueur : un choix reçu ensuite ne l'écrase pas.</summary>
     private bool _resultTouched;
 
@@ -37,6 +42,8 @@ public partial class EndOfGamePageViewModel
     {
         IsConnectedGame = Warband is { } warband && _lobby.IsPlayingWith(warband.Id);
         if (!IsConnectedGame || _lobby.Connection is not { } connection) return;
+        _myPlayerId = connection.PlayerId;
+        foreach (var player in _lobby.State.Players) _playerNames[player.Id] = player.Name;
 
         foreach (var player in _lobby.State.Players.Where(p => p.Warband is not null))
             WinnerOptions.Add(new WinnerOptionRow(player.Id, player.Id == connection.PlayerId
@@ -66,6 +73,7 @@ public partial class EndOfGamePageViewModel
     {
         if (!IsConnectedGame) return;
         ApplyReceivedResult();
+        RefreshResultAgreement();
 
         // Propriétaire : chaque guerrier capturé suit son échange ; payé = racheté, refusé = perdu (saisie habituelle).
         if (_lobby.Captures is { } captures)
@@ -144,6 +152,24 @@ public partial class EndOfGamePageViewModel
         var index = row.PlayerId is null ? 2 : row.PlayerId == _lobby.Connection?.PlayerId ? 0 : 1;
         SelectedResult = ResultOptions[index];
     }
+
+    /// <summary>Recalculé à chaque choix reçu et à chaque changement du résultat de cette bande.</summary>
+    private void RefreshResultAgreement()
+    {
+        if (!IsConnectedGame) return;
+        var mine = (GameOutcome)Math.Max(0, ResultOptions.IndexOf(SelectedResult));
+        ResultDisagreementText = string.Join(Environment.NewLine, GameResultAgreement.Contradictions(_myPlayerId, mine, _lobby.ResultChoices)
+            .Select(c => c.Winner is null ? string.Format(Loc["ConnectedResultDisagreeDraw"], NameOf(c.PlayerId))
+                : c.Winner == _myPlayerId ? string.Format(Loc["ConnectedResultDisagreeYou"], NameOf(c.PlayerId))
+                : c.Winner == c.PlayerId ? string.Format(Loc["ConnectedResultDisagreeSelf"], NameOf(c.PlayerId))
+                : string.Format(Loc["ConnectedResultDisagreeOther"], NameOf(c.PlayerId), NameOf(c.Winner))));
+    }
+
+    /// <summary>Joueur de cet appareil et noms des joueurs, pris au chargement : encore lisibles après la fin de la partie.</summary>
+    private string _myPlayerId = string.Empty;
+    private readonly Dictionary<string, string> _playerNames = new(StringComparer.Ordinal);
+
+    private string NameOf(string playerId) => _playerNames.GetValueOrDefault(playerId, "?");
 
     // --- Captif, côté propriétaire -----------------------------------------------------------------------------
 

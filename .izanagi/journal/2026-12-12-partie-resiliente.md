@@ -50,3 +50,6 @@
 - Tâche 5 : base 411b43d.
 - Tâche 5 : mineur : Jugement Spec — `Remove_DropsQueuedMessages` prouve « rien n'arrive à Marc » mais passerait même si la file n'était pas oubliée (tout retour est refusé avant `welcome`) ; la file part avec la place. Jeton gardé dans `_departed` pour répondre Left/Removed au seul vrai joueur (voulu par le brief). Garde Retirer/retour simultanés sans test.
 - Tâche 5 : terminée (commits 411b43d..0647b24, 1 constat noté)
+- Tâche 6 : tour de correction 1/3 (2 traités, 0 ouverts : fermeture pour tous sans confirmation sur Lancer/Rejoindre/Annuler ; règles de départ de l'hôte testées dans Core LobbyPresence, commits 51cc762..76450c5)
+- Tâche 6 : mineur : Jugement — verbe au pluriel de `LobbyCloseForAllConfirm` avec un seul invité ; « Retirer » sans signe « déconnecté » dans la salle d'attente ; « Fermer la partie » de la salle d'attente (avant le début) sans confirmation. Étape 3 (recette à trois) reportée au test ciblé de la tranche.
+- Tâche 6 : terminée (commits e2683c5..76450c5, 3 constats notés)

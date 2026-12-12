@@ -253,7 +253,7 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CutGuest_RefusedOnRetry_IsClosedOnce_AndStopsRetrying()
+    public async Task CutGuest_RefusedOnRetry_IsClosedOnce()
     {
         var relay = Relay();
         var marc = await JoinAsync("Marc", relay);
@@ -269,7 +269,7 @@ public class LobbyResilienceTests : IAsyncLifetime
         relay.Restore();
 
         await WaitUntilAsync(() => !closed.IsEmpty);
-        await Task.Delay(300); // plusieurs RetryDelay : plus aucun essai, plus aucun Closed
+        await Task.Delay(300); // plusieurs RetryDelay : plus aucun Closed
         Assert.Equal([LobbyCloseReason.WrongCode], closed);
         Assert.False(marc.IsConnected);
         Assert.Single(_host.State.Players);

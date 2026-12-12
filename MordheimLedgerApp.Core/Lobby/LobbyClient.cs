@@ -105,7 +105,7 @@ public sealed class LobbyClient : ILobbyConnection
             LobbyLink.Close(client, link);
             throw;
         }
-        catch (PlatformNotSupportedException ex)
+        catch (LobbyEncryptionUnsupportedException ex)
         {
             LobbyLink.Close(client, link);
             throw new LobbyJoinException(LobbyCloseReason.EncryptionUnsupported, ex);

@@ -4,6 +4,10 @@ using System.Text;
 
 namespace MordheimLedgerApp.Core.Lobby;
 
+/// <summary>Cet appareil n'a pas AES-GCM : il ne peut pas chiffrer une partie connectée. Seule exception de l'échange de
+/// clés qui ne soit pas un simple échec de connexion.</summary>
+internal sealed class LobbyEncryptionUnsupportedException() : Exception("AES-GCM indisponible sur cet appareil");
+
 /// <summary>Chiffrement d'une connexion TCP de partie connectée (v3) : échange de clés éphémère (ECDH P-256) au début de
 /// chaque connexion, puis chaque message scellé par AES-GCM avec une clé par sens (HKDF-SHA256). Le nonce est le compteur
 /// des messages du sens : une trame altérée, rejouée ou hors d'ordre ne s'ouvre pas. Protège contre l'écoute du Wi-Fi, pas
@@ -31,21 +35,18 @@ internal sealed class LobbyCipher : IDisposable
 
     /// <summary>Échange de clés publiques (en clair, chacune précédée de sa longueur) et dérivation des clés de session.
     /// InvalidDataException ou CryptographicException si l'autre bout n'envoie pas une clé valable (appareil d'une autre
-    /// version, autre courbe que P-256) ; EndOfStreamException s'il ferme avant ; PlatformNotSupportedException si cet
-    /// appareil n'a pas AES-GCM.</summary>
+    /// version, autre courbe que P-256) ; EndOfStreamException s'il ferme avant ; LobbyEncryptionUnsupportedException
+    /// si cet appareil n'a pas AES-GCM.</summary>
     public static async Task<LobbyCipher> HandshakeAsync(Stream stream, bool isHost, CancellationToken cancellationToken)
     {
-        if (!AesGcm.IsSupported) throw new PlatformNotSupportedException("AES-GCM indisponible sur cet appareil");
+        if (!AesGcm.IsSupported) throw new LobbyEncryptionUnsupportedException();
         using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         var ownKey = ecdh.ExportSubjectPublicKeyInfo();
         await LobbyProtocol.WriteFrameAsync(stream, ownKey, cancellationToken);
         var peerKey = await LobbyProtocol.ReadFrameAsync(stream, 1, MaxPublicKeyBytes, cancellationToken)
                       ?? throw new EndOfStreamException("Connexion fermée pendant l'échange de clés");
 
-        using var peer = ECDiffieHellman.Create();
-        peer.ImportSubjectPublicKeyInfo(peerKey, out _);
-        if (!IsP256(peer.ExportParameters(includePrivateParameters: false).Curve))
-            throw new InvalidDataException("Clé publique hors de la courbe P-256");
+        using var peer = ImportPeerKey(peerKey);
         var secret = ecdh.DeriveRawSecretAgreement(peer.PublicKey);
         byte[] salt = isHost ? [.. ownKey, .. peerKey] : [.. peerKey, .. ownKey];
         var keys = HKDF.DeriveKey(HashAlgorithmName.SHA256, secret, 2 * KeySize, salt, KeyInfo);
@@ -54,6 +55,25 @@ internal sealed class LobbyCipher : IDisposable
         var guestToHost = keys[KeySize..];
         CryptographicOperations.ZeroMemory(keys);
         return isHost ? new LobbyCipher(hostToGuest, guestToHost) : new LobbyCipher(guestToHost, hostToGuest);
+    }
+
+    /// <summary>Clé publique de l'autre bout, en P-256. InvalidDataException pour une autre courbe, y compris une courbe
+    /// que la plateforme ne gère pas (PlatformNotSupportedException à l'import).</summary>
+    private static ECDiffieHellman ImportPeerKey(byte[] peerKey)
+    {
+        var peer = ECDiffieHellman.Create();
+        try
+        {
+            peer.ImportSubjectPublicKeyInfo(peerKey, out _);
+            if (IsP256(peer.ExportParameters(includePrivateParameters: false).Curve)) return peer;
+        }
+        catch (PlatformNotSupportedException ex)
+        {
+            peer.Dispose();
+            throw new InvalidDataException("Clé publique d'une courbe non gérée", ex);
+        }
+        peer.Dispose();
+        throw new InvalidDataException("Clé publique hors de la courbe P-256");
     }
 
     /// <summary>Courbe P-256, désignée par son OID (ou par son nom, selon ce que la plateforme renvoie).</summary>

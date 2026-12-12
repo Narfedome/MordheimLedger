@@ -1,7 +1,6 @@
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
-using System.Security.Cryptography;
 using System.Threading.Channels;
 
 namespace MordheimLedgerApp.Tests.Lobby;
@@ -159,15 +158,9 @@ public sealed class CuttableRelay : IAsyncDisposable
     {
         using (guest)
         {
-            using var otherCurve = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
-            var key = otherCurve.ExportSubjectPublicKeyInfo();
-            var header = new byte[4];
-            BinaryPrimitives.WriteInt32BigEndian(header, key.Length);
             try
             {
-                var stream = guest.GetStream();
-                await stream.WriteAsync(header, _cts.Token);
-                await stream.WriteAsync(key, _cts.Token);
+                await OtherCurveKey.WriteAsync(guest.GetStream(), _cts.Token);
                 Interlocked.Increment(ref _otherCurveKeysSent);
                 // Laisse à l'invité le temps de lire la clé avant la fermeture.
                 await Task.Delay(200, _cts.Token);

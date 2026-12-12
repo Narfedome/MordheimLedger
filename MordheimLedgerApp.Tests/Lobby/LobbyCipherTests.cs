@@ -129,12 +129,7 @@ public class LobbyCipherTests
     public async Task Handshake_PeerKeyOnOtherCurve_IsRefused()
     {
         var (hostEnd, guestEnd) = MemoryEnd.Pair();
-        using var otherCurve = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
-        var key = otherCurve.ExportSubjectPublicKeyInfo();
-        var header = new byte[4];
-        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header, key.Length);
-        await hostEnd.WriteAsync(header);
-        await hostEnd.WriteAsync(key);
+        await OtherCurveKey.WriteAsync(hostEnd);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
         await Assert.ThrowsAsync<InvalidDataException>(() => LobbyCipher.HandshakeAsync(guestEnd, isHost: false, timeout.Token));

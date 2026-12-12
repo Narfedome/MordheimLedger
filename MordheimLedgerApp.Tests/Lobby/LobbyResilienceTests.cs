@@ -1,4 +1,8 @@
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
 using MordheimLedgerApp.Core.Lobby;
 
 namespace MordheimLedgerApp.Tests.Lobby;
@@ -296,5 +300,85 @@ public class LobbyResilienceTests : IAsyncLifetime
             Assert.Equal("Les Roses Fanées", guest.State.Players.Single(p => p.IsHost).Warband!.Name);
         }
         await WaitUntilAsync(() => julie.State.Players.All(p => p.Connected) && marc.State.Players.All(p => p.Connected));
+    }
+
+    private static bool Contains(byte[] traffic, string text) => traffic.AsSpan().IndexOf(Encoding.UTF8.GetBytes(text)) >= 0;
+
+    [Fact]
+    public async Task Traffic_HidesCodeTokenAndWarband()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        await marc.SetWarbandAsync("{\"marc\":1}", Summary("Les Rats du Puits"));
+        await WaitUntilAsync(() => marc.State.Players.Any(p => p.Warband?.Name == "Les Rats du Puits"));
+
+        var traffic = relay.Captured;
+        Assert.NotEmpty(traffic);
+        Assert.False(Contains(traffic, _host.Code), "code de la partie en clair");
+        Assert.False(Contains(traffic, marc.Ticket.Token), "jeton de retour en clair");
+        Assert.False(Contains(traffic, "Les Rats du Puits"), "nom de la bande en clair");
+    }
+
+    [Fact]
+    public async Task Rejoin_AfterCut_StillEncrypted_AndWorks()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var toMarc = new ConcurrentQueue<string>();
+        var toHost = new ConcurrentQueue<string>();
+        marc.EventReceived += e => toMarc.Enqueue(e.Payload);
+        _host.EventReceived += e => toHost.Enqueue(e.Payload);
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+
+        relay.Restore();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: true } && marc.IsConnected);
+        await _host.SendEventAsync(marc.PlayerId, "test", "rançon proposée");
+        await marc.SendEventAsync(_host.PlayerId, "test", "rançon payée");
+
+        await WaitUntilAsync(() => toMarc.Count == 1 && toHost.Count == 1);
+        Assert.Equal(["rançon proposée"], toMarc);
+        Assert.Equal(["rançon payée"], toHost);
+        var traffic = relay.Captured;
+        Assert.False(Contains(traffic, marc.Ticket.Token), "jeton de retour en clair");
+        Assert.False(Contains(traffic, "rançon"), "message en clair");
+    }
+
+    [Fact]
+    public async Task WrongProtocolVersion_IsRefused()
+    {
+        using (var old = new TcpClient(AddressFamily.InterNetwork))
+        {
+            await old.ConnectAsync("127.0.0.1", _host.Port);
+            var stream = old.GetStream();
+            // hello d'un appareil v2 : JSON en clair précédé de sa longueur, sans échange de clés.
+            var hello = JsonSerializer.SerializeToUtf8Bytes(new { type = "hello", protocolVersion = 2, token = _host.Code, name = "Vieux" });
+            var header = new byte[4];
+            BinaryPrimitives.WriteInt32BigEndian(header, hello.Length);
+            await stream.WriteAsync(header);
+            await stream.WriteAsync(hello);
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var buffer = new byte[1024];
+            try
+            {
+                while (await stream.ReadAsync(buffer, timeout.Token) > 0)
+                {
+                    // Clé publique de l'hôte, sans objet pour un appareil v2 : on attend que l'hôte ferme.
+                }
+            }
+            catch (IOException)
+            {
+                // Fermeture brutale : refus aussi.
+            }
+            catch (OperationCanceledException)
+            {
+                Assert.Fail("l'hôte n'a pas fermé la connexion");
+            }
+        }
+
+        var marc = await JoinAsync("Marc");
+        await WaitUntilAsync(() => marc.State.Players.Count == 2);
+        Assert.DoesNotContain(_host.State.Players, p => p.Name == "Vieux");
     }
 }

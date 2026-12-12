@@ -6,7 +6,8 @@ namespace MordheimLedgerApp.Tests.Lobby;
 
 /// <summary>Relais TCP local placé entre un invité et l'hôte, pour simuler les coupures de réseau d'une partie connectée :
 /// Cut (connexions fermées, nouvelles refusées), Freeze (connexions gardées mais plus rien ne passe, comme un Wi-Fi perdu
-/// sans erreur), Throttle (débit limité, comme un téléphone lent) et Restore.</summary>
+/// sans erreur), Throttle (débit limité, comme un téléphone lent) et Restore. Captured garde une copie de tout ce qui
+/// passe, pour vérifier ce qu'un voisin du Wi-Fi verrait.</summary>
 public sealed class CuttableRelay : IAsyncDisposable
 {
     private sealed class Pair(TcpClient guest, TcpClient target)
@@ -29,6 +30,7 @@ public sealed class CuttableRelay : IAsyncDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _gate = new();
     private readonly List<Pair> _pairs = [];
+    private readonly MemoryStream _captured = new();
     private volatile bool _cut;
     private volatile bool _frozen;
     private volatile int _bytesPerSecond;
@@ -46,6 +48,15 @@ public sealed class CuttableRelay : IAsyncDisposable
 
     /// <summary>Connexions que l'hôte a fermées lui-même après avoir parlé dessus (pas celles que le relais a coupées).</summary>
     public int ClosedByTarget => Volatile.Read(ref _closedByTarget);
+
+    /// <summary>Copie des octets transmis jusqu'ici, dans les deux sens.</summary>
+    public byte[] Captured
+    {
+        get
+        {
+            lock (_captured) return _captured.ToArray();
+        }
+    }
 
     /// <summary>Ferme les connexions en cours et refuse les nouvelles jusqu'à Restore.</summary>
     public void Cut()
@@ -131,6 +142,7 @@ public sealed class CuttableRelay : IAsyncDisposable
                 var read = await source.ReadAsync(buffer, _cts.Token);
                 if (read == 0) break;
                 if (fromTarget) pair.TargetSentData = true;
+                lock (_captured) _captured.Write(buffer, 0, read);
                 chunks.Writer.TryWrite(buffer[..read]);
             }
         }

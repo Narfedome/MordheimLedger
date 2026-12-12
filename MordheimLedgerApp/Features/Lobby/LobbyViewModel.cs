@@ -7,8 +7,9 @@ using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Lobby;
 
-/// <summary>Un joueur de la salle d'attente.</summary>
-public sealed record LobbyPlayerRow(string Name, string Detail, bool IsWaiting, string Icon);
+/// <summary>Un joueur de la salle d'attente. CanRemove : chez l'hôte, joueur déconnecté qu'il peut « Retirer ».</summary>
+public sealed record LobbyPlayerRow(string PlayerId, string PlayerName, string Name, string Detail, bool IsWaiting, string Icon,
+    bool CanRemove);
 
 /// <summary>Salle d'attente d'une partie connectée (v2, lot 4a - maquette « Partie connectée ») : QR et code à faire
 /// scanner ou saisir (hôte), joueurs et leurs bandes. L'hôte commence quand chaque joueur a engagé sa bande. Résultat :
@@ -65,11 +66,12 @@ public partial class LobbyViewModel : DialogViewModel<bool>
         var state = _session.State;
         Players.Clear();
         foreach (var player in state.Players)
-            Players.Add(new LobbyPlayerRow(
+            Players.Add(new LobbyPlayerRow(player.Id, player.Name,
                 player.Id == _session.Connection?.PlayerId ? string.Format(Loc["LobbyYou"], player.Name) : player.Name,
                 player.Warband is { } w ? string.Format(Loc["LobbyPlayerWarband"], w.Name, w.ArchetypeName, w.Rating) : Loc["LobbyChoosingWarband"],
                 player.Warband is null,
-                player.IsHost ? Resources.Icons.SolidFont.Crown : Resources.Icons.SolidFont.User));
+                player.IsHost ? Resources.Icons.SolidFont.Crown : Resources.Icons.SolidFont.User,
+                CanRemove: IsHost && !player.IsHost && !player.Connected));
         PlayersHeader = string.Format(Loc["LobbyPlayers"], state.Players.Count, LobbyHost.MaxPlayers);
         CanStart = IsHost && state.Players.Count >= 2 && state.Players.All(p => p.Warband is not null);
     }
@@ -78,6 +80,15 @@ public partial class LobbyViewModel : DialogViewModel<bool>
     private async Task Start()
     {
         await _session.StartGameAsync();
+    }
+
+    /// <summary>« Retirer » (hôte) : un joueur déconnecté perd sa place, après confirmation (décisions 16 et 17).</summary>
+    [RelayCommand]
+    private async Task Remove(LobbyPlayerRow row)
+    {
+        if (await ConfirmAsync(string.Format(Loc["LobbyRemoveTitle"], row.PlayerName), Loc["LobbyRemoveConfirm"], Loc["LobbyRemove"],
+                Loc["BtnCancel"], destructive: true))
+            await _session.RemovePlayerAsync(row.PlayerId);
     }
 
     private void OnStarted() => Close(true);
@@ -99,6 +110,8 @@ public static class LobbyTexts
         LobbyCloseReason.AlreadyStarted => "LobbyAlreadyStarted",
         LobbyCloseReason.HostClosed => "LobbyHostClosed",
         LobbyCloseReason.EncryptionUnsupported => "LobbyEncryptionUnsupported",
+        LobbyCloseReason.Removed => "LobbyClosedRemoved",
+        LobbyCloseReason.Left => "LobbyClosedLeft",
         _ => "LobbyConnectionLost",
     };
 }

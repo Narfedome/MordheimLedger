@@ -191,6 +191,37 @@ public sealed class LobbySession
         if (IsPlayingWith(warbandId)) LocalGameStarted = true;
     }
 
+    /// <summary>Hôte : sa Fin de partie est enregistrée, mais la partie reste ouverte pour les invités qui n'ont pas fini la
+    /// leur (décision 7) ; elle se ferme seule quand le dernier est parti.</summary>
+    public bool LocalGameFinished { get; private set; }
+
+    /// <summary>Invités encore dans la partie (connectés ou non), que l'hôte attend.</summary>
+    public int GuestsStillIn => LobbyPresence.GuestsStillIn(State);
+
+    /// <summary>Fin de partie de cette bande enregistrée : l'invité quitte la partie ; l'hôte la garde ouverte tant qu'un
+    /// invité y est encore.</summary>
+    public async Task FinishLocalGameAsync()
+    {
+        if (Connection is not { IsHost: true })
+        {
+            await LeaveAsync();
+            return;
+        }
+        if (LocalGameFinished) return;
+        LocalGameFinished = true;
+        NotifyChanged();
+        await CloseIfEveryoneFinishedAsync();
+    }
+
+    /// <summary>Hôte : retire un invité déconnecté (« Retirer »). Faux si ce joueur n'est pas déconnecté, ou chez un invité.</summary>
+    public async Task<bool> RemovePlayerAsync(string playerId) =>
+        Connection is LobbyHost host && await host.RemoveAsync(playerId);
+
+    private async Task CloseIfEveryoneFinishedAsync()
+    {
+        if (Connection is { IsHost: true } && LocalGameFinished && GuestsStillIn == 0) await LeaveAsync();
+    }
+
     public bool TakePendingStart(int warbandId)
     {
         if (_pendingStartWarbandId != warbandId) return false;
@@ -277,6 +308,7 @@ public sealed class LobbySession
         WarbandId = null;
         _started = false;
         LocalGameStarted = false;
+        LocalGameFinished = false;
         _pendingStartWarbandId = null;
         _opponents.Clear();
         try
@@ -289,7 +321,7 @@ public sealed class LobbySession
         }
     }
 
-    private void OnStateChanged(LobbySnapshot snapshot) => MainThread.BeginInvokeOnMainThread(() =>
+    private void OnStateChanged(LobbySnapshot snapshot) => MainThread.BeginInvokeOnMainThread(async () =>
     {
         if (Connection is not { } connection) return;
         var notices = LobbyPresence.Compare(_previousState, snapshot, connection.PlayerId);
@@ -307,6 +339,7 @@ public sealed class LobbySession
         }
         Changed?.Invoke();
         WeakReferenceMessenger.Default.Send(new LobbyChangedMessage());
+        await CloseIfEveryoneFinishedAsync();
     });
 
     /// <summary>Invité coupé (false) ou revenu (true) : le bandeau passe de « Reconnexion… » à « De retour dans la partie ».

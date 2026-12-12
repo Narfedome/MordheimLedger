@@ -270,11 +270,11 @@ autres joueurs (2) », les invités continuent leurs échanges ; quand le dernie
   `LobbyCloseForAllTitle`, `LobbyCloseForAllConfirm`, `LobbyStay`, `LobbyClose`, `LobbyRemove`, `LobbyRemoveTitle`,
   `LobbyRemoveConfirm` (textes ci-dessus, anglais équivalent).
 
-- [ ] **Étape 1 : écrire les écrans et le branchement.**
-- [ ] **Étape 2 : build XamlC sans XC0045 ; `scripts/check.sh` vert.**
+- [x] **Étape 1 : écrire les écrans et le branchement.**
+- [x] **Étape 2 : build XamlC sans XC0045 ; `scripts/check.sh` vert.**
 - [ ] **Étape 3 : recette à trois** (PC hôte, téléphone, `sim`) : Retirer `sim` coupé, retour refusé ; l'hôte enregistre en
   premier, le téléphone finit son échange de rançon ensuite, la partie se ferme seule ; « Quitter » de l'hôte avec un invité restant.
-- [ ] **Étape 4 : commiter.**
+- [x] **Étape 4 : commiter.**
 
 ---
 

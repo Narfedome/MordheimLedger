@@ -46,7 +46,7 @@
                     <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Players}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="local:LobbyPlayerRow">
-                                <Grid ColumnDefinitions="28,*" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="28,*,Auto" ColumnSpacing="10">
                                     <Label Grid.Column="0" Text="{Binding Icon}" FontFamily="FontSolid" FontSize="16"
                                            TextColor="{DynamicResource AppAccent}" VerticalOptions="Center" HorizontalOptions="Center"/>
                                     <VerticalStackLayout Grid.Column="1" Spacing="0">
@@ -59,6 +59,13 @@
                                             </Label.Triggers>
                                         </Label>
                                     </VerticalStackLayout>
+                                    <!-- « Retirer » (hôte, joueur déconnecté). -->
+                                    <Button Grid.Column="2" Text="{loc:Loc LobbyRemove}" IsVisible="{Binding CanRemove}"
+                                            Style="{StaticResource DialogSecondaryButtonStyle}" VerticalOptions="Center"
+                                            TextColor="{StaticResource AppDanger}" BorderColor="{StaticResource AppDanger}"
+                                            SemanticProperties.Hint="{Binding PlayerName}"
+                                            CommandParameter="{Binding .}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type local:LobbyViewModel}}, Path=RemoveCommand}"/>
                                 </Grid>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>

@@ -16,6 +16,11 @@ public partial class EndOfGamePageViewModel
 {
     private LobbySession _lobby = null!;
 
+    /// <summary>Registre des captifs de la partie, gardé ici : à la fermeture de la partie (hôte parti, connexion perdue),
+    /// LobbySession l'oublie après avoir passé les échanges en cours à la table, et les lignes doivent encore le refléter
+    /// - sinon le capteur restait bloqué sur une rançon sans réponse (recette du 2026-12-11).</summary>
+    private CaptureLedger? _captures;
+
     /// <summary>Partie connectée jouée avec cette bande (fixé au chargement).</summary>
     [ObservableProperty]
     private bool isConnectedGame;
@@ -65,7 +70,9 @@ public partial class EndOfGamePageViewModel
             };
         }
 
+        _captures = _lobby.Captures;
         WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, m) => ((EndOfGamePageViewModel)r).RefreshConnectedGame());
+        WeakReferenceMessenger.Default.Register<LobbyEndedMessage>(this, (r, m) => ((EndOfGamePageViewModel)r).OnConnectedGameEnded(m.Reason));
         RefreshConnectedGame();
     }
 
@@ -76,7 +83,7 @@ public partial class EndOfGamePageViewModel
         RefreshResultAgreement();
 
         // Propriétaire : chaque guerrier capturé suit son échange ; payé = racheté, refusé = perdu (saisie habituelle).
-        if (_lobby.Captures is { } captures)
+        if (_captures is { } captures)
         {
             foreach (var row in WarriorRows.Where(r => r.ConnectedCapture is not null))
             {
@@ -104,6 +111,16 @@ public partial class EndOfGamePageViewModel
             }
         }
         HasConnectedCaptives = ConnectedCaptives.Count > 0;
+    }
+
+    /// <summary>Partie connectée fermée pendant la Fin de partie : le joueur l'apprend ici (la fiche, dessous, ne le dit
+    /// qu'une fois revenue à l'écran), et les échanges en cours sont déjà passés à la table.</summary>
+    private async void OnConnectedGameEnded(LobbyCloseReason reason)
+    {
+        if (!IsConnectedGame) return;
+        var message = Loc[Lobby.LobbyTexts.CloseReasonKey(reason)];
+        if (_captures?.Mine.Concat(_captures.Held).Any() == true) message += " " + Loc["ConnectedGameEndedCaptives"];
+        await ShowInfoAsync(Loc["LobbyTitle"], message);
     }
 
     // --- Résultat ---------------------------------------------------------------------------------------------

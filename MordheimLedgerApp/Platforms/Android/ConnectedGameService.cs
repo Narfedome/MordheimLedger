@@ -22,8 +22,17 @@ public sealed class ConnectedGameService : Service
     internal static string Title { get; set; } = string.Empty;
     internal static string Text { get; set; } = string.Empty;
 
-    /// <summary>Vrai une fois StartForeground appelé : le service peut alors être arrêté par StopService.</summary>
-    public static bool IsRunning { get; private set; }
+    /// <summary>Instance passée au premier plan et pas encore arrêtée, null sinon. Une instance plutôt qu'un booléen :
+    /// l'OnDestroy d'une instance arrêtée, s'il arrive après le redémarrage d'une nouvelle, ne doit pas l'effacer.</summary>
+    private static ConnectedGameService? _foreground;
+
+    /// <summary>Vrai une fois StartForeground appelé, faux dès que l'arrêt est demandé : le service peut alors être arrêté
+    /// par StopService, et sa notification mise à jour.</summary>
+    public static bool IsRunning => _foreground is not null;
+
+    /// <summary>Arrêt du service au premier plan demandé (Hide) : n'est plus compté comme en marche dès maintenant, sans
+    /// attendre OnDestroy - une partie lancée entre-temps le redémarre au lieu de croire qu'il tourne encore.</summary>
+    internal static void MarkStopping() => _foreground = null;
 
     /// <summary>Arrêt demandé (Hide) pendant que le démarrage était en cours : OnStartCommand passe quand même au premier
     /// plan, puis s'arrête. Un service lancé par StartForegroundService et arrêté avant StartForeground fait planter
@@ -35,15 +44,11 @@ public sealed class ConnectedGameService : Service
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
         // StartForeground d'abord, toujours : ni l'arrêt demandé ni une notification mal construite ne l'évitent.
-        Notification notification;
-        try
+        if (NotificationOrFallback() is not { } notification)
         {
-            notification = BuildNotification(this);
-        }
-        catch (Exception ex)
-        {
-            CrashLogger.LogException("ConnectedGameService.BuildNotification", ex);
-            notification = MinimalNotification(this);
+            // Aucune notification possible : StartForeground ne peut pas être appelé, rien d'autre à faire.
+            StopSelf();
+            return StartCommandResult.NotSticky;
         }
         try
         {
@@ -51,12 +56,13 @@ public sealed class ConnectedGameService : Service
                 StartForeground(NotificationId, notification, ForegroundService.TypeConnectedDevice);
             else
                 StartForeground(NotificationId, notification);
-            IsRunning = true;
+            _foreground = this;
         }
         catch (Exception ex)
         {
             // Refusé par le système (permission manquante, appli en arrière-plan) : la partie continue, sans notification.
             CrashLogger.LogException("ConnectedGameService.OnStartCommand", ex);
+            // Le système a déjà refusé le premier plan : s'arrêter est tout ce qui reste à faire.
             StopSelf();
             return StartCommandResult.NotSticky;
         }
@@ -71,21 +77,40 @@ public sealed class ConnectedGameService : Service
 
     private void StopForegroundAndSelf()
     {
+        MarkStopping();
         StopForeground(StopForegroundFlags.Remove);
         StopSelf();
     }
 
-    /// <summary>Repli si la notification complète ne se construit pas : de quoi appeler StartForeground quand même.</summary>
-    private static Notification MinimalNotification(Context context)
+    /// <summary>Notification complète, sinon minimale (icône seule) : de quoi appeler StartForeground quand même. Null si
+    /// même la minimale ne se construit pas ; aucune exception ne sort.</summary>
+    private Notification? NotificationOrFallback()
     {
-        var builder = new NotificationCompat.Builder(context, ChannelId);
-        builder.SetSmallIcon(Resource.Mipmap.appicon_foreground);
-        return builder.Build() ?? throw new InvalidOperationException("Notification non construite");
+        try
+        {
+            return BuildNotification(this);
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.LogException("ConnectedGameService.BuildNotification", ex);
+        }
+        try
+        {
+            var builder = new NotificationCompat.Builder(this, ChannelId);
+            builder.SetSmallIcon(Resource.Mipmap.appicon_foreground);
+            return builder.Build();
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.LogException("ConnectedGameService.MinimalNotification", ex);
+            return null;
+        }
     }
 
     public override void OnDestroy()
     {
-        IsRunning = false;
+        // Seulement si c'est encore elle : une instance redémarrée depuis garde sa place.
+        if (_foreground == this) _foreground = null;
         base.OnDestroy();
     }
 
@@ -159,6 +184,7 @@ public sealed class AndroidConnectedGameNotice : IConnectedGameNotice
             ConnectedGameService.StopRequested = true;
             return;
         }
+        ConnectedGameService.MarkStopping();
         var context = Android.App.Application.Context;
         context.StopService(new Intent(context, typeof(ConnectedGameService)));
     }

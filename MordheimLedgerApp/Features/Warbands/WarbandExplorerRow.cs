@@ -14,14 +14,31 @@ public partial class WarbandRow : ObservableObject
     public Warband Warband { get; }
     public string Name => Warband.Name;
 
+    /// <summary>Clés du bouton de la ligne (libellé, nom accessible) selon ce qu'il fait : consulter une bande archivée,
+    /// reprendre la partie connectée, ou jouer.</summary>
+    private (string Text, string AccessibleName) OpenButtonKeys =>
+        IsArchived ? ("BtnView", "A11yViewWarband")
+        : CanResume ? ("LobbyResume", "A11yResumeWarband")
+        : ("BtnPlay", "A11yPlayWarband");
+
     /// <summary>Nom accessible du bouton Jouer de la ligne : « Jouer, Les Roses Sanglantes » (un simple « Jouer »
     /// répété sur chaque ligne ne dit pas laquelle).</summary>
-    public string PlayAccessibleName => string.Format(LocalizationService.Instance[IsArchived ? "A11yViewWarband" : "A11yPlayWarband"], Name);
+    public string PlayAccessibleName => string.Format(LocalizationService.Instance[OpenButtonKeys.AccessibleName], Name);
 
     /// <summary>Bande archivée (onglet « Archivées ») : le bouton de la ligne la consulte au lieu de la jouer.</summary>
     public bool IsArchived => Warband.IsArchived;
 
-    public string OpenButtonText => LocalizationService.Instance[IsArchived ? "BtnView" : "BtnPlay"];
+    public string OpenButtonText => LocalizationService.Instance[OpenButtonKeys.Text];
+
+    /// <summary>Hôte de la partie connectée que cette bande peut reprendre (appli relancée pendant la partie, décision 6) :
+    /// ligne ambre « Partie connectée chez … » et « Reprendre » au lieu de « Jouer ». Null sinon.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanResume), nameof(ResumeWhereText), nameof(OpenButtonText), nameof(PlayAccessibleName))]
+    private string? resumeHostName;
+
+    public bool CanResume => ResumeHostName is not null;
+
+    public string ResumeWhereText => CanResume ? string.Format(LocalizationService.Instance["LobbyResumeWhere"], ResumeHostName) : string.Empty;
 
     /// <summary>Ligne secondaire : type de bande · Valeur, ou date d'archivage pour une bande archivée.</summary>
     public string Subtitle => IsArchived && Warband.ArchivedAt is { } at

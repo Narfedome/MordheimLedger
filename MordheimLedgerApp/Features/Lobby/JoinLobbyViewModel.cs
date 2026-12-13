@@ -175,6 +175,7 @@ public partial class JoinLobbyViewModel : DialogViewModel<bool>
         IsJoining = true;
         try
         {
+            if (!await LobbyConfirmations.GiveUpOtherGameAsync(_session, warband.Warband.Id)) return;
             if (!string.IsNullOrWhiteSpace(PlayerName)) LobbySession.PlayerName = PlayerName;
             await Loading.RunAsync(() => _session.JoinAsync(address, warband.Warband.Id));
             Close(true);

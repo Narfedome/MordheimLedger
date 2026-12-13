@@ -31,7 +31,7 @@
                     </Grid.GestureRecognizers>
                     <BoxView Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource ChapterDividerStyle}"/>
                     <BoxView Grid.Column="0" Style="{StaticResource SelectionMarkerStyle}"/>
-                    <Grid Grid.Column="1" RowDefinitions="*,auto" RowSpacing="1" >
+                    <Grid Grid.Column="1" RowDefinitions="*,auto,auto" RowSpacing="1" >
                         
                     <Label Text="{Binding Name}" Grid.Row="0"
                            FontSize="{OnIdiom Default=15, Desktop=13}"
@@ -40,6 +40,12 @@
                     <Label Margin="8,0,0,4" Grid.Row="1" Text="{Binding Subtitle}"
                            FontSize="{OnIdiom Default=10, Desktop=8}"
                             Style="{StaticResource TruncatedLabelStyle}"/>
+
+                    <!-- Partie connectée à reprendre (appli relancée pendant la partie) : le bouton dit « Reprendre ». -->
+                    <Label Margin="8,0,0,4" Grid.Row="2" Text="{Binding ResumeWhereText}" IsVisible="{Binding CanResume}"
+                           TextColor="{DynamicResource AppWarning}"
+                           FontSize="{OnIdiom Default=10, Desktop=8}"
+                           Style="{StaticResource TruncatedLabelStyle}"/>
                     </Grid>
                     <!-- Vrai bouton plutôt qu'un texte tapable (2026-11-14, accessibilité) : actionnable au clavier
                          sous Windows et par Narrateur/TalkBack, annoncé « Jouer, <nom de la bande> ». Même aspect

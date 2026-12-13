@@ -235,6 +235,21 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Rejoin_FromTicket_InNewClient_AfterHostClosed_IsRefused()
+    {
+        var marc = await JoinAsync("Marc");
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State.Started);
+        // Appli relancée : seul le ticket gardé en préférences reste.
+        var kept = LobbyRejoinTicket.FromJson(marc.WithWarband(7).ToJson())!;
+
+        await _host.LeaveAsync();
+
+        var refused = await Assert.ThrowsAsync<LobbyJoinException>(() => RejoinAsync(kept));
+        Assert.Contains(refused.Reason, new[] { LobbyCloseReason.ConnectionLost, LobbyCloseReason.HostClosed });
+    }
+
+    [Fact]
     public async Task Remove_DisconnectedGuest_IsGoneForEveryone_AndRefusedOnReturn()
     {
         var relay = Relay();

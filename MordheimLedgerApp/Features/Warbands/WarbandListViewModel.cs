@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using MordheimLedgerApp.Core.Exchange;
+using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Library.WarbandArchetypes.CreateEdit;
@@ -96,6 +97,8 @@ public partial class WarbandListViewModel : BaseViewModel
         // Fichier .mordheim ouvert depuis une autre appli pendant que l'appli tourne (voir ExchangeFiles.Receive).
         WeakReferenceMessenger.Default.Register<IncomingExchangeFileMessage>(this,
             (r, m) => { _ = Services.UiErrors.RunAsync(((WarbandListViewModel)r).ImportPendingFileAsync, nameof(WarbandListViewModel)); });
+        // Partie connectée reprise, quittée ou terminée : « Reprendre » apparaît ou disparaît.
+        WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, m) => ((WarbandListViewModel)r).UpdateResumableRows());
         _pickerNavigation = pickerNavigation;
         _warbandService = warbandService;
         _warbandArchetypePickerService = warbandArchetypePickerService;
@@ -156,6 +159,7 @@ public partial class WarbandListViewModel : BaseViewModel
         var archetypeNames = await Task.WhenAll(warbands.Select(b => _warbandService.GetWarbandArchetypeNameAsync(b.WarbandArchetypeId, LocalizationService.Instance.Language)));
         var ratings = await Task.WhenAll(warbands.Select(b => _warbandService.GetWarbandRatingAsync(b.Id)));
         _allRows = warbands.Select((w, i) => new WarbandRow(w) { ArchetypeName = archetypeNames[i], Rating = ratings[i] }).ToList();
+        UpdateResumableRows();
         ApplyTab();
         IsInitialized = true;
         _loadedDataVersion = version;
@@ -207,6 +211,35 @@ public partial class WarbandListViewModel : BaseViewModel
     // --- Partie connectée (v2, lot 4a) --------------------------------------------------------------------------
 
     private readonly LobbySession _lobby;
+
+    /// <summary>Bande « en partie » dont l'appli garde le ticket d'une partie connectée qu'elle ne joue plus (appli
+    /// relancée) : elle propose « Reprendre ».</summary>
+    private void UpdateResumableRows()
+    {
+        var ticket = _lobby.PendingRejoin;
+        foreach (var row in _allRows)
+            row.ResumeHostName = LobbyResume.CanResume(ticket, row.Warband, _lobby.IsActive)
+                ? ticket!.HostName
+                : null;
+    }
+
+    /// <summary>« Reprendre » : retour à sa place dans la partie connectée, puis fiche de la bande. Partie finie ou place
+    /// perdue : message, et la bande reste « en partie » (« Annuler la partie » reste possible).</summary>
+    private async Task ResumeConnectedGameAsync(WarbandRow row)
+    {
+        var hostName = row.ResumeHostName;
+        LobbyCloseReason? refused = null;
+        await Loading.RunAsync(async () => refused = await _lobby.ResumeAsync(row.Warband.Id));
+        if (refused is { } reason)
+        {
+            UpdateResumableRows();
+            await ShowInfoAsync(Loc["LobbyTitle"], LobbyResume.Refusal(reason) == ResumeRefusal.PlaceLost
+                ? Loc[Lobby.LobbyTexts.CloseReasonKey(reason)]
+                : string.Format(Loc["LobbyResumeEnded"], hostName));
+            return;
+        }
+        await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={row.Warband.Id}");
+    }
 
     /// <summary>Rejoindre une partie connectée (maquette « Partie connectée », variante 1A : créer se fait depuis
     /// « Lancer la partie » de la fiche) : choix de la partie et de la bande, salle d'attente, puis fiche de la bande, où
@@ -363,6 +396,11 @@ public partial class WarbandListViewModel : BaseViewModel
     private async Task OpenWarbandAsync(WarbandRow row)
     {
         SelectedRow = row;
+        if (row.CanResume)
+        {
+            await ResumeConnectedGameAsync(row);
+            return;
+        }
         await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={row.Warband.Id}");
     }
 

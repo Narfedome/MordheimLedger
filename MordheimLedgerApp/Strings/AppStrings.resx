@@ -4253,6 +4253,18 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyConnectionLost" xml:space="preserve">
     <value>La connexion avec la partie est perdue. Vérifiez que vous êtes sur le même Wi-Fi que l'hôte.</value>
   </data>
+  <data name="LobbyResume" xml:space="preserve">
+    <value>Reprendre</value>
+  </data>
+  <data name="LobbyResumeWhere" xml:space="preserve">
+    <value>Partie connectée chez {0}</value>
+  </data>
+  <data name="LobbyResumeEnded" xml:space="preserve">
+    <value>La partie de {0} est terminée. Vos échanges se règlent à la table.</value>
+  </data>
+  <data name="A11yResumeWarband" xml:space="preserve">
+    <value>Reprendre la partie connectée, {0}</value>
+  </data>
   <data name="ConnectedGameEndedCaptives" xml:space="preserve">
     <value>Les échanges de captifs encore en cours se décident désormais à la table.</value>
   </data>
@@ -4478,10 +4490,34 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyRemove" xml:space="preserve">
     <value>Retirer</value>
   </data>
+  <data name="LobbyGiveUpOtherTitle" xml:space="preserve">
+    <value>Abandonner l'autre partie ?</value>
+  </data>
+  <data name="LobbyGiveUpOtherConfirm" xml:space="preserve">
+    <value>Vous ne pourrez plus reprendre la partie de {0} avec {1}.</value>
+  </data>
+  <data name="LobbyGiveUpOther" xml:space="preserve">
+    <value>Abandonner</value>
+  </data>
+  <data name="LobbyKeepOther" xml:space="preserve">
+    <value>Garder</value>
+  </data>
   <data name="LobbyRemoveTitle" xml:space="preserve">
     <value>Retirer {0} ?</value>
   </data>
   <data name="LobbyRemoveConfirm" xml:space="preserve">
     <value>Il ne pourra pas revenir dans cette partie. Ses échanges en cours passeront à la table.</value>
+  </data>
+  <data name="LobbyNoticeTitle" xml:space="preserve">
+    <value>Partie connectée en cours</value>
+  </data>
+  <data name="LobbyNoticeText" xml:space="preserve">
+    <value>Chez {0} · {1} joueurs</value>
+  </data>
+  <data name="LobbyNoticeTextOne" xml:space="preserve">
+    <value>Chez {0} · 1 joueur</value>
+  </data>
+  <data name="LobbyNoticeChannel" xml:space="preserve">
+    <value>Partie connectée</value>
   </data>
 </root>

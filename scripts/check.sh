@@ -100,10 +100,10 @@ verifier_csharp() {
     dotnet build MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj --no-restore -warnaserror
     echo "-- csharp : unitaire"
     dotnet test MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj --no-build \
-      --filter "FullyQualifiedName~RulesTests|FullyQualifiedName~EntityMappingTests|FullyQualifiedName~HistoryTextTests|FullyQualifiedName~WhatsNewTests|FullyQualifiedName~LobbyPresenceTests|FullyQualifiedName~CaptureLedgerTests|FullyQualifiedName~GameResultAgreementTests|FullyQualifiedName~LobbyCipherTests"
+      --filter "FullyQualifiedName~RulesTests|FullyQualifiedName~EntityMappingTests|FullyQualifiedName~HistoryTextTests|FullyQualifiedName~WhatsNewTests|FullyQualifiedName~LobbyPresenceTests|FullyQualifiedName~CaptureLedgerTests|FullyQualifiedName~GameResultAgreementTests|FullyQualifiedName~LobbyCipherTests|FullyQualifiedName~LobbyResumeTests"
     echo "-- csharp : integration"
     dotnet test MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj --no-build \
-      --filter "FullyQualifiedName!~RulesTests&FullyQualifiedName!~EntityMappingTests&FullyQualifiedName!~HistoryTextTests&FullyQualifiedName!~WhatsNewTests&FullyQualifiedName!~LobbyPresenceTests&FullyQualifiedName!~CaptureLedgerTests&FullyQualifiedName!~GameResultAgreementTests&FullyQualifiedName!~LobbyCipherTests"
+      --filter "FullyQualifiedName!~RulesTests&FullyQualifiedName!~EntityMappingTests&FullyQualifiedName!~HistoryTextTests&FullyQualifiedName!~WhatsNewTests&FullyQualifiedName!~LobbyPresenceTests&FullyQualifiedName!~CaptureLedgerTests&FullyQualifiedName!~GameResultAgreementTests&FullyQualifiedName!~LobbyCipherTests&FullyQualifiedName!~LobbyResumeTests"
   )
 }
 

@@ -479,6 +479,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
         await _warbandService.SaveWarbandAsync(warband);
         await _warbandService.ReplaceGameItemUsesAsync(warband.Id, Array.Empty<GameItemUse>());
         if (_lobby.IsPlayingWith(warband.Id)) await _lobby.LeaveAsync();
+        else _lobby.ForgetRejoin(warband.Id);
         await LoadAsync(warband.Id);
     }
 

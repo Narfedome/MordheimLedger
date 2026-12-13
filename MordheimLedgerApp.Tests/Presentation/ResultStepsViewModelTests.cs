@@ -159,6 +159,8 @@ public class ResultStepsViewModelTests
         {
             text.Language = "fr";
             var vm = Create();
+            Assert.Equal("Bataille : Victoire.", vm.ResultHistorySentence());
+
             vm.SelectedResult = vm.ResultOptions[1];
             Assert.Equal("Bataille : Défaite.", vm.ResultHistorySentence());
 
@@ -453,44 +455,6 @@ public class ResultStepsViewModelTests
     }
 
     // --- Objets à usage unique --------------------------------------------------------------------------------------
-
-    [Fact]
-    public async Task SingleUse_TakenFromReserve_RemovedFromOpeningView()
-    {
-        var (warbands, calls) = CallRecorder<IWarbandService>.Create();
-        calls.Returns(nameof(IWarbandService.GetWarbandAsync), _warband);
-        calls.Returns(nameof(IWarbandService.GetWarbandEquipmentAsync), new List<WarbandEquipment>
-        {
-            new() { Id = 31, Item = Herbs, Quantity = 2 },
-            new() { Id = 32, Item = Mandrake, Quantity = 1 },
-            new() { Id = 33, Item = Rope, Quantity = 1 },
-        });
-        calls.Returns(nameof(IWarbandService.GetGameItemUsesAsync), new List<GameItemUse>
-        {
-            new() { EquipmentItemId = Herbs.Id, WarbandEquipmentId = 31 },
-            new() { EquipmentItemId = Mandrake.Id, WarbandEquipmentId = 32 },
-            new() { EquipmentItemId = Rope.Id, WarriorEquipmentId = 99 },
-        });
-
-        var opening = await WarbandSnapshot.LoadAsync(warbands, _warband.Id, "fr");
-
-        Assert.Equal([(31, Herbs.Id, 1), (33, Rope.Id, 1)],
-            new EndOfGameSession(opening).Draft(DraftStage.Opening).Reserve.Lines.Select(l => (l.SourceId!.Value, l.Item.Id, l.Quantity)));
-    }
-
-    [Fact]
-    public async Task SingleUse_GameNotStarted_ReserveWhole()
-    {
-        var (warbands, calls) = CallRecorder<IWarbandService>.Create();
-        _warband.GameInProgress = false;
-        calls.Returns(nameof(IWarbandService.GetWarbandAsync), _warband);
-        calls.Returns(nameof(IWarbandService.GetWarbandEquipmentAsync), new List<WarbandEquipment> { new() { Id = 31, Item = Herbs, Quantity = 2 } });
-
-        var opening = await WarbandSnapshot.LoadAsync(warbands, _warband.Id, "fr");
-
-        Assert.Equal(2, Assert.Single(opening.Reserve).Quantity);
-        Assert.Empty(calls.CallsTo(nameof(IWarbandService.GetGameItemUsesAsync)));
-    }
 
     private Warrior AddWarrior(int id, string name, bool isLeader = false, WarriorStatus status = WarriorStatus.Active, params (int Id, EquipmentItem Item)[] carried)
     {

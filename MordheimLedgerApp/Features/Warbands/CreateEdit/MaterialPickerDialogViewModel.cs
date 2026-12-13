@@ -32,10 +32,10 @@ public partial class MaterialPickerDialogViewModel : DialogViewModel<bool>
     /// l'appli.</summary>
     public static async Task<List<MaterialChoice>> BuildChoicesAsync(ILibraryReader libraryService, IEnumerable<EquipmentItem> items, bool alreadyHasFreeDagger, bool allowBlessing = true)
     {
-        var weapons = items.ToList();
-        if (!weapons.Any(IsWeapon)) return [];
+        var batch = items.ToList();
+        if (!batch.Any(IsWeapon)) return [];
         var rules = await libraryService.GetSpecialRulesAsync(LocalizationService.Instance.Language);
-        return MaterialChoices.Build(weapons, rules, alreadyHasFreeDagger, allowBlessing, LocalizationService.Instance["WarriorsMaterialNormal"]);
+        return MaterialChoices.Build(batch, rules, alreadyHasFreeDagger, allowBlessing, LocalizationService.Instance["WarriorsMaterialNormal"]);
     }
 
     /// <summary>Matériau/bénédiction retenus pour chaque objet de items (voir MaterialChoices.Resolve) : rien si le

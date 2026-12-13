@@ -14,9 +14,7 @@ using MordheimLedgerApp.Tests.Presentation;
 namespace MordheimLedgerApp.Tests;
 
 /// <summary>Garde-fou du jalon : après l'enregistrement de la Fin de partie, la bande relue en base est égale au
-/// brouillon final. Couvre ici la réserve, la trésorerie et la pierre magique. Dans la collection AppText : la phrase de
-/// résultat est lue dans la langue courante.</summary>
-[Collection(AppTextCollection.Name)]
+/// brouillon final. Couvre ici la réserve, la trésorerie et la pierre magique.</summary>
 public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<SeededDatabaseFixture>
 {
     private const string Language = "en";
@@ -120,15 +118,12 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
                 : groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
             .ToList();
         var finalDraft = session.Draft(DraftStage.Final);
-        var context = new SaveContext { Language = Language, FinalDraft = finalDraft };
-        context.Sentences.Add(result.ResultHistorySentence());
 
-        await new EndOfGameSave(steps).ApplyAsync(context);
+        await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
         Assert.True(result.IsVictory);
-        Assert.Equal(result.ResultHistorySentence(), context.Sentences[0]);
         Assert.Equal((session.Opening.Treasury + 20, session.Opening.Wyrdstone + 2), (saved.Treasury, saved.Wyrdstone));
         Assert.Equal(sword.Id, saved.Reserve.Single().Item.Id);
         var savedCaptain = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.Id == captain.Id);

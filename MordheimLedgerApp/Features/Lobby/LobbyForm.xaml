@@ -6,6 +6,7 @@
                xmlns:system="clr-namespace:System;assembly=mscorlib"
                xmlns:local="clr-namespace:MordheimLedgerApp.Features.Lobby"
                xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
+               xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
                xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.MAUI.Controls"
                x:TypeArguments="system:Boolean"
                x:Class="MordheimLedgerApp.Features.Lobby.LobbyForm"
@@ -46,11 +47,11 @@
                     <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Players}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="local:LobbyPlayerRow">
-                                <Grid ColumnDefinitions="28,*" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="28,*,Auto" ColumnSpacing="10">
                                     <Label Grid.Column="0" Text="{Binding Icon}" FontFamily="FontSolid" FontSize="16"
                                            TextColor="{DynamicResource AppAccent}" VerticalOptions="Center" HorizontalOptions="Center"/>
                                     <VerticalStackLayout Grid.Column="1" Spacing="0">
-                                        <Label Text="{Binding Name}"/>
+                                        <Label Text="{Binding DisplayName}"/>
                                         <Label Text="{Binding Detail}" FontSize="12" TextColor="{DynamicResource AppTextMuted}">
                                             <Label.Triggers>
                                                 <DataTrigger TargetType="Label" Binding="{Binding IsWaiting}" Value="True">
@@ -58,7 +59,20 @@
                                                 </DataTrigger>
                                             </Label.Triggers>
                                         </Label>
+                                        <!-- Joueur déconnecté : point ambre « Déconnecté depuis n min », comme l'onglet Adversaires. -->
+                                        <HorizontalStackLayout Spacing="6" IsVisible="{Binding IsDisconnected}">
+                                            <Label Text="{x:Static icons:SolidFont.Circle}" FontFamily="FontSolid" FontSize="8"
+                                                   VerticalOptions="Center" TextColor="{DynamicResource AppWarning}"/>
+                                            <Label Text="{Binding DisconnectedText}" FontSize="12" TextColor="{DynamicResource AppWarning}"/>
+                                        </HorizontalStackLayout>
                                     </VerticalStackLayout>
+                                    <!-- « Retirer » (hôte, joueur déconnecté). -->
+                                    <Button Grid.Column="2" Text="{loc:Loc LobbyRemove}" IsVisible="{Binding CanRemove}"
+                                            Style="{StaticResource DialogSecondaryButtonStyle}" VerticalOptions="Center"
+                                            TextColor="{StaticResource AppDanger}" BorderColor="{StaticResource AppDanger}"
+                                            SemanticProperties.Hint="{Binding PlayerName}"
+                                            CommandParameter="{Binding .}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type local:LobbyViewModel}}, Path=RemoveCommand}"/>
                                 </Grid>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>

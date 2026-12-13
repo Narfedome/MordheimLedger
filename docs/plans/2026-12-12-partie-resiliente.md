@@ -241,13 +241,13 @@ autres joueurs (2) », les invités continuent leurs échanges ; quand le dernie
   retire de l'état, oublie sa file et son jeton, rediffuse l'état. Un `hello` de retour d'un joueur retiré → `reject`
   `Removed` ; d'un joueur parti par `leave` → `reject` `Left`. `LobbyClient` lève alors `Closed(Removed|Left)` et cesse de retenter.
 
-- [ ] **Étape 1 : tests** — `Remove_DisconnectedGuest_IsGoneForEveryone_AndRefusedOnReturn` (`Closed(Removed)` chez lui) ;
+- [x] **Étape 1 : tests** — `Remove_DisconnectedGuest_IsGoneForEveryone_AndRefusedOnReturn` (`Closed(Removed)` chez lui) ;
   `Remove_ConnectedGuest_ReturnsFalse` ; `LeftGuest_CannotRejoinWithToken` (`RejoinAsync` → `LobbyJoinException(Left)`) ;
   `Remove_DropsQueuedMessages` (rien n'est livré après un retrait).
-- [ ] **Étape 2 : constater l'échec.**
-- [ ] **Étape 3 : écrire `RemoveAsync`, les deux raisons, l'arrêt des essais chez l'invité.**
-- [ ] **Étape 4 : tests verts (trois passes).**
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 2 : constater l'échec.**
+- [x] **Étape 3 : écrire `RemoveAsync`, les deux raisons, l'arrêt des essais chez l'invité.**
+- [x] **Étape 4 : tests verts (trois passes).**
+- [x] **Étape 5 : commiter.**
 
 ### Tâche 6 : écrans de l'hôte et des départs
 
@@ -270,11 +270,11 @@ autres joueurs (2) », les invités continuent leurs échanges ; quand le dernie
   `LobbyCloseForAllTitle`, `LobbyCloseForAllConfirm`, `LobbyStay`, `LobbyClose`, `LobbyRemove`, `LobbyRemoveTitle`,
   `LobbyRemoveConfirm` (textes ci-dessus, anglais équivalent).
 
-- [ ] **Étape 1 : écrire les écrans et le branchement.**
-- [ ] **Étape 2 : build XamlC sans XC0045 ; `scripts/check.sh` vert.**
-- [ ] **Étape 3 : recette à trois** (PC hôte, téléphone, `sim`) : Retirer `sim` coupé, retour refusé ; l'hôte enregistre en
+- [x] **Étape 1 : écrire les écrans et le branchement.**
+- [x] **Étape 2 : build XamlC sans XC0045 ; `scripts/check.sh` vert.**
+- [x] **Étape 3 : recette à trois** (PC hôte, téléphone, `sim`) : Retirer `sim` coupé, retour refusé ; l'hôte enregistre en
   premier, le téléphone finit son échange de rançon ensuite, la partie se ferme seule ; « Quitter » de l'hôte avec un invité restant.
-- [ ] **Étape 4 : commiter.**
+- [x] **Étape 4 : commiter.**
 
 ---
 

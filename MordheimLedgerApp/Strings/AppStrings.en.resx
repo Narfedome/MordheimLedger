@@ -4442,4 +4442,46 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="SupportReminderNever" xml:space="preserve">
     <value>Don't ask again</value>
   </data>
+  <data name="LobbyClosedRemoved" xml:space="preserve">
+    <value>The host removed you from the game. Settle your exchanges at the table.</value>
+  </data>
+  <data name="LobbyClosedLeft" xml:space="preserve">
+    <value>You left this game.</value>
+  </data>
+  <data name="LobbyWaitingOthers" xml:space="preserve">
+    <value>Waiting for the other players ({0}). Keep the app open.</value>
+  </data>
+  <data name="LobbyCloseForAllTitle" xml:space="preserve">
+    <value>Close the game for everyone?</value>
+  </data>
+  <data name="LobbyCloseForAllConfirm" xml:space="preserve">
+    <value>{0} haven't finished: their pending exchanges will be settled at the table.</value>
+  </data>
+  <data name="LobbyCloseForAllConfirmOne" xml:space="preserve">
+    <value>{0} hasn't finished: their pending exchanges will be settled at the table.</value>
+  </data>
+  <data name="LobbyStillWaitingOne" xml:space="preserve">
+    <value>{0} is still in the waiting room.</value>
+  </data>
+  <data name="LobbyStillWaiting" xml:space="preserve">
+    <value>{0} are still in the waiting room.</value>
+  </data>
+  <data name="CancelGameAlsoClosesForAll" xml:space="preserve">
+    <value>The connected game will also close for everyone.</value>
+  </data>
+  <data name="LobbyStay" xml:space="preserve">
+    <value>Stay</value>
+  </data>
+  <data name="LobbyClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="LobbyRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="LobbyRemoveTitle" xml:space="preserve">
+    <value>Remove {0}?</value>
+  </data>
+  <data name="LobbyRemoveConfirm" xml:space="preserve">
+    <value>They won't be able to come back to this game. Their pending exchanges will be settled at the table.</value>
+  </data>
 </root>

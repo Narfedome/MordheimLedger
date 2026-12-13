@@ -45,7 +45,9 @@ public interface ILobbyConnection : IAsyncDisposable
 /// partie en UDP (LobbyDiscovery). Sans serveur : l'hôte est l'un des appareils de la table.
 /// Partie résiliente : un invité coupé (erreur ou silence) garde sa place, marquée déconnectée, sans limite de temps ; les
 /// messages qui lui sont adressés l'attendent et lui sont remis à son retour, reconnu par le jeton remis à son arrivée.
-/// Seuls son départ (leave) ou la fermeture de la partie libèrent sa place.</summary>
+/// Seuls son départ (leave), son retrait par l'hôte (RemoveAsync) ou la fermeture de la partie libèrent sa place. Un
+/// joueur retiré qui revient avec son jeton est refusé (Removed). Un joueur parti l'est aussi (Left) une fois la partie
+/// commencée ; avant, il est oublié et peut revenir comme nouveau joueur.</summary>
 public sealed class LobbyHost : ILobbyConnection
 {
     public const int MaxPlayers = 4;
@@ -70,6 +72,10 @@ public sealed class LobbyHost : ILobbyConnection
     private readonly List<Seat> _seats = [];
     private readonly List<LobbyPlayer> _players = [];
     private readonly Dictionary<string, string> _packages = new(StringComparer.Ordinal);
+
+    /// <summary>Joueurs retirés, ou partis après le début de la partie, par Id : jeton et raison du refus à leur retour. Seul
+    /// l'hôte retire : rien ne la fait grossir de l'extérieur avant le début.</summary>
+    private readonly Dictionary<string, (string RejoinToken, LobbyCloseReason Reason)> _departed = new(StringComparer.Ordinal);
     private bool _started;
     private bool _closed;
 
@@ -129,6 +135,20 @@ public sealed class LobbyHost : ILobbyConnection
     {
         lock (_gate) _started = true;
         return BroadcastAsync();
+    }
+
+    /// <summary>Retire un invité déconnecté (« Retirer ») : sa place, sa bande et les messages qui l'attendaient sont
+    /// oubliés, et son retour est refusé (Removed). Faux, sans effet, si le joueur est connecté ou inconnu.</summary>
+    public async Task<bool> RemoveAsync(string playerId)
+    {
+        lock (_gate)
+        {
+            var seat = _seats.FirstOrDefault(s => s.Id == playerId);
+            if (_closed || seat is not { Link: null }) return false;
+            ForgetSeat(seat, LobbyCloseReason.Removed);
+        }
+        await BroadcastAsync();
+        return true;
     }
 
     public async Task LeaveAsync()
@@ -222,16 +242,18 @@ public sealed class LobbyHost : ILobbyConnection
                 refusal = Admit(hello, out seat);
                 if (seat is not null) replaced = seat.Link;
             }
+            if (seat is not null && refusal is null)
+            {
+                // Retour alors que l'ancienne connexion est encore tenue (à moitié ouverte) : une seule place, la nouvelle.
+                replaced?.Dispose();
+                refusal = await AttachAsync(seat, link, hello.Ack ?? 0);
+            }
             if (refusal is not null || seat is null)
             {
                 await link.WriteOrCloseAsync(new LobbyMessage { Type = "reject", Reason = refusal ?? LobbyCloseReason.WrongCode }, _cts.Token);
                 link.Dispose();
                 return;
             }
-
-            // Retour alors que l'ancienne connexion est encore tenue (à moitié ouverte) : une seule place, la nouvelle.
-            replaced?.Dispose();
-            await AttachAsync(seat, link, hello.Ack ?? 0);
             await BroadcastAsync();
 
             var left = await ReadGuestAsync(seat, link);
@@ -258,9 +280,12 @@ public sealed class LobbyHost : ILobbyConnection
         if (_closed || hello.ProtocolVersion != LobbyProtocol.Version || hello.Token != Code) return LobbyCloseReason.WrongCode;
         if (hello.PlayerId is { } returningId)
         {
-            // Retour : ni « partie commencée » ni « pleine », la place est déjà là. Partie quittée = place libérée = refus.
+            // Retour : ni « partie commencée » ni « pleine », la place est déjà là. Joueur parti ou retiré = refus définitif.
             seat = _seats.FirstOrDefault(s => s.Id == returningId && LobbyProtocol.SameRejoinToken(s.RejoinToken, hello.RejoinToken));
-            return seat is null ? LobbyCloseReason.WrongCode : null;
+            if (seat is not null) return null;
+            return _departed.TryGetValue(returningId, out var departed) && LobbyProtocol.SameRejoinToken(departed.RejoinToken, hello.RejoinToken)
+                ? departed.Reason
+                : LobbyCloseReason.WrongCode;
         }
         if (_started) return LobbyCloseReason.AlreadyStarted;
         if (_players.Count >= MaxPlayers) return LobbyCloseReason.Full;
@@ -271,14 +296,17 @@ public sealed class LobbyHost : ILobbyConnection
     }
 
     /// <summary>Branche la connexion sur la place : welcome, état courant, puis les messages qu'il n'a pas reçus (ack =
-    /// dernier reçu selon lui), dans l'ordre. Sous le verrou d'écriture, pour qu'aucun nouveau message ne les double.</summary>
-    private async Task AttachAsync(Seat seat, LobbyLink link, long ack)
+    /// dernier reçu selon lui), dans l'ordre. Sous le verrou d'écriture, pour qu'aucun nouveau message ne les double.
+    /// Raison du refus si la place a été libérée depuis l'admission (retrait ou départ concurrent), null sinon.</summary>
+    private async Task<LobbyCloseReason?> AttachAsync(Seat seat, LobbyLink link, long ack)
     {
         await seat.WriteLock.WaitAsync();
         try
         {
             lock (_gate)
             {
+                if (!_seats.Contains(seat))
+                    return _departed.TryGetValue(seat.Id, out var departed) ? departed.Reason : LobbyCloseReason.WrongCode;
                 seat.Link = link;
                 SetConnected(seat.Id, true);
                 State = BuildSnapshot();
@@ -294,6 +322,7 @@ public sealed class LobbyHost : ILobbyConnection
             await link.WriteOrCloseAsync(welcome, _cts.Token);
             await link.WriteOrCloseAsync(new LobbyMessage { Type = "state", Snapshot = State }, _cts.Token);
             foreach (var missed in seat.Outbox.Resume(ack)) await link.WriteOrCloseAsync(missed, _cts.Token);
+            return null;
         }
         finally
         {
@@ -342,14 +371,23 @@ public sealed class LobbyHost : ILobbyConnection
         LobbyLink? link;
         lock (_gate)
         {
-            if (_closed || !_seats.Remove(seat)) return;
-            _players.RemoveAll(p => p.Id == seat.Id);
-            _packages.Remove(seat.Id);
+            if (_closed || !_seats.Contains(seat)) return;
             link = seat.Link;
             seat.Link = null;
+            ForgetSeat(seat, LobbyCloseReason.Left);
         }
         link?.Dispose();
         await BroadcastAsync();
+    }
+
+    /// <summary>Libère la place (sa file de messages part avec elle) et retient le refus à opposer à son retour, sauf pour un
+    /// départ volontaire avant le début de la partie : ce joueur est oublié complètement. Sous _gate.</summary>
+    private void ForgetSeat(Seat seat, LobbyCloseReason reason)
+    {
+        _seats.Remove(seat);
+        _players.RemoveAll(p => p.Id == seat.Id);
+        _packages.Remove(seat.Id);
+        if (_started || reason == LobbyCloseReason.Removed) _departed[seat.Id] = (seat.RejoinToken, reason);
     }
 
     /// <summary>Sous _gate.</summary>

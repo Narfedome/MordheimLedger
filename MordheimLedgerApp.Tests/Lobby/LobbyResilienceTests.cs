@@ -207,7 +207,7 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Rejoin_AfterLeave_IsRefused()
+    public async Task GuestLeftBeforeStart_IsForgotten_RejoinTreatedAsUnknown()
     {
         var marc = await JoinAsync("Marc");
         var ticket = marc.Ticket;
@@ -220,10 +220,114 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GuestLeftAfterStart_CannotRejoinWithToken()
+    {
+        var marc = await JoinAsync("Marc");
+        var ticket = marc.Ticket;
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State.Started);
+
+        await marc.LeaveAsync();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is null);
+
+        var refused = await Assert.ThrowsAsync<LobbyJoinException>(() => RejoinAsync(ticket));
+        Assert.Equal(LobbyCloseReason.Left, refused.Reason);
+    }
+
+    [Fact]
+    public async Task Remove_DisconnectedGuest_IsGoneForEveryone_AndRefusedOnReturn()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var julie = await JoinAsync("Julie");
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State.Started);
+        var closed = new ConcurrentQueue<LobbyCloseReason>();
+        marc.Closed += closed.Enqueue;
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+
+        Assert.True(await _host.RemoveAsync(marc.PlayerId));
+
+        Assert.Null(HostSees(marc.PlayerId));
+        await WaitUntilAsync(() => julie.State.Players.Count == 2 && julie.State.Players.All(p => p.Id != marc.PlayerId));
+        relay.Restore();
+        await WaitUntilAsync(() => !closed.IsEmpty);
+        await Task.Delay(300); // plusieurs RetryDelay : plus aucun essai, plus aucun Closed
+        Assert.Equal([LobbyCloseReason.Removed], closed);
+        Assert.False(marc.IsConnected);
+        Assert.Null(HostSees(marc.PlayerId));
+    }
+
+    [Fact]
+    public async Task Remove_BeforeStart_RefusedOnReturnAsRemoved()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var ticket = marc.Ticket with { Port = _host.Port };
+        var closed = new ConcurrentQueue<LobbyCloseReason>();
+        marc.Closed += closed.Enqueue;
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+
+        Assert.True(await _host.RemoveAsync(marc.PlayerId));
+        relay.Restore();
+
+        await WaitUntilAsync(() => !closed.IsEmpty);
+        await Task.Delay(300); // plusieurs RetryDelay : plus aucun essai, plus aucun Closed
+        Assert.Equal([LobbyCloseReason.Removed], closed);
+        var refused = await Assert.ThrowsAsync<LobbyJoinException>(() => RejoinAsync(ticket));
+        Assert.Equal(LobbyCloseReason.Removed, refused.Reason);
+    }
+
+    [Fact]
+    public async Task Remove_ConnectedGuest_ReturnsFalse()
+    {
+        var marc = await JoinAsync("Marc");
+
+        Assert.False(await _host.RemoveAsync(marc.PlayerId));
+        Assert.False(await _host.RemoveAsync("inconnu"));
+
+        Assert.True(HostSees(marc.PlayerId) is { Connected: true });
+        await Task.Delay(200);
+        Assert.True(marc.IsConnected);
+    }
+
+    [Fact]
+    public async Task Remove_NothingDeliveredToRemovedGuest()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State.Started);
+        var ticket = marc.Ticket with { Port = _host.Port };
+        var toMarc = new ConcurrentQueue<string>();
+        marc.EventReceived += e => toMarc.Enqueue(e.Payload);
+        var closed = new ConcurrentQueue<LobbyCloseReason>();
+        marc.Closed += closed.Enqueue;
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+        await _host.SendEventAsync(marc.PlayerId, "test", "rançon proposée");
+        await _host.SendEventAsync(null, "test", "à tous");
+
+        await _host.RemoveAsync(marc.PlayerId);
+        await _host.SendEventAsync(null, "test", "après le retrait");
+        relay.Restore();
+
+        await WaitUntilAsync(() => !closed.IsEmpty);
+        var refused = await Assert.ThrowsAsync<LobbyJoinException>(() => RejoinAsync(ticket));
+        Assert.Equal(LobbyCloseReason.Removed, refused.Reason);
+        await Task.Delay(300);
+        Assert.Empty(toMarc);
+    }
+
+    [Fact]
     public async Task CutGuest_RefusedOnRetry_IsClosedOnce()
     {
         var relay = Relay();
         var marc = await JoinAsync("Marc", relay);
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State.Started);
         var closed = new ConcurrentQueue<LobbyCloseReason>();
         marc.Closed += closed.Enqueue;
 
@@ -237,7 +341,7 @@ public class LobbyResilienceTests : IAsyncLifetime
 
         await WaitUntilAsync(() => !closed.IsEmpty);
         await Task.Delay(300); // plusieurs RetryDelay : plus aucun Closed
-        Assert.Equal([LobbyCloseReason.WrongCode], closed);
+        Assert.Equal([LobbyCloseReason.Left], closed);
         Assert.False(marc.IsConnected);
         Assert.Single(_host.State.Players);
     }

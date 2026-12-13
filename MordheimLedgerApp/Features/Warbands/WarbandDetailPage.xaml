@@ -463,6 +463,15 @@
                     Padding="10,6" IsVisible="{Binding HasNextGameNote}">
                 <Label Text="{Binding Warband.NextGameNote}" FontSize="12" TextColor="{DynamicResource AppAccent}"/>
             </Border>
+
+            <!-- Hôte dont la Fin de partie est enregistrée : la partie connectée reste ouverte pour les autres (décision 7). -->
+            <Border Style="{StaticResource SectionCardBorderStyle}" Padding="12,8" IsVisible="{Binding IsWaitingForOthers}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Label Grid.Column="0" Text="{x:Static icons:SolidFont.Wifi}" FontFamily="FontSolid"
+                           TextColor="{DynamicResource AppAccent}" VerticalOptions="Start" Margin="0,2,0,0"/>
+                    <Label Grid.Column="1" Text="{Binding WaitingForOthersText}" FontSize="13"/>
+                </Grid>
+            </Border>
         </VerticalStackLayout>
 
         <!-- Roster / Historique : pas de précédent DmTools pour des "onglets" internes à une page de
@@ -647,6 +656,7 @@
                 <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Opponents}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="lobby:OpponentRow">
+                            <VerticalStackLayout Spacing="6">
                             <Grid>
                                 <Border Style="{StaticResource SectionCardBorderStyle}" InputTransparent="True"
                                         AutomationProperties.IsInAccessibleTree="False">
@@ -684,6 +694,14 @@
                                         CommandParameter="{Binding .}"
                                         Command="{Binding Source={RelativeSource AncestorType={x:Type vm:WarbandDetailViewModel}}, Path=OpenOpponentCommand}"/>
                             </Grid>
+                            <!-- « Retirer » (hôte, joueur déconnecté) : hors de la carte, dont le bouton transparent prend tout le clic. -->
+                            <Button Text="{loc:Loc LobbyRemove}" IsVisible="{Binding CanRemove}" HorizontalOptions="End"
+                                    Style="{StaticResource DialogSecondaryButtonStyle}"
+                                    TextColor="{StaticResource AppDanger}" BorderColor="{StaticResource AppDanger}"
+                                    SemanticProperties.Hint="{Binding PlayerName}"
+                                    CommandParameter="{Binding .}"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:WarbandDetailViewModel}}, Path=RemoveOpponentCommand}"/>
+                            </VerticalStackLayout>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>

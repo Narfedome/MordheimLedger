@@ -214,6 +214,8 @@ public partial class WarbandListViewModel : BaseViewModel
     [RelayCommand]
     private async Task JoinConnectedGame()
     {
+        // Hôte qui attend encore les invités de sa partie : en rejoindre une autre la ferme pour eux (décision 7).
+        if (!await Lobby.LobbyConfirmations.CloseForAllAsync(_lobby.GuestsLeftBehind)) return;
         // Une bande archivée (1.6) ne joue plus : désarchivée d'abord.
         var warbands = (await _warbandService.GetWarbandsAsync()).Where(w => !w.GameInProgress && !w.IsArchived).ToList();
         var choices = new List<Lobby.WarbandChoiceRow>();

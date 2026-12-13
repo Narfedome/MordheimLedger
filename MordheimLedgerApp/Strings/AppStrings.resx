@@ -4442,4 +4442,46 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="SupportReminderNever" xml:space="preserve">
     <value>Ne plus demander</value>
   </data>
+  <data name="LobbyClosedRemoved" xml:space="preserve">
+    <value>L'hôte vous a retiré de la partie. Vos échanges se règlent à la table.</value>
+  </data>
+  <data name="LobbyClosedLeft" xml:space="preserve">
+    <value>Vous avez quitté cette partie.</value>
+  </data>
+  <data name="LobbyWaitingOthers" xml:space="preserve">
+    <value>En attente des autres joueurs ({0}). Gardez l'appli ouverte.</value>
+  </data>
+  <data name="LobbyCloseForAllTitle" xml:space="preserve">
+    <value>Fermer la partie pour tous ?</value>
+  </data>
+  <data name="LobbyCloseForAllConfirm" xml:space="preserve">
+    <value>{0} n'ont pas fini : leurs échanges en cours passeront à la table.</value>
+  </data>
+  <data name="LobbyCloseForAllConfirmOne" xml:space="preserve">
+    <value>{0} n'a pas fini : ses échanges en cours passeront à la table.</value>
+  </data>
+  <data name="LobbyStillWaitingOne" xml:space="preserve">
+    <value>{0} est encore dans la salle d'attente.</value>
+  </data>
+  <data name="LobbyStillWaiting" xml:space="preserve">
+    <value>{0} sont encore dans la salle d'attente.</value>
+  </data>
+  <data name="CancelGameAlsoClosesForAll" xml:space="preserve">
+    <value>La partie connectée se fermera aussi pour tous.</value>
+  </data>
+  <data name="LobbyStay" xml:space="preserve">
+    <value>Rester</value>
+  </data>
+  <data name="LobbyClose" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="LobbyRemove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="LobbyRemoveTitle" xml:space="preserve">
+    <value>Retirer {0} ?</value>
+  </data>
+  <data name="LobbyRemoveConfirm" xml:space="preserve">
+    <value>Il ne pourra pas revenir dans cette partie. Ses échanges en cours passeront à la table.</value>
+  </data>
 </root>

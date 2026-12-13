@@ -34,10 +34,16 @@ public abstract partial class BaseViewModel : ObservableObject
 
     /// <summary>Confirmation à 2 boutons, action à droite. Libellés d'action (« Supprimer », « Abandonner »...)
     /// de préférence à Oui / Non, qui restent le défaut ; destructive = bouton d'action en rouge.</summary>
-    protected async Task<bool> ConfirmAsync(string title, string message, string? confirmLabel = null, string? cancelLabel = null, bool destructive = false)
+    protected Task<bool> ConfirmAsync(string title, string message, string? confirmLabel = null, string? cancelLabel = null, bool destructive = false) =>
+        ShowConfirmAsync(title, message, confirmLabel, cancelLabel, destructive);
+
+    /// <summary>Même confirmation que ConfirmAsync, pour une aide hors ViewModel (LobbyConfirmations).</summary>
+    internal static async Task<bool> ShowConfirmAsync(string title, string message, string? confirmLabel = null, string? cancelLabel = null,
+        bool destructive = false)
     {
-        var popup = new ConfirmDialog(new ConfirmDialogViewModel(title, message, confirmLabel ?? Loc["DialogYes"], cancelLabel ?? Loc["DialogNo"], destructive));
-        return await ShowDialogAsync(popup) is true;
+        var loc = LocalizationService.Instance;
+        var popup = new ConfirmDialog(new ConfirmDialogViewModel(title, message, confirmLabel ?? loc["DialogYes"], cancelLabel ?? loc["DialogNo"], destructive));
+        return await DialogStack.Instance.PushAsync(popup, CurrentPage) is true;
     }
 
     protected Task ShowErrorAsync(Exception ex)

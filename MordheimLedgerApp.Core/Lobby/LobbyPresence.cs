@@ -38,4 +38,13 @@ public static class LobbyPresence
 
     /// <summary>Invités encore dans la partie, connectés ou non.</summary>
     public static int GuestsStillIn(LobbySnapshot state) => state.Players.Count(p => !p.IsHost);
+
+    /// <summary>Invités pour qui la partie se fermerait si ce joueur la quittait maintenant (l'hôte la ferme pour tous) :
+    /// non vide = demander « Fermer la partie pour tous ? » d'abord (décision 7). Toujours vide chez un invité.</summary>
+    public static IReadOnlyList<string> GuestsLeftBehind(bool isHost, LobbySnapshot state) =>
+        isHost ? [.. state.Players.Where(p => !p.IsHost).Select(p => p.Name)] : [];
+
+    /// <summary>L'hôte a fini sa partie et plus aucun invité n'y est : la partie se ferme seule.</summary>
+    public static bool HostClosesByItself(bool isHost, bool localGameFinished, LobbySnapshot state) =>
+        isHost && localGameFinished && GuestsStillIn(state) == 0;
 }

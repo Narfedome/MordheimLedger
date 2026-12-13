@@ -85,3 +85,7 @@ Tâche 7 : tour de correction 1/3 (1 traité, 0 ouvert : survivants de mutation 
 Tâche 7 : mineur : `--since` de Stryker ne teste aucun mutant dans un worktree git : mesure faite par un passage complet filtré ; le comportement du job CI en `--since` reste à observer sur la PR.
 Tâche 7 : mineur : `SingleUse_AutoRoll_ReachesEveryFace` dépend de `Random.Shared` (échec < 1e-20).
 Tâche 7 : terminée (commits a931647..5d2026a, 5 constats notés)
+Tâche 8 : base 8edf7c8.
+Tâche 8 : mineur : Jugement — `Result_SavedEqualsFinalDraft` ajoute lui-même la phrase de résultat avant les SaveStep : il ne vérifie pas que la page la met en premier dans `ApplyEndOfGameAsync` (couvert à l'extraction de la page, tranche 11).
+Tâche 8 : mineur : trois passe-plat restent sur la page (`SelectedResult`, `HasScenarioRewardsRecap`, `ScenarioRewardsRecapLines`), lus par la vue Récap (tranche 11) ; liaisons RelativeSource vers `ResultStepsViewModel` non compilées, à vérifier sur appareil.
+Tâche 8 : terminée (commits 8edf7c8..f1ffda4, 2 constats notés)

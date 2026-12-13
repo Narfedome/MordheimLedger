@@ -272,7 +272,7 @@ autres joueurs (2) », les invités continuent leurs échanges ; quand le dernie
 
 - [x] **Étape 1 : écrire les écrans et le branchement.**
 - [x] **Étape 2 : build XamlC sans XC0045 ; `scripts/check.sh` vert.**
-- [ ] **Étape 3 : recette à trois** (PC hôte, téléphone, `sim`) : Retirer `sim` coupé, retour refusé ; l'hôte enregistre en
+- [x] **Étape 3 : recette à trois** (PC hôte, téléphone, `sim`) : Retirer `sim` coupé, retour refusé ; l'hôte enregistre en
   premier, le téléphone finit son échange de rançon ensuite, la partie se ferme seule ; « Quitter » de l'hôte avec un invité restant.
 - [x] **Étape 4 : commiter.**
 
@@ -407,6 +407,6 @@ de l'en-tête rouvre la fenêtre ; Marc sur sa fiche (pas encore en Fin de parti
 
 - [ ] **Étape 1 : écrire le dialog, l'hôte du dialog et la puce.**
 - [ ] **Étape 2 : build XamlC ; E2E « partie complète » vert sur l'émulateur ; `scripts/check.sh` vert.**
-- [ ] **Étape 3 : recette à trois** — deux captifs déclarés vers le même capteur (« 1 sur 2 »), offre reçue pendant le
+- [x] **Étape 3 : recette à trois** — deux captifs déclarés vers le même capteur (« 1 sur 2 »), offre reçue pendant le
   Recrutement (saisie intacte), Plus tard puis puce, capteur sur sa fiche hors Fin de partie, échange pendant une coupure (tranche 1).
 - [ ] **Étape 4 : commiter.**

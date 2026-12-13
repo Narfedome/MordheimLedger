@@ -822,20 +822,4 @@ public class ResultStepsViewModelTests
 
         Assert.Equal("6", Assert.Single(vm.OutOfActionLosses).Roll);
     }
-
-    /// <summary>Guerriers donnés par le test ; hors de combat et morts posés à la main.</summary>
-    private sealed class FakeResultRoster : IResultRoster
-    {
-        public List<Warrior> Warriors { get; } = new();
-
-        public HashSet<Warrior> OutOfAction { get; } = new();
-
-        public HashSet<Warrior> Dead { get; } = new();
-
-        public IReadOnlyList<Warrior> ActiveWarriors => Warriors;
-
-        public bool IsOutOfAction(Warrior warrior) => OutOfAction.Contains(warrior);
-
-        public bool IsDead(Warrior warrior) => Dead.Contains(warrior);
-    }
 }

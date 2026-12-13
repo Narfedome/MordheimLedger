@@ -4,12 +4,14 @@
              xmlns:system="clr-namespace:System;assembly=mscorlib"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:result="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;assembly=MordheimLedgerApp.Presentation"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.SingleUseStepView"
-             x:DataType="local:EndOfGamePageViewModel">
-    <!-- Étape : objets à usage unique - voir EndOfGamePageViewModel.SingleUse. -->
+             x:DataType="pres:ResultStepsViewModel"
+             BindingContext="{Binding Result, x:DataType=local:EndOfGamePageViewModel}">
+    <!-- Étape : objets à usage unique - voir ResultStepsViewModel. -->
     <VerticalStackLayout Spacing="12">
         <Label Text="{loc:Loc SingleUseStepHeading}" FontAttributes="Bold"/>
 
@@ -65,7 +67,7 @@
                                     </Entry>
                                     <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="2" Icon="{x:Static icons:SolidFont.Dice}"
                                                                   Style="{StaticResource GhostIconButtonStyle}" VerticalOptions="Center"
-                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollAfterBattleCommand}"
+                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type pres:ResultStepsViewModel}}, Path=AutoRollAfterBattleCommand}"
                                                                   CommandParameter="{Binding .}"/>
                                 </Grid>
                                 <Label Text="{Binding ResultText}" IsVisible="{Binding HasResult}" FontSize="12" TextColor="{DynamicResource AppAccent}"/>
@@ -92,7 +94,7 @@
                                 </Entry>
                                 <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="2" Icon="{x:Static icons:SolidFont.Dice}"
                                                               Style="{StaticResource GhostIconButtonStyle}" VerticalOptions="Center"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollOutOfActionLossCommand}"
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type pres:ResultStepsViewModel}}, Path=AutoRollOutOfActionLossCommand}"
                                                               CommandParameter="{Binding .}"/>
                             </Grid>
                             <Label Text="{Binding ResultText}" IsVisible="{Binding HasResult}" FontSize="12" TextColor="{DynamicResource AppAccent}"/>

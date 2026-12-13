@@ -7,13 +7,16 @@ using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.Text;
 using MordheimLedgerApp.Tests.Presentation;
 
 namespace MordheimLedgerApp.Tests;
 
 /// <summary>Garde-fou du jalon : après l'enregistrement de la Fin de partie, la bande relue en base est égale au
-/// brouillon final. Couvre ici la réserve et la trésorerie.</summary>
+/// brouillon final. Couvre ici la réserve, la trésorerie et la pierre magique. Dans la collection AppText : la phrase de
+/// résultat est lue dans la langue courante.</summary>
+[Collection(AppTextCollection.Name)]
 public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<SeededDatabaseFixture>
 {
     private const string Language = "en";
@@ -86,6 +89,50 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
         Assert.Equal(session.Opening.Treasury - hiredSword.Upkeep, saved.Treasury);
+    }
+
+    /// <summary>Victoire, récompenses du scénario (20 CO, 2 pierres, une Épée qui rejoint la réserve) et Herbes curatives
+    /// cochées comme utilisées pendant la bataille.</summary>
+    [Fact]
+    public async Task Result_SavedEqualsFinalDraft()
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors"]))!;
+        var sword = await ItemAsync("equipment.sword");
+        var herbs = await ItemAsync("equipment.healing-herbs");
+        var captain = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).First();
+        await fixture.Warbands.AddWarriorEquipmentAsync(captain.Id, herbs);
+        var roster = new FakeResultRoster();
+        roster.Warriors.AddRange(await fixture.Warbands.GetWarriorsAsync(warband.Id, Language));
+
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        var dialogs = new FakeEndOfGameDialogs { PickedEquipment = () => [sword] };
+        var result = new ResultStepsViewModel(session, AppText.Instance, dialogs, fixture.Warbands,
+            new PostBattleSequenceService(fixture.Warbands), new SingleUseService(fixture.Warbands, fixture.Library), new FakeConnectedGame());
+        result.Load(warband, new ResultCatalog(await fixture.Library.GetEquipmentItemsAsync(Language), [], []), roster);
+        foreach (var contributor in result.Contributors) session.Register(contributor);
+        result.ScenarioGoldText = "20";
+        result.ScenarioWyrdstoneText = "2";
+        await result.AddScenarioItemCommand.ExecuteAsync(null);
+        result.UsedInBattleEntries.Single().IsUsed = true;
+        var groupSteps = result.SaveSteps.ToDictionary(s => s.Name);
+        var steps = EndOfGameSaveOrder.Names
+            .Select(name => name == SaveStepName.Reserve ? ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)
+                : groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
+            .ToList();
+        var finalDraft = session.Draft(DraftStage.Final);
+        var context = new SaveContext { Language = Language, FinalDraft = finalDraft };
+        context.Sentences.Add(result.ResultHistorySentence());
+
+        await new EndOfGameSave(steps).ApplyAsync(context);
+
+        var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
+        Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
+        Assert.True(result.IsVictory);
+        Assert.Equal(result.ResultHistorySentence(), context.Sentences[0]);
+        Assert.Equal((session.Opening.Treasury + 20, session.Opening.Wyrdstone + 2), (saved.Treasury, saved.Wyrdstone));
+        Assert.Equal(sword.Id, saved.Reserve.Single().Item.Id);
+        var savedCaptain = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.Id == captain.Id);
+        Assert.DoesNotContain(savedCaptain.Equipment, e => e.Item.Id == herbs.Id);
     }
 
     /// <summary>Deux cartes « Une Poignée d'Or » réglées dans l'ordre : la première en or (PayPairAsync), la seconde, faute
@@ -189,6 +236,21 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal([$"Trésorerie : {saved.Treasury - 30} dans le brouillon, {saved.Treasury} en base."],
+            WarbandDraftComparison.Differences(finalDraft, saved));
+    }
+
+    [Fact]
+    public async Task Differences_ReportWyrdstoneTheSaveDidNotWrite()
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors"]))!;
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        session.Register(new DelegateDraftContributor(DraftStage.AfterInjuries, draft => draft.Wyrdstone += 2));
+        var finalDraft = session.Draft(DraftStage.Final);
+
+        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+
+        var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
+        Assert.Equal([$"Pierre magique : {saved.Wyrdstone + 2} dans le brouillon, {saved.Wyrdstone} en base."],
             WarbandDraftComparison.Differences(finalDraft, saved));
     }
 

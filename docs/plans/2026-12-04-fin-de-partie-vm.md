@@ -306,9 +306,9 @@ conséquences) comme avant ; partie connectée : résultat partagé reçu et env
 
 **Fichiers :** `Steps/ResultStepView.xaml`, `ScenarioRewardsStepView.xaml`, `SingleUseStepView.xaml` ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `EndOfGameSaveTests.Result_SavedEqualsFinalDraft`** (victoire, récompense : une Épée en réserve + 20 CO, un objet à usage unique utilisé) ; `Differences` vide ; première phrase d'Historique = `ResultHistorySentence()`.
+- [x] **Étape 1 : test `EndOfGameSaveTests.Result_SavedEqualsFinalDraft`** (victoire, récompense : une Épée en réserve + 20 CO, un objet à usage unique utilisé) ; `Differences` vide ; première phrase d'Historique = `ResultHistorySentence()`.
 - [ ] **Étape 2 : rebrancher les vues, faire passer ; XamlC sans XC0045 ; E2E vert ; partie connectée rejouée (résultat reçu/envoyé)**
-- [ ] **Étape 3 : commiter**
+- [x] **Étape 3 : commiter**
 
 ---
 

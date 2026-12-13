@@ -294,13 +294,13 @@ conséquences) comme avant ; partie connectée : résultat partagé reçu et env
 - `IEndOfGameDialogs` gagne : `Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted)`,
   `Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices)` (`MaterialChoice` déplacé dans Presentation).
 
-- [ ] **Étape 1 : tests** — `DefaultResult_IsSetBeforeFirstBinding` (constructeur, régression du 2026-09-22) ;
+- [x] **Étape 1 : tests** — `DefaultResult_IsSetBeforeFirstBinding` (constructeur, régression du 2026-09-22) ;
   `ScenarioReward_Item_InDraftReserveBeforeSales` ; `SingleUse_TakenFromReserve_RemovedFromOpeningView` (`SingleUseReserve`) ;
   `Connected_SharedResult_PrefillsUntilTouched` (jamais écrasé une fois modifié) ; `ResultHistorySentence_FrenchAndEnglish`.
-- [ ] **Étape 2 : constater l'échec**
-- [ ] **Étape 3 : écrire le ViewModel ; la page expose `Result` et délègue**
-- [ ] **Étape 4 : tests verts ; build ; `check.sh`**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : constater l'échec**
+- [x] **Étape 3 : écrire le ViewModel ; la page expose `Result` et délègue**
+- [x] **Étape 4 : tests verts ; build ; `check.sh`**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 8 : vues et égalité
 

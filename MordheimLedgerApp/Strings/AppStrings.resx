@@ -4496,4 +4496,13 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyRemoveConfirm" xml:space="preserve">
     <value>Il ne pourra pas revenir dans cette partie. Ses échanges en cours passeront à la table.</value>
   </data>
+  <data name="LobbyNoticeTitle" xml:space="preserve">
+    <value>Partie connectée en cours</value>
+  </data>
+  <data name="LobbyNoticeText" xml:space="preserve">
+    <value>Chez {0} · {1} joueurs</value>
+  </data>
+  <data name="LobbyNoticeChannel" xml:space="preserve">
+    <value>Partie connectée</value>
+  </data>
 </root>

@@ -19,6 +19,7 @@ public sealed class LobbySession
 
     private readonly ExchangeService _exchange;
     private readonly IWarbandService _warbands;
+    private readonly IConnectedGameNotice _notice;
     private readonly Dictionary<string, (string Package, OpponentRoster Roster)> _opponents = new(StringComparer.Ordinal);
     private bool _started;
 
@@ -31,10 +32,11 @@ public sealed class LobbySession
     /// <summary>Tant qu'un joueur est déconnecté, rafraîchit les écrans pour que « depuis n min » avance.</summary>
     private IDispatcherTimer? _presenceClock;
 
-    public LobbySession(ExchangeService exchange, IWarbandService warbands)
+    public LobbySession(ExchangeService exchange, IWarbandService warbands, IConnectedGameNotice notice)
     {
         _exchange = exchange;
         _warbands = warbands;
+        _notice = notice;
         PendingRejoin = LobbyRejoinTicket.FromJson(Preferences.Default.Get<string?>(RejoinKey, null));
     }
 
@@ -353,6 +355,7 @@ public sealed class LobbySession
         Captures = new CaptureLedger(connection.PlayerId);
         GameResult = null;
         _resultChoices.Clear();
+        _notice.Show(connection.HostName, connection.State.Players.Count);
     }
 
     private void Detach()
@@ -364,6 +367,7 @@ public sealed class LobbySession
             connection.EventReceived -= OnEvent;
             connection.ConnectionChanged -= OnConnectionChanged;
         }
+        _notice.Hide();
         RememberRejoin(null);
         _previousState = LobbySnapshot.Empty;
         _disconnectedSince.Clear();
@@ -392,6 +396,7 @@ public sealed class LobbySession
         if (Connection is not { } connection) return;
         var notices = LobbyPresence.Compare(_previousState, snapshot, connection.PlayerId);
         _previousState = snapshot;
+        _notice.Show(connection.HostName, snapshot.Players.Count);
         // Joueur parti : ses échanges de captifs en cours passent à la table.
         foreach (var notice in notices.Where(n => n.Change == PresenceChange.Left))
             Captures?.PlayerLeft(notice.PlayerId);

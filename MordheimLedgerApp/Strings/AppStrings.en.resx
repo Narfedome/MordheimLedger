@@ -4496,4 +4496,13 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="LobbyRemoveConfirm" xml:space="preserve">
     <value>They won't be able to come back to this game. Their pending exchanges will be settled at the table.</value>
   </data>
+  <data name="LobbyNoticeTitle" xml:space="preserve">
+    <value>Connected game in progress</value>
+  </data>
+  <data name="LobbyNoticeText" xml:space="preserve">
+    <value>At {0}'s · {1} players</value>
+  </data>
+  <data name="LobbyNoticeChannel" xml:space="preserve">
+    <value>Connected game</value>
+  </data>
 </root>

@@ -7,6 +7,13 @@
 	     Android sans verrou multicast - Services/NetworkLocks). -->
 	<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 	<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+	<!-- Notification « Partie connectée en cours » (ConnectedGameService) : service au premier plan de type connectedDevice,
+	     qui garde la connexion pendant la veille. Android 14 exige aussi une permission préalable de ce type :
+	     CHANGE_WIFI_MULTICAST_STATE ci-dessus. POST_NOTIFICATIONS est demandée au premier lancement d'une partie
+	     connectée (Android 13+) ; refusée, la partie marche quand même. -->
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 	<!-- Photo de la figurine d'un guerrier (WarriorPhotos/MediaPicker) : appareil photo, et galerie sur Android 12
 	     et antérieur (le sélecteur de photos système, à partir d'Android 13, n'exige aucune permission). Caméra
 	     facultative : sans elle, seule la galerie est proposée, l'appli reste installable partout. -->

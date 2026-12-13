@@ -304,12 +304,12 @@ partie ; écran éteint 10 min, la connexion tient (test de veille D3).
   `LobbyResumeWhere` « Partie connectée chez {0} » / « Connected game at {0}'s » ; `LobbyResumeEnded` « La partie de {0} est
   terminée. Vos échanges se règlent à la table. » / « {0}'s game is over. Settle your exchanges at the table. ».
 
-- [ ] **Étape 1 : écrire le test d'intégration, constater l'échec, le faire passer.**
-- [ ] **Étape 2 : écrire la reprise dans `LobbySession` et la liste des bandes.**
-- [ ] **Étape 3 : build XamlC ; `scripts/check.sh` vert.**
+- [x] **Étape 1 : écrire le test d'intégration, constater l'échec, le faire passer.**
+- [x] **Étape 2 : écrire la reprise dans `LobbySession` et la liste des bandes.**
+- [x] **Étape 3 : build XamlC ; `scripts/check.sh` vert.**
 - [ ] **Étape 4 : recette** — téléphone invité, appli fermée (glissée) puis relancée : Reprendre ; idem après fermeture de
   l'hôte : message, bande toujours « en partie ».
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 5 : commiter.**
 
 ### Tâche 8 : notification « Partie connectée en cours » (Android)
 

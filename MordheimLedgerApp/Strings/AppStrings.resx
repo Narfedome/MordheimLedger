@@ -4253,6 +4253,18 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyConnectionLost" xml:space="preserve">
     <value>La connexion avec la partie est perdue. Vérifiez que vous êtes sur le même Wi-Fi que l'hôte.</value>
   </data>
+  <data name="LobbyResume" xml:space="preserve">
+    <value>Reprendre</value>
+  </data>
+  <data name="LobbyResumeWhere" xml:space="preserve">
+    <value>Partie connectée chez {0}</value>
+  </data>
+  <data name="LobbyResumeEnded" xml:space="preserve">
+    <value>La partie de {0} est terminée. Vos échanges se règlent à la table.</value>
+  </data>
+  <data name="A11yResumeWarband" xml:space="preserve">
+    <value>Reprendre la partie connectée, {0}</value>
+  </data>
   <data name="ConnectedGameEndedCaptives" xml:space="preserve">
     <value>Les échanges de captifs encore en cours se décident désormais à la table.</value>
   </data>

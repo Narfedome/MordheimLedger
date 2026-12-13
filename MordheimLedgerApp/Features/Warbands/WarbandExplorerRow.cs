@@ -16,12 +16,23 @@ public partial class WarbandRow : ObservableObject
 
     /// <summary>Nom accessible du bouton Jouer de la ligne : « Jouer, Les Roses Sanglantes » (un simple « Jouer »
     /// répété sur chaque ligne ne dit pas laquelle).</summary>
-    public string PlayAccessibleName => string.Format(LocalizationService.Instance[IsArchived ? "A11yViewWarband" : "A11yPlayWarband"], Name);
+    public string PlayAccessibleName => string.Format(LocalizationService.Instance[
+        IsArchived ? "A11yViewWarband" : CanResume ? "A11yResumeWarband" : "A11yPlayWarband"], Name);
 
     /// <summary>Bande archivée (onglet « Archivées ») : le bouton de la ligne la consulte au lieu de la jouer.</summary>
     public bool IsArchived => Warband.IsArchived;
 
-    public string OpenButtonText => LocalizationService.Instance[IsArchived ? "BtnView" : "BtnPlay"];
+    public string OpenButtonText => LocalizationService.Instance[IsArchived ? "BtnView" : CanResume ? "LobbyResume" : "BtnPlay"];
+
+    /// <summary>Hôte de la partie connectée que cette bande peut reprendre (appli relancée pendant la partie, décision 6) :
+    /// ligne ambre « Partie connectée chez … » et « Reprendre » au lieu de « Jouer ». Null sinon.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanResume), nameof(ResumeWhereText), nameof(OpenButtonText), nameof(PlayAccessibleName))]
+    private string? resumeHostName;
+
+    public bool CanResume => ResumeHostName is not null;
+
+    public string ResumeWhereText => CanResume ? string.Format(LocalizationService.Instance["LobbyResumeWhere"], ResumeHostName) : string.Empty;
 
     /// <summary>Ligne secondaire : type de bande · Valeur, ou date d'archivage pour une bande archivée.</summary>
     public string Subtitle => IsArchived && Warband.ArchivedAt is { } at

@@ -13,6 +13,10 @@ public sealed class LobbySession
 {
     private const string PlayerNameKey = "lobby_player_name";
 
+    /// <summary>Ticket de l'invité (LobbyRejoinTicket en JSON), gardé pour reprendre la partie après un relancement de
+    /// l'appli (décision 6).</summary>
+    private const string RejoinKey = "lobby_rejoin";
+
     private readonly ExchangeService _exchange;
     private readonly IWarbandService _warbands;
     private readonly Dictionary<string, (string Package, OpponentRoster Roster)> _opponents = new(StringComparer.Ordinal);
@@ -31,6 +35,53 @@ public sealed class LobbySession
     {
         _exchange = exchange;
         _warbands = warbands;
+        PendingRejoin = LobbyRejoinTicket.FromJson(Preferences.Default.Get<string?>(RejoinKey, null));
+    }
+
+    /// <summary>Invité : de quoi reprendre sa place dans la partie (« Reprendre » de la liste des bandes) ; null hors partie
+    /// connectée d'invité. Lu au lancement, écrit à l'arrivée dans la partie, effacé quand ce joueur la quitte ou qu'elle
+    /// se termine.</summary>
+    public LobbyRejoinTicket? PendingRejoin { get; private set; }
+
+    private void RememberRejoin(LobbyRejoinTicket? ticket)
+    {
+        PendingRejoin = ticket;
+        if (ticket is null) Preferences.Default.Remove(RejoinKey);
+        else Preferences.Default.Set(RejoinKey, ticket.ToJson());
+    }
+
+    /// <summary>Partie de cette bande abandonnée sans reprendre la partie connectée (« Annuler la partie ») : le ticket ne
+    /// sert plus.</summary>
+    public void ForgetRejoin(int warbandId)
+    {
+        if (PendingRejoin?.IsFor(warbandId) == true) RememberRejoin(null);
+    }
+
+    /// <summary>Appli relancée : reprend la place de ce joueur dans la partie de cette bande, avec le ticket gardé. Null si
+    /// la partie a repris ; sinon la raison du refus (joueur retiré ou parti, partie fermée, hôte injoignable), et le ticket
+    /// est effacé.</summary>
+    public async Task<LobbyCloseReason?> ResumeAsync(int warbandId)
+    {
+        if (PendingRejoin is not { } ticket || !ticket.IsFor(warbandId)) return LobbyCloseReason.ConnectionLost;
+        await LeaveAsync();
+        LobbyClient client;
+        try
+        {
+            client = await LobbyClient.RejoinAsync(ticket, LobbyTimings.Default);
+        }
+        catch (LobbyJoinException ex)
+        {
+            RememberRejoin(null);
+            return ex.Reason;
+        }
+        Attach(client, warbandId);
+        RememberRejoin(client.WithWarband(warbandId));
+        // La partie avait commencé, et « Avant la partie » était validé (bande « en partie ») : sa Fin de partie la quittera.
+        _started = true;
+        LocalGameStarted = true;
+        await ShareWarbandAsync();
+        NotifyChanged();
+        return null;
     }
 
     public ILobbyConnection? Connection { get; private set; }
@@ -173,6 +224,7 @@ public sealed class LobbySession
         await LeaveAsync();
         var client = await LobbyClient.JoinAsync(address, PlayerName, LobbyTimings.Default);
         Attach(client, warbandId);
+        RememberRejoin(client.WithWarband(warbandId));
         await ShareWarbandAsync();
     }
 
@@ -237,6 +289,7 @@ public sealed class LobbySession
     /// <summary>Quitte la partie (l'hôte la ferme pour tous) et efface les bandes adverses.</summary>
     public async Task LeaveAsync()
     {
+        RememberRejoin(null);
         if (Connection is not { } connection) return;
         Detach();
         try
@@ -304,6 +357,7 @@ public sealed class LobbySession
             connection.EventReceived -= OnEvent;
             connection.ConnectionChanged -= OnConnectionChanged;
         }
+        RememberRejoin(null);
         _previousState = LobbySnapshot.Empty;
         _disconnectedSince.Clear();
         UpdatePresenceClock();

@@ -27,14 +27,7 @@ public abstract partial class BaseViewModel : ObservableObject
     // page Shell à part - flèche retour sur Android - au lieu d'une carte superposée). Repli sur
     // Windows[0].Page uniquement pendant la fenêtre d'onboarding, avant que le Shell ne soit la page
     // active (OnboardingViewModel appelle déjà ShowActionSheetAsync à ce moment-là).
-    private static Page CurrentPage => (Page?)Shell.Current ?? Application.Current!.Windows[0].Page!;
-
-    /// <summary>Partie connectée de l'hôte qui se fermerait pour ces invités (LobbySession.GuestsLeftBehind) : « Fermer la
-    /// partie pour tous ? » (décision 7), Rester = faux. Vrai sans question s'il n'y a personne à laisser.</summary>
-    protected async Task<bool> ConfirmCloseForAllAsync(IReadOnlyList<string> guestsLeftBehind) =>
-        guestsLeftBehind.Count == 0
-        || await ConfirmAsync(Loc["LobbyCloseForAllTitle"], string.Format(Loc["LobbyCloseForAllConfirm"], string.Join(", ", guestsLeftBehind)),
-            Loc["LobbyClose"], Loc["LobbyStay"], destructive: true);
+    internal static Page CurrentPage => (Page?)Shell.Current ?? Application.Current!.Windows[0].Page!;
 
     protected Task<bool> ConfirmDeleteAsync(string itemName) =>
         ConfirmAsync(Loc["DialogDelete"], string.Format(Loc["DialogDeleteConfirm"], itemName), Loc["BtnDelete"], Loc["BtnCancel"], destructive: true);

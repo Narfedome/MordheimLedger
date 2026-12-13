@@ -206,7 +206,7 @@ public sealed class LobbySession
     public async Task FinishLocalGameAsync()
     {
         if (Connection is not { } connection) return;
-        if (LobbyPresence.OnLocalGameFinished(connection.IsHost) == LocalGameEnd.Leave)
+        if (!connection.IsHost)
         {
             await LeaveAsync();
             return;
@@ -344,7 +344,15 @@ public sealed class LobbySession
         }
         Changed?.Invoke();
         WeakReferenceMessenger.Default.Send(new LobbyChangedMessage());
-        await CloseIfEveryoneFinishedAsync();
+        try
+        {
+            await CloseIfEveryoneFinishedAsync();
+        }
+        catch (Exception ex)
+        {
+            // Lambda async passée à BeginInvokeOnMainThread = async void : une exception non rattrapée fermerait l'appli.
+            CrashLogger.LogException("LobbySession.OnStateChanged", ex);
+        }
     });
 
     /// <summary>Invité coupé (false) ou revenu (true) : le bandeau passe de « Reconnexion… » à « De retour dans la partie ».

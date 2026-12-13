@@ -89,14 +89,6 @@ public class LobbyPresenceTests
         Assert.Empty(LobbyPresence.GuestsLeftBehind(isHost: true, State(Host)));
     }
 
-    [Theory]
-    [InlineData(true, LocalGameEnd.WaitForGuests)]
-    [InlineData(false, LocalGameEnd.Leave)]
-    public void OnLocalGameFinished_HostWaits_GuestLeaves(bool isHost, LocalGameEnd expected)
-    {
-        Assert.Equal(expected, LobbyPresence.OnLocalGameFinished(isHost));
-    }
-
     [Fact]
     public void HostClosesByItself_FinishedAndLastGuestGone()
     {

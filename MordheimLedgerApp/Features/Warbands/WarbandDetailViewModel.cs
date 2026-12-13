@@ -441,16 +441,9 @@ public partial class WarbandDetailViewModel : BaseViewModel
         foreach (var player in _lobby.Opponents)
             Opponents.Add(new Lobby.OpponentRow(player.Id, player.Name, player.Warband!.Name,
                 string.Format(Loc["LobbyPlayerWarband"], player.Name, player.Warband.ArchetypeName, player.Warband.Rating),
-                player.Connected, showPresence ? PresenceText(player) : string.Empty, showPresence,
+                player.Connected, showPresence ? Lobby.LobbyTexts.Presence(player, _lobby.DisconnectedSince(player.Id)) : string.Empty,
+                showPresence,
                 CanRemove: isHost && !player.Connected));
-    }
-
-    private string PresenceText(Core.Lobby.LobbyPlayer player)
-    {
-        if (player.Connected) return Loc["LobbyConnected"];
-        var since = _lobby.DisconnectedSince(player.Id) ?? DateTime.UtcNow;
-        // Au moins 1 min : le joueur n'est annoncé qu'après un silence de 45 s.
-        return string.Format(Loc["LobbyDisconnectedSince"], Math.Max(1, (int)(DateTime.UtcNow - since).TotalMinutes));
     }
 
     /// <summary>Après chargement : lancer la partie d'un invité quand l'hôte vient de la commencer, et finir la partie
@@ -480,9 +473,8 @@ public partial class WarbandDetailViewModel : BaseViewModel
     private async Task CancelGame()
     {
         if (Warband is not { GameInProgress: true } warband) return;
-        if (!await ConfirmAsync(Loc["CancelGameTitle"], Loc["CancelGameConfirm"], Loc["CancelGameButton"], Loc["CancelGameKeep"], destructive: true)) return;
-        // Hôte d'une partie connectée : l'annuler la ferme pour les invités (décision 7).
-        if (_lobby.IsPlayingWith(warband.Id) && !await ConfirmCloseForAllAsync(_lobby.GuestsLeftBehind)) return;
+        // Hôte d'une partie connectée : l'annuler la ferme pour les invités, dit dans la même question (décision 7).
+        if (!await Lobby.LobbyConfirmations.CancelGameAsync(_lobby.IsPlayingWith(warband.Id) ? _lobby.GuestsLeftBehind : [])) return;
         warband.GameInProgress = false;
         await _warbandService.SaveWarbandAsync(warband);
         await _warbandService.ReplaceGameItemUsesAsync(warband.Id, Array.Empty<GameItemUse>());
@@ -497,7 +489,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
     {
         var guests = _lobby.GuestsLeftBehind;
         var confirmed = guests.Count > 0
-            ? await ConfirmCloseForAllAsync(guests)
+            ? await Lobby.LobbyConfirmations.CloseForAllAsync(guests)
             : await ConfirmAsync(Loc["LobbyLeaveTitle"], Loc["LobbyLeaveConfirm"], Loc["LobbyLeave"], Loc["BtnCancel"], destructive: true);
         if (confirmed) await _lobby.LeaveAsync();
     }
@@ -506,9 +498,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
     [RelayCommand]
     private async Task RemoveOpponent(Lobby.OpponentRow row)
     {
-        if (await ConfirmAsync(string.Format(Loc["LobbyRemoveTitle"], row.PlayerName), Loc["LobbyRemoveConfirm"], Loc["LobbyRemove"],
-                Loc["BtnCancel"], destructive: true))
-            await _lobby.RemovePlayerAsync(row.PlayerId);
+        if (await Lobby.LobbyConfirmations.RemovePlayerAsync(row.PlayerName)) await _lobby.RemovePlayerAsync(row.PlayerId);
     }
 
     /// <summary>"Rendre hostile" - Une Poignée d'Or (2026-09-01, Ulli &amp; Marquand uniquement, see

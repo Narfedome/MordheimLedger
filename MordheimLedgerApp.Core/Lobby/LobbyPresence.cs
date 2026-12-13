@@ -8,16 +8,6 @@ public enum PresenceChange
     Left,
 }
 
-/// <summary>Ce que fait la partie connectée quand la Fin de partie de ce joueur est enregistrée.</summary>
-public enum LocalGameEnd
-{
-    /// <summary>Invité : il quitte la partie.</summary>
-    Leave,
-
-    /// <summary>Hôte : la partie reste ouverte pour les invités qui n'ont pas fini (décision 7).</summary>
-    WaitForGuests,
-}
-
 /// <summary>Annonce à montrer aux autres joueurs : « X est déconnecté », « X est revenu », « X a quitté la partie ».</summary>
 public sealed record PresenceNotice(string PlayerId, string Name, PresenceChange Change);
 
@@ -53,9 +43,6 @@ public static class LobbyPresence
     /// non vide = demander « Fermer la partie pour tous ? » d'abord (décision 7). Toujours vide chez un invité.</summary>
     public static IReadOnlyList<string> GuestsLeftBehind(bool isHost, LobbySnapshot state) =>
         isHost ? [.. state.Players.Where(p => !p.IsHost).Select(p => p.Name)] : [];
-
-    /// <summary>Fin de partie de ce joueur enregistrée : l'invité quitte la partie, l'hôte attend les autres.</summary>
-    public static LocalGameEnd OnLocalGameFinished(bool isHost) => isHost ? LocalGameEnd.WaitForGuests : LocalGameEnd.Leave;
 
     /// <summary>L'hôte a fini sa partie et plus aucun invité n'y est : la partie se ferme seule.</summary>
     public static bool HostClosesByItself(bool isHost, bool localGameFinished, LobbySnapshot state) =>

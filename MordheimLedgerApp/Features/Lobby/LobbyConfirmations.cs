@@ -1,0 +1,39 @@
+using MordheimLedgerApp.Components.Dialogs;
+using MordheimLedgerApp.Services;
+
+namespace MordheimLedgerApp.Features.Lobby;
+
+/// <summary>Confirmations de la partie connectée, communes à la fiche de bande, à la liste des bandes et à la salle
+/// d'attente. L'action est toujours destructive (bouton rouge).</summary>
+public static class LobbyConfirmations
+{
+    private static LocalizationService Loc => LocalizationService.Instance;
+
+    /// <summary>Partie de l'hôte qui se fermerait pour ces invités (LobbySession.GuestsLeftBehind) : « Fermer la partie pour
+    /// tous ? » (décision 7), Rester = faux. Vrai sans question s'il n'y a personne à laisser.</summary>
+    public static async Task<bool> CloseForAllAsync(IReadOnlyList<string> guestsLeftBehind) =>
+        guestsLeftBehind.Count == 0
+        || await ConfirmAsync(Loc["LobbyCloseForAllTitle"], LeftBehindText(guestsLeftBehind), Loc["LobbyClose"], Loc["LobbyStay"]);
+
+    /// <summary>« Annuler la partie ? ». Chez l'hôte d'une partie connectée qui a encore des invités, la même question dit
+    /// aussi qu'elle se ferme pour eux (une seule confirmation, Rester / Annuler la partie).</summary>
+    public static Task<bool> CancelGameAsync(IReadOnlyList<string> guestsLeftBehind) =>
+        guestsLeftBehind.Count == 0
+            ? ConfirmAsync(Loc["CancelGameTitle"], Loc["CancelGameConfirm"], Loc["CancelGameButton"], Loc["CancelGameKeep"])
+            : ConfirmAsync(Loc["CancelGameTitle"],
+                $"{Loc["CancelGameConfirm"]}\n\n{Loc["CancelGameAlsoClosesForAll"]} {LeftBehindText(guestsLeftBehind)}",
+                Loc["CancelGameButton"], Loc["LobbyStay"]);
+
+    /// <summary>« Retirer X ? » (hôte, joueur déconnecté - décisions 16 et 17).</summary>
+    public static Task<bool> RemovePlayerAsync(string playerName) =>
+        ConfirmAsync(string.Format(Loc["LobbyRemoveTitle"], playerName), Loc["LobbyRemoveConfirm"], Loc["LobbyRemove"], Loc["BtnCancel"]);
+
+    /// <summary>« Marc n'a pas fini : ses échanges… » ou « Marc, Léa n'ont pas fini : leurs échanges… ».</summary>
+    private static string LeftBehindText(IReadOnlyList<string> guests) =>
+        string.Format(Loc[guests.Count == 1 ? "LobbyCloseForAllConfirmOne" : "LobbyCloseForAllConfirm"], string.Join(", ", guests));
+
+    private static async Task<bool> ConfirmAsync(string title, string message, string confirmLabel, string cancelLabel) =>
+        await DialogStack.Instance.PushAsync(
+            new ConfirmDialog(new ConfirmDialogViewModel(title, message, confirmLabel, cancelLabel, isDestructive: true)),
+            BaseViewModel.CurrentPage) is true;
+}

@@ -50,11 +50,12 @@ internal sealed class FakeConnectedGame : IConnectedGame
 
     public GameResult? SharedResult { get; set; }
 
-    public List<GameResult> Proposed { get; } = new();
+    /// <summary>Vainqueurs proposés (null = match nul).</summary>
+    public List<string?> Proposed { get; } = new();
 
-    public Task ProposeResultAsync(GameResult result)
+    public Task ProposeResultAsync(string? winnerPlayerId)
     {
-        Proposed.Add(result);
+        Proposed.Add(winnerPlayerId);
         return Task.CompletedTask;
     }
 

@@ -31,8 +31,9 @@ public interface IConnectedGame
     /// <summary>Premier vainqueur proposé par un joueur, null tant que personne n'a choisi.</summary>
     GameResult? SharedResult { get; }
 
-    /// <summary>Propose le vainqueur à tous, seulement si personne ne l'a fait avant.</summary>
-    Task ProposeResultAsync(GameResult result);
+    /// <summary>Propose le vainqueur à tous (null = match nul), seulement si personne ne l'a fait avant ; le lobby note
+    /// lui-même qui l'a choisi.</summary>
+    Task ProposeResultAsync(string? winnerPlayerId);
 
     /// <summary>L'état de la partie connectée a changé (joueurs, paquets, messages).</summary>
     event EventHandler? Changed;

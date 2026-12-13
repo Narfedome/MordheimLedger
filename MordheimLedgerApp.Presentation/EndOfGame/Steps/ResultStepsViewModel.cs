@@ -184,7 +184,7 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         _resultTouched = true;
         SelectWinnerRow(row);
         ResultChosenByText = string.Empty;
-        _ = _connected.ProposeResultAsync(new GameResult(row.PlayerId, _connected.LocalPlayerId ?? string.Empty));
+        _ = _connected.ProposeResultAsync(row.PlayerId);
     }
 
     /// <summary>Le premier vainqueur proposé pré-remplit le résultat tant que le joueur n'a pas choisi lui-même.</summary>
@@ -371,6 +371,13 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         OnPropertyChanged(nameof(HasOutOfActionLosses));
     }
 
+    /// <summary>Conséquences tirées (Dépendance, Stupidité…) puis objets perdus hors de combat (Habits de soie) : les
+    /// phrases d'Historique écrites à Terminer, reprises telles quelles par le Récap.</summary>
+    public IEnumerable<string> AfterBattleConsequenceLines() =>
+        AfterBattleRolls.Where(e => e.Outcome is not null).Select(e => $"{e.Warrior.Name} ({e.Item.Name}) : {e.ResultText}")
+            .Concat(OutOfActionLosses.Where(e => e.IsLost)
+                .Select(e => string.Format(Loc["HistoryOutOfActionLossSentence"], e.Item.Name, e.Warrior.Name)));
+
     [RelayCommand]
     private void AutoRollOutOfActionLoss(OutOfActionLossEntry entry) => entry.Roll = Random.Shared.Next(1, 7).ToString();
 
@@ -385,11 +392,7 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         if (!HasSingleUseStep) return;
         var results = AfterBattleRolls.Where(e => e.Outcome is not null)
             .Select(e => new AfterBattleResult(e.Warrior.Id, e.Item.Id, e.Outcome!)).ToList();
-        foreach (var entry in AfterBattleRolls.Where(e => e.Outcome is not null))
-            sentences.Add($"{entry.Warrior.Name} ({entry.Item.Name}) : {entry.ResultText}");
-
-        foreach (var loss in OutOfActionLosses.Where(e => e.IsLost))
-            sentences.Add(string.Format(Loc["HistoryOutOfActionLossSentence"], loss.Item.Name, loss.Warrior.Name));
+        sentences.AddRange(AfterBattleConsequenceLines());
 
         await _singleUse.FinishGameAsync(Warband.Id,
             _roster.ActiveWarriors.ToList(),

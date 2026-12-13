@@ -235,7 +235,7 @@ public class ResultStepsViewModelTests
         Assert.Equal([true, false, false], vm.WinnerOptions.Select(o => o.IsSelected));
         Assert.Equal(vm.ResultOptions[0], vm.SelectedResult);
         Assert.Equal(string.Empty, vm.ResultChosenByText);
-        Assert.Equal([new GameResult("me", "me")], _connected.Proposed);
+        Assert.Equal(["me"], _connected.Proposed);
     }
 
     [Fact]
@@ -275,7 +275,7 @@ public class ResultStepsViewModelTests
         vm.SelectWinnerCommand.Execute(vm.WinnerOptions[1]);
         vm.SelectedWinner = null;
 
-        Assert.Equal([new GameResult("marc", "me")], _connected.Proposed);
+        Assert.Equal(["marc"], _connected.Proposed);
         Assert.Same(vm.WinnerOptions[1], vm.SelectedWinner);
         Assert.Equal(vm.ResultOptions[1], vm.SelectedResult);
     }
@@ -549,6 +549,36 @@ public class ResultStepsViewModelTests
         Assert.Equal("en", call[4]);
     }
 
+    /// <summary>Lignes lues par le Récap : conséquences tirées puis objets perdus, sans les jets sans conséquence ni les
+    /// objets gardés.</summary>
+    [Fact]
+    public void SingleUse_AfterBattleConsequenceLines_RollsThenLosses()
+    {
+        var text = AppText.Instance;
+        var previous = text.Language;
+        try
+        {
+            text.Language = "fr";
+            var klaus = AddWarrior(1, "Klaus", isLeader: true, carried: (10, SilkClothes));
+            AddWarrior(2, "Otto");
+            _uses.Add(new GameItemUse { WarriorId = 1, EquipmentItemId = Mandrake.Id });
+            _uses.Add(new GameItemUse { WarriorId = 2, EquipmentItemId = Mandrake.Id });
+            _roster.OutOfAction.Add(klaus);
+            var vm = Open();
+            vm.BuildAfterBattleRolls();
+            vm.AfterBattleRolls[0].Roll = "1";
+            vm.AfterBattleRolls[1].Roll = "6";
+            vm.OutOfActionLosses[0].Roll = "2";
+
+            Assert.Equal(["Klaus (Racine de Mandragore) : Gagne Stupidité définitivement.", "Habits de soie de Klaus sont perdus"],
+                vm.AfterBattleConsequenceLines());
+        }
+        finally
+        {
+            text.Language = previous;
+        }
+    }
+
     [Fact]
     public void SingleUse_AfterBattleRolls_KeptWhenRebuilt()
     {
@@ -649,7 +679,7 @@ public class ResultStepsViewModelTests
 
         vm.SelectWinnerCommand.Execute(vm.WinnerOptions[1]);
 
-        Assert.Equal([new GameResult("marc", "me")], _connected.Proposed);
+        Assert.Equal(["marc"], _connected.Proposed);
         Assert.Equal(string.Empty, vm.ResultChosenByText);
     }
 

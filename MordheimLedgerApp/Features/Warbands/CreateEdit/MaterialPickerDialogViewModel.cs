@@ -33,7 +33,7 @@ public partial class MaterialPickerDialogViewModel : DialogViewModel<bool>
     public static async Task<List<MaterialChoice>> BuildChoicesAsync(ILibraryReader libraryService, IEnumerable<EquipmentItem> items, bool alreadyHasFreeDagger, bool allowBlessing = true)
     {
         var batch = items.ToList();
-        if (!batch.Any(IsWeapon)) return [];
+        if (!batch.Any(MaterialChoices.IsWeapon)) return [];
         var rules = await libraryService.GetSpecialRulesAsync(LocalizationService.Instance.Language);
         return MaterialChoices.Build(batch, rules, alreadyHasFreeDagger, allowBlessing, LocalizationService.Instance["WarriorsMaterialNormal"]);
     }
@@ -42,10 +42,6 @@ public partial class MaterialPickerDialogViewModel : DialogViewModel<bool>
     /// dialog n'a pas été validé (confirmed != true).</summary>
     public static List<(SpecialRule? Material, SpecialRule? Blessing)> ResolveChoices(IEnumerable<EquipmentItem> items, IReadOnlyList<MaterialChoice> choices, bool? confirmed) =>
         MaterialChoices.Resolve(items, confirmed == true ? choices : null);
-
-    /// <summary>Armes concernées par ce dialog : sans arme, pas de lecture des règles spéciales.</summary>
-    private static bool IsWeapon(EquipmentItem item) =>
-        item.Category is EquipmentCategory.MeleeWeapon or EquipmentCategory.MissileWeapon or EquipmentCategory.BlackPowderWeapon;
 
     [RelayCommand]
     private void SelectMaterial(MaterialOptionRow row) => row.Owner.Select(row);

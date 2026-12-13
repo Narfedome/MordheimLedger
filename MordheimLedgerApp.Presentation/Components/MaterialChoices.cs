@@ -63,7 +63,7 @@ public static class MaterialChoices
         return result;
     }
 
-    /// <summary>Armes concernées par le dialog des matériaux.</summary>
-    private static bool IsWeapon(EquipmentItem item) =>
+    /// <summary>Armes concernées par le dialog des matériaux : sans arme, rien à demander.</summary>
+    public static bool IsWeapon(EquipmentItem item) =>
         item.Category is EquipmentCategory.MeleeWeapon or EquipmentCategory.MissileWeapon or EquipmentCategory.BlackPowderWeapon;
 }

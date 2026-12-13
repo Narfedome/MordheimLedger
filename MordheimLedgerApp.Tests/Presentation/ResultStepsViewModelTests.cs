@@ -1,5 +1,7 @@
+using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
@@ -40,6 +42,30 @@ public class ResultStepsViewModelTests
         },
     };
     private static readonly EquipmentItem SilkClothes = new() { Id = 5, Name = "Habits de soie", LostAfterOutOfActionOn = 3, LostAfterOutOfActionLeaderOnly = true };
+    private static readonly EquipmentItem Dagger = new() { Id = 6, Name = "Dague", Cost = 2, Category = EquipmentCategory.MeleeWeapon, IsFreeDagger = true };
+    private static readonly SpecialRule Blessing = new() { Id = 51, Name = "Arme bénie", OfficialId = OfficialIds.BlessedWeaponRule, CostMultiplier = 1 };
+
+    /// <summary>Table 2D6 : 2-3 dépendance, 4-5 Force +1, 6 caractéristique sans champ, 11 règle locale absente du
+    /// catalogue, 12 règle officielle absente du catalogue ; 7-10 sans conséquence.</summary>
+    private static readonly EquipmentItem Shadow = new()
+    {
+        Id = 8,
+        Name = "Ombre Cramoisie",
+        SingleUse = new SingleUseProfile
+        {
+            Timing = SingleUseTiming.BeforeBattle,
+            AfterBattleDiceCount = 2,
+            AfterBattleDiceSides = 6,
+            AfterBattle =
+            [
+                new AfterBattleOutcome { Min = 2, Max = 3, Kind = AfterBattleOutcomeKind.Addiction },
+                new AfterBattleOutcome { Min = 4, Max = 5, Kind = AfterBattleOutcomeKind.CharacteristicChange, Field = CharacteristicField.Strength, Delta = 1 },
+                new AfterBattleOutcome { Min = 6, Max = 6, Kind = AfterBattleOutcomeKind.CharacteristicChange },
+                new AfterBattleOutcome { Min = 11, Max = 11, Kind = AfterBattleOutcomeKind.GainSpecialRule, SpecialRuleLocalId = 999 },
+                new AfterBattleOutcome { Min = 12, Max = 12, Kind = AfterBattleOutcomeKind.GainSpecialRule, SpecialRuleId = "rule.unknown" },
+            ],
+        },
+    };
 
     private readonly Warband _warband = new() { Id = 7, WarbandArchetypeId = 12, Treasury = 100, GameInProgress = true };
     private readonly FakeEndOfGameDialogs _dialogs = new();
@@ -72,7 +98,8 @@ public class ResultStepsViewModelTests
     private ResultStepsViewModel Open(int treasury = 100, int wyrdstone = 0, params ReserveLine[] reserve)
     {
         var vm = Create(treasury, wyrdstone, reserve);
-        vm.Load(_warband, new ResultCatalog([Sword, Rope, Herbs, Mandrake, SilkClothes], [Gromril, Stupidity, HomeMadeRule], _uses), _roster);
+        vm.Load(_warband, new ResultCatalog([Sword, Rope, Herbs, Mandrake, SilkClothes, Dagger, Shadow], [Gromril, Stupidity, HomeMadeRule, Blessing], _uses),
+            _roster);
         return vm;
     }
 
@@ -627,6 +654,173 @@ public class ResultStepsViewModelTests
 
         Assert.Empty(context.Sentences);
         Assert.Empty(_singleUseCalls.Calls);
+    }
+
+    [Fact]
+    public void Opening_EmptyTextsAndNoRolls()
+    {
+        var vm = Open();
+        var changes = new List<string?>();
+        vm.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        vm.BuildAfterBattleRolls();
+
+        Assert.Equal((string.Empty, string.Empty, string.Empty), (vm.ScenarioGoldText, vm.ScenarioWyrdstoneText, vm.ResultChosenByText));
+        Assert.False(vm.HasAfterBattleRolls);
+        Assert.False(vm.HasOutOfActionLosses);
+        Assert.Contains(nameof(ResultStepsViewModel.HasAfterBattleRolls), changes);
+        Assert.Contains(nameof(ResultStepsViewModel.HasOutOfActionLosses), changes);
+    }
+
+    [Fact]
+    public void Connected_SharedResultThenSameWinnerChosen_Proposed()
+    {
+        StartConnectedGame();
+        var vm = Open();
+        var changes = new List<string?>();
+        vm.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        _connected.SharedResult = new GameResult("marc", "marc");
+        _connected.RaiseChanged();
+        Assert.Contains(nameof(ResultStepsViewModel.SelectedWinner), changes);
+
+        vm.SelectWinnerCommand.Execute(vm.WinnerOptions[1]);
+
+        Assert.Equal([new GameResult("marc", "me")], _connected.Proposed);
+        Assert.Equal(string.Empty, vm.ResultChosenByText);
+    }
+
+    [Fact]
+    public void ScenarioWyrdstoneOnly_ShownInRecap()
+    {
+        var vm = Open();
+
+        vm.ScenarioWyrdstoneText = "1";
+
+        Assert.True(vm.HasScenarioRewardsRecap);
+    }
+
+    [Fact]
+    public async Task ScenarioReward_Dagger_NotFreeAndNeverBlessed()
+    {
+        var vm = Open();
+        IReadOnlyList<MordheimLedgerApp.Presentation.Components.MaterialChoice> offered = [];
+        _dialogs.PickedEquipment = () => [Dagger];
+        _dialogs.PickedMaterials = choices =>
+        {
+            offered = choices;
+            return choices;
+        };
+
+        await vm.AddScenarioItemCommand.ExecuteAsync(null);
+
+        var dagger = Assert.Single(offered);
+        Assert.Equal(Dagger.Cost, dagger.SelectedCost);
+        Assert.False(dagger.CanBeBlessed);
+        Assert.Equal(Text("WarriorsMaterialNormal"), dagger.Options[0].Name);
+    }
+
+    [Fact]
+    public void SingleUse_UnknownOrPlainItems_NoRoll()
+    {
+        AddWarrior(1, "Klaus");
+        _uses.Add(new GameItemUse { WarriorId = 1, EquipmentItemId = 404 });
+        _uses.Add(new GameItemUse { WarriorId = 1, EquipmentItemId = Sword.Id });
+        var vm = Open();
+
+        vm.BuildAfterBattleRolls();
+
+        Assert.Empty(vm.AfterBattleRolls);
+    }
+
+    [Fact]
+    public void SingleUse_TwoDiceRoll_BoundsAndOutcomes()
+    {
+        AddWarrior(1, "Klaus");
+        _uses.Add(new GameItemUse { WarriorId = 1, EquipmentItemId = Shadow.Id });
+        var vm = Open();
+        vm.BuildAfterBattleRolls();
+        var entry = Assert.Single(vm.AfterBattleRolls);
+
+        Assert.Equal("2D6", entry.DicePlaceholder);
+        Assert.Equal((string.Empty, false, string.Empty), (entry.Roll, entry.HasResult, entry.ResultText));
+        entry.Roll = "1";
+        Assert.Equal((null, false, string.Empty), (entry.Total, entry.HasResult, entry.ResultText));
+        entry.Roll = "13";
+        Assert.Null(entry.Total);
+        entry.Roll = "2";
+        Assert.Equal((2, true, Text("SingleUseOutcomeAddiction")), (entry.Total, entry.HasResult, entry.ResultText));
+        entry.Roll = "5";
+        Assert.Equal(Text("SingleUseOutcomeCharacteristic", AppText.Instance["StatStrengthAbbr"], "+1"), entry.ResultText);
+        entry.Roll = "6";
+        Assert.Equal(Text("SingleUseOutcomeNone"), entry.ResultText);
+        entry.Roll = "11";
+        Assert.Equal(Text("SingleUseOutcomeRule", "?"), entry.ResultText);
+        entry.Roll = "12";
+        Assert.Equal((12, Text("SingleUseOutcomeRule", "?")), (entry.Total, entry.ResultText));
+    }
+
+    [Fact]
+    public void SingleUse_OneDie_Placeholder()
+    {
+        AddWarrior(1, "Klaus");
+        _uses.Add(new GameItemUse { WarriorId = 1, EquipmentItemId = Mandrake.Id });
+        var vm = Open();
+
+        vm.BuildAfterBattleRolls();
+
+        Assert.Equal("D6", vm.AfterBattleRolls[0].DicePlaceholder);
+    }
+
+    /// <summary>Le dé tiré est aléatoire : 300 tirages rendent la probabilité de manquer un 6 sur 1D6 (ou un total au-delà de
+    /// 6 sur 2D6) négligeable (moins de 1e-20).</summary>
+    [Fact]
+    public void SingleUse_AutoRoll_ReachesEveryFace()
+    {
+        AddWarrior(1, "Klaus");
+        AddWarrior(2, "Otto");
+        _uses.Add(new GameItemUse { WarriorId = 1, EquipmentItemId = Mandrake.Id });
+        _uses.Add(new GameItemUse { WarriorId = 2, EquipmentItemId = Shadow.Id });
+        var vm = Open();
+        vm.BuildAfterBattleRolls();
+        var (oneDie, twoDice) = (vm.AfterBattleRolls[0], vm.AfterBattleRolls[1]);
+
+        var oneDieRolls = new HashSet<int>();
+        var twoDiceRolls = new HashSet<int>();
+        for (var i = 0; i < 300; i++)
+        {
+            vm.AutoRollAfterBattleCommand.Execute(oneDie);
+            vm.AutoRollAfterBattleCommand.Execute(twoDice);
+            oneDieRolls.Add(int.Parse(oneDie.Roll));
+            twoDiceRolls.Add(int.Parse(twoDice.Roll));
+        }
+
+        Assert.Equal([1, 2, 3, 4, 5, 6], oneDieRolls.Order());
+        Assert.InRange(twoDiceRolls.Min(), 2, 12);
+        Assert.InRange(twoDiceRolls.Max(), 7, 12);
+    }
+
+    [Fact]
+    public void SingleUse_OutOfActionLoss_BoundsAndKeptWhenRebuilt()
+    {
+        var leader = AddWarrior(1, "Klaus", isLeader: true, carried: (10, SilkClothes));
+        _roster.OutOfAction.Add(leader);
+        var vm = Open();
+        vm.BuildAfterBattleRolls();
+        var loss = vm.OutOfActionLosses[0];
+        Assert.Equal((string.Empty, false, false, string.Empty), (loss.Roll, loss.HasResult, loss.IsLost, loss.ResultText));
+
+        loss.Roll = "0";
+        Assert.Equal((false, string.Empty), (loss.HasResult, loss.ResultText));
+        loss.Roll = "7";
+        Assert.False(loss.HasResult);
+        loss.Roll = "1";
+        Assert.Equal((true, true), (loss.HasResult, loss.IsLost));
+        loss.Roll = "6";
+        Assert.Equal((true, false, Text("SingleUseOutOfActionKept")), (loss.HasResult, loss.IsLost, loss.ResultText));
+
+        vm.BuildAfterBattleRolls();
+
+        Assert.Equal("6", Assert.Single(vm.OutOfActionLosses).Roll);
     }
 
     /// <summary>Guerriers donnés par le test ; hors de combat et morts posés à la main.</summary>

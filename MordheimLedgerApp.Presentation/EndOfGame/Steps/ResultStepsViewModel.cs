@@ -241,8 +241,6 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
     private async Task AddScenarioItem()
     {
         var items = await Dialogs.PickEquipmentAsync(Warband.WarbandArchetypeId, allowCreate: false, unrestricted: true);
-        if (items.Count == 0) return;
-
         var choices = MaterialChoices.Build(items, _catalog.SpecialRules, alreadyHasFreeDagger: true, allowBlessing: false,
             Loc["WarriorsMaterialNormal"]);
         var confirmed = choices.Count > 0 ? await Dialogs.PickMaterialsAsync(choices) : null;

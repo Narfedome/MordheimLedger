@@ -74,6 +74,13 @@ public sealed class LobbySession
             RememberRejoin(null);
             return ex.Reason;
         }
+        catch (Exception ex)
+        {
+            // Toute autre erreur : hôte vu injoignable, comme un refus ordinaire.
+            CrashLogger.LogException("LobbySession.ResumeAsync", ex);
+            RememberRejoin(null);
+            return LobbyCloseReason.ConnectionLost;
+        }
         Attach(client, warbandId);
         RememberRejoin(client.WithWarband(warbandId));
         // La partie avait commencé, et « Avant la partie » était validé (bande « en partie ») : sa Fin de partie la quittera.

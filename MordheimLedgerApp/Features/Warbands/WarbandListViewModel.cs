@@ -216,10 +216,10 @@ public partial class WarbandListViewModel : BaseViewModel
     /// relancée) : elle propose « Reprendre ».</summary>
     private void UpdateResumableRows()
     {
-        var ticket = _lobby.IsActive ? null : _lobby.PendingRejoin;
+        var ticket = _lobby.PendingRejoin;
         foreach (var row in _allRows)
-            row.ResumeHostName = ticket is not null && ticket.IsFor(row.Warband.Id) && row.Warband.GameInProgress && !row.IsArchived
-                ? ticket.HostName
+            row.ResumeHostName = LobbyResume.CanResume(ticket, row.Warband.Id, row.Warband.GameInProgress, row.IsArchived, _lobby.IsActive)
+                ? ticket!.HostName
                 : null;
     }
 
@@ -233,8 +233,7 @@ public partial class WarbandListViewModel : BaseViewModel
         if (refused is { } reason)
         {
             UpdateResumableRows();
-            // Joueur retiré ou parti : la raison dit mieux ce qui s'est passé que « la partie est terminée ».
-            await ShowInfoAsync(Loc["LobbyTitle"], reason is LobbyCloseReason.Removed or LobbyCloseReason.Left
+            await ShowInfoAsync(Loc["LobbyTitle"], LobbyResume.Refusal(reason) == ResumeRefusal.PlaceLost
                 ? Loc[Lobby.LobbyTexts.CloseReasonKey(reason)]
                 : string.Format(Loc["LobbyResumeEnded"], hostName));
             return;

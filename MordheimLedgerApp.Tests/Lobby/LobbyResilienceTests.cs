@@ -207,10 +207,25 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task LeftGuest_CannotRejoinWithToken()
+    public async Task GuestLeftBeforeStart_IsForgotten_RejoinTreatedAsUnknown()
     {
         var marc = await JoinAsync("Marc");
         var ticket = marc.Ticket;
+
+        await marc.LeaveAsync();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is null);
+
+        var refused = await Assert.ThrowsAsync<LobbyJoinException>(() => RejoinAsync(ticket));
+        Assert.Equal(LobbyCloseReason.WrongCode, refused.Reason);
+    }
+
+    [Fact]
+    public async Task GuestLeftAfterStart_CannotRejoinWithToken()
+    {
+        var marc = await JoinAsync("Marc");
+        var ticket = marc.Ticket;
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State.Started);
 
         await marc.LeaveAsync();
         await WaitUntilAsync(() => HostSees(marc.PlayerId) is null);
@@ -225,6 +240,8 @@ public class LobbyResilienceTests : IAsyncLifetime
         var relay = Relay();
         var marc = await JoinAsync("Marc", relay);
         var julie = await JoinAsync("Julie");
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State.Started);
         var closed = new ConcurrentQueue<LobbyCloseReason>();
         marc.Closed += closed.Enqueue;
         relay.Cut();
@@ -256,10 +273,12 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Remove_DropsQueuedMessages()
+    public async Task Remove_NothingDeliveredToRemovedGuest()
     {
         var relay = Relay();
         var marc = await JoinAsync("Marc", relay);
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State.Started);
         var ticket = marc.Ticket with { Port = _host.Port };
         var toMarc = new ConcurrentQueue<string>();
         marc.EventReceived += e => toMarc.Enqueue(e.Payload);
@@ -286,6 +305,8 @@ public class LobbyResilienceTests : IAsyncLifetime
     {
         var relay = Relay();
         var marc = await JoinAsync("Marc", relay);
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State.Started);
         var closed = new ConcurrentQueue<LobbyCloseReason>();
         marc.Closed += closed.Enqueue;
 

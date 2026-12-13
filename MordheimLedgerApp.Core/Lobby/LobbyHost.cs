@@ -45,8 +45,9 @@ public interface ILobbyConnection : IAsyncDisposable
 /// partie en UDP (LobbyDiscovery). Sans serveur : l'hôte est l'un des appareils de la table.
 /// Partie résiliente : un invité coupé (erreur ou silence) garde sa place, marquée déconnectée, sans limite de temps ; les
 /// messages qui lui sont adressés l'attendent et lui sont remis à son retour, reconnu par le jeton remis à son arrivée.
-/// Seuls son départ (leave), son retrait par l'hôte (RemoveAsync) ou la fermeture de la partie libèrent sa place ; un
-/// joueur parti ou retiré qui revient avec son jeton est refusé (Left, Removed).</summary>
+/// Seuls son départ (leave), son retrait par l'hôte (RemoveAsync) ou la fermeture de la partie libèrent sa place. Après
+/// le début de la partie, un joueur parti ou retiré qui revient avec son jeton est refusé (Left, Removed) ; avant, il est
+/// oublié et peut revenir comme nouveau joueur.</summary>
 public sealed class LobbyHost : ILobbyConnection
 {
     public const int MaxPlayers = 4;
@@ -72,7 +73,7 @@ public sealed class LobbyHost : ILobbyConnection
     private readonly List<LobbyPlayer> _players = [];
     private readonly Dictionary<string, string> _packages = new(StringComparer.Ordinal);
 
-    /// <summary>Joueurs partis ou retirés, par Id : jeton et raison du refus à leur retour.</summary>
+    /// <summary>Joueurs partis ou retirés après le début de la partie, par Id : jeton et raison du refus à leur retour.</summary>
     private readonly Dictionary<string, (string RejoinToken, LobbyCloseReason Reason)> _departed = new(StringComparer.Ordinal);
     private bool _started;
     private bool _closed;
@@ -136,7 +137,7 @@ public sealed class LobbyHost : ILobbyConnection
     }
 
     /// <summary>Retire un invité déconnecté (« Retirer ») : sa place, sa bande et les messages qui l'attendaient sont
-    /// oubliés, et son retour est refusé (Removed). Faux, sans effet, si le joueur est connecté ou inconnu.</summary>
+    /// oubliés, et son retour est refusé (Removed après le début de la partie, WrongCode avant). Faux, sans effet, si le joueur est connecté ou inconnu.</summary>
     public async Task<bool> RemoveAsync(string playerId)
     {
         lock (_gate)
@@ -378,13 +379,14 @@ public sealed class LobbyHost : ILobbyConnection
         await BroadcastAsync();
     }
 
-    /// <summary>Libère la place (sa file de messages part avec elle) et retient le refus à opposer à son retour. Sous _gate.</summary>
+    /// <summary>Libère la place (sa file de messages part avec elle). Partie commencée : retient le refus à opposer à son
+    /// retour ; avant, le joueur est oublié complètement. Sous _gate.</summary>
     private void ForgetSeat(Seat seat, LobbyCloseReason reason)
     {
         _seats.Remove(seat);
         _players.RemoveAll(p => p.Id == seat.Id);
         _packages.Remove(seat.Id);
-        _departed[seat.Id] = (seat.RejoinToken, reason);
+        if (_started) _departed[seat.Id] = (seat.RejoinToken, reason);
     }
 
     /// <summary>Sous _gate.</summary>

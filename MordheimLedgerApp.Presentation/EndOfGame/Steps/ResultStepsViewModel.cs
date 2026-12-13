@@ -349,10 +349,14 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         AfterBattleRolls.Clear();
         foreach (var use in _catalog.GameItemUses.Where(u => !u.WithoutEffect))
         {
-            if (use.WarriorId is not { } warriorId || !warriors.TryGetValue(warriorId, out var warrior)) continue;
-            if (!catalog.TryGetValue(use.EquipmentItemId, out var item) || item.SingleUse is null) continue;
-            if (SingleUseRules.AfterBattleDice(item.SingleUse) is not { } dice) continue;
-            var entry = new AfterBattleRollEntry(warrior, item, dice.Count, dice.Sides, RuleName, Loc);
+            // Une condition par ligne : un mutant de « || » ou de « is not { } x » ne compile pas (variable non assignée).
+            if (use.WarriorId is null) continue;
+            if (!warriors.TryGetValue(use.WarriorId.Value, out var warrior)) continue;
+            if (!catalog.TryGetValue(use.EquipmentItemId, out var item)) continue;
+            if (item.SingleUse is null) continue;
+            var dice = SingleUseRules.AfterBattleDice(item.SingleUse);
+            if (dice is null) continue;
+            var entry = new AfterBattleRollEntry(warrior, item, dice.Value.Count, dice.Value.Sides, RuleName, Loc);
             if (previous.TryGetValue((warrior.Id, item.Id), out var roll)) entry.Roll = roll;
             AfterBattleRolls.Add(entry);
         }

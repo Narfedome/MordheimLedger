@@ -307,7 +307,7 @@ partie ; écran éteint 10 min, la connexion tient (test de veille D3).
 - [x] **Étape 1 : écrire le test d'intégration, constater l'échec, le faire passer.**
 - [x] **Étape 2 : écrire la reprise dans `LobbySession` et la liste des bandes.**
 - [x] **Étape 3 : build XamlC ; `scripts/check.sh` vert.**
-- [ ] **Étape 4 : recette** — téléphone invité, appli fermée (glissée) puis relancée : Reprendre ; idem après fermeture de
+- [x] **Étape 4 : recette** — téléphone invité, appli fermée (glissée) puis relancée : Reprendre ; idem après fermeture de
   l'hôte : message, bande toujours « en partie ».
 - [x] **Étape 5 : commiter.**
 

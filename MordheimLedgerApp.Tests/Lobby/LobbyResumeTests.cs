@@ -62,7 +62,7 @@ public class LobbyResumeTests
     [Fact]
     public void LostByEntering_NoTicket_IsFalse()
     {
-        Assert.False(LobbyResume.LostByEntering(null, null, enteringWarbandId: 8));
+        Assert.False(LobbyResume.LostByEntering(null, InGame(7), enteringWarbandId: 8));
     }
 
     [Fact]

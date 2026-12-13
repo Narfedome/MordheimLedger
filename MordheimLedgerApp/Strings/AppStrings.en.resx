@@ -4502,6 +4502,9 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="LobbyNoticeText" xml:space="preserve">
     <value>At {0}'s · {1} players</value>
   </data>
+  <data name="LobbyNoticeTextOne" xml:space="preserve">
+    <value>At {0}'s · 1 player</value>
+  </data>
   <data name="LobbyNoticeChannel" xml:space="preserve">
     <value>Connected game</value>
   </data>

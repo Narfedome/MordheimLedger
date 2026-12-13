@@ -22,15 +22,31 @@ public sealed class ConnectedGameService : Service
     internal static string Title { get; set; } = string.Empty;
     internal static string Text { get; set; } = string.Empty;
 
+    /// <summary>Vrai une fois StartForeground appelé : le service peut alors être arrêté par StopService.</summary>
     public static bool IsRunning { get; private set; }
+
+    /// <summary>Arrêt demandé (Hide) pendant que le démarrage était en cours : OnStartCommand passe quand même au premier
+    /// plan, puis s'arrête. Un service lancé par StartForegroundService et arrêté avant StartForeground fait planter
+    /// l'appli (Android 9+, « did not then call Service.startForeground() »).</summary>
+    internal static bool StopRequested { get; set; }
 
     public override IBinder? OnBind(Intent? intent) => null;
 
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
+        // StartForeground d'abord, toujours : ni l'arrêt demandé ni une notification mal construite ne l'évitent.
+        Notification notification;
         try
         {
-            var notification = BuildNotification(this);
+            notification = BuildNotification(this);
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.LogException("ConnectedGameService.BuildNotification", ex);
+            notification = MinimalNotification(this);
+        }
+        try
+        {
             if (OperatingSystem.IsAndroidVersionAtLeast(29))
                 StartForeground(NotificationId, notification, ForegroundService.TypeConnectedDevice);
             else
@@ -42,9 +58,29 @@ public sealed class ConnectedGameService : Service
             // Refusé par le système (permission manquante, appli en arrière-plan) : la partie continue, sans notification.
             CrashLogger.LogException("ConnectedGameService.OnStartCommand", ex);
             StopSelf();
+            return StartCommandResult.NotSticky;
+        }
+        if (StopRequested)
+        {
+            StopRequested = false;
+            StopForegroundAndSelf();
         }
         // Appli tuée malgré tout : la partie est perdue avec elle, inutile de relancer le service seul.
         return StartCommandResult.NotSticky;
+    }
+
+    private void StopForegroundAndSelf()
+    {
+        StopForeground(StopForegroundFlags.Remove);
+        StopSelf();
+    }
+
+    /// <summary>Repli si la notification complète ne se construit pas : de quoi appeler StartForeground quand même.</summary>
+    private static Notification MinimalNotification(Context context)
+    {
+        var builder = new NotificationCompat.Builder(context, ChannelId);
+        builder.SetSmallIcon(Resource.Mipmap.appicon_foreground);
+        return builder.Build() ?? throw new InvalidOperationException("Notification non construite");
     }
 
     public override void OnDestroy()
@@ -91,7 +127,7 @@ public sealed class AndroidConnectedGameNotice : IConnectedGameNotice
 
     public void Show(string hostName, int players)
     {
-        var text = string.Format(LocalizationService.Instance["LobbyNoticeText"], hostName, players);
+        var text = string.Format(LocalizationService.Instance[players == 1 ? "LobbyNoticeTextOne" : "LobbyNoticeText"], hostName, players);
         if (ConnectedGameService.IsRunning && text == ConnectedGameService.Text) return;
         ConnectedGameService.Title = LocalizationService.Instance["LobbyNoticeTitle"];
         ConnectedGameService.Text = text;
@@ -103,6 +139,7 @@ public sealed class AndroidConnectedGameNotice : IConnectedGameNotice
             else
             {
                 AskPermissionOnce();
+                ConnectedGameService.StopRequested = false;
                 ContextCompat.StartForegroundService(context, new Intent(context, typeof(ConnectedGameService)));
             }
         }
@@ -113,8 +150,15 @@ public sealed class AndroidConnectedGameNotice : IConnectedGameNotice
         }
     }
 
+    /// <summary>Déjà au premier plan : arrêté tout de suite. Démarrage encore en cours (Héberger puis Quitter aussitôt) :
+    /// pas de StopService, qui ferait planter l'appli ; le service s'arrête de lui-même après son StartForeground.</summary>
     public void Hide()
     {
+        if (!ConnectedGameService.IsRunning)
+        {
+            ConnectedGameService.StopRequested = true;
+            return;
+        }
         var context = Android.App.Application.Context;
         context.StopService(new Intent(context, typeof(ConnectedGameService)));
     }

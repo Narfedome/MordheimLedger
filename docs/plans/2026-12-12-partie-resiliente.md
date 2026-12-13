@@ -327,12 +327,12 @@ partie ; écran éteint 10 min, la connexion tient (test de veille D3).
   `LobbyNoticeText` « Chez {0} · {1} joueurs » / « At {0}'s · {1} players ».
 - Modifier : `MordheimLedgerApp/Platforms/Android/proguard_xamarin_obfuscate.cfg` si R8 retire le service (vérifier en Release).
 
-- [ ] **Étape 1 : écrire le service, la permission et le branchement.**
-- [ ] **Étape 2 : build Android Release (R8) ; `scripts/check.sh` vert.**
+- [x] **Étape 1 : écrire le service, la permission et le branchement.**
+- [x] **Étape 2 : build Android Release (R8) ; `scripts/check.sh` vert.**
 - [ ] **Étape 3 : recette de veille D3** — partie connectée PC hôte / téléphone invité, écran du téléphone éteint 10 min,
   puis l'inverse (téléphone hôte, écran éteint 10 min) : relever si un « déconnecté » apparaît, combien de temps, et si la
   partie survit ; même chose sans la notification (permission refusée) pour mesurer le gain.
-- [ ] **Étape 4 : commiter.** Rappeler à l'utilisateur la déclaration Google Play du service au premier plan (vidéo) avant la release.
+- [x] **Étape 4 : commiter.** Rappeler à l'utilisateur la déclaration Google Play du service au premier plan (vidéo) avant la release.
 
 ---
 

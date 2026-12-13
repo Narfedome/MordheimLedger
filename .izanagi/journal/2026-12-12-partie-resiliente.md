@@ -62,3 +62,10 @@
 - Tâche 7 : tour de correction 1/3 (1 traité, 0 ouvert : règles de reprise dans Core `LobbyResume` avec 11 tests unitaires ; erreur inattendue de `RejoinAsync` = refus ordinaire, commits 6492aa4..2099412)
 - Tâche 7 : mineur : Jugement — écarts au brief justifiés (`ResumeAsync` renvoie la raison, `ForgetRejoin` dans Annuler la partie, clé `A11yResumeWarband`) ; rejoindre ou héberger une autre partie efface sans message la reprise en attente d'une autre bande (l'hôte de celle-ci garde la place jusqu'à Retirer). Étape 4 (recette) reportée au test ciblé.
 - Tâche 7 : terminée (commits 747dde2..2099412, 2 constats notés)
+- Tâche 8 : base fca999c.
+- Tâche 8 : tour de correction 1/3 (Nit traité, 1 ouvert : Important « arrêt avant StartForeground » traité pour le cas principal, nouvel Important `IsRunning` vrai jusqu'à `OnDestroy`, commits d9c2a4c..b6bcb1c)
+- Tâche 8 : tour de correction 2/3 (2 traités, 0 ouvert : instance au premier plan `_foreground` effacée dès la demande d'arrêt, repli de notification protégé, commits b6bcb1c..f49bfea)
+- Tâche 8 : mineur : Jugement — le repli `null` (aucune notification constructible) fait `StopSelf` sans premier plan : plantage possible, commentaire « rien d'autre à faire » inexact ; chemin jugé impossible en pratique.
+- Tâche 8 : mineur : Jugement — `StopSelf` des chemins d'échec n'efface pas `_foreground` (second `OnStartCommand` qui échoue après un premier réussi) : cas marginal, `MarkStopping()` avant les deux `StopSelf` fermerait la classe.
+- Tâche 8 : mineur : Préexistant — `StartForeground` refusé par le système (SecurityException Android 14) puis `StopSelf` : même plantage probable ; à observer à la recette D3.
+- Tâche 8 : terminée (commits fca999c..f49bfea, 3 constats notés). Étape 3 (recette de veille D3) reportée au test ciblé, avec Héberger → Quitter → Héberger enchaînés vite.

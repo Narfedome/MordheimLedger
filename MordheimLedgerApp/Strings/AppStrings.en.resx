@@ -4490,6 +4490,18 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="LobbyRemove" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="LobbyGiveUpOtherTitle" xml:space="preserve">
+    <value>Give up the other game?</value>
+  </data>
+  <data name="LobbyGiveUpOtherConfirm" xml:space="preserve">
+    <value>You won't be able to resume {0}'s game with {1}.</value>
+  </data>
+  <data name="LobbyGiveUpOther" xml:space="preserve">
+    <value>Give up</value>
+  </data>
+  <data name="LobbyKeepOther" xml:space="preserve">
+    <value>Keep</value>
+  </data>
   <data name="LobbyRemoveTitle" xml:space="preserve">
     <value>Remove {0}?</value>
   </data>

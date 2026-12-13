@@ -31,6 +31,14 @@ public static class LobbyConfirmations
                 $"{Loc["CancelGameConfirm"]}\n\n{Loc["CancelGameAlsoClosesForAll"]} {LeftBehindText(guestsLeftBehind)}",
                 Loc["CancelGameButton"], Loc["LobbyStay"]);
 
+    /// <summary>« Abandonner l'autre partie ? » avant d'entrer dans une partie connectée (rejoindre ou héberger) avec cette
+    /// bande, quand l'appli garde la reprise d'une autre bande (LobbySession.ResumeLostByEnteringAsync) : son hôte lui garde
+    /// sa place (décision 3), qui serait perdue. Garder = faux. Vrai sans question s'il n'y a rien à perdre.</summary>
+    public static async Task<bool> GiveUpOtherGameAsync(LobbySession session, int warbandId) =>
+        await session.ResumeLostByEnteringAsync(warbandId) is not { } other
+        || await ConfirmAsync(Loc["LobbyGiveUpOtherTitle"], string.Format(Loc["LobbyGiveUpOtherConfirm"], other.HostName, other.WarbandName),
+            Loc["LobbyGiveUpOther"], Loc["LobbyKeepOther"]);
+
     /// <summary>« Retirer X ? » (hôte, joueur déconnecté - décisions 16 et 17).</summary>
     public static Task<bool> RemovePlayerAsync(string playerName) =>
         ConfirmAsync(string.Format(Loc["LobbyRemoveTitle"], playerName), Loc["LobbyRemoveConfirm"], Loc["LobbyRemove"], Loc["BtnCancel"]);

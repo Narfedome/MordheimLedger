@@ -4490,6 +4490,18 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyRemove" xml:space="preserve">
     <value>Retirer</value>
   </data>
+  <data name="LobbyGiveUpOtherTitle" xml:space="preserve">
+    <value>Abandonner l'autre partie ?</value>
+  </data>
+  <data name="LobbyGiveUpOtherConfirm" xml:space="preserve">
+    <value>Vous ne pourrez plus reprendre la partie de {0} avec {1}.</value>
+  </data>
+  <data name="LobbyGiveUpOther" xml:space="preserve">
+    <value>Abandonner</value>
+  </data>
+  <data name="LobbyKeepOther" xml:space="preserve">
+    <value>Garder</value>
+  </data>
   <data name="LobbyRemoveTitle" xml:space="preserve">
     <value>Retirer {0} ?</value>
   </data>

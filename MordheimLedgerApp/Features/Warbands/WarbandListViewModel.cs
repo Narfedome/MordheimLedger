@@ -218,7 +218,7 @@ public partial class WarbandListViewModel : BaseViewModel
     {
         var ticket = _lobby.PendingRejoin;
         foreach (var row in _allRows)
-            row.ResumeHostName = LobbyResume.CanResume(ticket, row.Warband.Id, row.Warband.GameInProgress, row.IsArchived, _lobby.IsActive)
+            row.ResumeHostName = LobbyResume.CanResume(ticket, row.Warband, _lobby.IsActive)
                 ? ticket!.HostName
                 : null;
     }

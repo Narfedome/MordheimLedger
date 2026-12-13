@@ -46,7 +46,10 @@ public sealed class ConnectedGameService : Service
         // StartForeground d'abord, toujours : ni l'arrêt demandé ni une notification mal construite ne l'évitent.
         if (NotificationOrFallback() is not { } notification)
         {
-            // Aucune notification possible : StartForeground ne peut pas être appelé, rien d'autre à faire.
+            // Aucune notification possible : StartForeground ne peut pas être appelé. Android peut alors fermer l'appli
+            // (« did not then call Service.startForeground() ») ; chemin jugé impossible en pratique, la notification
+            // minimale n'ayant qu'une icône.
+            MarkStopping();
             StopSelf();
             return StartCommandResult.NotSticky;
         }
@@ -62,7 +65,8 @@ public sealed class ConnectedGameService : Service
         {
             // Refusé par le système (permission manquante, appli en arrière-plan) : la partie continue, sans notification.
             CrashLogger.LogException("ConnectedGameService.OnStartCommand", ex);
-            // Le système a déjà refusé le premier plan : s'arrêter est tout ce qui reste à faire.
+            // Le système a refusé le premier plan : le service s'arrête, la partie continue sans lui.
+            MarkStopping();
             StopSelf();
             return StartCommandResult.NotSticky;
         }

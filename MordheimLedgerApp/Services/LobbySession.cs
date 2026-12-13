@@ -17,6 +17,10 @@ public sealed class LobbySession
     /// l'appli (décision 6).</summary>
     private const string RejoinKey = "lobby_rejoin";
 
+    /// <summary>Fichier de préférences à part (shared_prefs/lobby.xml sous Android) : exclu de la sauvegarde Google et du
+    /// transfert d'appareil, un ticket n'a de sens que sur l'appareil qui a rejoint la partie.</summary>
+    private const string RejoinPreferences = "lobby";
+
     private readonly ExchangeService _exchange;
     private readonly IWarbandService _warbands;
     private readonly IConnectedGameNotice _notice;
@@ -37,19 +41,20 @@ public sealed class LobbySession
         _exchange = exchange;
         _warbands = warbands;
         _notice = notice;
-        PendingRejoin = LobbyRejoinTicket.FromJson(Preferences.Default.Get<string?>(RejoinKey, null));
+        PendingRejoin = LobbyRejoinTicket.FromJson(Preferences.Default.Get<string?>(RejoinKey, null, RejoinPreferences));
     }
 
     /// <summary>Invité : de quoi reprendre sa place dans la partie (« Reprendre » de la liste des bandes) ; null hors partie
-    /// connectée d'invité. Lu au lancement, écrit à l'arrivée dans la partie, effacé quand ce joueur la quitte ou qu'elle
-    /// se termine.</summary>
+    /// connectée d'invité. Lu au lancement, écrit à l'arrivée dans la partie, gardé pendant une tentative de reprise ;
+    /// effacé quand ce joueur la quitte (LeaveAsync), qu'elle se termine (OnClosed), qu'une reprise est refusée ou que la
+    /// partie de sa bande est annulée (ForgetRejoin).</summary>
     public LobbyRejoinTicket? PendingRejoin { get; private set; }
 
     private void RememberRejoin(LobbyRejoinTicket? ticket)
     {
         PendingRejoin = ticket;
-        if (ticket is null) Preferences.Default.Remove(RejoinKey);
-        else Preferences.Default.Set(RejoinKey, ticket.ToJson());
+        if (ticket is null) Preferences.Default.Remove(RejoinKey, RejoinPreferences);
+        else Preferences.Default.Set(RejoinKey, ticket.ToJson(), RejoinPreferences);
     }
 
     /// <summary>Partie de cette bande abandonnée sans reprendre la partie connectée (« Annuler la partie ») : le ticket ne
@@ -59,29 +64,33 @@ public sealed class LobbySession
         if (PendingRejoin?.IsFor(warbandId) == true) RememberRejoin(null);
     }
 
+    /// <summary>Reprise d'une autre bande qu'entrer dans une partie connectée avec cette bande ferait perdre
+    /// (LobbyResume.LostByEntering) : hôte et nom de la bande, pour la confirmation. Null s'il n'y a rien à perdre.</summary>
+    public async Task<(string HostName, string WarbandName)?> ResumeLostByEnteringAsync(int warbandId)
+    {
+        if (PendingRejoin is not { } ticket) return null;
+        var ticketWarband = await _warbands.GetWarbandAsync(ticket.WarbandId);
+        return LobbyResume.LostByEntering(ticket, ticketWarband, warbandId) ? (ticket.HostName, ticketWarband!.Name) : null;
+    }
+
     /// <summary>Appli relancée : reprend la place de ce joueur dans la partie de cette bande, avec le ticket gardé. Null si
     /// la partie a repris ; sinon la raison du refus (joueur retiré ou parti, partie fermée, hôte injoignable), et le ticket
-    /// est effacé.</summary>
+    /// est effacé. Pendant la tentative, le ticket reste en préférence : une appli tuée à ce moment pourra encore reprendre.</summary>
     public async Task<LobbyCloseReason?> ResumeAsync(int warbandId)
     {
         if (PendingRejoin is not { } ticket || !ticket.IsFor(warbandId)) return LobbyCloseReason.ConnectionLost;
-        await LeaveAsync();
+        await DisconnectAsync();
         LobbyClient client;
         try
         {
             client = await LobbyClient.RejoinAsync(ticket, LobbyTimings.Default);
         }
-        catch (LobbyJoinException ex)
-        {
-            RememberRejoin(null);
-            return ex.Reason;
-        }
         catch (Exception ex)
         {
-            // Toute autre erreur : hôte vu injoignable, comme un refus ordinaire.
-            CrashLogger.LogException("LobbySession.ResumeAsync", ex);
+            // Toute erreur autre qu'un refus de l'hôte : hôte vu injoignable, comme un refus ordinaire.
+            if (ex is not LobbyJoinException) CrashLogger.LogException("LobbySession.ResumeAsync", ex);
             RememberRejoin(null);
-            return LobbyCloseReason.ConnectionLost;
+            return (ex as LobbyJoinException)?.Reason ?? LobbyCloseReason.ConnectionLost;
         }
         Attach(client, warbandId);
         RememberRejoin(client.WithWarband(warbandId));
@@ -295,10 +304,18 @@ public sealed class LobbySession
         return true;
     }
 
-    /// <summary>Quitte la partie (l'hôte la ferme pour tous) et efface les bandes adverses.</summary>
+    /// <summary>Quitte la partie (l'hôte la ferme pour tous) et efface les bandes adverses. Le ticket de reprise est
+    /// effacé, même sans partie en cours : héberger ou rejoindre une autre partie abandonne la reprise gardée (confirmée
+    /// avant par LobbyConfirmations.GiveUpOtherGameAsync).</summary>
     public async Task LeaveAsync()
     {
         RememberRejoin(null);
+        await DisconnectAsync();
+    }
+
+    /// <summary>Ferme la connexion en cours s'il y en a une, sans toucher au ticket de reprise.</summary>
+    private async Task DisconnectAsync()
+    {
         if (Connection is not { } connection) return;
         Detach();
         try
@@ -368,7 +385,6 @@ public sealed class LobbySession
             connection.ConnectionChanged -= OnConnectionChanged;
         }
         _notice.Hide();
-        RememberRejoin(null);
         _previousState = LobbySnapshot.Empty;
         _disconnectedSince.Clear();
         UpdatePresenceClock();
@@ -464,6 +480,7 @@ public sealed class LobbySession
         // Plus personne pour répondre : les échanges de captifs en cours passent à la table (la Fin de partie garde le
         // registre, voir EndOfGamePageViewModel.Connected) - recette du 2026-12-11.
         Captures?.GameClosed();
+        RememberRejoin(null);
         Detach();
         // Fin annoncée avant le rafraîchissement : la fiche sait encore qu'elle jouait cette partie.
         Ended?.Invoke(reason);

@@ -407,6 +407,6 @@ de l'en-tête rouvre la fenêtre ; Marc sur sa fiche (pas encore en Fin de parti
 
 - [ ] **Étape 1 : écrire le dialog, l'hôte du dialog et la puce.**
 - [ ] **Étape 2 : build XamlC ; E2E « partie complète » vert sur l'émulateur ; `scripts/check.sh` vert.**
-- [x] **Étape 3 : recette à trois** — deux captifs déclarés vers le même capteur (« 1 sur 2 »), offre reçue pendant le
+- [ ] **Étape 3 : recette à trois** — deux captifs déclarés vers le même capteur (« 1 sur 2 »), offre reçue pendant le
   Recrutement (saisie intacte), Plus tard puis puce, capteur sur sa fiche hors Fin de partie, échange pendant une coupure (tranche 1).
 - [ ] **Étape 4 : commiter.**

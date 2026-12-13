@@ -1,19 +1,14 @@
-using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Rules;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-/// <summary>Expérience pré-remplie et nom du scénario (1.6). L'appli propose la part de l'XP qu'elle connaît (survie,
+/// <summary>Expérience pré-remplie (1.6) ; le nom du scénario est saisi à l'étape Résultat (ResultStepsViewModel). L'appli propose la part de l'XP qu'elle connaît (survie,
 /// chef vainqueur, outsider - Core.Rules.ExperiencePrefill) et dit d'où elle vient dans une ligne d'astuce ; le
 /// total reste une saisie libre, les ennemis mis hors de combat et le bonus du scénario sont ajoutés par les joueurs.
 /// L'outsider n'est pré-rempli que si les valeurs adverses ont été saisies au début de partie (Warband.OpponentRatings).</summary>
 public partial class EndOfGamePageViewModel
 {
-    /// <summary>Nom du scénario joué, saisie libre à l'étape Résultat, repris dans la phrase d'Historique.</summary>
-    [ObservableProperty]
-    private string scenarioName = string.Empty;
-
     /// <summary>Valeur de la bande avant la partie (même calcul que la fiche de bande), figée au chargement.</summary>
     private int _ratingBeforeGame;
 
@@ -61,9 +56,4 @@ public partial class EndOfGamePageViewModel
         }
         OnPropertyChanged(nameof(ExperienceUnderdogHint));
     }
-
-    /// <summary>Phrase de résultat de l'Historique, avec le scénario s'il a été saisi.</summary>
-    private string ResultHistorySentence() => string.IsNullOrWhiteSpace(ScenarioName)
-        ? string.Format(Loc["HistoryResultSentence"], SelectedResult)
-        : string.Format(Loc["HistoryResultWithScenarioSentence"], SelectedResult, ScenarioName.Trim());
 }

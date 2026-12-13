@@ -1,9 +1,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Components.Dialogs;
-using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models.Library;
-using MordheimLedgerApp.Core.Rules;
+using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 
@@ -29,61 +28,22 @@ public partial class MaterialPickerDialogViewModel : DialogViewModel<bool>
         _detailDialogs = detailDialogs;
     }
 
-    /// <summary>Une MaterialChoice par arme de items ayant au moins une option, dans leur ordre (relues via
-    /// ResolveChoices). La première dague gratuite n'est éligible qu'une fois, qu'elle soit déjà portée
-    /// (alreadyHasFreeDagger) ou plus tôt dans ce même lot. Liste vide = rien à demander, pas de dialog.
-    /// La bénédiction ("Blessed Weapon") est repérée par son id officiel (OfficialIds.BlessedWeaponRule)
-    /// puis sortie des matériaux exclusifs. allowBlessing: false masque la case Bénie (récompenses de scénario en Fin de Partie :
-    /// l'objet rejoint la réserve, qui ne conserve pas la bénédiction).</summary>
+    /// <summary>Choix proposés pour items (voir MaterialChoices.Build), avec les règles spéciales dans la langue de
+    /// l'appli.</summary>
     public static async Task<List<MaterialChoice>> BuildChoicesAsync(ILibraryReader libraryService, IEnumerable<EquipmentItem> items, bool alreadyHasFreeDagger, bool allowBlessing = true)
     {
-        var choices = new List<MaterialChoice>();
-        var weapons = items.Where(IsWeapon).ToList();
-        if (weapons.Count == 0) return choices;
-
+        var weapons = items.ToList();
+        if (!weapons.Any(IsWeapon)) return [];
         var rules = await libraryService.GetSpecialRulesAsync(LocalizationService.Instance.Language);
-        var blessing = rules.FirstOrDefault(r => r.OfficialId == OfficialIds.BlessedWeaponRule);
-        var blessingRule = allowBlessing ? blessing : null;
-        var materialRules = rules.Where(r => r.CostMultiplier.HasValue && r != blessing).ToList();
-
-        var hasFreeDaggerSlot = alreadyHasFreeDagger;
-        foreach (var item in weapons)
-        {
-            // Matériaux (Gromril/Ithilmar/Ornée) : corps à corps uniquement. Bénédiction : toute arme, tir
-            // et poudre noire compris (même périmètre que la bénédiction du Sanctuaire en Fin de Partie,
-            // EndOfGamePageViewModel.WeaponBlessingOptions). Une arme sans aucune option n'apparaît pas.
-            var itemMaterials = item.Category == EquipmentCategory.MeleeWeapon ? materialRules : [];
-            if (itemMaterials.Count == 0 && blessingRule is null) continue;
-            choices.Add(new MaterialChoice(item, itemMaterials, blessingRule, LocalizationService.Instance["WarriorsMaterialNormal"],
-                EquipmentPricing.IsFreeDaggerEligible(item.IsFreeDagger, hasFreeDaggerSlot)));
-            if (item.IsFreeDagger) hasFreeDaggerSlot = true;
-        }
-        return choices;
+        return MaterialChoices.Build(weapons, rules, alreadyHasFreeDagger, allowBlessing, LocalizationService.Instance["WarriorsMaterialNormal"]);
     }
 
-    /// <summary>Matériau/bénédiction retenus pour chaque objet de items, dans le même ordre (null, null pour
-    /// un objet sans choix, ou pour tout le lot si confirmed != true). Correspondance par position et
-    /// identité d'instance, pas par clé : items peut contenir plusieurs fois le MÊME EquipmentItem (achat
-    /// de plusieurs exemplaires), chacun avec son propre choix, et une arme sans aucune option n'a pas de
-    /// MaterialChoice.</summary>
-    public static List<(SpecialRule? Material, SpecialRule? Blessing)> ResolveChoices(IEnumerable<EquipmentItem> items, IReadOnlyList<MaterialChoice> choices, bool? confirmed)
-    {
-        var result = new List<(SpecialRule?, SpecialRule?)>();
-        var index = 0;
-        foreach (var item in items)
-        {
-            if (index < choices.Count && ReferenceEquals(choices[index].Item, item))
-            {
-                var choice = choices[index++];
-                result.Add(confirmed == true ? (choice.SelectedMaterial, choice.SelectedBlessing) : (null, null));
-            }
-            else
-                result.Add((null, null));
-        }
-        return result;
-    }
+    /// <summary>Matériau/bénédiction retenus pour chaque objet de items (voir MaterialChoices.Resolve) : rien si le
+    /// dialog n'a pas été validé (confirmed != true).</summary>
+    public static List<(SpecialRule? Material, SpecialRule? Blessing)> ResolveChoices(IEnumerable<EquipmentItem> items, IReadOnlyList<MaterialChoice> choices, bool? confirmed) =>
+        MaterialChoices.Resolve(items, confirmed == true ? choices : null);
 
-    /// <summary>Armes concernées par ce dialog (voir BuildChoicesAsync).</summary>
+    /// <summary>Armes concernées par ce dialog : sans arme, pas de lecture des règles spéciales.</summary>
     private static bool IsWeapon(EquipmentItem item) =>
         item.Category is EquipmentCategory.MeleeWeapon or EquipmentCategory.MissileWeapon or EquipmentCategory.BlackPowderWeapon;
 

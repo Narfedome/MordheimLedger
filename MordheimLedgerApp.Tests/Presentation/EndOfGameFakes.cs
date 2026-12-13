@@ -1,4 +1,6 @@
 using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 
@@ -16,20 +18,63 @@ internal sealed class FakeMercenaryRoster(List<Warrior> engaged) : IMercenaryRos
     public bool IsDeadBeforeDuel(Warrior warrior) => Dead.Contains(warrior);
 }
 
+/// <summary>Partie connectée simulée : le test pose l'état, puis lève <see cref="Changed"/> comme le lobby.</summary>
 internal sealed class FakeConnectedGame : IConnectedGame
 {
     public bool IsActive { get; set; }
 
     public IReadOnlyList<ConnectedOpponent> Opponents { get; set; } = [];
 
-    public event EventHandler? Changed { add { } remove { } }
+    public string? LocalPlayerId { get; set; }
+
+    public IReadOnlyList<ConnectedPlayer> Players { get; set; } = [];
+
+    public string PlayerNameOf(string playerId) => Players.FirstOrDefault(p => p.Id == playerId)?.Name ?? "?";
+
+    public GameResult? SharedResult { get; set; }
+
+    public List<GameResult> Proposed { get; } = new();
+
+    public Task ProposeResultAsync(GameResult result)
+    {
+        Proposed.Add(result);
+        return Task.CompletedTask;
+    }
+
+    public event EventHandler? Changed;
+
+    public int ChangedSubscribers => Changed?.GetInvocationList().Length ?? 0;
+
+    public void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
 }
 
+/// <summary>Sélecteurs simulés : le test pose ce que le joueur choisit.</summary>
 internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
 {
+    public Func<IReadOnlyList<EquipmentItem>> PickedEquipment { get; set; } = () => [];
+
+    /// <summary>Choix du dialog des matériaux : par défaut « Tout normal » (null).</summary>
+    public Func<IReadOnlyList<MaterialChoice>, IReadOnlyList<MaterialChoice>?> PickedMaterials { get; set; } = _ => null;
+
+    public List<(int WarbandArchetypeId, bool AllowCreate, bool Unrestricted)> EquipmentRequests { get; } = new();
+
+    public int MaterialRequests { get; private set; }
+
     public Task ShowInfoAsync(string title, string message) => Task.CompletedTask;
 
     public Task RunWithLoadingAsync(Func<Task> work) => work();
 
     public Task CloseAsync() => Task.CompletedTask;
+
+    public Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted)
+    {
+        EquipmentRequests.Add((warbandArchetypeId, allowCreate, unrestricted));
+        return Task.FromResult(PickedEquipment());
+    }
+
+    public Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices)
+    {
+        MaterialRequests++;
+        return Task.FromResult(PickedMaterials(choices));
+    }
 }

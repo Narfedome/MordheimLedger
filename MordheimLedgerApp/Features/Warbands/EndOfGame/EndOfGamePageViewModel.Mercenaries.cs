@@ -28,10 +28,9 @@ public partial class EndOfGamePageViewModel : IMercenaryRoster
 
     /// <summary>Nouveau groupe Mercenaires sur la session courante ; ses notifications sont relayées telles quelles à la
     /// page, qui écoute WantsDuel/LostAnyDuel pour les morts du duel (SyncPostInjuryDeaths).</summary>
-    private MercenaryStepsViewModel CreateMercenaries(EndOfGameSession session, int warbandId)
+    private MercenaryStepsViewModel CreateMercenaries(EndOfGameSession session, IConnectedGame connected)
     {
-        var mercenaries = new MercenaryStepsViewModel(session, Loc, _dialogs, _warbandService, _services.Sequence,
-            new LobbyConnectedGame(_lobby, warbandId));
+        var mercenaries = new MercenaryStepsViewModel(session, Loc, _dialogs, _warbandService, _services.Sequence, connected);
         mercenaries.PropertyChanged += OnMercenariesPropertyChanged;
         return mercenaries;
     }

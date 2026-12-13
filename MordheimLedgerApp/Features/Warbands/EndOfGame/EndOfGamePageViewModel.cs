@@ -17,6 +17,7 @@ using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -99,14 +100,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// Exploration roll step (ShowCatacombRerollReminder), never cleared/consumed.</summary>
     private bool _hasCatacombReroll;
 
-    /// <summary>Snapshot of Warband.Treasury at dialog-open time (see EquippedHenchmanTreasuryAfter,
-    /// Prisonniers' "autres bandes" branch) - the wizard never writes to the real Warband mid-dialog
-    /// (only WarbandDetailViewModel.EndOfGame does, at Save), so this stays a plain frozen number for
-    /// the affordability preview rather than a live reference.</summary>
-    private int _currentTreasury;
-
-    /// <summary>Snapshot of Warband.WyrdstoneShards at dialog-open time (see _currentTreasury for the
-    /// same reasoning) - drives whether the Wyrdstone Sale step even appears (Steps) and bounds
+    /// <summary>Snapshot of Warband.WyrdstoneShards at dialog-open time (the wizard never writes to the
+    /// real Warband mid-dialog) - drives whether the Wyrdstone Sale step even appears (Steps) and bounds
     /// ShardsToSell. Never live-updated mid-wizard: only WarbandDetailViewModel.EndOfGame writes to the
     /// real Warband, at Save.</summary>
     private int _currentWyrdstoneShards;
@@ -150,8 +145,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     [ObservableProperty]
     private int warbandId;
 
-    public ObservableCollection<string> ResultOptions { get; } = new();
-
     /// <summary>[ObservableProperty] plutôt qu'un simple { get; private set; } - nécessaire depuis que
     /// cette collection est peuplée dans InitializeAsync (async, après que la page ait déjà posé son
     /// BindingContext) plutôt que dans le constructeur : sans la notification PropertyChanged générée par
@@ -162,30 +155,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// exactement ce même besoin.</summary>
     [ObservableProperty]
     private ObservableCollection<WarriorOutcomeRow> warriorRows = new();
-
-    private string selectedResult = string.Empty;
-
-    /// <summary>Backing field manuel plutôt qu'un simple [ObservableProperty] (2026-09-23, diagnostic
-    /// utilisateur - "la valeur SelectedResult est remise à null lorsqu'on navigue dans les steps") :
-    /// Picker.SelectedItem (ResultStepView.xaml) est lié TwoWay par défaut - quand la vue mise en cache
-    /// (StepViewConverter) est rebranchée sur Content après un retour en arrière (Précédent), le Picker
-    /// natif WinUI peut brièvement rapporter "aucune sélection" pendant son réattachement, et ce null
-    /// remonte alors dans SelectedResult via ce même binding TwoWay, effaçant silencieusement la vraie
-    /// valeur déjà choisie - la cause réelle du bug "on perd l'affichage du résultat", pas un simple
-    /// défaut de redessin (les tentatives précédentes pour forcer un redessin du Picker ne pouvaient rien
-    /// changer : la DONNÉE elle-même était déjà perdue). Le setter ignore désormais toute valeur qui n'est
-    /// pas un membre réel de ResultOptions (donc ni null, ni vide) au lieu de l'accepter aveuglément comme
-    /// [ObservableProperty] le ferait - seule une vraie sélection du joueur (ou le défaut posé au
-    /// constructeur) peut donc changer cette valeur.</summary>
-    public string SelectedResult
-    {
-        get => selectedResult;
-        set
-        {
-            if (!ResultOptions.Contains(value)) return;
-            SetProperty(ref selectedResult, value);
-        }
-    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentStepKind))]
@@ -267,7 +236,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// AfterExploration : l'or disponible pour « Une Poignée d'Or » (MercenaryStepsViewModel) les compte.</summary>
     private PostBattleTreasuryInput WithExplorationTreasury(PostBattleTreasuryInput input) => input with
     {
-        TreasuryWithGains = TreasuryWithGains,
+        TreasuryWithGains = input.TreasuryWithGains + TreasuryGainsAfterScenario,
         EquippedHenchmenCost = SelectedEquippedHenchmanGroupOption?.EquipmentCost ?? 0,
         RareItemsCost = RareItemPurchaseTotalCost,
     };
@@ -318,7 +287,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         if (CurrentStepKind == StepKind.Experience) ApplyExperiencePrefill();
         if (CurrentStepKind == StepKind.LeaderSuccession) BuildLeaderCandidates();
         if (CurrentStepKind == StepKind.TomeOfMagic) _ = Services.UiErrors.RunAsync(BuildTomeEntriesAsync, nameof(BuildTomeEntriesAsync));
-        if (CurrentStepKind == StepKind.SingleUse) BuildAfterBattleRolls();
+        if (CurrentStepKind == StepKind.SingleUse) Result.BuildAfterBattleRolls();
         if (CurrentStepKind == StepKind.RecruitHeroesCount) NotifyLeaderRecruitmentChanged();
     }
 
@@ -356,7 +325,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // hors périmètre initial du wizard (voir la doc de classe).
             steps.Add(new(StepKind.Captives));
             // Objets à usage unique (pris avant la bataille, utilisés pendant, conséquences) : seulement s'il y en a.
-            if (HasSingleUseStep) steps.Add(new(StepKind.SingleUse));
+            if (Result.HasSingleUseStep) steps.Add(new(StepKind.SingleUse));
             steps.Add(new(StepKind.Experience));
             steps.AddRange(WarriorRows.Where(r => r.HasMilestone).Select(r => new WizardStep(StepKind.Advance, r)));
             steps.Add(new(StepKind.ExplorationRoll));
@@ -684,20 +653,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         _mutationPicker = mutationPicker;
         _session = StartSession(new WarbandSnapshot(0, 0, 0, new List<ReserveLine>()));
 
-        // Déplacé depuis InitializeAsync (2026-09-22, retour utilisateur - "on a perdu la valeur par
-        // défaut du victoire défaite") : contrairement au reste de InitializeAsync, ces 3 options sont
-        // fixes (jamais dépendantes de WarbandId/du chargement DB) - les construire ici, dans le
-        // constructeur synchrone, garantit qu'elles existent AVANT que la page ne pose son premier
-        // binding (ResultStepView est la toute première vue construite, StepKind.Result étant
-        // inconditionnellement l'étape 0 - voir Steps). Les poser dans InitializeAsync (async, après
-        // le binding déjà posé) laissait une fenêtre où le Picker se liait sur une liste encore vide,
-        // avant qu'un défaut ne soit sélectionné - la même classe de bug que WarriorRows/
-        // RareItemSearchEntries plus tôt dans cette session, réglée cette fois en évitant carrément la
-        // course plutôt qu'en notifiant après coup.
-        ResultOptions.Add(Loc["EndOfGameResultVictory"]);
-        ResultOptions.Add(Loc["EndOfGameResultDefeat"]);
-        ResultOptions.Add(Loc["EndOfGameResultDraw"]);
-        SelectedResult = ResultOptions[0];
+        // Résultat par défaut posé avant la première liaison : voir le constructeur de ResultStepsViewModel.
 
         // Morts décidées après l'étape Blessure (Fosse, duel) - voir EndOfGamePageViewModel.Roster.cs.
         PropertyChanged += (_, e) =>
@@ -759,7 +715,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             _warbandArchetypeOfficialId = warbandArchetype.OfficialId ?? string.Empty;
             _pendingExplorationBonusDie = Warband.PendingExplorationBonusDie;
             _hasCatacombReroll = Warband.HasCatacombReroll;
-            _currentTreasury = Warband.Treasury;
             _currentWyrdstoneShards = Warband.WyrdstoneShards;
             _explorationResults = explorationResults;
             _equipmentItemsByOfficialId = equipmentItemsByOfficialId;
@@ -797,7 +752,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 specialRulesByOfficialId.GetValueOrDefault(OfficialIds.FistfulOfCrownsRule)?.Id, dramatisPersonaStartingEquipmentById,
                 localizedEquipment), this);
             BuildExistingHenchmanTopUps();
-            LoadSingleUses(data.GameItemUses);
+            Result.Load(Warband, new ResultCatalog(localizedEquipment, data.SpecialRules, data.GameItemUses), this);
 
             WireUpChangeNotifications();
 
@@ -902,7 +857,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             specialRulesByOfficialId.GetValueOrDefault(OfficialIds.LeaderRule));
         var allWarriors = await _warbandService.GetWarriorsAsync(warbandId, language);
         var allRows = rosterBuilder.BuildRows(allWarriors);
-        return new EndOfGameData(warband, explorationResults, localizedEquipment, equipmentItemsByOfficialId, specialRulesByOfficialId,
+        return new EndOfGameData(warband, explorationResults, localizedEquipment, equipmentItemsByOfficialId, localizedSpecialRules, specialRulesByOfficialId,
             skillIdsByOfficialId, warbandArchetype, warbandArchetypeNamesByOfficialId, localizedWarriorArchetypes, warriorArchetypesByOfficialId,
             injuryCatalog, localizedHiredSwords, pitFighterProfile, pitFighterEquipment, dramatisPersonaCatalog,
             dramatisPersonaStartingEquipmentById, opening, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows, gameItemUses);
@@ -913,6 +868,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         List<ExplorationResult> ExplorationResults,
         List<EquipmentItem> LocalizedEquipment,
         Dictionary<string, EquipmentItem> EquipmentItemsByOfficialId,
+        List<SpecialRule> SpecialRules,
         Dictionary<string, SpecialRule> SpecialRulesByOfficialId,
         Dictionary<string, int> SkillIdsByOfficialId,
         WarbandArchetype WarbandArchetype,
@@ -1230,7 +1186,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // base qu'une fois, presque à la fin (étape Reserve) - aucune étape avant elle ne touche plus
         // WarbandEquipment, d'où la fin des contraintes d'ordre liées à la réserve.
         var context = new SaveContext { Language = LocalizationService.Instance.Language, FinalDraft = _session.Draft(DraftStage.Final) };
-        context.Sentences.Add(ResultHistorySentence());
+        context.Sentences.Add(Result.ResultHistorySentence());
         var topUpPlans = PlanTopUps().ToDictionary(kv => kv.Key, kv => (Plan: kv.Value, Breakdown: GetTopUpBreakdown(kv.Key)));
         var servedReservePicks = ServedReservePicks();
         // Réductions de Marchandage figées comme la réserve : les étapes ci-dessous modifient les
@@ -1241,7 +1197,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // sont notées à chaque étape.
         List<SaveStep> steps =
         [
-            new(SaveStepName.ScenarioRewards, c => ApplyScenarioRewardsAsync(c.Sentences)),
+            Result.SaveSteps.Single(s => s.Name == SaveStepName.ScenarioRewards),
             new(SaveStepName.ExplorationOutcome, c => ApplyExplorationOutcomeAsync(c.Sentences)),
             new(SaveStepName.WarriorOutcomes, c => ApplyWarriorOutcomesAsync(c.Language, c.Sentences)),
             new(SaveStepName.CapturedEnemies, c => ApplyCapturedEnemiesAsync(_warriorArchetypesByOfficialId, c.Sentences)),
@@ -1282,16 +1238,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             new(SaveStepName.EquipmentReallocation, c => ApplyEquipmentReallocationAsync(c.Sentences)),
             ReserveSaveStep.Create(_services.Trading, _session.Opening),
             new(SaveStepName.RehiredLeader, c => ApplyRehiredLeaderAsync(c.Language, c.Sentences)),
-            // En dernier : consomme les objets (lignes encore en place après la réserve et la réallocation) et applique
-            // les conséquences aux guerriers que le wizard tient en mémoire, plus réenregistrés ensuite.
-            new(SaveStepName.SingleUse, c => ApplySingleUseAsync(c.Language, c.Sentences)),
-            // La partie est terminée : redonne la main à "Lancer la partie" sur la fiche de bande (voir
-            // Warband.GameInProgress) - sans effet si elle n'avait jamais été lancée.
-            new(SaveStepName.EndGame, _ =>
-            {
-                warband.GameInProgress = false;
-                return _warbandService.SaveWarbandAsync(warband);
-            }),
+            // Objets à usage unique (en dernier sur les guerriers), puis fin de la partie.
+            .. Result.SaveSteps.Where(s => s.Name is SaveStepName.SingleUse or SaveStepName.EndGame),
             new(SaveStepName.ArchiveWarband, c => ArchiveWarbandIfChosenAsync(c.Sentences)),
             new(SaveStepName.History, c => _warbandService.AddHistoryEntryAsync(warband.Id, Core.Rules.HistoryText.Join(c.Sentences))),
         ];

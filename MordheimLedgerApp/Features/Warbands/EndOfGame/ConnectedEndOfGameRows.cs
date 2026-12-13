@@ -4,16 +4,6 @@ using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-/// <summary>Un vainqueur possible de la partie connectée (un joueur, ou null pour le match nul).</summary>
-public sealed partial class WinnerOptionRow(string? playerId, string label) : ObservableObject
-{
-    public string? PlayerId { get; } = playerId;
-    public string Label { get; } = label;
-
-    [ObservableProperty]
-    private bool isSelected;
-}
-
 /// <summary>Un adversaire qui a pu capturer un guerrier.</summary>
 public sealed record CaptorOption(string PlayerId, string Label);
 

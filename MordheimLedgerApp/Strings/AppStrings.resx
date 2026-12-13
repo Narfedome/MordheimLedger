@@ -4460,6 +4460,12 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyCloseForAllConfirmOne" xml:space="preserve">
     <value>{0} n'a pas fini : ses échanges en cours passeront à la table.</value>
   </data>
+  <data name="LobbyStillWaitingOne" xml:space="preserve">
+    <value>{0} est encore dans la salle d'attente.</value>
+  </data>
+  <data name="LobbyStillWaiting" xml:space="preserve">
+    <value>{0} sont encore dans la salle d'attente.</value>
+  </data>
   <data name="CancelGameAlsoClosesForAll" xml:space="preserve">
     <value>La partie connectée se fermera aussi pour tous.</value>
   </data>

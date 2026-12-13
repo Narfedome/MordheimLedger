@@ -99,7 +99,7 @@ public partial class LobbyViewModel : DialogViewModel<bool>
 
     /// <summary>« Fermer la partie » ou ✕ de l'hôte avant le début : la fermer pour les invités déjà là se confirme d'abord
     /// (décision 7). Rien à demander à un invité ni à un hôte seul.</summary>
-    protected override Task<bool> ConfirmCancelAsync() => LobbyConfirmations.CloseForAllAsync(_session.GuestsLeftBehind);
+    protected override Task<bool> ConfirmCancelAsync() => LobbyConfirmations.CloseWaitingRoomForAllAsync(_session.GuestsLeftBehind);
 
     private void OnStarted() => Close(true);
 

@@ -4460,6 +4460,12 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="LobbyCloseForAllConfirmOne" xml:space="preserve">
     <value>{0} hasn't finished: their pending exchanges will be settled at the table.</value>
   </data>
+  <data name="LobbyStillWaitingOne" xml:space="preserve">
+    <value>{0} is still in the waiting room.</value>
+  </data>
+  <data name="LobbyStillWaiting" xml:space="preserve">
+    <value>{0} are still in the waiting room.</value>
+  </data>
   <data name="CancelGameAlsoClosesForAll" xml:space="preserve">
     <value>The connected game will also close for everyone.</value>
   </data>

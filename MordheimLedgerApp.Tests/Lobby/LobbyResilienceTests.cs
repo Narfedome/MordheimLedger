@@ -260,6 +260,27 @@ public class LobbyResilienceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Remove_BeforeStart_RefusedOnReturnAsRemoved()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var ticket = marc.Ticket with { Port = _host.Port };
+        var closed = new ConcurrentQueue<LobbyCloseReason>();
+        marc.Closed += closed.Enqueue;
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+
+        Assert.True(await _host.RemoveAsync(marc.PlayerId));
+        relay.Restore();
+
+        await WaitUntilAsync(() => !closed.IsEmpty);
+        await Task.Delay(300); // plusieurs RetryDelay : plus aucun essai, plus aucun Closed
+        Assert.Equal([LobbyCloseReason.Removed], closed);
+        var refused = await Assert.ThrowsAsync<LobbyJoinException>(() => RejoinAsync(ticket));
+        Assert.Equal(LobbyCloseReason.Removed, refused.Reason);
+    }
+
+    [Fact]
     public async Task Remove_ConnectedGuest_ReturnsFalse()
     {
         var marc = await JoinAsync("Marc");

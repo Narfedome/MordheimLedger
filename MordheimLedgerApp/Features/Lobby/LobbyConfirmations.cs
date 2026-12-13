@@ -1,4 +1,3 @@
-using MordheimLedgerApp.Components.Dialogs;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Lobby;
@@ -14,6 +13,14 @@ public static class LobbyConfirmations
     public static async Task<bool> CloseForAllAsync(IReadOnlyList<string> guestsLeftBehind) =>
         guestsLeftBehind.Count == 0
         || await ConfirmAsync(Loc["LobbyCloseForAllTitle"], LeftBehindText(guestsLeftBehind), Loc["LobbyClose"], Loc["LobbyStay"]);
+
+    /// <summary>Même question depuis la salle d'attente, avant le début : pas encore d'échanges, seulement des invités qui
+    /// attendent (« Marc est encore dans la salle d'attente. »).</summary>
+    public static async Task<bool> CloseWaitingRoomForAllAsync(IReadOnlyList<string> guestsLeftBehind) =>
+        guestsLeftBehind.Count == 0
+        || await ConfirmAsync(Loc["LobbyCloseForAllTitle"],
+            string.Format(Loc[guestsLeftBehind.Count == 1 ? "LobbyStillWaitingOne" : "LobbyStillWaiting"], string.Join(", ", guestsLeftBehind)),
+            Loc["LobbyClose"], Loc["LobbyStay"]);
 
     /// <summary>« Annuler la partie ? ». Chez l'hôte d'une partie connectée qui a encore des invités, la même question dit
     /// aussi qu'elle se ferme pour eux (une seule confirmation, Rester / Annuler la partie).</summary>
@@ -32,8 +39,6 @@ public static class LobbyConfirmations
     private static string LeftBehindText(IReadOnlyList<string> guests) =>
         string.Format(Loc[guests.Count == 1 ? "LobbyCloseForAllConfirmOne" : "LobbyCloseForAllConfirm"], string.Join(", ", guests));
 
-    private static async Task<bool> ConfirmAsync(string title, string message, string confirmLabel, string cancelLabel) =>
-        await DialogStack.Instance.PushAsync(
-            new ConfirmDialog(new ConfirmDialogViewModel(title, message, confirmLabel, cancelLabel, isDestructive: true)),
-            BaseViewModel.CurrentPage) is true;
+    private static Task<bool> ConfirmAsync(string title, string message, string confirmLabel, string cancelLabel) =>
+        BaseViewModel.ShowConfirmAsync(title, message, confirmLabel, cancelLabel, destructive: true);
 }

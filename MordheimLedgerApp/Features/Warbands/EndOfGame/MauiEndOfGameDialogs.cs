@@ -1,4 +1,7 @@
 using MordheimLedgerApp.Components.Dialogs;
+using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Features.Warbands.CreateEdit;
+using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Services;
 
@@ -6,7 +9,8 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Dialogs de la Fin de partie dans l'appli. L'indicateur de chargement est celui de la page (même instance,
 /// voir l'enregistrement d'EndOfGamePageViewModel dans MauiProgram) : la page lie son voile dessus.</summary>
-public sealed class MauiEndOfGameDialogs(LoadingService loading) : IEndOfGameDialogs
+public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPickerService equipmentPicker, IDetailDialogService detailDialogs)
+    : IEndOfGameDialogs
 {
     public Task ShowInfoAsync(string title, string message)
     {
@@ -18,4 +22,14 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading) : IEndOfGameDia
     public Task RunWithLoadingAsync(Func<Task> work) => loading.RunAsync(work);
 
     public Task CloseAsync() => Shell.Current.GoToAsync("..");
+
+    public Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted) =>
+        equipmentPicker.PickEquipmentAsync(warbandArchetypeId, allowCreate: allowCreate, unrestricted: unrestricted);
+
+    public async Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices)
+    {
+        var confirmed = await DialogStack.Instance.PushAsync(new MaterialPickerDialog(new MaterialPickerDialogViewModel(choices, detailDialogs)),
+            BaseViewModel.CurrentPage);
+        return confirmed == true ? choices : null;
+    }
 }

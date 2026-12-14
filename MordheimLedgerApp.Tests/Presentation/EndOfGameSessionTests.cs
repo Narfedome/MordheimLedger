@@ -1,4 +1,6 @@
+using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Tests.Presentation;
@@ -8,6 +10,9 @@ public class EndOfGameSessionTests
     private static readonly EquipmentItem Sword = new() { Id = 1, Name = "Épée", Cost = 10 };
     private static readonly EquipmentItem Axe = new() { Id = 2, Name = "Hache", Cost = 5 };
     private static readonly SpecialRule Gromril = new() { Id = 50, Name = "Gromril", CostMultiplier = 3, Abbreviation = "G" };
+    private static readonly EquipmentItem Herbs = new() { Id = 3, Name = "Herbes curatives" };
+    private static readonly EquipmentItem Mandrake = new() { Id = 4, Name = "Racine de Mandragore" };
+    private static readonly EquipmentItem Rope = new() { Id = 5, Name = "Corde" };
 
     private static WarbandSnapshot Opening(int treasury = 100) => new(7, treasury, 3, new List<ReserveLine>
     {
@@ -212,5 +217,43 @@ public class EndOfGameSessionTests
         });
 
         Assert.Equal(new List<int> { 20, 30, 14 }, draft.Reserve.Lines.Select(l => l.SellValue).ToList());
+    }
+
+    // --- Chargement de l'instantané d'ouverture (WarbandSnapshot.LoadAsync) -----------------------------------------
+
+    [Fact]
+    public async Task Load_ItemsTakenFromReserveForTheGame_LeftOutOfOpening()
+    {
+        var (warbands, calls) = CallRecorder<IWarbandService>.Create();
+        calls.Returns(nameof(IWarbandService.GetWarbandAsync), new Warband { Id = 7, GameInProgress = true });
+        calls.Returns(nameof(IWarbandService.GetWarbandEquipmentAsync), new List<WarbandEquipment>
+        {
+            new() { Id = 31, Item = Herbs, Quantity = 2 },
+            new() { Id = 32, Item = Mandrake, Quantity = 1 },
+            new() { Id = 33, Item = Rope, Quantity = 1 },
+        });
+        calls.Returns(nameof(IWarbandService.GetGameItemUsesAsync), new List<GameItemUse>
+        {
+            new() { EquipmentItemId = Herbs.Id, WarbandEquipmentId = 31 },
+            new() { EquipmentItemId = Mandrake.Id, WarbandEquipmentId = 32 },
+            new() { EquipmentItemId = Rope.Id, WarriorEquipmentId = 99 },
+        });
+
+        var opening = await WarbandSnapshot.LoadAsync(warbands, 7, "fr");
+
+        Assert.Equal([(31, Herbs.Id, 1), (33, Rope.Id, 1)],
+            new EndOfGameSession(opening).Draft(DraftStage.Opening).Reserve.Lines.Select(l => (l.SourceId!.Value, l.Item.Id, l.Quantity)));
+    }
+
+    [Fact]
+    public async Task Load_GameNotStarted_ReserveWhole()
+    {
+        var (warbands, calls) = CallRecorder<IWarbandService>.Create();
+        calls.Returns(nameof(IWarbandService.GetWarbandAsync), new Warband { Id = 7 });
+        calls.Returns(nameof(IWarbandService.GetWarbandEquipmentAsync), new List<WarbandEquipment> { new() { Id = 31, Item = Herbs, Quantity = 2 } });
+
+        var opening = await WarbandSnapshot.LoadAsync(warbands, 7, "fr");
+
+        Assert.Equal(2, Assert.Single(opening.Reserve).Quantity);
     }
 }

@@ -8,10 +8,10 @@ using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-/// <summary>Fin de partie connectée (v2, lot 4b - maquette « Fin de partie connectée », variante A) : vainqueur proposé à
-/// tous, captifs négociés d'un appareil à l'autre (LobbySession.Captures) - côté propriétaire sous le jet 61 de l'étape
-/// Blessures, côté capteur dans Prisonniers ennemis. « Décider à la table » repasse à la saisie habituelle. Hors partie
-/// connectée, rien ne change.</summary>
+/// <summary>Fin de partie connectée (v2, lot 4b - maquette « Fin de partie connectée », variante A) : captifs négociés d'un
+/// appareil à l'autre (LobbySession.Captures) - côté propriétaire sous le jet 61 de l'étape Blessures, côté capteur dans
+/// Prisonniers ennemis. « Décider à la table » repasse à la saisie habituelle. Le vainqueur proposé à tous est tenu par
+/// ResultStepsViewModel. Hors partie connectée, rien ne change.</summary>
 public partial class EndOfGamePageViewModel
 {
     private LobbySession _lobby = null!;
@@ -19,14 +19,6 @@ public partial class EndOfGamePageViewModel
     /// <summary>Partie connectée jouée avec cette bande (fixé au chargement).</summary>
     [ObservableProperty]
     private bool isConnectedGame;
-
-    public ObservableCollection<WinnerOptionRow> WinnerOptions { get; } = [];
-
-    [ObservableProperty]
-    private string resultChosenByText = string.Empty;
-
-    /// <summary>Le joueur a choisi lui-même le vainqueur : un choix reçu ensuite ne l'écrase pas.</summary>
-    private bool _resultTouched;
 
     public ObservableCollection<ConnectedCaptiveRow> ConnectedCaptives { get; } = [];
 
@@ -36,13 +28,7 @@ public partial class EndOfGamePageViewModel
     private void InitializeConnectedGame()
     {
         IsConnectedGame = Warband is { } warband && _lobby.IsPlayingWith(warband.Id);
-        if (!IsConnectedGame || _lobby.Connection is not { } connection) return;
-
-        foreach (var player in _lobby.State.Players.Where(p => p.Warband is not null))
-            WinnerOptions.Add(new WinnerOptionRow(player.Id, player.Id == connection.PlayerId
-                ? string.Format(Loc["ConnectedWinnerYou"], player.Warband!.Name)
-                : string.Format(Loc["ConnectedWinnerPlayer"], player.Name, player.Warband!.Name)));
-        WinnerOptions.Add(new WinnerOptionRow(null, Loc["EndOfGameResultDraw"]));
+        if (!IsConnectedGame || _lobby.Connection is null) return;
 
         var captors = _lobby.Opponents.Select(p => new CaptorOption(p.Id, p.Name)).ToList();
         foreach (var row in WarriorRows.Where(r => r.Warrior.IsHero))
@@ -65,7 +51,6 @@ public partial class EndOfGamePageViewModel
     private void RefreshConnectedGame()
     {
         if (!IsConnectedGame) return;
-        ApplyReceivedResult();
 
         // Propriétaire : chaque guerrier capturé suit son échange ; payé = racheté, refusé = perdu (saisie habituelle).
         if (_lobby.Captures is { } captures)
@@ -96,53 +81,6 @@ public partial class EndOfGamePageViewModel
             }
         }
         HasConnectedCaptives = ConnectedCaptives.Count > 0;
-    }
-
-    // --- Résultat ---------------------------------------------------------------------------------------------
-
-    private WinnerOptionRow? _selectedWinner;
-
-    /// <summary>Vainqueur coché (RadioButtonGroup.SelectedValue, TwoWay) : un choix du joueur est proposé aux autres ;
-    /// le null transitoire d'une vue réattachée est ignoré (même parade que SelectedResult).</summary>
-    public WinnerOptionRow? SelectedWinner
-    {
-        get => _selectedWinner;
-        set
-        {
-            if (value is null || value == _selectedWinner) return;
-            SelectWinner(value);
-        }
-    }
-
-    [RelayCommand]
-    private void SelectWinner(WinnerOptionRow row)
-    {
-        if (row == _selectedWinner && _resultTouched) return;
-        _resultTouched = true;
-        SelectWinnerRow(row);
-        ResultChosenByText = string.Empty;
-        _ = _lobby.ProposeResultAsync(row.PlayerId);
-    }
-
-    private void ApplyReceivedResult()
-    {
-        if (_resultTouched || _lobby.GameResult is not { } result || _lobby.Connection is not { } connection) return;
-        if (WinnerOptions.FirstOrDefault(o => o.PlayerId == result.WinnerPlayerId) is not { } row) return;
-        SelectWinnerRow(row);
-        ResultChosenByText = result.ChosenBy == connection.PlayerId
-            ? string.Empty
-            : string.Format(Loc["ConnectedResultChosenBy"], _lobby.PlayerNameOf(result.ChosenBy), SelectedResult);
-    }
-
-    /// <summary>Vainqueur coché et résultat de cette bande déduit (victoire, défaite, nul) - le choix habituel reste
-    /// modifiable en dessous.</summary>
-    private void SelectWinnerRow(WinnerOptionRow row)
-    {
-        foreach (var option in WinnerOptions) option.IsSelected = option == row;
-        _selectedWinner = row;
-        OnPropertyChanged(nameof(SelectedWinner));
-        var index = row.PlayerId is null ? 2 : row.PlayerId == _lobby.Connection?.PlayerId ? 0 : 1;
-        SelectedResult = ResultOptions[index];
     }
 
     // --- Captif, côté propriétaire -----------------------------------------------------------------------------

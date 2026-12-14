@@ -3,6 +3,7 @@ using MordheimLedgerApp.Presentation.Text;
 
 namespace MordheimLedgerApp.Tests.Presentation;
 
+[Collection(AppTextCollection.Name)]
 public class AppTextTests
 {
     [Fact]

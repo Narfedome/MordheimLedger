@@ -182,7 +182,9 @@ namespace MordheimLedgerApp
             builder.Services.AddTransient(sp =>
             {
                 var loading = sp.GetRequiredService<LoadingService>();
-                return ActivatorUtilities.CreateInstance<EndOfGamePageViewModel>(sp, loading, new MauiEndOfGameDialogs(loading));
+                var dialogs = new MauiEndOfGameDialogs(loading, sp.GetRequiredService<IEquipmentPickerService>(),
+                    sp.GetRequiredService<IDetailDialogService>());
+                return ActivatorUtilities.CreateInstance<EndOfGamePageViewModel>(sp, loading, dialogs);
             });
             builder.Services.AddTransient<EndOfGamePage>();
             builder.Services.AddTransient<SettingsViewModel>();

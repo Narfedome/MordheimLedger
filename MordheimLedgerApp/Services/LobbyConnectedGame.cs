@@ -26,5 +26,19 @@ public sealed class LobbyConnectedGame : IConnectedGame
             _lobby.State.Packages.TryGetValue(p.Id, out var json) ? OpponentRosterFacts.DramatisPersonaKeys(json) : new HashSet<string>()))
         .ToList();
 
+    public string? LocalPlayerId => _lobby.Connection?.PlayerId;
+
+    public IReadOnlyList<ConnectedPlayer> Players => _lobby.State.Players
+        .Where(p => p.Warband is not null)
+        .Select(p => new ConnectedPlayer(p.Id, p.Name, p.Warband!.Name))
+        .ToList();
+
+    public string PlayerNameOf(string playerId) => _lobby.PlayerNameOf(playerId);
+
+    public GameResult? SharedResult => _lobby.GameResult is { } result ? new GameResult(result.WinnerPlayerId, result.ChosenBy) : null;
+
+    /// <summary>Le lobby envoie le vainqueur au nom de ce joueur.</summary>
+    public Task ProposeResultAsync(string? winnerPlayerId) => _lobby.ProposeResultAsync(winnerPlayerId);
+
     public event EventHandler? Changed;
 }

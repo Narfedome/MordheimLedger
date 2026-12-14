@@ -28,7 +28,7 @@ public partial class CapturedEnemyEntry : ObservableObject
     private string? selectedFateLabel;
 
     /// <summary>Backing field manuel plutôt qu'un simple [ObservableProperty] (2026-09-23, même correctif
-    /// qu'EndOfGamePageViewModel.SelectedResult - voir sa doc) : Picker.SelectedItem (CaptivesStepView.
+    /// que ResultStepsViewModel.SelectedResult - voir sa doc) : Picker.SelectedItem (CaptivesStepView.
     /// xaml) est lié TwoWay - la vue mise en cache par étape (StepViewConverter) peut faire remonter un
     /// null transitoire au réattachement après un retour en arrière (Précédent), écrasant silencieusement
     /// le vrai choix déjà fait. Le setter ignore toute valeur absente de FateLabels (donc null ou

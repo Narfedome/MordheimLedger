@@ -2,6 +2,7 @@
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -42,15 +43,23 @@ public partial class EndOfGamePageViewModel
 
     private sealed record ReserveMove(ReserveLineKey? Out, int Quantity, ReserveInflow? In);
 
-    /// <summary>Nouvelle session sur cet instantané, et nouveau groupe Mercenaires dessus, avec les décisions de la page
-    /// et du groupe comme contributeurs du brouillon, dans l'ordre du livre. Trésorerie : gains et dépenses jusqu'à
-    /// l'Exploration au stade AfterExploration, Mercenaires à BeforeSales, recrutement et commerce à Final - le solde
-    /// de la page est celui du brouillon final. Une décision du groupe Mercenaires relit le solde de la page.</summary>
+    /// <summary>Nouvelle session sur cet instantané, et nouveaux groupes Résultat et Mercenaires dessus, avec les décisions
+    /// de la page et des groupes comme contributeurs du brouillon, dans l'ordre du livre. Trésorerie : scénario au stade
+    /// AfterInjuries, gains et dépenses jusqu'à l'Exploration à AfterExploration, Mercenaires à BeforeSales, recrutement
+    /// et commerce à Final - le solde de la page est celui du brouillon final. Une décision d'un groupe relit le solde de
+    /// la page.</summary>
     private EndOfGameSession StartSession(WarbandSnapshot opening)
     {
         var session = new EndOfGameSession(opening);
+        var connected = new LobbyConnectedGame(_lobby, opening.WarbandId);
+        if (Result is not null)
+        {
+            Result.PropertyChanged -= OnResultPropertyChanged;
+            Result.Dispose();
+        }
+        Result = CreateResult(session, connected);
         if (Mercenaries is not null) Mercenaries.PropertyChanged -= OnMercenariesPropertyChanged;
-        Mercenaries = CreateMercenaries(session, opening.WarbandId);
+        Mercenaries = CreateMercenaries(session, connected);
         Mercenaries.IsPersonaRecruitedThisGame = id => RareItemSearchEntries.Any(e => e.IsRecruited && e.SelectedCharacter?.Id == id);
         session.PropertyChanged += (_, e) =>
         {
@@ -66,10 +75,18 @@ public partial class EndOfGamePageViewModel
             foreach (var paymentLine in AlternativePaymentLines().Values)
                 draft.Reserve.RemoveSource(paymentLine.SourceId!.Value);
         }));
+        // Apports à la réserve dans l'ordre des étapes : Exploration, scénario (groupe Résultat), objets rares achetés.
         session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
         {
-            foreach (var (inflow, origin) in ReserveGains())
-                draft.Reserve.Add(inflow, origin);
+            foreach (var inflow in PendingExplorationItems())
+                draft.Reserve.Add(inflow, ReserveLineOrigin.Exploration);
+        }));
+        foreach (var contributor in Result.Contributors)
+            session.Register(contributor);
+        session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
+        {
+            foreach (var inflow in RarePurchaseGains())
+                draft.Reserve.Add(inflow, ReserveLineOrigin.RarePurchase);
         }));
         session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
         {

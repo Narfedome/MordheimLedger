@@ -34,7 +34,7 @@ public partial class EndOfGamePageViewModel
     // DRAMATIS_PERSONAE_STATUS.md), corrigée ici pour l'Exploration.
     // + les Héros promus pendant cette Fin de partie (voir EndOfGamePageViewModel.Promotion).
     public int SurvivingHeroCount => WarriorRows.Count(r => r.IsHero && !r.IsOutOfAction && !r.Warrior.IsDramatisPersona) + PromotedHeroCount;
-    public bool WonLastGame => ResultOptions.Count > 0 && SelectedResult == ResultOptions[0];
+    public bool WonLastGame => Result.IsVictory;
 
     /// <summary>Dés bonus depuis l'équipement porté par les guerriers encore debout (ex. l'Œil
     /// Omniscient de Numas - voir Core.Rules.ExplorationDiceBonus) - premier vrai usage du paramètre
@@ -182,7 +182,7 @@ public partial class EndOfGamePageViewModel
     private SentHeroOption? selectedSentHeroOption;
 
     /// <summary>Backing field manuel plutôt qu'un simple [ObservableProperty] (2026-09-23, même correctif
-    /// qu'EndOfGamePageViewModel.SelectedResult - voir sa doc) : Picker.SelectedItem
+    /// que ResultStepsViewModel.SelectedResult - voir sa doc) : Picker.SelectedItem
     /// (ExplorationResultStepView.xaml) est lié TwoWay - la vue mise en cache par étape (StepViewConverter)
     /// peut faire remonter un null transitoire au réattachement après un retour en arrière, écrasant
     /// silencieusement le vrai choix. Le setter ignore toute valeur absente de SentHeroOptions (record -
@@ -525,7 +525,7 @@ public partial class EndOfGamePageViewModel
     private EquippedHenchmanGroupOption? selectedEquippedHenchmanGroupOption;
 
     /// <summary>Backing field manuel plutôt qu'un simple [ObservableProperty] (2026-09-23, même correctif
-    /// qu'EndOfGamePageViewModel.SelectedResult - voir sa doc) : garde contre le null transitoire remonté
+    /// que ResultStepsViewModel.SelectedResult - voir sa doc) : garde contre le null transitoire remonté
     /// par le Picker TwoWay (ExplorationResultStepView.xaml) au réattachement de la vue mise en cache par
     /// étape. Le setter ignore toute valeur absente d'EquippedHenchmanGroupOptions.</summary>
     public EquippedHenchmanGroupOption? SelectedEquippedHenchmanGroupOption
@@ -595,7 +595,7 @@ public partial class EndOfGamePageViewModel
     private WeaponBlessingOption? selectedWeaponBlessingOption;
 
     /// <summary>Backing field manuel plutôt qu'un simple [ObservableProperty] (2026-09-23, même correctif
-    /// qu'EndOfGamePageViewModel.SelectedResult - voir sa doc) : garde contre le null transitoire remonté
+    /// que ResultStepsViewModel.SelectedResult - voir sa doc) : garde contre le null transitoire remonté
     /// par le Picker TwoWay (ExplorationResultStepView.xaml) au réattachement de la vue mise en cache par
     /// étape. Le setter ignore toute valeur absente de WeaponBlessingOptions.</summary>
     public WeaponBlessingOption? SelectedWeaponBlessingOption
@@ -808,7 +808,7 @@ public partial class EndOfGamePageViewModel
     private StatTestHeroOption? selectedStatTestHeroOption;
 
     /// <summary>Backing field manuel plutôt qu'un simple [ObservableProperty] (2026-09-23, même correctif
-    /// qu'EndOfGamePageViewModel.SelectedResult - voir sa doc) : garde contre le null transitoire remonté
+    /// que ResultStepsViewModel.SelectedResult - voir sa doc) : garde contre le null transitoire remonté
     /// par le Picker TwoWay (ExplorationResultStepView.xaml) au réattachement de la vue mise en cache par
     /// étape. Le setter ignore toute valeur absente de StatTestHeroOptions.</summary>
     public StatTestHeroOption? SelectedStatTestHeroOption

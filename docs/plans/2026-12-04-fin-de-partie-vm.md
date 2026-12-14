@@ -294,21 +294,21 @@ conséquences) comme avant ; partie connectée : résultat partagé reçu et env
 - `IEndOfGameDialogs` gagne : `Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted)`,
   `Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices)` (`MaterialChoice` déplacé dans Presentation).
 
-- [ ] **Étape 1 : tests** — `DefaultResult_IsSetBeforeFirstBinding` (constructeur, régression du 2026-09-22) ;
+- [x] **Étape 1 : tests** — `DefaultResult_IsSetBeforeFirstBinding` (constructeur, régression du 2026-09-22) ;
   `ScenarioReward_Item_InDraftReserveBeforeSales` ; `SingleUse_TakenFromReserve_RemovedFromOpeningView` (`SingleUseReserve`) ;
   `Connected_SharedResult_PrefillsUntilTouched` (jamais écrasé une fois modifié) ; `ResultHistorySentence_FrenchAndEnglish`.
-- [ ] **Étape 2 : constater l'échec**
-- [ ] **Étape 3 : écrire le ViewModel ; la page expose `Result` et délègue**
-- [ ] **Étape 4 : tests verts ; build ; `check.sh`**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : constater l'échec**
+- [x] **Étape 3 : écrire le ViewModel ; la page expose `Result` et délègue**
+- [x] **Étape 4 : tests verts ; build ; `check.sh`**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 8 : vues et égalité
 
 **Fichiers :** `Steps/ResultStepView.xaml`, `ScenarioRewardsStepView.xaml`, `SingleUseStepView.xaml` ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `EndOfGameSaveTests.Result_SavedEqualsFinalDraft`** (victoire, récompense : une Épée en réserve + 20 CO, un objet à usage unique utilisé) ; `Differences` vide ; première phrase d'Historique = `ResultHistorySentence()`.
-- [ ] **Étape 2 : rebrancher les vues, faire passer ; XamlC sans XC0045 ; E2E vert ; partie connectée rejouée (résultat reçu/envoyé)**
-- [ ] **Étape 3 : commiter**
+- [x] **Étape 1 : test `EndOfGameSaveTests.Result_SavedEqualsFinalDraft`** (victoire, récompense : une Épée en réserve + 20 CO, un objet à usage unique utilisé) ; `Differences` vide ; première phrase d'Historique = `ResultHistorySentence()`.
+- [x] **Étape 2 : rebrancher les vues, faire passer ; XamlC sans XC0045 ; E2E vert ; partie connectée rejouée (résultat reçu/envoyé)**
+- [x] **Étape 3 : commiter**
 
 ---
 

@@ -2,9 +2,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 
 /// <summary>Objet à usage unique porté qui a pu servir pendant la bataille (Herbes curatives, Eau bénite…) : coché = retiré
 /// de la fiche à Terminer.</summary>
@@ -30,6 +30,7 @@ public partial class UsedInBattleEntry : ObservableObject
 public partial class AfterBattleRollEntry : ObservableObject
 {
     private readonly Func<AfterBattleOutcome, string?> _ruleName;
+    private readonly ILocalizer _loc;
 
     public Warrior Warrior { get; }
     public EquipmentItem Item { get; }
@@ -44,8 +45,10 @@ public partial class AfterBattleRollEntry : ObservableObject
     [NotifyPropertyChangedFor(nameof(Outcome), nameof(ResultText), nameof(HasResult))]
     private string roll = string.Empty;
 
-    public AfterBattleRollEntry(Warrior warrior, EquipmentItem item, int diceCount, int diceSides, Func<AfterBattleOutcome, string?> ruleName)
+    public AfterBattleRollEntry(Warrior warrior, EquipmentItem item, int diceCount, int diceSides, Func<AfterBattleOutcome, string?> ruleName,
+        ILocalizer loc)
     {
+        _loc = loc;
         Warrior = warrior;
         Item = item;
         DiceCount = diceCount;
@@ -64,17 +67,16 @@ public partial class AfterBattleRollEntry : ObservableObject
     {
         get
         {
-            var loc = LocalizationService.Instance;
             if (Total is null) return string.Empty;
             return Outcome switch
             {
-                null => loc["SingleUseOutcomeNone"],
-                { Kind: AfterBattleOutcomeKind.Addiction } => loc["SingleUseOutcomeAddiction"],
+                null => _loc["SingleUseOutcomeNone"],
+                { Kind: AfterBattleOutcomeKind.Addiction } => _loc["SingleUseOutcomeAddiction"],
                 { Kind: AfterBattleOutcomeKind.CharacteristicChange, Field: { } stat, Delta: { } delta } =>
-                    string.Format(loc["SingleUseOutcomeCharacteristic"], loc[$"Stat{stat}Abbr"], $"{delta:+0;-0}"),
+                    string.Format(_loc["SingleUseOutcomeCharacteristic"], _loc[$"Stat{stat}Abbr"], $"{delta:+0;-0}"),
                 { Kind: AfterBattleOutcomeKind.GainSpecialRule } outcome =>
-                    string.Format(loc["SingleUseOutcomeRule"], _ruleName(outcome) ?? "?"),
-                _ => loc["SingleUseOutcomeNone"],
+                    string.Format(_loc["SingleUseOutcomeRule"], _ruleName(outcome) ?? "?"),
+                _ => _loc["SingleUseOutcomeNone"],
             };
         }
     }
@@ -88,22 +90,24 @@ public partial class OutOfActionLossEntry : ObservableObject
     public EquipmentItem Item { get; }
     public int WarriorEquipmentId { get; }
     public string Label { get; }
+    private readonly ILocalizer _loc;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLost), nameof(ResultText), nameof(HasResult))]
     private string roll = string.Empty;
 
-    public OutOfActionLossEntry(Warrior warrior, EquipmentItem item, int warriorEquipmentId)
+    public OutOfActionLossEntry(Warrior warrior, EquipmentItem item, int warriorEquipmentId, ILocalizer loc)
     {
+        _loc = loc;
         Warrior = warrior;
         Item = item;
         WarriorEquipmentId = warriorEquipmentId;
-        Label = string.Format(LocalizationService.Instance["SingleUseOutOfActionLossFormat"], item.Name, warrior.Name, item.LostAfterOutOfActionOn);
+        Label = string.Format(loc["SingleUseOutOfActionLossFormat"], item.Name, warrior.Name, item.LostAfterOutOfActionOn);
     }
 
     private int? Value => int.TryParse(Roll, out var value) && value is >= 1 and <= 6 ? value : null;
     public bool HasResult => Value is not null;
     public bool IsLost => Value is { } value && SingleUseRules.IsLostAfterOutOfAction(Item, value);
     public string ResultText => !HasResult ? string.Empty
-        : LocalizationService.Instance[IsLost ? "SingleUseOutOfActionLost" : "SingleUseOutOfActionKept"];
+        : _loc[IsLost ? "SingleUseOutOfActionLost" : "SingleUseOutOfActionKept"];
 }

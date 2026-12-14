@@ -23,7 +23,7 @@ public partial class EndOfGamePageViewModel
 
     /// <summary>Grimoires acquis pendant cette Fin de partie - l'étape n'existe que s'il y en a.</summary>
     private int TomeAcquiredCount =>
-        TomeOfMagicRules.AcquiredCount(ReserveGains().Select(g => (g.Inflow.Item.OfficialId, g.Inflow.Quantity)));
+        TomeOfMagicRules.AcquiredCount(ReserveGains().Select(g => (g.Item.OfficialId, g.Quantity)));
 
     private async Task BuildTomeEntriesAsync()
     {

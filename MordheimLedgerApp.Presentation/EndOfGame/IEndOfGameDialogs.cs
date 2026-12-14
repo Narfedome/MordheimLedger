@@ -1,7 +1,10 @@
+using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Presentation.Components;
+
 namespace MordheimLedgerApp.Presentation.EndOfGame;
 
-/// <summary>Ce que la Fin de partie demande à l'interface : messages, indicateur de chargement, fermeture du wizard.
-/// L'appli l'implémente avec ses dialogs et Shell ; les tests, avec un faux.</summary>
+/// <summary>Ce que la Fin de partie demande à l'interface : messages, indicateur de chargement, sélecteurs, fermeture du
+/// wizard. L'appli l'implémente avec ses dialogs et Shell ; les tests, avec un faux.</summary>
 public interface IEndOfGameDialogs
 {
     Task ShowInfoAsync(string title, string message);
@@ -9,4 +12,10 @@ public interface IEndOfGameDialogs
     Task RunWithLoadingAsync(Func<Task> work);
 
     Task CloseAsync();
+
+    /// <summary>Sélecteur d'équipement ; liste vide si le joueur n'a rien choisi.</summary>
+    Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted);
+
+    /// <summary>Matériau et bénédiction de chaque arme : les choix validés, ou null pour « Tout normal ».</summary>
+    Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices);
 }

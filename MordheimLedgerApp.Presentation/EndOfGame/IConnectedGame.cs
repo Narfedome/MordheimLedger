@@ -4,6 +4,12 @@ namespace MordheimLedgerApp.Presentation.EndOfGame;
 /// Personae que sa bande aligne.</summary>
 public sealed record ConnectedOpponent(string PlayerName, IReadOnlySet<string> DramatisPersonaKeys);
 
+/// <summary>Un joueur de la partie connectée qui a engagé une bande, ce joueur compris.</summary>
+public sealed record ConnectedPlayer(string Id, string Name, string WarbandName);
+
+/// <summary>Vainqueur proposé à tous (null = match nul) et joueur qui l'a choisi.</summary>
+public sealed record GameResult(string? WinnerPlayerId, string ChosenBy);
+
 /// <summary>Partie connectée vue par la Fin de partie (v2, lot 4b). Hors partie connectée, <see cref="IsActive"/> est
 /// faux et rien ne change.</summary>
 public interface IConnectedGame
@@ -12,6 +18,22 @@ public interface IConnectedGame
     bool IsActive { get; }
 
     IReadOnlyList<ConnectedOpponent> Opponents { get; }
+
+    /// <summary>Identifiant de ce joueur, null hors partie connectée.</summary>
+    string? LocalPlayerId { get; }
+
+    /// <summary>Joueurs qui ont engagé une bande, ce joueur compris, dans l'ordre de la partie.</summary>
+    IReadOnlyList<ConnectedPlayer> Players { get; }
+
+    /// <summary>Nom d'un joueur de la partie, « ? » s'il est inconnu.</summary>
+    string PlayerNameOf(string playerId);
+
+    /// <summary>Premier vainqueur proposé par un joueur, null tant que personne n'a choisi.</summary>
+    GameResult? SharedResult { get; }
+
+    /// <summary>Propose le vainqueur à tous (null = match nul), seulement si personne ne l'a fait avant ; le lobby note
+    /// lui-même qui l'a choisi.</summary>
+    Task ProposeResultAsync(string? winnerPlayerId);
 
     /// <summary>L'état de la partie connectée a changé (joueurs, paquets, messages).</summary>
     event EventHandler? Changed;

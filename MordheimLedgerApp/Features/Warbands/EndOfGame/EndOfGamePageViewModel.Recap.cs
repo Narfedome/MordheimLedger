@@ -237,10 +237,8 @@ public partial class EndOfGamePageViewModel
             if (HasLeaderRehireInfo) lines.Add(LeaderRehireInfoText);
             if (NeedsLeaderSuccession && ArchiveWarbandAtFinish)
                 lines.Add(Loc["HistoryWarbandArchivedSentence"]);
-            lines.AddRange(TakenItemLines.Select(line => string.Format(Loc["EndOfGameRecapItemConsumedFormat"], line)));
-            // Conséquences et pertes (Dépendance, Stupidité, Habits de soie) : mêmes phrases qu'ApplySingleUseAsync.
-            lines.AddRange(AfterBattleRolls.Where(e => e.Outcome is not null).Select(e => $"{e.Warrior.Name} ({e.Item.Name}) : {e.ResultText}"));
-            lines.AddRange(OutOfActionLosses.Where(e => e.IsLost).Select(e => string.Format(Loc["HistoryOutOfActionLossSentence"], e.Item.Name, e.Warrior.Name)));
+            lines.AddRange(Result.TakenItemLines.Select(line => string.Format(Loc["EndOfGameRecapItemConsumedFormat"], line)));
+            lines.AddRange(Result.AfterBattleConsequenceLines());
             return lines;
         }
     }

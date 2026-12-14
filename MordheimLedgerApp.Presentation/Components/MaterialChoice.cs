@@ -2,9 +2,9 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.CreateEdit;
+namespace MordheimLedgerApp.Presentation.Components;
 
 /// <summary>Un segment du sélecteur de matériau d'une arme dans MaterialPickerDialog - "Normal" (Rule ==
 /// null) ou un matériau exclusif (Gromril/Ithilmar/Ornée : SpecialRule avec CostMultiplier, hors
@@ -56,8 +56,8 @@ public partial class MaterialChoice : ObservableObject
     public int SelectedCost => EquipmentPricing.CalculateCost(Item.Cost, SelectedMaterial?.CostMultiplier, _isFreeEligible && SelectedMaterial is null);
 
     public string CostDisplay => SelectedCost == 0
-        ? LocalizationService.Instance["LibFreePh"]
-        : $"{SelectedCost} {LocalizationService.Instance["LibGoldCrownsAbbr"]}";
+        ? AppText.Instance["LibFreePh"]
+        : $"{SelectedCost} {AppText.Instance["LibGoldCrownsAbbr"]}";
 
     public MaterialChoice(EquipmentItem item, IReadOnlyList<SpecialRule> materialRules, SpecialRule? blessingRule, string normalLabel, bool isFreeEligible = false)
     {

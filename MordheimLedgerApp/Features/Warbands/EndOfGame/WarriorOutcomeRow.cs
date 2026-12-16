@@ -810,7 +810,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// gladiateurs, figurines d'un groupe) - voir IsDead pour la mort tous motifs confondus.</summary>
     public bool IsDeadFromInjuries => Status == WarriorStatus.Dead
         || (Warrior.IsHero && (MainRollEndsInDeath || MultipleInjuryRolls.Any(s => s.EndsInDeath)))
-        || (!Warrior.IsHero && HeadCount > 0 && FigureDeathCount >= HeadCount);
+        || (!Warrior.IsHero && WarriorOutcomeRules.IsGroupWipedOut(HeadCount, FigureDeathCount));
 
     /// <summary>Mort avant l'étape Une Poignée d'Or/Duel : Blessures puis Exploration.</summary>
     public bool IsDeadBeforeDuel => IsDeadFromInjuries || IsKilledByExploration;
@@ -924,8 +924,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// ExperienceMilestones) - peut dépasser 1 si le guerrier cumule assez de PX pour sauter
     /// plusieurs paliers d'un coup, d'où AdvanceRolls plutôt qu'un jet unique. Inclut
     /// SeriousInjuryBonusExperience depuis le 2026-09-04 (voir sa doc) en plus d'ExperienceGained.</summary>
-    public int MilestoneCount => ExperienceMilestones.MilestonesCrossedCount(Warrior.IsHero, Warrior.Experience,
-        Warrior.Experience + ExperienceGained + SeriousInjuryBonusExperience);
+    public int MilestoneCount => WarriorOutcomeRules.MilestonesCrossed(Warrior.IsHero, Warrior.Experience,
+        ExperienceGained + SeriousInjuryBonusExperience);
     public bool HasMilestone => GainsExperience && !IsDeadFromInjuries && MilestoneCount > 0;
 
     /// <summary>Paliers franchis UNIQUEMENT par l'XP accordée en Exploration (ExplorationBonusExperience),
@@ -939,9 +939,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// AdvanceRollEntry, HeroAdvanceTable/HenchmanAdvanceTable) via une deuxième carte Progression
     /// insérée après l'étape Exploration - voir EndOfGamePageViewModel.Steps/
     /// WizardStep.IsExplorationAdvance.</summary>
-    public int ExplorationMilestoneCount => ExperienceMilestones.MilestonesCrossedCount(Warrior.IsHero,
-        Warrior.Experience + ExperienceGained + SeriousInjuryBonusExperience,
-        Warrior.Experience + ExperienceGained + SeriousInjuryBonusExperience + ExplorationBonusExperience);
+    public int ExplorationMilestoneCount => WarriorOutcomeRules.ExplorationMilestonesCrossed(Warrior.IsHero,
+        Warrior.Experience + ExperienceGained + SeriousInjuryBonusExperience, ExplorationBonusExperience);
 
     public bool HasExplorationMilestone => GainsExperience && !IsDeadBeforeDuel && ExplorationMilestoneCount > 0;
 
@@ -1058,8 +1057,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// multiples"...) ne touche pas le Statut - ces résultats ne sont jamais IsDeath.</summary>
     public void ApplyInjuryRoll(int roll)
     {
-        var isDeath = Warrior.IsHero ? SeriousInjuryTable.IsDeath(roll) : HenchmanInjuryTable.IsDeath(roll);
-        SelectedStatusLabel = _statusByLabel.First(kv => kv.Value == (isDeath ? WarriorStatus.Dead : WarriorStatus.Active)).Key;
+        var status = WarriorOutcomeRules.StatusAfterRoll(Warrior.IsHero, roll);
+        SelectedStatusLabel = _statusByLabel.First(kv => kv.Value == status).Key;
     }
 
     /// <summary>(Re)peuple MultipleInjuryRolls avec exactement <paramref name="count"/> sous-jets (le

@@ -206,4 +206,32 @@ public class EndOfGameSessionWarriorTests
         Assert.Equal(WarriorStatus.Sick, StatusAfterInjuries(session));
         Assert.Equal(8, session.Draft(DraftStage.AfterExperience).Warriors.Single().Experience);
     }
+
+    [Fact]
+    public void Draft_KilledAtExploration_KeepsItsExperienceUntilFinal()
+    {
+        var (session, row) = SessionWith(Hero());
+        row.ExperienceGainedText = "3";
+
+        row.IsKilledByExploration = true;
+
+        var afterExperience = session.Draft(DraftStage.AfterExperience).Warriors.Single();
+        var final = session.Draft(DraftStage.Final).Warriors.Single();
+        Assert.Equal((WarriorStatus.Active, 8), (afterExperience.Status, afterExperience.Experience));
+        Assert.Equal((WarriorStatus.Dead, 5), (final.Status, final.Experience));
+    }
+
+    /// <summary>Le statut Mort du duel perdu est posé par les Mercenaires (MercenaryStepsViewModel) ; la ligne retire
+    /// seulement l'XP de la bataille.</summary>
+    [Fact]
+    public void Draft_KilledInDuel_LosesItsBattleExperienceAtFinal()
+    {
+        var (session, row) = SessionWith(Hero());
+        row.ExperienceGainedText = "3";
+
+        row.IsKilledInDuel = true;
+
+        Assert.Equal(8, session.Draft(DraftStage.AfterExperience).Warriors.Single().Experience);
+        Assert.Equal((WarriorStatus.Active, 5), (session.Draft(DraftStage.Final).Warriors.Single().Status, session.Draft(DraftStage.Final).Warriors.Single().Experience));
+    }
 }

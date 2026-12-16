@@ -311,14 +311,6 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
             ShowInjuryBranchSubRoll && int.TryParse(InjuryBranchSubRoll, out var subRoll) ? subRoll : null) is { } injury
         ? injury.Name : ResolvedInjuryText;
 
-    /// <summary>Effet de la table que l'écriture applique pour ce jet (ApplyInjuryRollCoreAsync) : la branche si elle
-    /// est demandée, sinon le jet ; null tant que le jet n'est pas résolu.</summary>
-    public SeriousInjuryOutcome? EffectOutcome(bool alreadyBlindedInOneEye) =>
-        string.IsNullOrWhiteSpace(InjuryResultText) ? null
-        : ShowInjuryBranchSubRoll ? InjuryBranchOutcome
-        : int.TryParse(ManualRoll, out var roll) && SeriousInjuryEffectTable.TryGetOutcome(roll, alreadyBlindedInOneEye, out var outcome) ? outcome
-        : null;
-
     public SeriousInjuryOutcome? InjuryBranchOutcome =>
         int.TryParse(ManualRoll, out var roll) && int.TryParse(InjuryBranchSubRoll, out var subRoll) &&
         SeriousInjuryEffectTable.TryGetBranchSubRollOutcome(roll, subRoll, out var outcome) ? outcome : null;

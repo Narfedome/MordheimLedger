@@ -174,8 +174,9 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         Assert.Equal(axe.Id, saved.Reserve.Single().Item.Id);
     }
 
-    /// <summary>Le Capitaine gagne 3 XP, un autre Héros rate la prochaine partie (Blessure au bras, branche légère), une
-    /// figurine du groupe des Guerriers meurt sur son jet. L'écriture des issues de guerriers vit encore dans l'appli
+    /// <summary>Le Capitaine gagne 3 XP, un autre Héros rate la prochaine partie (Blessure au bras, branche légère), un
+    /// troisième gagne 2 XP puis est dévoré dans la Fosse (Exploration), une figurine du groupe des Guerriers meurt sur son
+    /// jet. L'écriture des issues de guerriers vit encore dans l'appli
     /// (EndOfGamePageViewModel.Apply.WarriorOutcomes) : cette étape en reprend la partie que le scénario traverse, avec les
     /// mêmes services Core (l'effet de la Blessure sans la blessure elle-même, que le brouillon ne porte pas encore).</summary>
     [Fact]
@@ -193,6 +194,9 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         wounded.IsOutOfAction = true;
         wounded.ManualRoll = "23";
         wounded.InjuryBranchSubRoll = "4";
+        var devoured = rows.First(r => r.Warrior.IsHero && !r.Warrior.IsLeader && r != wounded);
+        devoured.ExperienceGainedText = "2";
+        devoured.IsKilledByExploration = true;
         group.OutOfActionCount = 1;
         group.FigureInjuryRolls.Single().ManualRoll = "1";
         var injuries = new InjuryService(fixture.Warbands, fixture.Library);
@@ -220,6 +224,8 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
                         await injuries.FinishWarriorAsync(row.Warrior, changed || deaths > 0);
                     }
                 })
+                : name == SaveStepName.SicknessLifecycle
+                ? new SaveStep(name, _ => new PostBattleSequenceService(fixture.Warbands).ApplySicknessAsync([], null, devoured.Warrior))
                 : new SaveStep(name, _ => Task.CompletedTask))
             .ToList();
         var finalDraft = session.Draft(DraftStage.Final);
@@ -233,6 +239,9 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         Assert.Equal(session.Opening.Warriors.Single(w => w.WarriorId == group.Warrior.Id).HeadCount - 1,
             saved.Warriors.Single(w => w.WarriorId == group.Warrior.Id).HeadCount);
         Assert.Equal(WarriorStatus.Sick, saved.Warriors.Single(w => w.WarriorId == wounded.Warrior.Id).Status);
+        var savedDevoured = saved.Warriors.Single(w => w.WarriorId == devoured.Warrior.Id);
+        Assert.Equal((WarriorStatus.Dead, session.Opening.Warriors.Single(w => w.WarriorId == devoured.Warrior.Id).Experience),
+            (savedDevoured.Status, savedDevoured.Experience));
     }
 
     [Fact]

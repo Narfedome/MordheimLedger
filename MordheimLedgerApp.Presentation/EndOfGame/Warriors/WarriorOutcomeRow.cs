@@ -92,7 +92,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>Dernier total posé par le pré-remplissage : tant que le champ vaut encore ce texte (le joueur n'y a
     /// pas touché), un changement de résultat le recalcule ; sinon la saisie du joueur est gardée.</summary>
-    public string? AppliedExperiencePrefillText { get; set; }
+    internal string? AppliedExperiencePrefillText { get; set; }
 
     /// <summary>Points d'Expérience alloués à ce Héros via le steppeur de répartition (Prisonniers,
     /// Possédés, Cimetière - voir ExplorationOutcome.GrantsDistributedHeroExperienceFormula) -
@@ -979,52 +979,6 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     private void NotifyDecisionsChanged() => DecisionsChanged?.Invoke(this, EventArgs.Empty);
 
-    private WarriorDraft AfterInjuries(WarriorDraft warrior) =>
-        IsDeadFromInjuries
-            ? warrior with { Status = WarriorStatus.Dead }
-            : warrior with { Status = StatusAfterInjuryEffects(), HeadCount = HeadCount - FigureDeathCount };
-
-    /// <summary>Statut d'un guerrier qui survit à ses Blessures, comme ApplyWarriorOutcomesAsync : Malade ou Retraité
-    /// par chaque effet de la table, dans l'ordre des jets (jet principal, relance d'un combat de gladiateur perdu,
-    /// sous-jets « Blessures multiples » et leur relance), le dernier l'emportant. Le second œil perdu, déjà borgne ou
-    /// dans la même partie, force la retraite.</summary>
-    private WarriorStatus StatusAfterInjuryEffects()
-    {
-        var status = Status;
-        var blinded = InjuryStatusRules.HasLostAnEye(Warrior.Injuries);
-
-        void Apply(SeriousInjuryOutcome? outcome, string manualRoll)
-        {
-            if (outcome is not null && InjuryStatusRules.StatusImposedBy(outcome.Kind) is { } imposed) status = imposed;
-            if (int.TryParse(manualRoll, out var roll) && InjuryStatusRules.LosesAnEye(roll)) blinded = true;
-        }
-
-        // Relance du jet principal : l'écriture lit le seul jet, sans sous-jet de branche ; celle d'un sous-jet, l'effet
-        // complet (InjurySubRollEntry.EffectOutcome).
-        void ApplyPitFightReroll(bool shown, bool won, IEnumerable<InjurySubRollEntry> reroll, bool withBranch)
-        {
-            if (!shown || won) return;
-            if (reroll.FirstOrDefault() is not { } entry) return;
-            Apply(withBranch ? entry.EffectOutcome(blinded) : RollOutcome(entry.InjuryResultText, entry.ManualRoll, blinded), entry.ManualRoll);
-        }
-
-        if (!string.IsNullOrWhiteSpace(InjuryResultText))
-            Apply(ShowInjuryBranchSubRoll ? InjuryBranchOutcome : RollOutcome(InjuryResultText, ManualRoll, blinded), ManualRoll);
-        ApplyPitFightReroll(ShowSoldToThePits, WonPitFight, SoldToPitsRerollRoll, withBranch: false);
-        foreach (var sub in MultipleInjuryRolls)
-        {
-            Apply(sub.EffectOutcome(blinded), sub.ManualRoll);
-            ApplyPitFightReroll(sub.ShowSoldToThePits, sub.WonPitFight, sub.SoldToPitsRerollRoll, withBranch: true);
-        }
-        return status;
-    }
-
-    private static SeriousInjuryOutcome? RollOutcome(string resultText, string manualRoll, bool alreadyBlindedInOneEye) =>
-        !string.IsNullOrWhiteSpace(resultText) && int.TryParse(manualRoll, out var roll)
-        && SeriousInjuryEffectTable.TryGetOutcome(roll, alreadyBlindedInOneEye, out var outcome) ? outcome : null;
-
-    private WarriorDraft AfterExperience(WarriorDraft warrior) =>
-        warrior with { Experience = warrior.Experience + (IsDead ? 0 : ExperienceGained) + SeriousInjuryBonusExperience };
 
     /// <summary>Le récap est une vue mise en cache : relu à chaque arrivée sur l'étape.</summary>
     public void NotifySummaryChanged() => OnPropertyChanged(nameof(SummaryText));
@@ -1103,11 +1057,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
         PitFighterProfile = pitFighterProfile;
         PitFighterEquipment = pitFighterEquipment ?? new List<EquipmentItem>();
         SpecialRules = specialRules?.ToList() ?? new List<SpecialRuleChip>();
-        Contributors =
-        [
-            new DelegateDraftContributor(DraftStage.AfterInjuries, draft => draft.UpdateWarrior(warrior.Id, AfterInjuries)),
-            new DelegateDraftContributor(DraftStage.AfterExperience, draft => draft.UpdateWarrior(warrior.Id, AfterExperience)),
-        ];
+        Contributors = WarriorOutcomeContributions.For(this);
 
         foreach (var status in new[] { WarriorStatus.Active, WarriorStatus.Dead })
             _statusByLabel[_loc[$"WarriorStatus{status}"]] = status;

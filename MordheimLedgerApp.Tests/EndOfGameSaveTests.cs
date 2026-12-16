@@ -174,9 +174,10 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         Assert.Equal(axe.Id, saved.Reserve.Single().Item.Id);
     }
 
-    /// <summary>Le Capitaine gagne 3 XP, une figurine du groupe des Guerriers meurt sur son jet. L'écriture des issues de
-    /// guerriers vit encore dans l'appli (EndOfGamePageViewModel.Apply.WarriorOutcomes) : cette étape en reprend la partie
-    /// que le scénario traverse, avec les mêmes services Core.</summary>
+    /// <summary>Le Capitaine gagne 3 XP, un autre Héros rate la prochaine partie (Blessure au bras, branche légère), une
+    /// figurine du groupe des Guerriers meurt sur son jet. L'écriture des issues de guerriers vit encore dans l'appli
+    /// (EndOfGamePageViewModel.Apply.WarriorOutcomes) : cette étape en reprend la partie que le scénario traverse, avec les
+    /// mêmes services Core (l'effet de la Blessure sans la blessure elle-même, que le brouillon ne porte pas encore).</summary>
     [Fact]
     public async Task Warriors_SavedEqualsFinalDraft()
     {
@@ -187,7 +188,11 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         foreach (var contributor in rows.SelectMany(r => r.Contributors)) session.Register(contributor);
         var captain = rows.First(r => r.Warrior.IsLeader);
         var group = rows.First(r => r.Warrior.Name == "Warriors");
+        var wounded = rows.First(r => r.Warrior.IsHero && !r.Warrior.IsLeader);
         captain.ExperienceGainedText = "3";
+        wounded.IsOutOfAction = true;
+        wounded.ManualRoll = "23";
+        wounded.InjuryBranchSubRoll = "4";
         group.OutOfActionCount = 1;
         group.FigureInjuryRolls.Single().ManualRoll = "1";
         var injuries = new InjuryService(fixture.Warbands, fixture.Library);
@@ -203,6 +208,13 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
                             row.Warrior.Experience += row.ExperienceGained;
                             changed = true;
                         }
+                        if (row.Status != row.Warrior.Status)
+                        {
+                            row.Warrior.Status = row.Status;
+                            changed = true;
+                        }
+                        if (row.InjuryBranchOutcome is { } outcome)
+                            changed |= await injuries.ApplyEffectAsync(row.Warrior, outcome);
                         var deaths = row.FigureInjuryRolls.Count(f => f.IsDeath);
                         InjuryService.RemoveDeadFigures(row.Warrior, deaths);
                         await injuries.FinishWarriorAsync(row.Warrior, changed || deaths > 0);
@@ -219,6 +231,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         Assert.Equal(captain.Warrior.Experience, saved.Warriors.Single(w => w.WarriorId == captain.Warrior.Id).Experience);
         Assert.Equal(session.Opening.Warriors.Single(w => w.WarriorId == group.Warrior.Id).HeadCount - 1,
             saved.Warriors.Single(w => w.WarriorId == group.Warrior.Id).HeadCount);
+        Assert.Equal(WarriorStatus.Sick, saved.Warriors.Single(w => w.WarriorId == wounded.Warrior.Id).Status);
     }
 
     [Fact]

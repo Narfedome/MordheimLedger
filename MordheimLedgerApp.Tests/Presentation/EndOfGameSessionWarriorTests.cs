@@ -1,4 +1,5 @@
 using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Presentation.Text;
@@ -98,5 +99,111 @@ public class EndOfGameSessionWarriorTests
         session.Draft(DraftStage.Final);
 
         Assert.Equal(5, session.Opening.Warriors.Single().Experience);
+    }
+
+    private static WarriorStatus StatusAfterInjuries(EndOfGameSession session) =>
+        session.Draft(DraftStage.AfterInjuries).Warriors.Single().Status;
+
+    private static WarriorOutcomeRow OutOfAction(WarriorOutcomeRow row, string roll)
+    {
+        row.IsOutOfAction = true;
+        row.ManualRoll = roll;
+        return row;
+    }
+
+    [Theory]
+    [InlineData("35")]
+    [InlineData("41")]
+    public void Draft_AfterInjuries_DeepWound_IsSick(string roll)
+    {
+        var (session, row) = SessionWith(Hero());
+
+        OutOfAction(row, roll);
+
+        Assert.Equal(roll == "35" ? WarriorStatus.Sick : WarriorStatus.Active, StatusAfterInjuries(session));
+    }
+
+    [Theory]
+    [InlineData("4", WarriorStatus.Sick)]
+    [InlineData("1", WarriorStatus.Active)]
+    public void Draft_AfterInjuries_ArmWound_LightBranchIsSick(string branch, WarriorStatus expected)
+    {
+        var (session, row) = SessionWith(Hero());
+
+        OutOfAction(row, "23").InjuryBranchSubRoll = branch;
+
+        Assert.Equal(expected, StatusAfterInjuries(session));
+    }
+
+    [Fact]
+    public void Draft_AfterInjuries_SecondEyeLost_IsRetired()
+    {
+        var hero = Hero();
+        hero.Injuries.Add(new WarriorInjury { Item = new Injury { Id = 9, Name = "Borgne", RollRange = "31" } });
+        var (session, row) = SessionWith(hero);
+
+        OutOfAction(row, "31");
+
+        Assert.Equal(WarriorStatus.Retired, StatusAfterInjuries(session));
+    }
+
+    [Fact]
+    public void Draft_AfterInjuries_BothEyesLostInMultipleInjuries_IsRetired()
+    {
+        var (session, row) = SessionWith(Hero());
+        OutOfAction(row, "16").MultipleInjuryCountRoll = "2";
+
+        row.MultipleInjuryRolls[0].ManualRoll = "31";
+        Assert.Equal(WarriorStatus.Active, StatusAfterInjuries(session));
+        row.MultipleInjuryRolls[1].ManualRoll = "31";
+
+        Assert.Equal(WarriorStatus.Retired, StatusAfterInjuries(session));
+    }
+
+    [Fact]
+    public void Draft_AfterInjuries_LostPitFightRerollDeepWound_IsSick()
+    {
+        var (session, row) = SessionWith(Hero());
+
+        OutOfAction(row, "65").SoldToPitsRerollRoll.Single().ManualRoll = "35";
+
+        Assert.Equal(WarriorStatus.Sick, StatusAfterInjuries(session));
+    }
+
+    [Theory]
+    [InlineData(true, WarriorStatus.Active)]
+    [InlineData(false, WarriorStatus.Dead)]
+    public void Draft_AfterInjuries_Captured_DeadUnlessRansomed(bool ransomed, WarriorStatus expected)
+    {
+        var (session, row) = SessionWith(Hero());
+        OutOfAction(row, "61");
+
+        row.IsRansomed = ransomed;
+        row.RansomAmount = "30";
+
+        Assert.Equal(expected, StatusAfterInjuries(session));
+    }
+
+    [Fact]
+    public void Decisions_NotifyTheSessionDraft()
+    {
+        var hero = Hero();
+        var session = new EndOfGameSession(new WarbandSnapshot(7, 100, 0, new List<ReserveLine>()) { Warriors = [WarriorDraft.From(hero)] });
+        var row = new WarriorOutcomeRow(AppText.Instance, hero, "Capitaine", gainsExperience: true);
+        row.RegisterIn(session);
+        var changes = new List<string?>();
+        session.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        row.ExperienceGainedText = "3";
+        Assert.Contains(nameof(EndOfGameSession.Draft), changes);
+        changes.Clear();
+        row.IsOutOfAction = true;
+        row.ManualRoll = "23";
+        changes.Clear();
+        row.InjuryBranchSubRoll = "4";
+
+        Assert.Contains(nameof(EndOfGameSession.Draft), changes);
+        Assert.Equal(WarriorStatus.Sick, StatusAfterInjuries(session));
+        Assert.Equal(8, session.Draft(DraftStage.AfterExperience).Warriors.Single().Experience);
     }
 }

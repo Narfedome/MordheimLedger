@@ -742,8 +742,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             WarriorRows = new ObservableCollection<WarriorOutcomeRow>(activeWarriorRows.Select(r =>
                 new WarriorOutcomeRow(Loc, r.Warrior, r.RoleName, r.Warrior.GainsExperience, r.MagicSchools, _promotionContext, injuryCatalog, pitFighterProfile, pitFighterEquipment, r.SpecialRules)));
             // Statut, effectif et XP de chaque guerrier dans le brouillon (les promus n'y sont pas encore).
-            foreach (var contributor in WarriorRows.SelectMany(r => r.Contributors))
-                _session.Register(contributor);
+            foreach (var row in WarriorRows)
+                row.RegisterIn(_session);
 
             // Effectif déjà recruté de chaque type, poussé sur CountDisplay (voir WarriorRecruitRow.
             // ExternalHeadCount) - doit suivre WarriorRows (ExistingCountForArchetype s'appuie dessus), pas

@@ -10,8 +10,8 @@
       "!**/EndOfGame/Warriors/IndependentOutcomeEntry.cs",
       "!**/EndOfGame/Warriors/PromotionContext.cs",
       "!**/EndOfGame/Warriors/AdvanceRollEntry.cs",
-      "!**/EndOfGame/Effects/*.cs",
-      "!**/Components/SpecialRuleChip.cs"
+      "!**/EndOfGame/Warriors/ConnectedCaptureState.cs",
+      "!**/EndOfGame/Effects/*.cs"
     ],
     "coverage-analysis": "off",
     "test-case-filter": "FullyQualifiedName~Tests.Presentation|FullyQualifiedName~EndOfGameSaveTests",

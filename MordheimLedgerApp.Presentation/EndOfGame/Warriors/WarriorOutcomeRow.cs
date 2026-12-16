@@ -77,6 +77,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
         // only reachable in practice if the player backs up to the Experience step after already having
         // assigned Exploration XP, but kept in sync regardless rather than left stale.
         SyncExplorationAdvanceRolls();
+        NotifyDecisionsChanged();
     }
 
     public int ExperienceGained => int.TryParse(ExperienceGainedText, out var xp) ? xp : 0;
@@ -531,6 +532,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     partial void OnInjuryBranchSubRollChanged(string value)
     {
         if (HasValidInjuryBranchSubRoll) InjuryBranchRollError = null;
+        NotifyDecisionsChanged();
     }
 
     /// <summary>Texte propre à la branche réellement résolue (voir Core.Rules.SeriousInjuryTable.
@@ -610,6 +612,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     partial void OnDeepWoundSubRollChanged(string value)
     {
         if (HasValidDeepWoundSubRoll) DeepWoundRollError = null;
+        NotifyDecisionsChanged();
     }
 
     /// <summary>True dès que le sous-jet est un 1D3 valide (1-3) - sert à la fois à valider avant de
@@ -884,6 +887,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     private void NotifyDeathStateChanged()
     {
+        NotifyDecisionsChanged();
         OnPropertyChanged(nameof(IsDead));
         OnPropertyChanged(nameof(IsDeadFromInjuries));
         OnPropertyChanged(nameof(IsDeadBeforeDuel));
@@ -962,10 +966,69 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// brouillon l'ignore tant qu'il est mort, elle revient s'il ne l'est plus.</summary>
     public IReadOnlyList<IDraftContributor> Contributors { get; }
 
+    /// <summary>Publie la ligne dans le brouillon : ses contributeurs, et chaque saisie qui change l'issue du guerrier
+    /// prévient la session.</summary>
+    public void RegisterIn(EndOfGameSession session)
+    {
+        foreach (var contributor in Contributors) session.Register(contributor);
+        DecisionsChanged += (_, _) => session.NotifyDecisionsChanged();
+    }
+
+    /// <summary>Une saisie a changé l'issue du guerrier (statut, effectif, XP).</summary>
+    public event EventHandler? DecisionsChanged;
+
+    private void NotifyDecisionsChanged() => DecisionsChanged?.Invoke(this, EventArgs.Empty);
+
     private WarriorDraft AfterInjuries(WarriorDraft warrior) =>
         IsDeadFromInjuries
             ? warrior with { Status = WarriorStatus.Dead }
-            : warrior with { HeadCount = HeadCount - FigureDeathCount };
+            : warrior with { Status = StatusAfterInjuryEffects(), HeadCount = HeadCount - FigureDeathCount };
+
+    /// <summary>Statut d'un guerrier qui survit à ses Blessures, comme ApplyWarriorOutcomesAsync : Malade ou Retraité
+    /// par chaque effet de la table, dans l'ordre des jets (jet principal, relance d'un combat de gladiateur perdu,
+    /// sous-jets « Blessures multiples » et leur relance), le dernier l'emportant. Le second œil perdu, déjà borgne ou
+    /// dans la même partie, force la retraite.</summary>
+    private WarriorStatus StatusAfterInjuryEffects()
+    {
+        var status = Status;
+        var blinded = Warrior.Injuries.Any(i => InjuryCatalogLookup.RollRangeMatches(i.Item.RollRange, BlindedInOneEyeRoll));
+
+        void Apply(SeriousInjuryOutcome? outcome, string manualRoll)
+        {
+            status = outcome?.Kind switch
+            {
+                SeriousInjuryEffectKind.MissNextGame or SeriousInjuryEffectKind.MissGamesRollD3 => WarriorStatus.Sick,
+                SeriousInjuryEffectKind.ForcedRetirement => WarriorStatus.Retired,
+                _ => status,
+            };
+            if (int.TryParse(manualRoll, out var roll) && roll == BlindedInOneEyeRoll) blinded = true;
+        }
+
+        // Relance du jet principal : l'écriture lit le seul jet, sans sous-jet de branche ; celle d'un sous-jet, l'effet
+        // complet (InjurySubRollEntry.EffectOutcome).
+        void ApplyPitFightReroll(bool shown, bool won, IEnumerable<InjurySubRollEntry> reroll, bool withBranch)
+        {
+            if (!shown || won) return;
+            if (reroll.FirstOrDefault() is not { } entry) return;
+            Apply(withBranch ? entry.EffectOutcome(blinded) : RollOutcome(entry.InjuryResultText, entry.ManualRoll, blinded), entry.ManualRoll);
+        }
+
+        if (!string.IsNullOrWhiteSpace(InjuryResultText))
+            Apply(ShowInjuryBranchSubRoll ? InjuryBranchOutcome : RollOutcome(InjuryResultText, ManualRoll, blinded), ManualRoll);
+        ApplyPitFightReroll(ShowSoldToThePits, WonPitFight, SoldToPitsRerollRoll, withBranch: false);
+        foreach (var sub in MultipleInjuryRolls)
+        {
+            Apply(sub.EffectOutcome(blinded), sub.ManualRoll);
+            ApplyPitFightReroll(sub.ShowSoldToThePits, sub.WonPitFight, sub.SoldToPitsRerollRoll, withBranch: true);
+        }
+        return status;
+    }
+
+    private static SeriousInjuryOutcome? RollOutcome(string resultText, string manualRoll, bool alreadyBlindedInOneEye) =>
+        !string.IsNullOrWhiteSpace(resultText) && int.TryParse(manualRoll, out var roll)
+        && SeriousInjuryEffectTable.TryGetOutcome(roll, alreadyBlindedInOneEye, out var outcome) ? outcome : null;
+
+    private const int BlindedInOneEyeRoll = 31;
 
     private WarriorDraft AfterExperience(WarriorDraft warrior) =>
         warrior with { Experience = warrior.Experience + (IsDead ? 0 : ExperienceGained) + SeriousInjuryBonusExperience };

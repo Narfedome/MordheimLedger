@@ -669,6 +669,26 @@ public class ResultStepsViewModelTests
     }
 
     [Fact]
+    public void SingleUse_Decisions_NotifyTheSessionDraft()
+    {
+        var klaus = AddWarrior(1, "Klaus", isLeader: true, carried: [(10, Herbs), (11, SilkClothes), (12, Shadow)]);
+        _roster.OutOfAction.Add(klaus);
+        _uses.Add(new GameItemUse { WarriorId = 1, EquipmentItemId = Shadow.Id, WarriorEquipmentId = 12 });
+        var vm = Open();
+        vm.BuildAfterBattleRolls();
+        var changes = new List<string?>();
+        _session.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        vm.UsedInBattleEntries.Single().IsUsed = true;
+        Assert.Single(changes, nameof(EndOfGameSession.Draft));
+        vm.OutOfActionLosses.Single().Roll = "1";
+        Assert.Equal(2, changes.Count(c => c == nameof(EndOfGameSession.Draft)));
+        vm.AfterBattleRolls.Single().Roll = "4";
+
+        Assert.Equal(3, changes.Count(c => c == nameof(EndOfGameSession.Draft)));
+    }
+
+    [Fact]
     public async Task SingleUse_NoStep_NothingSaved()
     {
         var vm = Open();

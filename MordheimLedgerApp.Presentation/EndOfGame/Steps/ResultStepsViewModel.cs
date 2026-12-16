@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models;
@@ -285,6 +286,13 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
     // pendant (Herbes curatives, Eau bénite…) et lancer les tables de conséquences (Ombre Cramoisie, Racine de
     // Mandragore, Champignons). Règles : Core.Rules.SingleUseRules ; écritures : Core.Services.SingleUseService.
 
+    /// <summary>Une saisie de l'étape (case « utilisé », jet) change l'équipement et le profil du brouillon.</summary>
+    private void NotifyDraftOn(INotifyPropertyChanged entry, string propertyName) =>
+        entry.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == propertyName) Session.NotifyDecisionsChanged();
+        };
+
     /// <summary>« Ombre Cramoisie · Klaus », « Bière de Bugman · la bande ».</summary>
     public List<string> TakenItemLines { get; private set; } = new();
     public bool HasTakenItems => TakenItemLines.Count > 0;
@@ -335,6 +343,8 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
             .Where(x => catalog.TryGetValue(x.Carried.Item.Id, out var item) && SingleUseRules.IsAskedAfterBattle(item))
             .Select(x => new UsedInBattleEntry(x.Carried.Id, x.Carried.NameDisplay, x.Warrior.Name))
             .ToList();
+        foreach (var entry in UsedInBattleEntries)
+            NotifyDraftOn(entry, nameof(UsedInBattleEntry.IsUsed));
     }
 
     /// <summary>Un jet par objet pris par un guerrier encore vivant, avec une table de conséquences et pas utilisé pour rien,
@@ -357,6 +367,7 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
             if (dice is null) continue;
             var entry = new AfterBattleRollEntry(warrior, item, dice.Value.Count, dice.Value.Sides, RuleName, Loc);
             if (previous.TryGetValue((warrior.Id, item.Id), out var roll)) entry.Roll = roll;
+            NotifyDraftOn(entry, nameof(AfterBattleRollEntry.Roll));
             AfterBattleRolls.Add(entry);
         }
         OnPropertyChanged(nameof(HasAfterBattleRolls));
@@ -367,6 +378,7 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         {
             var entry = new OutOfActionLossEntry(warrior, item, carried.Id, Loc);
             if (previousLosses.TryGetValue(carried.Id, out var roll)) entry.Roll = roll;
+            NotifyDraftOn(entry, nameof(OutOfActionLossEntry.Roll));
             OutOfActionLosses.Add(entry);
         }
         OnPropertyChanged(nameof(HasOutOfActionLosses));

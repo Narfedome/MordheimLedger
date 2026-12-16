@@ -127,3 +127,5 @@ Décision (utilisateur) : revue de tranche 4, les 4 Jugements corrigés dans le 
 Revue tranche 4, tour 1 : Importants, Nit et Jugements corrigés (commits 6a1b983..a250fc0).
 Revue tranche 4, tour 2 : 0 Important (Standards : constats du tour 1 et Jugements traités, 2 Nit d'une ligne corrigés par le coordinateur ; Spec : tout traité ; Sécurité : rien).
 Revue tranche 4 : convergée en 2 tours, niveau retenu élevé, 2 constats écartés (notés), issue #114 ouverte.
+Tranche 4, test ciblé (coordinateur, émulateur r8test, appli Debug) : E2E 4/4 verts (5 min 31) ; essai manuel : Héros hors de combat, jet 35 (Blessure profonde) → récap « +1 PX, Deep wound », fiche « Unavailable » ; le 1D3 vu à 1 au lieu du 2 saisi s'explique par le bouton de dé tapé par la boucle de pilotage (même effet sur le jet de Gunther, retiré : « Horrible scars »), pas un défaut. Aucun défaut.
+Décision : pour l'E2E, `udid` ajouté localement à `AppSession` (téléphone de l'utilisateur branché), retiré après le test.

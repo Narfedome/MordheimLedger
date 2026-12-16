@@ -10,6 +10,7 @@ using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Features.Warbands.EndOfGame;
 using MordheimLedgerApp.Features.Warbands.Inventory;
+using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands;

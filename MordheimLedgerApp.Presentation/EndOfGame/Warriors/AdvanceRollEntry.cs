@@ -4,9 +4,9 @@ using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 /// <summary>One 2D6 progression roll for one milestone crossed by a WarriorOutcomeRow - see
 /// WarriorOutcomeRow.AdvanceRolls/SyncAdvanceRolls (a warrior can cross several milestones in the
@@ -26,7 +26,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// rulebook) covers their own Progression the same pass.</summary>
 public partial class AdvanceRollEntry : ObservableObject
 {
-    private readonly LocalizationService _loc = LocalizationService.Instance;
+    private readonly ILocalizer _loc;
     private readonly Warrior _warrior;
 
     /// <summary>True only for the nested "remaining Henchmen" roll built by a Promotion result's
@@ -320,10 +320,10 @@ public partial class AdvanceRollEntry : ObservableObject
         // isSpellcaster: false - le livre n'accorde pas la magie à un Homme de main promu (la Magie
         // reste liée à l'archétype recruté, jamais gagnée par promotion), choix conservateur en
         // l'absence de règle explicite plutôt que de proposer un sort sans école associée.
-        NestedHeroRoll = new AdvanceRollEntry(1, isHero: true, PromotedWarriorPreview, new ObservableCollection<AdvanceRollEntry>(), isSpellcaster: false);
+        NestedHeroRoll = new AdvanceRollEntry(_loc, 1, isHero: true, PromotedWarriorPreview, new ObservableCollection<AdvanceRollEntry>(), isSpellcaster: false);
 
         if (_warrior.HeadCount > 1)
-            NestedHenchmanRoll = new AdvanceRollEntry(1, isHero: false, _warrior, new ObservableCollection<AdvanceRollEntry>(), isSpellcaster: false, suppressPromotion: true);
+            NestedHenchmanRoll = new AdvanceRollEntry(_loc, 1, isHero: false, _warrior, new ObservableCollection<AdvanceRollEntry>(), isSpellcaster: false, suppressPromotion: true);
 
         OnPropertyChanged(nameof(PromotedWarriorPreview));
         OnPropertyChanged(nameof(NestedHeroRoll));
@@ -495,9 +495,10 @@ public partial class AdvanceRollEntry : ObservableObject
         OnPropertyChanged(nameof(ResolvedFieldLabel));
     }
 
-    public AdvanceRollEntry(int index, bool isHero, Warrior warrior, ObservableCollection<AdvanceRollEntry> siblings,
+    public AdvanceRollEntry(ILocalizer loc, int index, bool isHero, Warrior warrior, ObservableCollection<AdvanceRollEntry> siblings,
         bool isSpellcaster = false, PromotionContext? promotion = null, bool suppressPromotion = false)
     {
+        _loc = loc;
         Index = index;
         IsHero = isHero;
         _warrior = warrior;

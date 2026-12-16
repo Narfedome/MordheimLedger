@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Services;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
@@ -33,7 +34,7 @@ public partial class EndOfGamePageViewModel
         var captors = _lobby.Opponents.Select(p => new CaptorOption(p.Id, p.Name)).ToList();
         foreach (var row in WarriorRows.Where(r => r.Warrior.IsHero))
         {
-            row.ConnectedCapture = new ConnectedCaptureState(row, captors);
+            row.ConnectedCapture = new ConnectedCaptureState(Loc, row, captors);
             row.ConnectedCapture.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ConnectedCaptureState.SelectedCaptor)) _ = SyncCaptureAsync(row);

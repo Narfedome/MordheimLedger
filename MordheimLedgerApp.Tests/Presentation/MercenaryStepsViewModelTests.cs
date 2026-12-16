@@ -53,7 +53,7 @@ public class MercenaryStepsViewModelTests
 
     private MercenaryStepsViewModel Open(int treasury = 100, params ReserveLine[] reserve)
     {
-        _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, treasury, 0, reserve));
+        _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, treasury, 0, reserve) { Warriors = _engaged.Select(WarriorDraft.From).ToList() });
         var vm = new MercenaryStepsViewModel(_session, AppText.Instance, new FakeEndOfGameDialogs(), _warbands, _sequence, _connected);
         vm.Load(_warband, new MercenaryCatalog(_hiredSwords, _personae, FistfulRuleId, _startingEquipment, [Sword, Axe]), _roster);
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
@@ -536,6 +536,58 @@ public class MercenaryStepsViewModelTests
         Assert.Equal(string.Format(AppText.Instance["EndOfGameDramatisPersonaeBaselineTreasuryFormat"], 85), vm.DramatisPersonaeBaselineTreasuryDisplay);
         Corrupt(vm.FistfulOfCrownsEntries[0], 90);
         Assert.True(vm.FistfulOfCrownsEntries[0].WantsDuel);
+    }
+
+    [Fact]
+    public void Final_RefusedUpkeepsAndDepartingWanderers_LeaveWithoutTheirEquipment()
+    {
+        var grom = EngageHiredSword();
+        grom.Equipment.Add(new WarriorEquipment { Id = 5, Item = Sword, Quantity = 1 });
+        var johann = new DramatisPersona { Id = 50, Name = "Johann", FeeKind = DramatisPersonaHireFeeKind.Gold, Upkeep = 20 };
+        var veskit = new DramatisPersona { Id = 52, Name = "Veskit", FeeKind = DramatisPersonaHireFeeKind.Gold, Upkeep = 30 };
+        var bertha = new DramatisPersona { Id = 53, Name = "Bertha", IsWanderer = true };
+        _personae.AddRange([johann, veskit, bertha]);
+        var (paid, refused, wanderer) = (Engage(johann, 31), Engage(veskit, 33), Engage(bertha, 34));
+        wanderer.Equipment.Add(new WarriorEquipment { Id = 6, Item = Axe, Quantity = 2 });
+        var vm = Open();
+        var hiredSword = vm.LivingHiredSwordUpkeepEntries.Single();
+        hiredSword.SelectedChoiceLabel = hiredSword.ChoiceLabels[2];
+        var upkeeps = vm.LivingDramatisPersonaUpkeepEntries.ToList();
+        upkeeps[0].SelectedChoiceLabel = upkeeps[0].ChoiceLabels[1];
+        upkeeps[1].SelectedChoiceLabel = upkeeps[1].ChoiceLabels[2];
+
+        var final = _session.Draft(DraftStage.Final).Warriors.ToDictionary(w => w.WarriorId);
+
+        Assert.Equal((WarriorStatus.Retired, 0), (final[grom.Id].Status, final[grom.Id].Equipment.Count));
+        Assert.Equal(WarriorStatus.Active, final[paid.Id].Status);
+        Assert.Equal(WarriorStatus.Retired, final[refused.Id].Status);
+        Assert.Equal((WarriorStatus.Retired, 0), (final[wanderer.Id].Status, final[wanderer.Id].Equipment.Count));
+        Assert.Equal(WarriorStatus.Active, _session.Draft(DraftStage.AfterRecruitment).Warriors.Single(w => w.WarriorId == grom.Id).Status);
+    }
+
+    [Fact]
+    public void Final_PrepaidHiredSword_Stays()
+    {
+        var grom = EngageHiredSword();
+        grom.HiredSwordUpkeepPrepaid = true;
+        Open();
+
+        Assert.Equal(WarriorStatus.Active, _session.Draft(DraftStage.Final).Warriors.Single().Status);
+    }
+
+    [Theory]
+    [InlineData(false, WarriorStatus.Dead)]
+    [InlineData(true, WarriorStatus.Active)]
+    public void Final_Duel_LostKillsTheLeader(bool won, WarriorStatus expected)
+    {
+        AddFistfulCharacters();
+        var leader = EngageLeader();
+        var vm = Open(0);
+        var pair = vm.FistfulOfCrownsEntries[0];
+        Corrupt(pair, 30);
+        pair.WonDuel = won;
+
+        Assert.Equal(expected, _session.Draft(DraftStage.Final).Warriors.Single(w => w.WarriorId == leader.Id).Status);
     }
 
     [Fact]

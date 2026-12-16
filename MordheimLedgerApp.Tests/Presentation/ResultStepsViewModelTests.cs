@@ -89,7 +89,8 @@ public class ResultStepsViewModelTests
 
     private ResultStepsViewModel Create(int treasury = 100, int wyrdstone = 0, params ReserveLine[] reserve)
     {
-        _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, treasury, wyrdstone, reserve));
+        _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, treasury, wyrdstone, reserve)
+        { Warriors = _roster.Warriors.Select(WarriorDraft.From).ToList() });
         var vm = new ResultStepsViewModel(_session, AppText.Instance, _dialogs, _warbands, _sequence, _singleUse, _connected);
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
         return vm;
@@ -637,6 +638,34 @@ public class ResultStepsViewModelTests
         Assert.Equal([Text("HistoryOutOfActionLossSentence", "Habits de soie", "Klaus")], context.Sentences);
         var call = Assert.Single(_singleUseCalls.CallsTo(nameof(ISingleUseService.FinishGameAsync)));
         Assert.Equal([new ConsumedItem(10, null)], (IReadOnlyList<ConsumedItem>)call[2]!);
+    }
+
+    /// <summary>Comme SingleUseService : un exemplaire retiré par objet pris avant la bataille, utilisé pendant ou perdu hors
+    /// de combat ; les conséquences tirées changent le profil.</summary>
+    [Fact]
+    public void Final_SingleUse_ConsumesCarriedItems_AndChangesTheProfile()
+    {
+        var klaus = AddWarrior(1, "Klaus", isLeader: true, carried: [(10, Herbs), (11, SilkClothes), (12, Shadow), (13, Sword)]);
+        klaus.Equipment[0].Quantity = 2;
+        klaus.Strength = 3;
+        var otto = AddWarrior(2, "Otto", carried: (14, Shadow));
+        _roster.OutOfAction.Add(klaus);
+        _uses.Add(new GameItemUse { WarriorId = 1, EquipmentItemId = Shadow.Id, WarriorEquipmentId = 12 });
+        _uses.Add(new GameItemUse { WarriorId = 2, EquipmentItemId = Shadow.Id, WarriorEquipmentId = 14 });
+        var vm = Open();
+        vm.BuildAfterBattleRolls();
+        vm.UsedInBattleEntries.Single().IsUsed = true;
+        vm.OutOfActionLosses.Single().Roll = "1";
+        vm.AfterBattleRolls[0].Roll = "4";
+        vm.AfterBattleRolls[1].Roll = "7";
+
+        var final = _session.Draft(DraftStage.Final).Warriors.ToDictionary(w => w.WarriorId);
+
+        Assert.Equal([(Herbs.Id, (int?)null, 1), (Sword.Id, null, 1)], final[klaus.Id].Equipment);
+        Assert.Equal(4, final[klaus.Id].Profile.Strength);
+        Assert.Empty(final[otto.Id].Equipment);
+        Assert.Equal(CharacteristicProfile.Of(otto), final[otto.Id].Profile);
+        Assert.Equal(4, _session.Draft(DraftStage.AfterRecruitment).Warriors[0].Equipment.Count);
     }
 
     [Fact]

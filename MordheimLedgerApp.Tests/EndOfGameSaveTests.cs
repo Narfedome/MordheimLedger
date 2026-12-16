@@ -8,6 +8,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Presentation.Text;
 using MordheimLedgerApp.Tests.Presentation;
 
@@ -171,6 +172,92 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         Assert.Equal((PairDebtPayment.Gold, PairDebtPayment.SeizeEquipment), (pairEntry.Payment, aenurEntry.Payment));
         Assert.Equal(20, saved.Treasury);
         Assert.Equal(axe.Id, saved.Reserve.Single().Item.Id);
+    }
+
+    /// <summary>Le Capitaine gagne 3 XP, une figurine du groupe des Guerriers meurt sur son jet. L'écriture des issues de
+    /// guerriers vit encore dans l'appli (EndOfGamePageViewModel.Apply.WarriorOutcomes) : cette étape en reprend la partie
+    /// que le scénario traverse, avec les mêmes services Core.</summary>
+    [Fact]
+    public async Task Warriors_SavedEqualsFinalDraft()
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors"]))!;
+        var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience)).ToList();
+        foreach (var contributor in rows.SelectMany(r => r.Contributors)) session.Register(contributor);
+        var captain = rows.First(r => r.Warrior.IsLeader);
+        var group = rows.First(r => r.Warrior.Name == "Warriors");
+        captain.ExperienceGainedText = "3";
+        group.OutOfActionCount = 1;
+        group.FigureInjuryRolls.Single().ManualRoll = "1";
+        var injuries = new InjuryService(fixture.Warbands, fixture.Library);
+        var steps = EndOfGameSaveOrder.Names
+            .Select(name => name == SaveStepName.WarriorOutcomes
+                ? new SaveStep(name, async _ =>
+                {
+                    foreach (var row in rows)
+                    {
+                        var changed = false;
+                        if (row.ExperienceGained != 0 && !row.IsDead)
+                        {
+                            row.Warrior.Experience += row.ExperienceGained;
+                            changed = true;
+                        }
+                        var deaths = row.FigureInjuryRolls.Count(f => f.IsDeath);
+                        InjuryService.RemoveDeadFigures(row.Warrior, deaths);
+                        await injuries.FinishWarriorAsync(row.Warrior, changed || deaths > 0);
+                    }
+                })
+                : new SaveStep(name, _ => Task.CompletedTask))
+            .ToList();
+        var finalDraft = session.Draft(DraftStage.Final);
+
+        await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+
+        var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
+        Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
+        Assert.Equal(captain.Warrior.Experience, saved.Warriors.Single(w => w.WarriorId == captain.Warrior.Id).Experience);
+        Assert.Equal(session.Opening.Warriors.Single(w => w.WarriorId == group.Warrior.Id).HeadCount - 1,
+            saved.Warriors.Single(w => w.WarriorId == group.Warrior.Id).HeadCount);
+    }
+
+    [Fact]
+    public async Task Differences_ReportWarriorsTheSaveDidNotWrite()
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors"]))!;
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        var captain = session.Opening.Warriors.First();
+        var sword = await ItemAsync("equipment.sword");
+        session.Register(new DelegateDraftContributor(DraftStage.AfterExperience, draft => draft.UpdateWarrior(captain.WarriorId, w => w with
+        {
+            Status = WarriorStatus.Dead,
+            Experience = w.Experience + 3,
+            HeadCount = 2,
+            InjuryIds = [.. w.InjuryIds, 999],
+            SkillIds = [.. w.SkillIds, 998],
+            SpellIds = [.. w.SpellIds, 997],
+            Equipment = [.. w.Equipment, (sword.Id, null, 1)],
+            Profile = w.Profile with { WeaponSkill = w.Profile.WeaponSkill + 1 },
+        })));
+        var finalDraft = session.Draft(DraftStage.Final);
+
+        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+
+        var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
+        var id = captain.WarriorId;
+        var swordsInBase = captain.Equipment.Where(e => e.ItemId == sword.Id).Sum(e => e.Quantity);
+        string[] expected =
+        [
+            $"Guerrier {id}, blessures : 999 en plus dans le brouillon.",
+            $"Guerrier {id}, compétences : 998 en plus dans le brouillon.",
+            $"Guerrier {id}, effectif : 2 dans le brouillon, 1 en base.",
+            $"Guerrier {id}, profil : {finalDraft.Warriors.First().Profile} dans le brouillon, {captain.Profile} en base.",
+            $"Guerrier {id}, sorts : 997 en plus dans le brouillon.",
+            $"Guerrier {id}, statut : Dead dans le brouillon, Active en base.",
+            $"Guerrier {id}, XP : {captain.Experience + 3} dans le brouillon, {captain.Experience} en base.",
+            $"Guerrier {id}, équipement {sword.Id} : {swordsInBase + 1} dans le brouillon, {swordsInBase} en base.",
+        ];
+        Assert.Equal(expected.Order(), WarbandDraftComparison.Differences(finalDraft, saved).Order());
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 

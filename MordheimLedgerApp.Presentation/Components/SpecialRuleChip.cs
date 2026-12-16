@@ -1,6 +1,6 @@
 using MordheimLedgerApp.Core.Models.Library;
 
-namespace MordheimLedgerApp.Features.Warbands;
+namespace MordheimLedgerApp.Presentation.Components;
 
 /// <summary>One chip-worth of "Règles spéciales" on the roster card. Usually a 1:1 wrapper around a
 /// SpecialRule (Name is just the catalog Name), but a Hatred-granting rule (SpecialRule.

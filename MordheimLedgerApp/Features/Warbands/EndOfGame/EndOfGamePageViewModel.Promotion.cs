@@ -1,4 +1,5 @@
 ﻿using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -62,7 +63,7 @@ public partial class EndOfGamePageViewModel
             var groupRow = WarriorRows.First(r => r.AdvanceRolls.Contains(entry) || r.ExplorationAdvanceRolls.Contains(entry));
             // XP de départ = celle du groupe après la bataille : c'est d'elle que partent les paliers de Héros
             // franchis grâce à l'XP d'Exploration (les jets de la partie, eux, sont ceux du groupe).
-            var row = new WarriorOutcomeRow(hero, groupRow.ArchetypeName, gainsExperience: true)
+            var row = new WarriorOutcomeRow(Loc, hero, groupRow.ArchetypeName, gainsExperience: true)
             {
                 ExperienceGainedText = groupRow.ExperienceGainedText,
                 IsPromotedHero = true,

@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
+             xmlns:peffects="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Effects;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
@@ -88,14 +89,14 @@
                      joueur choisit le dé, le second résultat reste ; « Annuler » rend l'ancien dé. -->
                 <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding ExplorationDieActions}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="effects:EffectActionRow">
+                        <DataTemplate x:DataType="peffects:EffectActionRow">
                             <effects:EffectActionRowView/>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
                 <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding ExplorationReminders}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="effects:EffectReminder">
+                        <DataTemplate x:DataType="peffects:EffectReminder">
                             <effects:EffectReminderView/>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>

@@ -18,6 +18,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -739,7 +740,10 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             _promotionContext = new PromotionContext(startingHeroCount,
                 localizedWarriorArchetypes.Where(a => a.IsHero).SelectMany(a => a.AllowedSkillCategories));
             WarriorRows = new ObservableCollection<WarriorOutcomeRow>(activeWarriorRows.Select(r =>
-                new WarriorOutcomeRow(r.Warrior, r.RoleName, r.Warrior.GainsExperience, r.MagicSchools, _promotionContext, injuryCatalog, pitFighterProfile, pitFighterEquipment, r.SpecialRules)));
+                new WarriorOutcomeRow(Loc, r.Warrior, r.RoleName, r.Warrior.GainsExperience, r.MagicSchools, _promotionContext, injuryCatalog, pitFighterProfile, pitFighterEquipment, r.SpecialRules)));
+            // Statut, effectif et XP de chaque guerrier dans le brouillon (les promus n'y sont pas encore).
+            foreach (var contributor in WarriorRows.SelectMany(r => r.Contributors))
+                _session.Register(contributor);
 
             // Effectif déjà recruté de chaque type, poussé sur CountDisplay (voir WarriorRecruitRow.
             // ExternalHeadCount) - doit suivre WarriorRows (ExistingCountForArchetype s'appuie dessus), pas

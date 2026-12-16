@@ -239,6 +239,7 @@ public class EndOfGameSessionTests
             new() { EquipmentItemId = Rope.Id, WarriorEquipmentId = 99 },
         });
 
+        calls.Returns(nameof(IWarbandService.GetWarriorsAsync), new List<Warrior>());
         var opening = await WarbandSnapshot.LoadAsync(warbands, 7, "fr");
 
         Assert.Equal([(31, Herbs.Id, 1), (33, Rope.Id, 1)],
@@ -252,8 +253,38 @@ public class EndOfGameSessionTests
         calls.Returns(nameof(IWarbandService.GetWarbandAsync), new Warband { Id = 7 });
         calls.Returns(nameof(IWarbandService.GetWarbandEquipmentAsync), new List<WarbandEquipment> { new() { Id = 31, Item = Herbs, Quantity = 2 } });
 
+        calls.Returns(nameof(IWarbandService.GetWarriorsAsync), new List<Warrior>());
         var opening = await WarbandSnapshot.LoadAsync(warbands, 7, "fr");
 
         Assert.Equal(2, Assert.Single(opening.Reserve).Quantity);
+    }
+
+    [Fact]
+    public async Task Load_WarriorsAsInDatabase()
+    {
+        var (warbands, calls) = CallRecorder<IWarbandService>.Create();
+        calls.Returns(nameof(IWarbandService.GetWarbandAsync), new Warband { Id = 7 });
+        calls.Returns(nameof(IWarbandService.GetWarbandEquipmentAsync), new List<WarbandEquipment>());
+        calls.Returns(nameof(IWarbandService.GetWarriorsAsync), new List<Warrior>
+        {
+            new()
+            {
+                Id = 21, Status = WarriorStatus.Sick, Experience = 9, HeadCount = 1, Movement = 4, WeaponSkill = 4, BallisticSkill = 3,
+                Strength = 3, Toughness = 3, Wounds = 1, Initiative = 3, Attacks = 1, Leadership = 7,
+                Injuries = [new WarriorInjury { Item = new Injury { Id = 61 } }],
+                Skills = [new WarriorSkill { Item = new Skill { Id = 62 } }],
+                Spells = [new WarriorSpell { Item = new Spell { Id = 63 } }],
+                Equipment = [new WarriorEquipment { Item = Sword, MaterialRule = Gromril, Quantity = 2 }],
+            },
+        });
+
+        var warrior = Assert.Single((await WarbandSnapshot.LoadAsync(warbands, 7, "fr")).Warriors);
+
+        Assert.Equal((21, WarriorStatus.Sick, 9, 1), (warrior.WarriorId, warrior.Status, warrior.Experience, warrior.HeadCount));
+        Assert.Equal([61], warrior.InjuryIds);
+        Assert.Equal([62], warrior.SkillIds);
+        Assert.Equal([63], warrior.SpellIds);
+        Assert.Equal([(Sword.Id, (int?)Gromril.Id, 2)], warrior.Equipment);
+        Assert.Equal(new CharacteristicProfile(4, 4, 3, 3, 3, 1, 3, 1, 7), warrior.Profile);
     }
 }

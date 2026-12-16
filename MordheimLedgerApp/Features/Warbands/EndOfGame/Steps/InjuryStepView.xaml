@@ -2,7 +2,9 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
+             xmlns:peffects="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Effects;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
@@ -59,7 +61,7 @@
                                  le premier jet. -->
                             <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding CurrentInjuryWarrior.InjuryEffectActions}">
                                 <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="effects:EffectActionRow">
+                                    <DataTemplate x:DataType="peffects:EffectActionRow">
                                         <effects:EffectActionRowView/>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
@@ -86,7 +88,7 @@
                                        IsVisible="{Binding CurrentInjuryWarrior.MultipleInjuryCountError, Converter={StaticResource IsNotNullConverter}}"/>
                                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding CurrentInjuryWarrior.MultipleInjuryRolls}" Spacing="6">
                                     <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="local:InjurySubRollEntry">
+                                        <DataTemplate x:DataType="warriors:InjurySubRollEntry">
                                             <VerticalStackLayout Spacing="4">
                                                 <Label Text="{Binding Label}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"/>
                                                 <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
@@ -355,7 +357,7 @@
                                  repasse à la saisie habituelle ci-dessous. -->
                             <VerticalStackLayout IsVisible="{Binding CurrentInjuryWarrior.ShowConnectedCapture}" Spacing="6">
                                 <Picker Title="{loc:Loc ConnectedCaptorPh}" ItemsSource="{Binding CurrentInjuryWarrior.ConnectedCapture.Captors}"
-                                        ItemDisplayBinding="{Binding Label, x:DataType=local:CaptorOption}"
+                                        ItemDisplayBinding="{Binding Label, x:DataType=warriors:CaptorOption}"
                                         SelectedItem="{Binding CurrentInjuryWarrior.ConnectedCapture.SelectedCaptor}"
                                         IsVisible="{Binding CurrentInjuryWarrior.ConnectedCapture.HasSeveralCaptors}"/>
                                 <Label Text="{Binding CurrentInjuryWarrior.ConnectedCapture.StatusText}" FontSize="13"
@@ -400,7 +402,7 @@
                         <VerticalStackLayout IsVisible="{Binding CurrentInjuryWarrior.IsHero, Converter={StaticResource InverseBoolConverter}}" Spacing="10">
                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding CurrentInjuryWarrior.FigureInjuryRolls}" Spacing="6">
                                 <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="local:InjurySubRollEntry">
+                                    <DataTemplate x:DataType="warriors:InjurySubRollEntry">
                                         <VerticalStackLayout Spacing="4">
                                             <Label Text="{Binding Label}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"/>
                                             <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">

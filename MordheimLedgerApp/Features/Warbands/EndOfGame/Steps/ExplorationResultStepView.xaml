@@ -2,6 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
@@ -203,7 +204,7 @@
                         <VerticalStackLayout IsVisible="{Binding IsIndependentThresholdResult}"
                                               BindableLayout.ItemsSource="{Binding IndependentOutcomeEntries}" Spacing="16">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="local:IndependentOutcomeEntry">
+                                <DataTemplate x:DataType="warriors:IndependentOutcomeEntry">
                                     <VerticalStackLayout Spacing="6">
                                         <Label Text="{Binding Label}" FontAttributes="Bold"/>
 
@@ -397,7 +398,7 @@
                                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding DistributedExperienceEligibleHeroes}" Spacing="4"
                                                       IsVisible="{Binding DistributedExperienceRemaining, Converter={StaticResource IsNotNullConverter}}">
                                     <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="local:WarriorOutcomeRow">
+                                        <DataTemplate x:DataType="warriors:WarriorOutcomeRow">
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                                 <Label Grid.Column="0" Text="{Binding Name}" VerticalOptions="Center"/>
                                                 <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">

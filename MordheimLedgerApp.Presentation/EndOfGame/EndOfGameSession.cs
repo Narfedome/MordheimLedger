@@ -26,6 +26,7 @@ public sealed class EndOfGameSession(WarbandSnapshot opening) : ObservableObject
         };
         foreach (var line in Opening.Reserve)
             draft.Reserve.Add(line.Item, line.MaterialRule, line.Quantity, line.Origin, line.SourceId, line.FoundValueOverride);
+        draft.Warriors.AddRange(Opening.Warriors);
 
         foreach (var contributor in _contributors.Where(c => c.Stage <= stage).OrderBy(c => c.Stage))
             contributor.Contribute(draft);

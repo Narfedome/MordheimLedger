@@ -5,7 +5,7 @@ namespace MordheimLedgerApp.Core.Rules;
 /// <summary>
 /// Statut qu'une Blessure grave impose au Héros qui y survit (Malade pour les parties manquées, Retraité pour la retraite
 /// forcée) et le jet « Œil crevé » (31), dont la seconde occurrence force la retraite (SeriousInjuryEffectTable).
-/// Utilisé par l'écriture (InjuryService, Fin de partie) et par le brouillon (WarriorOutcomeRow).
+/// Utilisé par l'écriture (InjuryService, Fin de partie) et par le brouillon (WarriorOutcomeContributions).
 /// </summary>
 public static class InjuryStatusRules
 {

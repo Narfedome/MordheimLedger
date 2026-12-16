@@ -232,6 +232,7 @@ public class EndOfGameSessionWarriorTests
         row.IsKilledInDuel = true;
 
         Assert.Equal(8, session.Draft(DraftStage.AfterExperience).Warriors.Single().Experience);
-        Assert.Equal((WarriorStatus.Active, 5), (session.Draft(DraftStage.Final).Warriors.Single().Status, session.Draft(DraftStage.Final).Warriors.Single().Experience));
+        var final = session.Draft(DraftStage.Final).Warriors.Single();
+        Assert.Equal((WarriorStatus.Active, 5), (final.Status, final.Experience));
     }
 }

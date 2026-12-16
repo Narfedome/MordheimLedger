@@ -6,11 +6,14 @@
                xmlns:local="clr-namespace:MordheimLedgerApp.Features.Lobby"
                xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
                xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.MAUI.Controls"
+               xmlns:onboarding="clr-namespace:Plugin.Maui.Onboarding"
+               xmlns:services="clr-namespace:MordheimLedgerApp.Services"
                x:TypeArguments="system:Boolean"
                x:Class="MordheimLedgerApp.Features.Lobby.LobbyForm"
                x:DataType="local:LobbyViewModel">
     <!-- Salle d'attente (maquette « Partie connectée ») : QR + code pour l'hôte, joueurs et leurs bandes. -->
-    <form:FormPageLayout Title="{Binding Title}"
+    <form:FormPageLayout x:Name="FormLayout"
+                         Title="{Binding Title}"
                          Subtitle="{Binding Subtitle}"
                          CloseCommand="{Binding CancelCommand}"
                          SecondaryText="{Binding SecondaryText}"
@@ -19,6 +22,9 @@
                          PrimaryCommand="{Binding StartCommand}">
         <VerticalStackLayout Spacing="12">
             <Border Style="{StaticResource SectionCardBorderStyle}" IsVisible="{Binding IsHost}">
+                <Border.Behaviors>
+                    <onboarding:OnboardingTargetBehavior Key="{x:Static services:AppTourService.LobbyCodeKey}"/>
+                </Border.Behaviors>
                 <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
                     <!-- Taille fixe portée par le cadre, comme QrCodeDialog : sous Windows, le générateur ignore sa propre
                          WidthRequest et le QR prenait toute la largeur, cachant le code et la liste des joueurs. -->
@@ -36,6 +42,9 @@
             </Border>
 
             <Border Style="{StaticResource SectionCardBorderStyle}">
+                <Border.Behaviors>
+                    <onboarding:OnboardingTargetBehavior Key="{x:Static services:AppTourService.LobbyPlayersKey}"/>
+                </Border.Behaviors>
                 <VerticalStackLayout Spacing="10">
                     <Label Text="{Binding PlayersHeader}" FontAttributes="Bold"/>
                     <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Players}">

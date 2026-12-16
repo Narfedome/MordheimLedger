@@ -4418,4 +4418,40 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="SupportReminderNever" xml:space="preserve">
     <value>Don't ask again</value>
   </data>
+  <data name="OnboardingMultiplayerTitle" xml:space="preserve">
+    <value>Play together</value>
+  </data>
+  <data name="OnboardingMultiplayerBody" xml:space="preserve">
+    <value>On the same Wi-Fi, everyone keeps their warband on their own device. The host picks “Connected game” when starting the game; the others join with the Wi-Fi button on the warband list. The winner, captives and ransoms are then settled together at the End of Game.</value>
+  </data>
+  <data name="TourLobbyIntroTitle" xml:space="preserve">
+    <value>Connected game</value>
+  </data>
+  <data name="TourLobbyIntroBody" xml:space="preserve">
+    <value>Everyone plays their own warband on their own device. The app shares the winner, captives and ransoms at the End of Game; opposing warbands can be viewed in the sheet's Opponents tab, and never join your data.</value>
+  </data>
+  <data name="TourLobbyCodeTitle" xml:space="preserve">
+    <value>Bring the others in</value>
+  </data>
+  <data name="TourLobbyCodeBody" xml:space="preserve">
+    <value>The other players scan this QR code or type this code from Warbands › Join a game. Everyone must be on the same Wi-Fi, or on one of the phones' hotspot.</value>
+  </data>
+  <data name="TourLobbyPlayersTitle" xml:space="preserve">
+    <value>The players</value>
+  </data>
+  <data name="TourLobbyPlayersBody" xml:space="preserve">
+    <value>Each player shows up here with their warband and its rating. The crown marks the host.</value>
+  </data>
+  <data name="TourLobbyStartTitle" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="TourLobbyStartBody" xml:space="preserve">
+    <value>Once everyone is here, Start launches the game for all: each player goes through Before the game. Close the game ends it for everyone.</value>
+  </data>
+  <data name="TourLobbyWaitTitle" xml:space="preserve">
+    <value>Waiting for the host</value>
+  </data>
+  <data name="TourLobbyWaitBody" xml:space="preserve">
+    <value>The host starts the game: you will then go through Before the game, on your warband's sheet. Leave the game takes you out of the room.</value>
+  </data>
 </root>

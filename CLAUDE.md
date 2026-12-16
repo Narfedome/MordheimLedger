@@ -150,7 +150,7 @@ officiels, + `Services/SampleWarbandService.cs` côté appli), visites « projec
 (`Services/AppTourService.cs`, plugin intégré en source dans `ThirdParty/PluginMauiOnboarding/`, voir son
 README pour les écarts avec l'original) : liste des bandes, fiche de bande, Codex (section Bandes) et
 assistant de création (une visite par étape Général/Guerriers/Équipement). Cibles posées en XAML via
-`OnboardingTargetBehavior` + clés `AppTourService.XxxKey`. Section « Découvrir » des Paramètres pour
+`OnboardingTargetBehavior` + clés `AppTourService.XxxKey`. Depuis la 2.0 : diapo « Jouer à plusieurs » et visite de la salle d'attente d'une partie connectée (hôte : QR/code, joueurs, Commencer ; invité : sans le QR). Section « Découvrir » des Paramètres pour
 recharger l'exemple, revoir les visites ou l'accueil.
 
 **Photo de la figurine (branche `feature/warrior-photo`, 1.3, 2026-10-26)** : `Warrior.PhotoPath` ne garde

@@ -4418,4 +4418,40 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="SupportReminderNever" xml:space="preserve">
     <value>Ne plus demander</value>
   </data>
+  <data name="OnboardingMultiplayerTitle" xml:space="preserve">
+    <value>Jouer à plusieurs</value>
+  </data>
+  <data name="OnboardingMultiplayerBody" xml:space="preserve">
+    <value>Sur le même Wi-Fi, chacun garde sa bande sur son propre appareil. L'hôte choisit « Partie connectée » en lançant la partie, les autres le rejoignent avec le bouton Wi-Fi de la liste des bandes. Le vainqueur, les captifs et les rançons se règlent ensuite ensemble en Fin de partie.</value>
+  </data>
+  <data name="TourLobbyIntroTitle" xml:space="preserve">
+    <value>Partie connectée</value>
+  </data>
+  <data name="TourLobbyIntroBody" xml:space="preserve">
+    <value>Chacun joue avec sa bande sur son appareil. L'appli partage le vainqueur, les captifs et les rançons en Fin de partie ; les bandes adverses se consultent dans l'onglet Adversaires de la fiche, sans jamais rejoindre vos données.</value>
+  </data>
+  <data name="TourLobbyCodeTitle" xml:space="preserve">
+    <value>Faire venir les autres</value>
+  </data>
+  <data name="TourLobbyCodeBody" xml:space="preserve">
+    <value>Les autres joueurs scannent ce QR ou saisissent ce code depuis Bandes › Rejoindre une partie. Tout le monde doit être sur le même Wi-Fi, ou sur le point d'accès d'un des téléphones.</value>
+  </data>
+  <data name="TourLobbyPlayersTitle" xml:space="preserve">
+    <value>Les joueurs</value>
+  </data>
+  <data name="TourLobbyPlayersBody" xml:space="preserve">
+    <value>Chaque joueur arrive ici avec sa bande et sa valeur. La couronne désigne l'hôte.</value>
+  </data>
+  <data name="TourLobbyStartTitle" xml:space="preserve">
+    <value>Commencer</value>
+  </data>
+  <data name="TourLobbyStartBody" xml:space="preserve">
+    <value>Quand tout le monde est là, Commencer lance la partie chez chacun : tous passent par Avant la partie. Fermer la partie la termine pour tous.</value>
+  </data>
+  <data name="TourLobbyWaitTitle" xml:space="preserve">
+    <value>En attente de l'hôte</value>
+  </data>
+  <data name="TourLobbyWaitBody" xml:space="preserve">
+    <value>L'hôte lance la partie : vous passerez alors par Avant la partie, sur la fiche de votre bande. Quitter la partie vous retire de la salle.</value>
+  </data>
 </root>

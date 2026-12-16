@@ -125,3 +125,5 @@ Revue tranche 4 : écarté (Standards, mineur journal) : baisser le stepper ne p
 Revue tranche 4 : Préexistant (Blessures multiples, Mort repassé à Malade à l'écriture) → issue #114, pour la tranche 5.
 Décision (utilisateur) : revue de tranche 4, les 4 Jugements corrigés dans le tour 1 — contributeurs des guerriers dans un fichier muté ; XP à AfterExperience sans les morts plus tardives (appliquées à Final) ; CharacteristicProfile réutilise la règle Core ; InternalsVisibleTo au lieu d'un texte public.
 Revue tranche 4, tour 1 : Importants, Nit et Jugements corrigés (commits 6a1b983..a250fc0).
+Revue tranche 4, tour 2 : 0 Important (Standards : constats du tour 1 et Jugements traités, 2 Nit d'une ligne corrigés par le coordinateur ; Spec : tout traité ; Sécurité : rien).
+Revue tranche 4 : convergée en 2 tours, niveau retenu élevé, 2 constats écartés (notés), issue #114 ouverte.

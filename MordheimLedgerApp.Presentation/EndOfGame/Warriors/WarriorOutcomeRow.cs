@@ -991,17 +991,12 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     private WarriorStatus StatusAfterInjuryEffects()
     {
         var status = Status;
-        var blinded = Warrior.Injuries.Any(i => InjuryCatalogLookup.RollRangeMatches(i.Item.RollRange, BlindedInOneEyeRoll));
+        var blinded = InjuryStatusRules.HasLostAnEye(Warrior.Injuries);
 
         void Apply(SeriousInjuryOutcome? outcome, string manualRoll)
         {
-            status = outcome?.Kind switch
-            {
-                SeriousInjuryEffectKind.MissNextGame or SeriousInjuryEffectKind.MissGamesRollD3 => WarriorStatus.Sick,
-                SeriousInjuryEffectKind.ForcedRetirement => WarriorStatus.Retired,
-                _ => status,
-            };
-            if (int.TryParse(manualRoll, out var roll) && roll == BlindedInOneEyeRoll) blinded = true;
+            if (outcome is not null && InjuryStatusRules.StatusImposedBy(outcome.Kind) is { } imposed) status = imposed;
+            if (int.TryParse(manualRoll, out var roll) && InjuryStatusRules.LosesAnEye(roll)) blinded = true;
         }
 
         // Relance du jet principal : l'écriture lit le seul jet, sans sous-jet de branche ; celle d'un sous-jet, l'effet
@@ -1027,8 +1022,6 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     private static SeriousInjuryOutcome? RollOutcome(string resultText, string manualRoll, bool alreadyBlindedInOneEye) =>
         !string.IsNullOrWhiteSpace(resultText) && int.TryParse(manualRoll, out var roll)
         && SeriousInjuryEffectTable.TryGetOutcome(roll, alreadyBlindedInOneEye, out var outcome) ? outcome : null;
-
-    private const int BlindedInOneEyeRoll = 31;
 
     private WarriorDraft AfterExperience(WarriorDraft warrior) =>
         warrior with { Experience = warrior.Experience + (IsDead ? 0 : ExperienceGained) + SeriousInjuryBonusExperience };

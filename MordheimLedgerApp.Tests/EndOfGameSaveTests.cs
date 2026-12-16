@@ -228,7 +228,8 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
-        Assert.Equal(captain.Warrior.Experience, saved.Warriors.Single(w => w.WarriorId == captain.Warrior.Id).Experience);
+        Assert.Equal(session.Opening.Warriors.Single(w => w.WarriorId == captain.Warrior.Id).Experience + 3,
+            saved.Warriors.Single(w => w.WarriorId == captain.Warrior.Id).Experience);
         Assert.Equal(session.Opening.Warriors.Single(w => w.WarriorId == group.Warrior.Id).HeadCount - 1,
             saved.Warriors.Single(w => w.WarriorId == group.Warrior.Id).HeadCount);
         Assert.Equal(WarriorStatus.Sick, saved.Warriors.Single(w => w.WarriorId == wounded.Warrior.Id).Status);

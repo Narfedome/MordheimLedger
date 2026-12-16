@@ -112,15 +112,15 @@ public class EndOfGameSessionWarriorTests
     }
 
     [Theory]
-    [InlineData("35")]
-    [InlineData("41")]
-    public void Draft_AfterInjuries_DeepWound_IsSick(string roll)
+    [InlineData("35", WarriorStatus.Sick)]
+    [InlineData("41", WarriorStatus.Active)]
+    public void Draft_AfterInjuries_DeepWoundIsSick_FullRecoveryStaysActive(string roll, WarriorStatus expected)
     {
         var (session, row) = SessionWith(Hero());
 
         OutOfAction(row, roll);
 
-        Assert.Equal(roll == "35" ? WarriorStatus.Sick : WarriorStatus.Active, StatusAfterInjuries(session));
+        Assert.Equal(expected, StatusAfterInjuries(session));
     }
 
     [Theory]

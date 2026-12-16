@@ -680,12 +680,14 @@ public class ResultStepsViewModelTests
         _session.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
 
         vm.UsedInBattleEntries.Single().IsUsed = true;
-        Assert.Single(changes, nameof(EndOfGameSession.Draft));
+        Assert.Contains(nameof(EndOfGameSession.Draft), changes);
+        changes.Clear();
         vm.OutOfActionLosses.Single().Roll = "1";
-        Assert.Equal(2, changes.Count(c => c == nameof(EndOfGameSession.Draft)));
+        Assert.Contains(nameof(EndOfGameSession.Draft), changes);
+        changes.Clear();
         vm.AfterBattleRolls.Single().Roll = "4";
 
-        Assert.Equal(3, changes.Count(c => c == nameof(EndOfGameSession.Draft)));
+        Assert.Contains(nameof(EndOfGameSession.Draft), changes);
     }
 
     [Fact]

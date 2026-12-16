@@ -353,8 +353,8 @@ conséquences) comme avant ; partie connectée : résultat partagé reçu et env
   (`CharacteristicProfile` = M/CC/CT/F/E/PV/I/A/Cd ; type existant s'il y en a un dans Core, sinon créé ici).
 - Chaque `WarriorOutcomeRow` publie un contributeur `AfterInjuries` (statut, effectif) et `AfterExperience` (XP).
 
-- [ ] **Étape 1 : tests** : `Draft_AfterExperience_HasBattleExperience` ; `Draft_HeroKilledThenRevived_KeepsDecisions` (point de revue 1) ; `EndOfGameSaveTests.Warriors_SavedEqualsFinalDraft` (un Héros +3 XP, un Homme de main tué) ; `Differences` vide.
-- [ ] **Étape 2 : échec ; Étape 3 : déplacer, publier ; Étape 4 : verts, XamlC, E2E vert ; Étape 5 : commiter**
+- [x] **Étape 1 : tests** : `Draft_AfterExperience_HasBattleExperience` ; `Draft_HeroKilledThenRevived_KeepsDecisions` (point de revue 1) ; `EndOfGameSaveTests.Warriors_SavedEqualsFinalDraft` (un Héros +3 XP, un Homme de main tué) ; `Differences` vide.
+- [x] **Étape 2 : échec ; Étape 3 : déplacer, publier ; Étape 4 : verts, XamlC, E2E vert ; Étape 5 : commiter**
 
 ---
 

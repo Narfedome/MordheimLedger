@@ -315,9 +315,10 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
         var zombies = captives.Count(c => c.Fate == CaptiveFate.KilledForZombie);
         if (zombies > 0 && _catalog.ZombieArchetype is { } zombie)
         {
-            // Vivant dans le brouillon : un groupe anéanti dans cette partie garde son dernier effectif, mais il est Mort.
-            var zombieGroupIds = _roster.Henchmen.Where(w => !w.IsHero && w.WarriorArchetypeId == zombie.Id).Select(w => w.Id).ToHashSet();
-            if (draft.Warriors.FirstOrDefault(w => zombieGroupIds.Contains(w.WarriorId) && w.Status != WarriorStatus.Dead && w.HeadCount > 0) is { } group)
+            // Vivant dans le brouillon : statut et effectif d'après les Blessures de cette partie.
+            var henchmen = _roster.Henchmen.ToDictionary(w => w.Id);
+            if (draft.Warriors.FirstOrDefault(w => henchmen.TryGetValue(w.WarriorId, out var henchman)
+                    && CaptiveRules.IsLivingZombieGroup(henchman.IsHero, henchman.WarriorArchetypeId, w.Status, w.HeadCount, zombie.Id)) is { } group)
                 draft.UpdateWarrior(group.WarriorId, w => w with { HeadCount = w.HeadCount + zombies });
         }
 
@@ -330,7 +331,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
     /// redevient Actif sans ses blessures temporaires ; le Héros qui a raté le Puits devient Indisponible.</summary>
     private void ContributeSickness(WarbandDraft draft)
     {
-        foreach (var warrior in _roster.PreviouslySick.Where(w => w.SickGamesRemaining <= 1))
+        foreach (var warrior in _roster.PreviouslySick.Where(w => SicknessRules.RecoversAfterGame(w.SickGamesRemaining)))
         {
             var temporary = warrior.Injuries.Where(i => i.IsTemporary).Select(i => i.Item.Id).ToHashSet();
             draft.UpdateWarrior(warrior.Id, w => w with

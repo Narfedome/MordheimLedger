@@ -590,8 +590,7 @@ public class InjurySubRollEntryTests
 
         entry.WonPitFight = true;
 
-        Assert.Equal(InjurySubRollEntry.PitFightWinGold, entry.TreasuryDelta);
-        Assert.Equal(50, InjurySubRollEntry.PitFightWinGold);
+        Assert.Equal(50, entry.TreasuryDelta);
         Assert.False(entry.LosesAllEquipment);
         Assert.False(entry.EndsInDeath);
     }

@@ -765,7 +765,7 @@ public class WarriorOutcomeRowTests
         log.Clear();
         row.WonPitFight = false;
 
-        Assert.Equal((false, true, InjurySubRollEntry.PitFightWinGold), won);
+        Assert.Equal((false, true, 50), won);
         Assert.Single(row.SoldToPitsRerollRoll);
         Assert.True(log.Raised(nameof(WarriorOutcomeRow.HasSoldToPitsRerollRoll)));
     }
@@ -851,7 +851,7 @@ public class WarriorOutcomeRowTests
         row.MultipleInjuryRolls[1].IsRansomed = true;
         row.MultipleInjuryRolls[1].RansomAmount = "15";
 
-        Assert.Equal(InjurySubRollEntry.PitFightWinGold - 15, row.TreasuryDelta);
+        Assert.Equal(35, row.TreasuryDelta);
     }
 
     // --- Morts décidées après les Blessures ------------------------------------------------------------------------------

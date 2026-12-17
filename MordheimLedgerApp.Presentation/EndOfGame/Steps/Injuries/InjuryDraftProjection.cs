@@ -26,7 +26,7 @@ public static class InjuryDraftProjection
             walk.Record(hasRoll, roll, BranchOf(row.ShowInjuryBranchSubRoll, row.InjuryBranchSubRoll), row.ResolvedInjuryText, outcome);
         }
 
-        if (row.ShowCapturedChoice && !IsRansomed(row.IsRansomed, row.RansomAmount)) walk.Strip();
+        if (row.ShowCapturedChoice && InjuryStatusRules.IsLostToCapture(row.PaidRansom)) walk.Strip();
 
         if (row.ShowSoldToThePits)
         {
@@ -46,7 +46,7 @@ public static class InjuryDraftProjection
             if (sub.IsDeath) continue;
             if (sub.ShowCapturedChoice)
             {
-                if (!IsRansomed(sub.IsRansomed, sub.RansomAmount)) walk.Strip();
+                if (InjuryStatusRules.IsLostToCapture(sub.PaidRansom)) walk.Strip();
             }
             else if (sub.ShowSoldToThePits)
             {
@@ -63,8 +63,6 @@ public static class InjuryDraftProjection
 
     private static InjurySubRollEntry? Resolved(IEnumerable<InjurySubRollEntry> reroll) =>
         reroll.FirstOrDefault() is { } entry && !string.IsNullOrWhiteSpace(entry.InjuryResultText) ? entry : null;
-
-    private static bool IsRansomed(bool isRansomed, string amount) => isRansomed && int.TryParse(amount, out _);
 
     private static int? BranchOf(bool shown, string subRoll) => shown && int.TryParse(subRoll, out var branch) ? branch : null;
 
@@ -96,18 +94,10 @@ public static class InjuryDraftProjection
                 ?? catalog.FirstOrDefault(i => i.Category == InjuryCategory.Hero && i.Name == fallbackText);
             if (injury is not null) Warrior = Warrior with { InjuryIds = [.. Warrior.InjuryIds, injury.Id] };
 
-            switch (outcome?.Kind)
-            {
-                case SeriousInjuryEffectKind.CharacteristicPenalty when outcome.Field is { } field:
-                    Warrior = Warrior with { Profile = Warrior.Profile.With(field, -1) };
-                    break;
-                case SeriousInjuryEffectKind.LoseAllEquipment:
-                    Strip();
-                    break;
-                case SeriousInjuryEffectKind.GainExperience when countsExperience:
-                    Warrior = Warrior with { Experience = Warrior.Experience + 1 };
-                    break;
-            }
+            var effect = outcome is null ? InjuryProfileEffect.None : InjuryProfileEffects.Of(outcome);
+            if (effect.Field is { } field) Warrior = Warrior with { Profile = Warrior.Profile.With(field, effect.CharacteristicDelta) };
+            if (effect.LosesAllEquipment) Strip();
+            if (countsExperience) Warrior = Warrior with { Experience = Warrior.Experience + effect.Experience };
             if (hasRoll && InjuryStatusRules.LosesAnEye(roll)) _blinded = true;
         }
 
@@ -116,7 +106,7 @@ public static class InjuryDraftProjection
         public void AfterPitFightReroll(InjurySubRollEntry reroll)
         {
             if (reroll.IsDeath) return;
-            if (reroll.ShowCapturedChoice && IsRansomed(reroll.IsRansomed, reroll.RansomAmount)) return;
+            if (reroll.ShowCapturedChoice && !InjuryStatusRules.IsLostToCapture(reroll.PaidRansom)) return;
             Strip();
         }
 

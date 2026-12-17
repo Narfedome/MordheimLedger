@@ -81,17 +81,24 @@ public sealed class InjuryService : IInjuryService
     public async Task<bool> ApplyEffectAsync(Warrior warrior, SeriousInjuryOutcome outcome)
     {
         if (warrior.Status == WarriorStatus.Dead && InjuryStatusRules.StatusImposedBy(outcome.Kind) is not null) return false;
+        var effect = InjuryProfileEffects.Of(outcome);
+        if (effect.LosesAllEquipment)
+        {
+            await StripEquipmentAsync(warrior);
+            return false;
+        }
+        if (effect.Field is { } field)
+        {
+            CharacteristicModifier.Apply(warrior, field, effect.CharacteristicDelta);
+            return true;
+        }
+        if (effect.Experience != 0)
+        {
+            warrior.Experience += effect.Experience;
+            return true;
+        }
         switch (outcome.Kind)
         {
-            case SeriousInjuryEffectKind.CharacteristicPenalty when outcome.Field is { } field:
-                CharacteristicModifier.Apply(warrior, field, -1);
-                return true;
-            case SeriousInjuryEffectKind.LoseAllEquipment:
-                await StripEquipmentAsync(warrior);
-                return false;
-            case SeriousInjuryEffectKind.GainExperience:
-                warrior.Experience += 1;
-                return true;
             case SeriousInjuryEffectKind.MissNextGame:
                 warrior.SickGamesRemaining += 1;
                 return ImposeStatus(warrior, outcome.Kind);
@@ -121,9 +128,9 @@ public sealed class InjuryService : IInjuryService
     /// il est perdu pour de bon (considéré mort, équipement perdu).</summary>
     public async Task CaptureAsync(Warband warband, Warrior warrior, int? ransom)
     {
-        if (ransom is { } paid)
+        if (!InjuryStatusRules.IsLostToCapture(ransom))
         {
-            warband.Treasury -= paid;
+            warband.Treasury -= ransom.GetValueOrDefault();
             return;
         }
         warrior.Status = WarriorStatus.Dead;

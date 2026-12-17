@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
+using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.Text;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
@@ -177,6 +178,9 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
 
     [ObservableProperty]
     private string ransomAmount = string.Empty;
+
+    /// <summary>La rançon saisie pour un Capturé (61), null s'il n'est pas racheté.</summary>
+    public int? PaidRansom => IsRansomed && int.TryParse(RansomAmount, out var ransom) ? ransom : null;
 
     public bool HasValidRansomAmount => int.TryParse(RansomAmount, out var amount) && amount >= 0;
 
@@ -365,7 +369,7 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
     /// guerrier comme mort DÈS l'étape Blessure (plus d'XP, plus de renvoi...) plutôt qu'à Terminer
     /// seulement - voir WarriorOutcomeRow.IsDead.</summary>
     public bool EndsInDeath => IsDeath
-        || (ShowCapturedChoice && !(IsRansomed && int.TryParse(RansomAmount, out _)))
+        || (ShowCapturedChoice && InjuryStatusRules.IsLostToCapture(PaidRansom))
         || (ShowSoldToThePits && !WonPitFight && SoldToPitsRerollRoll.FirstOrDefault()?.EndsInDeath == true);
 
     /// <summary>Ce jet fait-il perdre tout son équipement au guerrier, tel que Terminer l'appliquera :
@@ -375,7 +379,7 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
     public bool LosesAllEquipment =>
         (int.TryParse(ManualRoll, out var roll) && IsHero && !string.IsNullOrWhiteSpace(InjuryResultText)
             && SeriousInjuryEffectTable.TryGetOutcome(roll, alreadyBlindedInOneEye: false, out var outcome)
-            && outcome.Kind == SeriousInjuryEffectKind.LoseAllEquipment)
+            && InjuryProfileEffects.Of(outcome).LosesAllEquipment)
         || (ShowSoldToThePits && !WonPitFight && SoldToPitsRerollRoll.FirstOrDefault() is { } reroll
             && !string.IsNullOrWhiteSpace(reroll.InjuryResultText));
 
@@ -393,14 +397,11 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
             if (string.IsNullOrWhiteSpace(InjuryResultText) || IsDeath) return 0;
             if (ShowCapturedChoice) return RansomTreasuryDelta;
             if (!ShowSoldToThePits) return 0;
-            if (WonPitFight) return PitFightWinGold;
+            if (WonPitFight) return InjuryService.PitFightWinGold;
             return SoldToPitsRerollRoll.FirstOrDefault() is { } reroll && !string.IsNullOrWhiteSpace(reroll.InjuryResultText)
                 ? reroll.RansomTreasuryDelta : 0;
         }
     }
-
-    /// <summary>"If he wins, he gains 50 gc" - Vendu aux Fosses (65).</summary>
-    public const int PitFightWinGold = 50;
 
     /// <summary>True si le jet actuellement saisi est un résultat de mort (Héros 11-15, Homme de main
     /// 1-2) - utilisé par WarbandDetailViewModel.EndOfGame pour compter les figurines perdues dans un

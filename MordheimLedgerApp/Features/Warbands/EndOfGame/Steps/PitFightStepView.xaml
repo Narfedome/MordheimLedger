@@ -137,7 +137,7 @@
                                             </Entry.Behaviors>
                                         </Entry>
                                         <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollSubInjuryCommand}"
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=Injuries.AutoRollSubInjuryCommand}"
                                                                       CommandParameter="{Binding .}"
                                                                       Tooltip="{loc:Loc EndOfGameRoll}"/>
                                     </Grid>
@@ -163,7 +163,7 @@
                                                 </Entry.Behaviors>
                                             </Entry>
                                             <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollSubDeepWoundCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=Injuries.AutoRollSubDeepWoundCommand}"
                                                                           CommandParameter="{Binding .}"
                                                                           Tooltip="{loc:Loc EndOfGameRoll}"/>
                                         </Grid>

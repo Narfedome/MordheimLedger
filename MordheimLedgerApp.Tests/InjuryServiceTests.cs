@@ -127,6 +127,25 @@ public class InjuryServiceTests : IDisposable
         Assert.All(reloaded.Injuries, i => Assert.True(i.IsTemporary));
     }
 
+    /// <summary>Issue #114 : un sous-jet « Blessures multiples » mortel suivi d'un sous-jet qui fait manquer des parties
+    /// ou force la retraite ; le Héros reste Mort.</summary>
+    [Theory]
+    [InlineData(SeriousInjuryEffectKind.MissNextGame)]
+    [InlineData(SeriousInjuryEffectKind.MissGamesRollD3)]
+    [InlineData(SeriousInjuryEffectKind.ForcedRetirement)]
+    public async Task DeadHero_StaysDead_WhateverTheNextEffect(SeriousInjuryEffectKind kind)
+    {
+        var (warband, hero, _) = await WarbandAsync();
+        InjuryService.Kill(hero);
+
+        await _service.ApplyEffectAsync(hero, new SeriousInjuryOutcome { Kind = kind, Value = 2 });
+        await _service.FinishWarriorAsync(hero, true);
+
+        var reloaded = await ReloadAsync(warband, hero.Id);
+        Assert.Equal(WarriorStatus.Dead, reloaded.Status);
+        Assert.Equal(OutOfPlayReason.Unspecified, reloaded.OutReason);
+    }
+
     [Fact]
     public async Task ForcedRetirement_AndExperienceGain()
     {

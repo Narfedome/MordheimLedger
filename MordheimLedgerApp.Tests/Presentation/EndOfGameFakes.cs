@@ -1,7 +1,9 @@
+using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 
@@ -35,6 +37,20 @@ internal sealed class FakeResultRoster : IResultRoster
     public bool IsDead(Warrior warrior) => Dead.Contains(warrior);
 }
 
+/// <summary>Guerriers que la page tiendrait encore, posés par le test.</summary>
+internal sealed class FakeInjuryRoster : IInjuryRoster
+{
+    public Warrior? SurvivingLeader { get; set; }
+
+    public IEnumerable<Warrior> Henchmen { get; set; } = [];
+
+    public IReadOnlyList<Warrior> PreviouslySick { get; set; } = [];
+
+    public Warrior? WellSickHero { get; set; }
+
+    public Warrior? DevouredHero { get; set; }
+}
+
 /// <summary>Partie connectée simulée : le test pose l'état, puis lève <see cref="Changed"/> comme le lobby.</summary>
 internal sealed class FakeConnectedGame : IConnectedGame
 {
@@ -56,6 +72,33 @@ internal sealed class FakeConnectedGame : IConnectedGame
     public Task ProposeResultAsync(string? winnerPlayerId)
     {
         Proposed.Add(winnerPlayerId);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Échanges de captifs, posés par le test comme le registre du lobby.</summary>
+    public List<Capture> Captures { get; } = new();
+
+    /// <summary>Actions envoyées au lobby, dans l'ordre (« Declare 5 p2 », « Answer c1 True »…).</summary>
+    public List<string> Sent { get; } = new();
+
+    public Capture? FindCapture(int warriorId) => Captures.FirstOrDefault(c => c.OwnerWarriorId == warriorId);
+
+    public IReadOnlyList<Capture> HeldCaptures => Captures.Where(c => c.CaptorPlayerId == LocalPlayerId).ToList();
+
+    public Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName) =>
+        Record($"Declare {warriorId} {captorPlayerId}");
+
+    public Task CancelCaptureAsync(int warriorId) => Record($"Cancel {warriorId}");
+
+    public Task OfferRansomAsync(string captureId, int amount) => Record($"Offer {captureId} {amount}");
+
+    public Task AnswerRansomAsync(string captureId, bool accepted) => Record($"Answer {captureId} {accepted}");
+
+    public Task CaptureToTableAsync(string captureId) => Record($"Table {captureId}");
+
+    private Task Record(string action)
+    {
+        Sent.Add(action);
         return Task.CompletedTask;
     }
 
@@ -96,5 +139,23 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
         return Task.FromResult(PickedMaterials(choices));
     }
 
-    public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule) => Task.CompletedTask;
+    /// <summary>Objets dont la fiche a été ouverte, dans l'ordre.</summary>
+    public List<EquipmentItem> ShownDetails { get; } = new();
+
+    public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule)
+    {
+        ShownDetails.Add(item);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Index choisi dans une liste de choix : par défaut Annuler (-1).</summary>
+    public Func<IReadOnlyList<string>, int> ActionSheetChoice { get; set; } = _ => -1;
+
+    public List<string> ActionSheetTitles { get; } = new();
+
+    public Task<int> ShowActionSheetAsync(string title, IReadOnlyList<string> options)
+    {
+        ActionSheetTitles.Add(title);
+        return Task.FromResult(ActionSheetChoice(options));
+    }
 }

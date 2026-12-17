@@ -40,5 +40,20 @@ public sealed class LobbyConnectedGame : IConnectedGame
     /// <summary>Le lobby envoie le vainqueur au nom de ce joueur.</summary>
     public Task ProposeResultAsync(string? winnerPlayerId) => _lobby.ProposeResultAsync(winnerPlayerId);
 
+    public Capture? FindCapture(int warriorId) => _lobby.Captures?.FindByWarrior(warriorId);
+
+    public IReadOnlyList<Capture> HeldCaptures => _lobby.Captures?.Held ?? [];
+
+    public Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName) =>
+        _lobby.DeclareCaptureAsync(warriorId, captorPlayerId, warriorName, roleName, warbandName);
+
+    public Task CancelCaptureAsync(int warriorId) => _lobby.CancelCaptureAsync(warriorId);
+
+    public Task OfferRansomAsync(string captureId, int amount) => _lobby.OfferRansomAsync(captureId, amount);
+
+    public Task AnswerRansomAsync(string captureId, bool accepted) => _lobby.AnswerRansomAsync(captureId, accepted);
+
+    public Task CaptureToTableAsync(string captureId) => _lobby.CaptureToTableAsync(captureId);
+
     public event EventHandler? Changed;
 }

@@ -2926,4 +2926,87 @@ public class RulesTests
         Assert.False(InjuryStatusRules.HasLostAnEye([Injury("32"), Injury("11-15")]));
         Assert.False(InjuryStatusRules.HasLostAnEye([]));
     }
+
+    [Fact]
+    public void InjuryStatus_CapturedWithoutRansom_IsLostWithHisEquipment()
+    {
+        Assert.True(InjuryStatusRules.IsLostToCapture(ransom: null));
+        Assert.False(InjuryStatusRules.IsLostToCapture(ransom: 0));
+        Assert.False(InjuryStatusRules.IsLostToCapture(ransom: 40));
+    }
+
+    // ===== InjuryProfileEffects =====
+
+    [Fact]
+    public void InjuryProfileEffect_CharacteristicPenalty_LowersTheFieldByOne()
+    {
+        var effect = InjuryProfileEffects.Of(new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.Toughness });
+
+        Assert.Equal(new InjuryProfileEffect(CharacteristicField.Toughness, -1, 0, false), effect);
+    }
+
+    [Fact]
+    public void InjuryProfileEffect_PenaltyWithoutField_ChangesNothing()
+    {
+        Assert.Equal(InjuryProfileEffect.None, InjuryProfileEffects.Of(new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty }));
+    }
+
+    [Fact]
+    public void InjuryProfileEffect_Robbed_LosesAllEquipment()
+    {
+        Assert.Equal(new InjuryProfileEffect(null, 0, 0, true), InjuryProfileEffects.Of(new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.LoseAllEquipment }));
+    }
+
+    [Fact]
+    public void InjuryProfileEffect_SurvivesAgainstTheOdds_GainsOneExperience()
+    {
+        Assert.Equal(new InjuryProfileEffect(null, 0, 1, false), InjuryProfileEffects.Of(new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.GainExperience }));
+    }
+
+    [Theory]
+    [InlineData(SeriousInjuryEffectKind.MissNextGame)]
+    [InlineData(SeriousInjuryEffectKind.MissGamesRollD3)]
+    [InlineData(SeriousInjuryEffectKind.ForcedRetirement)]
+    public void InjuryProfileEffect_StatusEffects_LeaveTheProfile(SeriousInjuryEffectKind kind)
+    {
+        Assert.Equal(InjuryProfileEffect.None, InjuryProfileEffects.Of(new SeriousInjuryOutcome { Kind = kind }));
+    }
+
+    // ===== CaptiveRules =====
+
+    [Fact]
+    public void Captive_ZombieJoinsALivingZombieGroup()
+    {
+        Assert.True(CaptiveRules.IsLivingZombieGroup(isHero: false, warriorArchetypeId: 4, WarriorStatus.Active, headCount: 2, zombieArchetypeId: 4));
+    }
+
+    [Theory]
+    [InlineData(true, 4, WarriorStatus.Active, 2)]
+    [InlineData(false, 5, WarriorStatus.Active, 2)]
+    [InlineData(false, 4, WarriorStatus.Dead, 2)]
+    [InlineData(false, 4, WarriorStatus.Active, 0)]
+    public void Captive_ZombieDoesNotJoin_AHeroAnotherTypeOrAWipedOutGroup(bool isHero, int archetypeId, WarriorStatus status, int headCount)
+    {
+        Assert.False(CaptiveRules.IsLivingZombieGroup(isHero, archetypeId, status, headCount, zombieArchetypeId: 4));
+    }
+
+    // ===== SicknessRules =====
+
+    [Theory]
+    [InlineData(3, 2)]
+    [InlineData(1, 0)]
+    [InlineData(0, 0)]
+    public void Sickness_EachGameCountsDownOneGame(int remaining, int expected)
+    {
+        Assert.Equal(expected, SicknessRules.GamesRemainingAfterGame(remaining));
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, true)]
+    [InlineData(2, false)]
+    public void Sickness_RecoversWhenNoGameIsLeftToMiss(int remaining, bool expected)
+    {
+        Assert.Equal(expected, SicknessRules.RecoversAfterGame(remaining));
+    }
 }

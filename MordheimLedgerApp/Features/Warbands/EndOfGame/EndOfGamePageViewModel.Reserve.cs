@@ -43,9 +43,10 @@ public partial class EndOfGamePageViewModel
 
     private sealed record ReserveMove(ReserveLineKey? Out, int Quantity, ReserveInflow? In);
 
-    /// <summary>Nouvelle session sur cet instantané, et nouveaux groupes Résultat et Mercenaires dessus, avec les décisions
-    /// de la page et des groupes comme contributeurs du brouillon, dans l'ordre du livre. Trésorerie : scénario au stade
-    /// AfterInjuries, gains et dépenses jusqu'à l'Exploration à AfterExploration, Mercenaires à BeforeSales, recrutement
+    /// <summary>Nouvelle session sur cet instantané, et nouveaux groupes Résultat, Blessures et Mercenaires dessus, avec les
+    /// décisions de la page et des groupes comme contributeurs du brouillon, dans l'ordre du livre (ceux du groupe Blessures,
+    /// qui portent sur ses lignes de guerriers, sont enregistrés au chargement). Trésorerie : scénario, Blessures et captifs
+    /// au stade AfterInjuries, gains et dépenses jusqu'à l'Exploration à AfterExploration, Mercenaires à BeforeSales, recrutement
     /// et commerce à Final - le solde de la page est celui du brouillon final. Une décision d'un groupe relit le solde de
     /// la page.</summary>
     private EndOfGameSession StartSession(WarbandSnapshot opening)
@@ -58,6 +59,8 @@ public partial class EndOfGamePageViewModel
             Result.Dispose();
         }
         Result = CreateResult(session, connected);
+        Injuries?.Dispose();
+        Injuries = CreateInjuries(session, connected);
         if (Mercenaries is not null) Mercenaries.PropertyChanged -= OnMercenariesPropertyChanged;
         Mercenaries = CreateMercenaries(session, connected);
         Mercenaries.IsPersonaRecruitedThisGame = id => RareItemSearchEntries.Any(e => e.IsRecruited && e.SelectedCharacter?.Id == id);

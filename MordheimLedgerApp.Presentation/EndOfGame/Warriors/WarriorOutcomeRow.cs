@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
+using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame.Effects;
 using MordheimLedgerApp.Presentation.Text;
@@ -674,6 +675,9 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     [NotifyPropertyChangedFor(nameof(SummaryText))]
     private string ransomAmount = string.Empty;
 
+    /// <summary>La rançon saisie pour un Capturé (61), null s'il n'est pas racheté.</summary>
+    public int? PaidRansom => IsRansomed && int.TryParse(RansomAmount, out var ransom) ? ransom : null;
+
     public bool HasValidRansomAmount => int.TryParse(RansomAmount, out var amount) && amount >= 0;
 
     partial void OnRansomAmountChanged(string value)
@@ -847,7 +851,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// <summary>Capturé non racheté ou défaite aux Fosses avec relance mortelle, sur le jet principal - même
     /// conditions que ApplyWarriorOutcomesAsync. La Mort pure du jet principal passe, elle, par Status.</summary>
     private bool MainRollEndsInDeath =>
-        (ShowCapturedChoice && !(IsRansomed && int.TryParse(RansomAmount, out _)))
+        (ShowCapturedChoice && InjuryStatusRules.IsLostToCapture(PaidRansom))
         || (ShowSoldToThePits && !WonPitFight && SoldToPitsRerollRoll.FirstOrDefault()?.EndsInDeath == true);
 
     /// <summary>Le Héros perd-il tout son équipement cette bataille (Dépouillé 36, ou combat de gladiateur
@@ -857,7 +861,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// utilisateur 2026-11-02 - l'arbalète rachetée disparaissait à Terminer).</summary>
     public bool LosesAllEquipment => Warrior.IsHero && !IsDead
         && ((!string.IsNullOrWhiteSpace(InjuryResultText) && int.TryParse(ManualRoll, out var roll)
-                && SeriousInjuryEffectTable.TryGetOutcome(roll, out var outcome) && outcome.Kind == SeriousInjuryEffectKind.LoseAllEquipment)
+                && SeriousInjuryEffectTable.TryGetOutcome(roll, out var outcome) && InjuryProfileEffects.Of(outcome).LosesAllEquipment)
             || (ShowSoldToThePits && !WonPitFight && SoldToPitsRerollRoll.FirstOrDefault() is { } reroll && !string.IsNullOrWhiteSpace(reroll.InjuryResultText))
             || MultipleInjuryRolls.Any(s => s.LosesAllEquipment));
 
@@ -868,7 +872,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     public int TreasuryDelta =>
         (ShowCapturedChoice && IsRansomed && int.TryParse(RansomAmount, out var ransom) ? -ransom : 0)
         + (!ShowSoldToThePits ? 0
-            : WonPitFight ? InjurySubRollEntry.PitFightWinGold
+            : WonPitFight ? InjuryService.PitFightWinGold
             : SoldToPitsRerollRoll.FirstOrDefault() is { } reroll && !string.IsNullOrWhiteSpace(reroll.InjuryResultText) ? reroll.RansomTreasuryDelta : 0)
         + MultipleInjuryRolls.Sum(s => s.TreasuryDelta);
 
@@ -914,17 +918,12 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// de sélection de skill"). Compte le jet principal ET chaque sous-jet "Blessures multiples" tombant
     /// sur 66 - peut cumuler plusieurs +1 si plusieurs sous-jets tombent sur ce résultat, même principe
     /// cumulatif que le reste de la table (voir ApplySeriousInjuryEffectAsync.GainExperience).</summary>
-    public int SeriousInjuryBonusExperience
-    {
-        get
-        {
-            var count = 0;
-            if (int.TryParse(ManualRoll, out var roll) && roll == 66) count++;
-            foreach (var sub in MultipleInjuryRolls)
-                if (int.TryParse(sub.ManualRoll, out var subRoll) && subRoll == 66) count++;
-            return count;
-        }
-    }
+    public int SeriousInjuryBonusExperience =>
+        RollExperience(ManualRoll) + MultipleInjuryRolls.Sum(sub => RollExperience(sub.ManualRoll));
+
+    private static int RollExperience(string manualRoll) =>
+        int.TryParse(manualRoll, out var roll) && SeriousInjuryEffectTable.TryGetOutcome(roll, out var outcome)
+            ? InjuryProfileEffects.Of(outcome).Experience : 0;
 
     /// <summary>Nombre de cases à bord épais franchies par les PX gagnés cette partie (voir
     /// ExperienceMilestones) - peut dépasser 1 si le guerrier cumule assez de PX pour sauter

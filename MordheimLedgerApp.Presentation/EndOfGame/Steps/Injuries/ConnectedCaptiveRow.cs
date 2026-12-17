@@ -1,20 +1,23 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Lobby;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 
 /// <summary>Captif connecté vu de son capteur (étape Prisonniers ennemis) : proposer une rançon, attendre la réponse, puis
 /// décider du sort sur un refus (même choix qu'un prisonnier saisi à la main, sans la rançon).</summary>
 public sealed partial class ConnectedCaptiveRow : ObservableObject
 {
-    public ConnectedCaptiveRow(Capture capture, string ownerName, bool isUndeadWarband, bool isPossessedWarband)
+    private readonly ILocalizer _loc;
+
+    public ConnectedCaptiveRow(ILocalizer loc, Capture capture, string ownerName, bool isUndeadWarband, bool isPossessedWarband)
     {
+        _loc = loc;
         Id = capture.Id;
         Title = capture.WarriorName;
-        Detail = string.Format(LocalizationService.Instance["ConnectedCaptiveDetail"], capture.RoleName, ownerName, capture.WarbandName);
+        Detail = string.Format(loc["ConnectedCaptiveDetail"], capture.RoleName, ownerName, capture.WarbandName);
         OwnerName = ownerName;
-        RefusedFate = new CapturedEnemyEntry(0, isUndeadWarband, isPossessedWarband, LocalizationService.Instance, allowRansom: false);
+        RefusedFate = new CapturedEnemyEntry(0, isUndeadWarband, isPossessedWarband, loc, allowRansom: false);
         Update(capture);
     }
 
@@ -52,7 +55,7 @@ public sealed partial class ConnectedCaptiveRow : ObservableObject
     {
         Status = capture.Status;
         Amount = capture.Amount;
-        var loc = LocalizationService.Instance;
+        var loc = _loc;
         StatusText = capture.Status switch
         {
             CaptureStatus.Offered => string.Format(loc["ConnectedCaptiveOffered"], capture.Amount, OwnerName),

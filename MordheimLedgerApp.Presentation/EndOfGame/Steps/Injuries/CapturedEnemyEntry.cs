@@ -1,12 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 
-/// <summary>One captured enemy hero's fate, chosen by the player - see EndOfGamePageViewModel.
+/// <summary>One captured enemy hero's fate, chosen by the player - see InjuryStepsViewModel.
 /// CapturedEnemies. Ransomed/SoldToSlavers are always offered (any band can do either); KilledForZombie
 /// only for an Undead warband, SacrificedForXp only for Cult of the Possessed (see
-/// EndOfGamePageViewModel.IsUndeadWarband/IsPossessedWarband) - this is the reverse side of the
+/// InjuryCatalog.IsUndeadWarband/IsPossessedWarband) - this is the reverse side of the
 /// simplified Captured (61) mechanic: there, OUR warrior is captured by an unmodeled opponent; here,
 /// WE are the captor, so OUR warband's own type genuinely gates what's available, no opponent data
 /// needed.</summary>
@@ -49,7 +49,7 @@ public partial class CapturedEnemyEntry : ObservableObject
     }
 
     /// <summary>Résolu depuis SelectedFateLabel - null tant qu'aucune option n'est choisie. Consommé par
-    /// EndOfGamePageViewModel.Apply.ApplyCapturedEnemiesAsync pour appliquer le vrai effet (or gagné,
+    /// InjuryStepsViewModel (écriture des captifs) pour appliquer le vrai effet (or gagné,
     /// Zombie recruté, +1 XP au chef).</summary>
     public CapturedEnemyFate? SelectedFate =>
         SelectedFateLabel is { } label && _fateByLabel.TryGetValue(label, out var fate) ? fate : null;
@@ -57,7 +57,7 @@ public partial class CapturedEnemyEntry : ObservableObject
     /// <summary>Rançon/Vendu aux esclavagistes gagnent tous les deux de l'or pour NOTRE trésorerie -
     /// Rançon reste un montant négocié à la table (saisie libre, comme pour notre propre guerrier
     /// capturé), Vendu aux esclavagistes a une vraie formule du livre (1D6x5 CO, voir AutoRollSoldToSlavers
-    /// sur le ViewModel parent) mais reste un champ modifiable pour un jet physique.</summary>
+    /// sur InjuryStepsViewModel) mais reste un champ modifiable pour un jet physique.</summary>
     public bool ShowGoldAmount => SelectedFate is CapturedEnemyFate.Ransomed or CapturedEnemyFate.SoldToSlavers;
 
     [ObservableProperty]
@@ -75,7 +75,7 @@ public partial class CapturedEnemyEntry : ObservableObject
     private string? fateError;
 
     /// <param name="allowRansom">Faux pour un captif de partie connectée dont la rançon vient d'être refusée (v2, lot 4b).</param>
-    public CapturedEnemyEntry(int index, bool isUndeadWarband, bool isPossessedWarband, LocalizationService loc, bool allowRansom = true)
+    public CapturedEnemyEntry(int index, bool isUndeadWarband, bool isPossessedWarband, ILocalizer loc, bool allowRansom = true)
     {
         Index = index;
 

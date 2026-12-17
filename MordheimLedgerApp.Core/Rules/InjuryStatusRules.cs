@@ -4,8 +4,9 @@ namespace MordheimLedgerApp.Core.Rules;
 
 /// <summary>
 /// Statut qu'une Blessure grave impose au Héros qui y survit (Malade pour les parties manquées, Retraité pour la retraite
-/// forcée) et le jet « Œil crevé » (31), dont la seconde occurrence force la retraite (SeriousInjuryEffectTable).
-/// Utilisé par l'écriture (InjuryService, Fin de partie) et par le brouillon (WarriorOutcomeContributions).
+/// forcée), le Capturé non racheté perdu pour de bon et le jet « Œil crevé » (31), dont la seconde occurrence force la
+/// retraite (SeriousInjuryEffectTable). Utilisé par l'écriture (InjuryService, Fin de partie) et par le brouillon
+/// (WarriorOutcomeContributions, InjuryDraftProjection).
 /// </summary>
 public static class InjuryStatusRules
 {
@@ -19,6 +20,10 @@ public static class InjuryStatusRules
         SeriousInjuryEffectKind.ForcedRetirement => WarriorStatus.Retired,
         _ => null,
     };
+
+    /// <summary>Capturé (61) : sans rançon payée (null), le Héros est perdu pour de bon, mort et sans son équipement ;
+    /// racheté, il revient avec tout.</summary>
+    public static bool IsLostToCapture(int? ransom) => ransom is null;
 
     /// <summary>Le jet fait perdre un œil.</summary>
     public static bool LosesAnEye(int roll) => roll == BlindedInOneEyeRoll;

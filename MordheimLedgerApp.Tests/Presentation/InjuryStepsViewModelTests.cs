@@ -12,7 +12,7 @@ using MordheimLedgerApp.Presentation.Text;
 namespace MordheimLedgerApp.Tests.Presentation;
 
 [Collection(AppTextCollection.Name)]
-public class InjuryStepsViewModelTests
+public partial class InjuryStepsViewModelTests
 {
     private static readonly Injury LegWound = new() { Id = 101, Name = "Blessure à la jambe", Category = InjuryCategory.Hero, RollRange = "22" };
     private static readonly Injury Robbed = new() { Id = 102, Name = "Dépouillé", Category = InjuryCategory.Hero, RollRange = "36" };

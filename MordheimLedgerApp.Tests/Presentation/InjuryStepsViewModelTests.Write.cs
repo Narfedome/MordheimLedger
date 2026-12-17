@@ -414,6 +414,61 @@ public partial class InjuryStepsViewModelTests
     }
 
     [Fact]
+    public async Task Write_MultipleInjuries_AnEyeAfterAnotherInjury_StillAPenalty()
+    {
+        var hero = Hero();
+        var (row, vm) = Injured(hero, "16");
+        row.MultipleInjuryCountRoll = "2";
+        row.MultipleInjuryRolls[0].ManualRoll = "22";
+        row.MultipleInjuryRolls[1].ManualRoll = "31";
+
+        var context = await SaveWarriorOutcomesAsync(vm);
+
+        Assert.Equal(CharacteristicField.BallisticSkill, RecordedOutcome(2)!.Field);
+        Assert.DoesNotContain(Sentence("HistoryForcedRetirementSentence", hero.Name), context.Sentences);
+    }
+
+    [Fact]
+    public async Task Write_MultipleInjuries_PitFightLostOnASubRoll_RerollMade_ChangesTheWarrior()
+    {
+        var (row, vm) = Injured(Hero(), "16");
+        row.MultipleInjuryCountRoll = "1";
+        row.MultipleInjuryRolls[0].ManualRoll = "65";
+        row.MultipleInjuryRolls[0].SoldToPitsRerollRoll.Single().ManualRoll = "41";
+
+        await SaveWarriorOutcomesAsync(vm);
+
+        Assert.Equal(true, FinishedChanged);
+    }
+
+    [Fact]
+    public async Task Write_DeathAndInjuryRecorded_Changed()
+    {
+        var (_, vm) = Injured(Hero(), "12");
+        _injuryCalls.Returns(nameof(IInjuryService.RecordInjuryAsync), true);
+
+        await SaveWarriorOutcomesAsync(vm);
+
+        Assert.Equal(true, FinishedChanged);
+    }
+
+    [Theory]
+    [InlineData("22", false)]
+    [InlineData("65", true)]
+    public async Task Write_EveryRecordedRollKeepsTheWarriorChanged(string subRoll, bool wonPitFight)
+    {
+        var (row, vm) = Injured(Hero(), "16");
+        row.MultipleInjuryCountRoll = "1";
+        row.MultipleInjuryRolls[0].ManualRoll = subRoll;
+        row.MultipleInjuryRolls[0].WonPitFight = wonPitFight;
+        _injuryCalls.Returns(nameof(IInjuryService.RecordInjuryAsync), true);
+
+        await SaveWarriorOutcomesAsync(vm);
+
+        Assert.Equal(true, FinishedChanged);
+    }
+
+    [Fact]
     public async Task Write_MultipleInjuries_UnresolvedSubRollsSkipped()
     {
         var (row, vm) = Injured(Hero(), "16");

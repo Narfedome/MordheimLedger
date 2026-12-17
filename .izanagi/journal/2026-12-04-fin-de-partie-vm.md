@@ -152,3 +152,10 @@ Tâche 11 : terminée (commits a3d49fd..35051fb, 5 constats notés ; Stryker rep
 Tâche 12 : non vérifiable depuis le diff, contrôlé : `InjuryStepsViewModel.Load` remplace `_rows` sans notifier `WarriorRows`, sans effet parce que la vue d'étape est construite à l'affichage de l'étape (`StepViewConverter` sur `CurrentStepKind`), après le chargement ; l'E2E le confirmera.
 Tâche 12 : mineur : `EndOfGameSaveTests` passe dans la collection `AppText` (sans parallélisme) parce que le test fixe la langue.
 Tâche 12 : terminée (commits 07b1af0..940c207, revue nette).
+Décision : tâche 11b ajoutée par le coordinateur (découpage d'InjuryStepsViewModel en InjuryWriter + partial Captives, tests des mutants survivants), parce que le seuil Stryker Presentation de 80 % est exigé avant la PR de la tranche. Si c'est faux : une tâche de tests en trop, sans effet sur le code de l'appli.
+Tâche 11b : Stryker Presentation complet 53,42 % → 94,04 % (tâche) puis 93,58 % (tour 1), config inchangée, aucune exclusion.
+Tâche 11b : tour de correction 1/3 (1 traité, 0 ouvert : tests directs des classes statiques InjuryDraftProjection/WarbandDraftComparison remplacés par la couture du ViewModel ou retirés ; InjuryCatalog L11 classé équivalent ; commits 5d92718..9b70b2d).
+Tâche 11b : mineur : Jugement — une quarantaine d'assertions portent sur des notifications PropertyChanged (ex. WarriorOutcomeRowTests.KilledByExploration_DeadButStillInTheExperienceStep liste 15 propriétés).
+Tâche 11b : mineur : Jugement — les tests d'écriture des Blessures (InjuryStepsViewModelTests.Write.cs) contrôlent surtout les appels à un faux IInjuryService ; l'égalité brouillon/base reste couverte par EndOfGameSaveTests.
+Tâche 11b : mineur : WarriorOutcomeRowTests.cs dépasse 1 400 lignes (scindable en partial).
+Tâche 11b : terminée (commits a98c819..9b70b2d, 3 constats notés).

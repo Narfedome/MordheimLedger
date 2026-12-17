@@ -76,9 +76,11 @@ public sealed class InjuryService : IInjuryService
 
     /// <summary>Effet d'une Blessure grave (Palier 1, voir SeriousInjuryEffectTable). Les parties manquées se
     /// CUMULENT (« Blessures multiples » : cumulez tous les effets). Renvoie true si le guerrier a changé ;
-    /// la perte d'équipement s'écrit d'elle-même.</summary>
+    /// la perte d'équipement s'écrit d'elle-même. Un guerrier déjà mort (sous-jet mortel avant celui-ci) le reste : ni
+    /// parties manquées ni retraite (issue #114).</summary>
     public async Task<bool> ApplyEffectAsync(Warrior warrior, SeriousInjuryOutcome outcome)
     {
+        if (warrior.Status == WarriorStatus.Dead && InjuryStatusRules.StatusImposedBy(outcome.Kind) is not null) return false;
         switch (outcome.Kind)
         {
             case SeriousInjuryEffectKind.CharacteristicPenalty when outcome.Field is { } field:

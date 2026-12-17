@@ -9,7 +9,7 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 /// <summary>Ce que les Blessures d'un Héros changent de lui dans le brouillon, en plus du statut et de l'effectif (posés
 /// par la ligne, WarriorOutcomeContributions) et de l'XP de Survie miraculeuse (AfterExperience) : blessures gagnées,
 /// pénalités de caractéristique, équipement perdu, XP d'un combat de gladiateur gagné ou d'une relance tombée sur 66.
-/// Même parcours que l'écriture (InjuryStepsViewModel.ApplyInjuriesAsync) : jet principal, Capturé, combat de gladiateur
+/// Même parcours que l'écriture (InjuryWriter) : jet principal, Capturé, combat de gladiateur
 /// et sa relance (sans sous-jet de branche), puis chaque sous-jet « Blessures multiples » (avec sa branche) et sa relance.
 /// Un groupe d'Hommes de main ne reçoit aucune puce (InjuryService.RemoveDeadFigures).</summary>
 public static class InjuryDraftProjection

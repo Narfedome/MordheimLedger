@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models;
@@ -79,6 +80,7 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
             foreach (var pick in ScenarioRewardItems)
                 draft.Reserve.Add(pick.Item, pick.MaterialRule, 1, ReserveLineOrigin.Scenario);
         }),
+        new DelegateDraftContributor(DraftStage.Final, ContributeSingleUse),
     ];
 
     public override IEnumerable<SaveStep> SaveSteps =>
@@ -284,6 +286,13 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
     // pendant (Herbes curatives, Eau bénite…) et lancer les tables de conséquences (Ombre Cramoisie, Racine de
     // Mandragore, Champignons). Règles : Core.Rules.SingleUseRules ; écritures : Core.Services.SingleUseService.
 
+    /// <summary>Une saisie de l'étape (case « utilisé », jet) change l'équipement et le profil du brouillon.</summary>
+    private void NotifyDraftOn(INotifyPropertyChanged entry, string propertyName) =>
+        entry.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == propertyName) Session.NotifyDecisionsChanged();
+        };
+
     /// <summary>« Ombre Cramoisie · Klaus », « Bière de Bugman · la bande ».</summary>
     public List<string> TakenItemLines { get; private set; } = new();
     public bool HasTakenItems => TakenItemLines.Count > 0;
@@ -334,6 +343,8 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
             .Where(x => catalog.TryGetValue(x.Carried.Item.Id, out var item) && SingleUseRules.IsAskedAfterBattle(item))
             .Select(x => new UsedInBattleEntry(x.Carried.Id, x.Carried.NameDisplay, x.Warrior.Name))
             .ToList();
+        foreach (var entry in UsedInBattleEntries)
+            NotifyDraftOn(entry, nameof(UsedInBattleEntry.IsUsed));
     }
 
     /// <summary>Un jet par objet pris par un guerrier encore vivant, avec une table de conséquences et pas utilisé pour rien,
@@ -356,6 +367,7 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
             if (dice is null) continue;
             var entry = new AfterBattleRollEntry(warrior, item, dice.Value.Count, dice.Value.Sides, RuleName, Loc);
             if (previous.TryGetValue((warrior.Id, item.Id), out var roll)) entry.Roll = roll;
+            NotifyDraftOn(entry, nameof(AfterBattleRollEntry.Roll));
             AfterBattleRolls.Add(entry);
         }
         OnPropertyChanged(nameof(HasAfterBattleRolls));
@@ -366,6 +378,7 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         {
             var entry = new OutOfActionLossEntry(warrior, item, carried.Id, Loc);
             if (previousLosses.TryGetValue(carried.Id, out var roll)) entry.Roll = roll;
+            NotifyDraftOn(entry, nameof(OutOfActionLossEntry.Roll));
             OutOfActionLosses.Add(entry);
         }
         OnPropertyChanged(nameof(HasOutOfActionLosses));
@@ -384,6 +397,30 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
     [RelayCommand]
     private void AutoRollAfterBattle(AfterBattleRollEntry entry) =>
         entry.Roll = Enumerable.Range(0, entry.DiceCount).Sum(_ => Random.Shared.Next(1, entry.DiceSides + 1)).ToString();
+
+    /// <summary>Comme SingleUseService : un exemplaire retiré de l'équipement porté par objet pris avant la bataille, utilisé
+    /// pendant ou perdu hors de combat, puis les caractéristiques changées par les conséquences tirées. Les objets pris dans
+    /// la réserve en sont déjà sortis (instantané d'ouverture) ; dépendance et règle gagnée ne sont pas dans le brouillon.</summary>
+    private void ContributeSingleUse(WarbandDraft draft)
+    {
+        var carriers = _roster.ActiveWarriors
+            .SelectMany(w => w.Equipment.Where(e => e.Id > 0).Select(e => (Warrior: w, Carried: e)))
+            .ToDictionary(x => x.Carried.Id);
+        var consumed = _catalog.GameItemUses.Select(u => u.WarriorEquipmentId)
+            .Concat(UsedInBattleEntries.Where(e => e.IsUsed).Select(e => (int?)e.WarriorEquipmentId))
+            .Concat(OutOfActionLosses.Where(e => e.IsLost).Select(e => (int?)e.WarriorEquipmentId));
+        foreach (var id in consumed)
+        {
+            if (id is not { } carriedId) continue;
+            if (!carriers.TryGetValue(carriedId, out var x)) continue;
+            draft.UpdateWarrior(x.Warrior.Id, w => w.WithoutOne(x.Carried.Item.Id, x.Carried.MaterialRule?.Id));
+        }
+        foreach (var roll in AfterBattleRolls)
+        {
+            if (roll.Outcome is { Kind: AfterBattleOutcomeKind.CharacteristicChange, Field: { } field, Delta: { } delta })
+                draft.UpdateWarrior(roll.Warrior.Id, w => w with { Profile = w.Profile.With(field, delta) });
+        }
+    }
 
     /// <summary>En dernier à Terminer : consomme les objets (lignes encore en place après la réserve et la réallocation) et
     /// applique les conséquences aux guerriers que le wizard tient en mémoire, plus réenregistrés ensuite.</summary>

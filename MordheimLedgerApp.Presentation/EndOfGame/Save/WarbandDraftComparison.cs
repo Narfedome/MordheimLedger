@@ -1,8 +1,10 @@
 namespace MordheimLedgerApp.Presentation.EndOfGame.Save;
 
 /// <summary>Écarts entre le brouillon final et la bande relue en base après Terminer : le garde-fou qui fait échouer un
-/// test dès que la projection et l'écriture divergent. Compare la trésorerie, la pierre magique, et la réserve par objet,
-/// matériau et valeur trouvée (l'écriture fusionne les lignes identiques, les identifiants changent).</summary>
+/// test dès que la projection et l'écriture divergent. Compare la trésorerie, la pierre magique, la réserve par objet,
+/// matériau et valeur trouvée (l'écriture fusionne les lignes identiques, les identifiants changent), et chaque guerrier
+/// par son id : statut, XP, effectif, profil, blessures, compétences et sorts (comme ensembles), équipement porté par objet
+/// et matériau.</summary>
 public static class WarbandDraftComparison
 {
     public static IReadOnlyList<string> Differences(WarbandDraft final, WarbandSnapshot saved)
@@ -20,8 +22,48 @@ public static class WarbandDraftComparison
                 Name: expected.GetValueOrDefault(key).Name ?? actual.GetValueOrDefault(key).Name))
             .Where(d => d.Expected != d.Actual)
             .Select(d => $"Réserve, {d.Name} : {d.Expected} dans le brouillon, {d.Actual} en base."));
+
+        var savedWarriors = saved.Warriors.ToDictionary(w => w.WarriorId);
+        foreach (var warrior in final.Warriors)
+        {
+            if (!savedWarriors.Remove(warrior.WarriorId, out var inBase))
+                differences.Add($"Guerrier {warrior.WarriorId} : dans le brouillon, absent en base.");
+            else
+                differences.AddRange(WarriorDifferences(warrior, inBase).Select(d => $"Guerrier {warrior.WarriorId}, {d}"));
+        }
+        differences.AddRange(savedWarriors.Keys.Select(id => $"Guerrier {id} : en base, absent du brouillon."));
         return differences;
     }
+
+    private static IEnumerable<string> WarriorDifferences(WarriorDraft draft, WarriorDraft inBase)
+    {
+        if (draft.Status != inBase.Status) yield return $"statut : {draft.Status} dans le brouillon, {inBase.Status} en base.";
+        if (draft.Experience != inBase.Experience) yield return $"XP : {draft.Experience} dans le brouillon, {inBase.Experience} en base.";
+        if (draft.HeadCount != inBase.HeadCount) yield return $"effectif : {draft.HeadCount} dans le brouillon, {inBase.HeadCount} en base.";
+        if (draft.Profile != inBase.Profile) yield return $"profil : {draft.Profile} dans le brouillon, {inBase.Profile} en base.";
+        foreach (var difference in SetDifferences("blessures", draft.InjuryIds, inBase.InjuryIds)) yield return difference;
+        foreach (var difference in SetDifferences("compétences", draft.SkillIds, inBase.SkillIds)) yield return difference;
+        foreach (var difference in SetDifferences("sorts", draft.SpellIds, inBase.SpellIds)) yield return difference;
+
+        var expected = EquipmentQuantities(draft);
+        var actual = EquipmentQuantities(inBase);
+        foreach (var key in expected.Keys.Union(actual.Keys).Where(k => expected.GetValueOrDefault(k) != actual.GetValueOrDefault(k)))
+        {
+            var item = key.MaterialId is { } material ? $"{key.ItemId} ({material})" : $"{key.ItemId}";
+            yield return $"équipement {item} : {expected.GetValueOrDefault(key)} dans le brouillon, {actual.GetValueOrDefault(key)} en base.";
+        }
+    }
+
+    private static IEnumerable<string> SetDifferences(string label, IEnumerable<int> draft, IEnumerable<int> inBase)
+    {
+        var extra = draft.Except(inBase).ToList();
+        var missing = inBase.Except(draft).ToList();
+        if (extra.Count > 0) yield return $"{label} : {string.Join(", ", extra)} en plus dans le brouillon.";
+        if (missing.Count > 0) yield return $"{label} : {string.Join(", ", missing)} en plus en base.";
+    }
+
+    private static Dictionary<(int ItemId, int? MaterialId), int> EquipmentQuantities(WarriorDraft warrior) =>
+        warrior.Equipment.GroupBy(e => (e.ItemId, e.MaterialId)).ToDictionary(g => g.Key, g => g.Sum(e => e.Quantity));
 
     private static Dictionary<(int ItemId, int? MaterialRuleId, int? FoundValueOverride), (string Name, int Quantity)> Quantities(
         IEnumerable<ReserveLine> lines) =>

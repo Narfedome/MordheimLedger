@@ -1,7 +1,7 @@
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 /// <summary>Ce que toutes les promotions d'une même Fin de partie partagent (« The lad's got talent ») :
 /// - les listes de compétences proposées au promu = celles des Héros de la bande, liste spéciale comprise

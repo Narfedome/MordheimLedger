@@ -2847,4 +2847,83 @@ public class RulesTests
         Assert.Equal(expected, HonorableMentionRules.Kind(warrior));
         Assert.Equal(expected is not null, HonorableMentionRules.IsHonorableMention(warrior));
     }
+
+    // ===== WarriorOutcomeRules =====
+
+    [Fact]
+    public void WarriorOutcome_HeroCrossesFirstMilestoneAtTwo()
+    {
+        Assert.Equal(1, WarriorOutcomeRules.MilestonesCrossed(isHero: true, experienceBefore: 0, experienceGained: 2));
+    }
+
+    [Fact]
+    public void WarriorOutcome_HenchmanCrossesFirstMilestoneAtTwo()
+    {
+        Assert.Equal(1, WarriorOutcomeRules.MilestonesCrossed(isHero: false, experienceBefore: 1, experienceGained: 1));
+    }
+
+    [Fact]
+    public void WarriorOutcome_ExplorationDoesNotRecountMilestoneCrossedInBattle()
+    {
+        // Héros 0 XP, +2 en bataille : palier 2 déjà franchi ; +1 d'Exploration (3) n'en franchit pas d'autre.
+        Assert.Equal(0, WarriorOutcomeRules.ExplorationMilestonesCrossed(isHero: true, experienceAfterBattle: 2, explorationExperience: 1));
+    }
+
+    [Theory]
+    [InlineData(true, 11, WarriorStatus.Dead)]
+    [InlineData(true, 34, WarriorStatus.Active)]
+    [InlineData(false, 1, WarriorStatus.Dead)]
+    [InlineData(false, 4, WarriorStatus.Active)]
+    public void WarriorOutcome_StatusAfterInjuryRoll(bool isHero, int roll, WarriorStatus expected)
+    {
+        Assert.Equal(expected, WarriorOutcomeRules.StatusAfterRoll(isHero, roll));
+    }
+
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(3, 3, true)]
+    [InlineData(3, 2, false)]
+    public void WarriorOutcome_GroupWipedOutWhenEveryFigureDies(int headCount, int figureDeaths, bool expected)
+    {
+        Assert.Equal(expected, WarriorOutcomeRules.IsGroupWipedOut(headCount, figureDeaths));
+    }
+
+    // ===== InjuryStatusRules =====
+
+    [Theory]
+    [InlineData(SeriousInjuryEffectKind.MissNextGame, WarriorStatus.Sick)]
+    [InlineData(SeriousInjuryEffectKind.MissGamesRollD3, WarriorStatus.Sick)]
+    [InlineData(SeriousInjuryEffectKind.ForcedRetirement, WarriorStatus.Retired)]
+    public void InjuryStatus_EffectImposesItsStatus(SeriousInjuryEffectKind kind, WarriorStatus expected)
+    {
+        Assert.Equal(expected, InjuryStatusRules.StatusImposedBy(kind));
+    }
+
+    [Theory]
+    [InlineData(SeriousInjuryEffectKind.CharacteristicPenalty)]
+    [InlineData(SeriousInjuryEffectKind.LoseAllEquipment)]
+    [InlineData(SeriousInjuryEffectKind.GainExperience)]
+    public void InjuryStatus_OtherEffects_KeepTheStatus(SeriousInjuryEffectKind kind)
+    {
+        Assert.Null(InjuryStatusRules.StatusImposedBy(kind));
+    }
+
+    [Theory]
+    [InlineData(31, true)]
+    [InlineData(32, false)]
+    [InlineData(13, false)]
+    public void InjuryStatus_BlindedInOneEyeIsRoll31(int roll, bool expected)
+    {
+        Assert.Equal(expected, InjuryStatusRules.LosesAnEye(roll));
+    }
+
+    [Fact]
+    public void InjuryStatus_AlreadyBlinded_WhenAnInjuryCoversRoll31()
+    {
+        static WarriorInjury Injury(string range) => new() { Item = new Injury { Name = range, RollRange = range } };
+
+        Assert.True(InjuryStatusRules.HasLostAnEye([Injury("41-55"), Injury("31")]));
+        Assert.False(InjuryStatusRules.HasLostAnEye([Injury("32"), Injury("11-15")]));
+        Assert.False(InjuryStatusRules.HasLostAnEye([]));
+    }
 }

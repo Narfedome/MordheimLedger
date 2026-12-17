@@ -1,5 +1,6 @@
 ﻿using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 

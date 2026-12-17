@@ -7,6 +7,9 @@ namespace MordheimLedgerApp.Presentation.EndOfGame;
 /// de chaque brouillon (<see cref="EndOfGameSession.Draft"/>).</summary>
 public sealed record WarbandSnapshot(int WarbandId, int Treasury, int Wyrdstone, IReadOnlyList<ReserveLine> Reserve)
 {
+    /// <summary>Guerriers de la bande tels qu'en base, Actifs et autres.</summary>
+    public IReadOnlyList<WarriorDraft> Warriors { get; init; } = [];
+
     /// <summary>Relit la bande en base. Une ligne PreExisting par ligne WarbandEquipment réelle, jamais fusionnées entre
     /// elles (chacune garde son SourceId réel), moins les objets à usage unique pris dans la réserve au début de partie :
     /// déjà consommés, ni vendables ni réallouables, et la réserve réécrite à Terminer ne les ressuscite pas.</summary>
@@ -19,6 +22,10 @@ public sealed record WarbandSnapshot(int WarbandId, int Treasury, int Wyrdstone,
         var reserve = SingleUseReserve.WithoutTaken(inventory, gameItemUses)
             .Select(w => new ReserveLine(w.Item, w.MaterialRule, w.Quantity, ReserveLineOrigin.PreExisting, w.Id, w.FoundValueOverride))
             .ToList();
-        return new WarbandSnapshot(warband.Id, warband.Treasury, warband.WyrdstoneShards, reserve);
+        var warriors = await warbands.GetWarriorsAsync(warbandId, language);
+        return new WarbandSnapshot(warband.Id, warband.Treasury, warband.WyrdstoneShards, reserve)
+        {
+            Warriors = warriors.Select(WarriorDraft.From).ToList(),
+        };
     }
 }

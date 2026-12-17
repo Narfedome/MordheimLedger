@@ -1,17 +1,17 @@
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame.Effects;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Effects;
 
 /// <summary>Textes communs aux effets affichés dans le wizard : d'où vient l'effet, et pourquoi sa condition
 /// n'est pas remplie (Core a déjà tranché ActiveEffect.ConditionMet, on ne fait que le dire).</summary>
 public static class EffectTexts
 {
-    public static string SourceOf(ActiveEffect effect, LocalizationService loc) => string.Format(
+    public static string SourceOf(ActiveEffect effect, ILocalizer loc) => string.Format(
         loc[effect.SourceKind == EffectSourceKind.Skill ? "EffectSourceSkillOf" : "EffectSourceItemOf"], effect.Warrior.Name);
 
-    public static string? UnmetCondition(ActiveEffect effect, LocalizationService loc) => effect.ConditionMet
+    public static string? UnmetCondition(ActiveEffect effect, ILocalizer loc) => effect.ConditionMet
         ? null
         : string.Format(loc[$"EffectUnmet{effect.Effect.Condition}"], effect.Warrior.Name);
 
@@ -27,6 +27,6 @@ public static class EffectTexts
 /// <summary>Un rappel affiché tel quel (maquette « Jet d'Exploration » : « Rappel · Hans »).</summary>
 public sealed record EffectReminder(string Title, string Text)
 {
-    public static EffectReminder From(ActiveEffect effect, LocalizationService loc) =>
+    public static EffectReminder From(ActiveEffect effect, ILocalizer loc) =>
         new(string.Format(loc["EffectReminderTitle"], effect.SourceName, effect.Warrior.Name), EffectTexts.ReminderText(effect));
 }

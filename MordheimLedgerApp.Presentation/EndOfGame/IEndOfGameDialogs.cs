@@ -18,4 +18,7 @@ public interface IEndOfGameDialogs
 
     /// <summary>Matériau et bénédiction de chaque arme : les choix validés, ou null pour « Tout normal ».</summary>
     Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices);
+
+    /// <summary>Fiche d'un objet en lecture seule, avec son matériau.</summary>
+    Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule);
 }

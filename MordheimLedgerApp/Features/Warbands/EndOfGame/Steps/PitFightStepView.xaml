@@ -2,6 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:library="clr-namespace:MordheimLedgerApp.Core.Models.Library;assembly=MordheimLedgerApp.Core"
@@ -126,7 +127,7 @@
                     <Label Text="{loc:Loc EndOfGameSoldToPitsRerollHint}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"/>
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding CurrentPitFightOutcome.SoldToPitsRerollRoll}" Spacing="6">
                         <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="local:InjurySubRollEntry">
+                            <DataTemplate x:DataType="warriors:InjurySubRollEntry">
                                 <VerticalStackLayout Spacing="4">
                                     <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
                                         <Entry Grid.Column="0" Text="{Binding ManualRoll}" Keyboard="Numeric"

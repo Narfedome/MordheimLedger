@@ -17,6 +17,7 @@
       "**/Rules/TomeOfMagicRules.cs",
       "**/Services/SpellLearningService.cs",
       "**/Rules/InjuryCatalogLookup.cs",
+      "**/Rules/InjuryStatusRules.cs",
       "**/Rules/RaceRules.cs",
       "**/Rules/SingleUseRules.cs",
       "**/Services/SingleUseService.cs",
@@ -26,7 +27,7 @@
       "**/Rules/PostBattleTreasury.cs"
     ],
     "coverage-analysis": "off",
-    "test-case-filter": "FullyQualifiedName~AdvancementServiceTests|FullyQualifiedName~ExplorationRewardServiceTests|FullyQualifiedName~PostBattleTradingServiceTests|FullyQualifiedName~RosterChangeServiceTests|FullyQualifiedName~InjuryServiceTests|FullyQualifiedName~PostBattleSequenceServiceTests|FullyQualifiedName~LeaderSuccessionServiceTests|FullyQualifiedName~RulesTests.UnderdogExperience|FullyQualifiedName~RulesTests.ExperiencePrefill|FullyQualifiedName~RulesTests.LeaderSuccession|FullyQualifiedName~RulesTests.WarbandRating|FullyQualifiedName~RulesTests.SpellRules|FullyQualifiedName~RulesTests.TomeOfMagic|FullyQualifiedName~SpellLearningServiceTests|FullyQualifiedName~WarbandMutationTests.EquipStashItem|FullyQualifiedName~RaceTests|FullyQualifiedName~RulesTests.SingleUse|FullyQualifiedName~SingleUseServiceTests|FullyQualifiedName~RulesTests.HonorableMention|FullyQualifiedName~WarriorDepartureServiceTests|FullyQualifiedName~PostBattleTreasuryTests",
+    "test-case-filter": "FullyQualifiedName~AdvancementServiceTests|FullyQualifiedName~ExplorationRewardServiceTests|FullyQualifiedName~PostBattleTradingServiceTests|FullyQualifiedName~RosterChangeServiceTests|FullyQualifiedName~InjuryServiceTests|FullyQualifiedName~PostBattleSequenceServiceTests|FullyQualifiedName~LeaderSuccessionServiceTests|FullyQualifiedName~RulesTests.UnderdogExperience|FullyQualifiedName~RulesTests.ExperiencePrefill|FullyQualifiedName~RulesTests.LeaderSuccession|FullyQualifiedName~RulesTests.WarbandRating|FullyQualifiedName~RulesTests.SpellRules|FullyQualifiedName~RulesTests.TomeOfMagic|FullyQualifiedName~SpellLearningServiceTests|FullyQualifiedName~WarbandMutationTests.EquipStashItem|FullyQualifiedName~RaceTests|FullyQualifiedName~RulesTests.SingleUse|FullyQualifiedName~SingleUseServiceTests|FullyQualifiedName~RulesTests.HonorableMention|FullyQualifiedName~WarriorDepartureServiceTests|FullyQualifiedName~PostBattleTreasuryTests|FullyQualifiedName~RulesTests.InjuryStatus",
     "reporters": [ "html", "json", "progress" ],
     "concurrency": 4,
     "thresholds": { "high": 90, "low": 80, "break": 80 }

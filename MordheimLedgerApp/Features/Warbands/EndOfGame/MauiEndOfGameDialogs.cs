@@ -32,4 +32,7 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
             BaseViewModel.CurrentPage);
         return confirmed == true ? choices : null;
     }
+
+    public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule) =>
+        detailDialogs.ShowEquipmentDetailDialogAsync(item, materialRule);
 }

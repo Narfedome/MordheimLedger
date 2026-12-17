@@ -13,4 +13,14 @@ public sealed class WarbandDraft
     public int Treasury => PostBattleTreasury.Remaining(TreasuryInput);
 
     public int Wyrdstone { get; set; }
+
+    public List<WarriorDraft> Warriors { get; } = new();
+
+    /// <summary>Remplace le guerrier <paramref name="warriorId"/> par sa copie modifiée ; un guerrier absent du brouillon
+    /// (décision devenue sans objet) est ignoré.</summary>
+    public void UpdateWarrior(int warriorId, Func<WarriorDraft, WarriorDraft> change)
+    {
+        var index = Warriors.FindIndex(w => w.WarriorId == warriorId);
+        if (index >= 0) Warriors[index] = change(Warriors[index]);
+    }
 }

@@ -1,9 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame.Effects;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Effects;
 
 /// <summary>Un usage unique proposé sur un jet (maquettes « Blessure grave » et « Jet d'Exploration ») :
 /// relance ou ajustement d'un dé, derrière un bouton. Une fois utilisé, la ligne passe en « utilisé » avec ce
@@ -35,7 +35,7 @@ public partial class EffectActionRow : ObservableObject
     public bool IsAvailable => !IsDone;
 
     public EffectActionRow(ActiveEffect effect, string description, string actionText, string undoText,
-        LocalizationService loc, Func<EffectActionRow, Task> act, Action<EffectActionRow> undo)
+        ILocalizer loc, Func<EffectActionRow, Task> act, Action<EffectActionRow> undo)
     {
         Effect = effect;
         Title = string.Format(loc["EffectSourceTitle"], effect.SourceName, effect.Warrior.Name);

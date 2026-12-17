@@ -3,16 +3,18 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Components;
+using MordheimLedgerApp.Presentation.EndOfGame.Effects;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 /// <summary>One row per active Warrior in the End of Game dialog — collects the outcome, the caller
 /// (WarbandDetailViewModel) applies it via IWarbandService and builds the History sentence.</summary>
 public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 {
     private readonly Dictionary<string, WarriorStatus> _statusByLabel = new();
-    private readonly LocalizationService _loc = LocalizationService.Instance;
+    private readonly ILocalizer _loc;
 
     public Warrior Warrior { get; }
     public string Name => Warrior.Name;
@@ -75,6 +77,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
         // only reachable in practice if the player backs up to the Experience step after already having
         // assigned Exploration XP, but kept in sync regardless rather than left stale.
         SyncExplorationAdvanceRolls();
+        NotifyDecisionsChanged();
     }
 
     public int ExperienceGained => int.TryParse(ExperienceGainedText, out var xp) ? xp : 0;
@@ -323,7 +326,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>Le jet/la classification (mort ou non) vivent dans Core.Rules, sans dépendance à la
     /// localisation - cette résolution de clé -> texte affiché reste ici côté tête MAUI (WarriorOutcomeRow
-    /// a déjà accès à LocalizationService via _loc, comme pour SelectedStatusLabel).</summary>
+    /// a déjà accès aux textes via _loc, comme pour SelectedStatusLabel).</summary>
     private void ResolveInjuryResult(int roll)
     {
         // Toujours synchronisé, même si le jet ne correspond à aucune entrée valide de la table
@@ -529,6 +532,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     partial void OnInjuryBranchSubRollChanged(string value)
     {
         if (HasValidInjuryBranchSubRoll) InjuryBranchRollError = null;
+        NotifyDecisionsChanged();
     }
 
     /// <summary>Texte propre à la branche réellement résolue (voir Core.Rules.SeriousInjuryTable.
@@ -608,6 +612,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     partial void OnDeepWoundSubRollChanged(string value)
     {
         if (HasValidDeepWoundSubRoll) DeepWoundRollError = null;
+        NotifyDecisionsChanged();
     }
 
     /// <summary>True dès que le sous-jet est un 1D3 valide (1-3) - sert à la fois à valider avant de
@@ -753,7 +758,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     private void PopulateSoldToPitsRerollRoll()
     {
-        var entry = new InjurySubRollEntry(1, 1, isHero: true, labelKey: InjurySubRollEntry.PitFightRerollLabelKey, injuryCatalog: _injuryCatalog);
+        var entry = new InjurySubRollEntry(_loc, 1, 1, isHero: true, labelKey: InjurySubRollEntry.PitFightRerollLabelKey, injuryCatalog: _injuryCatalog);
         entry.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(SummaryText));
@@ -771,7 +776,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>Relances proposées sur le jet de Blessure grave (Increvable) - construites une fois à l'entrée de
     /// l'étape par EndOfGamePageViewModel.Effects.cs.</summary>
-    public ObservableCollection<Effects.EffectActionRow> InjuryEffectActions { get; } = new();
+    public ObservableCollection<EffectActionRow> InjuryEffectActions { get; } = new();
     public bool HasInjuryEffectActions => InjuryEffectActions.Count > 0;
     public bool HasPreparedInjuryEffects { get; set; }
     public void NotifyInjuryEffectsChanged() => OnPropertyChanged(nameof(HasInjuryEffectActions));
@@ -810,7 +815,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// gladiateurs, figurines d'un groupe) - voir IsDead pour la mort tous motifs confondus.</summary>
     public bool IsDeadFromInjuries => Status == WarriorStatus.Dead
         || (Warrior.IsHero && (MainRollEndsInDeath || MultipleInjuryRolls.Any(s => s.EndsInDeath)))
-        || (!Warrior.IsHero && HeadCount > 0 && FigureDeathCount >= HeadCount);
+        || (!Warrior.IsHero && WarriorOutcomeRules.IsGroupWipedOut(HeadCount, FigureDeathCount));
 
     /// <summary>Mort avant l'étape Une Poignée d'Or/Duel : Blessures puis Exploration.</summary>
     public bool IsDeadBeforeDuel => IsDeadFromInjuries || IsKilledByExploration;
@@ -882,6 +887,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     private void NotifyDeathStateChanged()
     {
+        NotifyDecisionsChanged();
         OnPropertyChanged(nameof(IsDead));
         OnPropertyChanged(nameof(IsDeadFromInjuries));
         OnPropertyChanged(nameof(IsDeadBeforeDuel));
@@ -924,8 +930,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// ExperienceMilestones) - peut dépasser 1 si le guerrier cumule assez de PX pour sauter
     /// plusieurs paliers d'un coup, d'où AdvanceRolls plutôt qu'un jet unique. Inclut
     /// SeriousInjuryBonusExperience depuis le 2026-09-04 (voir sa doc) en plus d'ExperienceGained.</summary>
-    public int MilestoneCount => ExperienceMilestones.MilestonesCrossedCount(Warrior.IsHero, Warrior.Experience,
-        Warrior.Experience + ExperienceGained + SeriousInjuryBonusExperience);
+    public int MilestoneCount => WarriorOutcomeRules.MilestonesCrossed(Warrior.IsHero, Warrior.Experience,
+        ExperienceGained + SeriousInjuryBonusExperience);
     public bool HasMilestone => GainsExperience && !IsDeadFromInjuries && MilestoneCount > 0;
 
     /// <summary>Paliers franchis UNIQUEMENT par l'XP accordée en Exploration (ExplorationBonusExperience),
@@ -939,9 +945,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// AdvanceRollEntry, HeroAdvanceTable/HenchmanAdvanceTable) via une deuxième carte Progression
     /// insérée après l'étape Exploration - voir EndOfGamePageViewModel.Steps/
     /// WizardStep.IsExplorationAdvance.</summary>
-    public int ExplorationMilestoneCount => ExperienceMilestones.MilestonesCrossedCount(Warrior.IsHero,
-        Warrior.Experience + ExperienceGained + SeriousInjuryBonusExperience,
-        Warrior.Experience + ExperienceGained + SeriousInjuryBonusExperience + ExplorationBonusExperience);
+    public int ExplorationMilestoneCount => WarriorOutcomeRules.ExplorationMilestonesCrossed(Warrior.IsHero,
+        Warrior.Experience + ExperienceGained + SeriousInjuryBonusExperience, ExplorationBonusExperience);
 
     public bool HasExplorationMilestone => GainsExperience && !IsDeadBeforeDuel && ExplorationMilestoneCount > 0;
 
@@ -955,6 +960,25 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// XP de bataille et sa promotion sont déjà annoncées sur la ligne du groupe, la sienne ne montre que ce que
     /// l'Exploration lui apporte.</summary>
     public bool IsPromotedHero { get; init; }
+
+    /// <summary>Décisions de cette ligne dans le brouillon, à enregistrer dans la session : statut et effectif après les
+    /// Blessures, puis XP de la bataille (bonus de Survie miraculeuse compris). Un guerrier mort garde son XP saisie : le
+    /// brouillon l'ignore tant qu'il est mort, elle revient s'il ne l'est plus.</summary>
+    public IReadOnlyList<IDraftContributor> Contributors { get; }
+
+    /// <summary>Publie la ligne dans le brouillon : ses contributeurs, et chaque saisie qui change l'issue du guerrier
+    /// prévient la session.</summary>
+    public void RegisterIn(EndOfGameSession session)
+    {
+        foreach (var contributor in Contributors) session.Register(contributor);
+        DecisionsChanged += (_, _) => session.NotifyDecisionsChanged();
+    }
+
+    /// <summary>Une saisie a changé l'issue du guerrier (statut, effectif, XP).</summary>
+    public event EventHandler? DecisionsChanged;
+
+    private void NotifyDecisionsChanged() => DecisionsChanged?.Invoke(this, EventArgs.Empty);
+
 
     /// <summary>Le récap est une vue mise en cache : relu à chaque arrivée sur l'étape.</summary>
     public void NotifySummaryChanged() => OnPropertyChanged(nameof(SummaryText));
@@ -1016,10 +1040,11 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// que du texte").</summary>
     private readonly IReadOnlyList<Injury> _injuryCatalog;
 
-    public WarriorOutcomeRow(Warrior warrior, string archetypeName, bool gainsExperience, IEnumerable<MagicSchool>? magicSchools = null,
+    public WarriorOutcomeRow(ILocalizer loc, Warrior warrior, string archetypeName, bool gainsExperience, IEnumerable<MagicSchool>? magicSchools = null,
         PromotionContext? promotion = null, IReadOnlyList<Injury>? injuryCatalog = null, HiredSword? pitFighterProfile = null,
         IReadOnlyList<EquipmentItem>? pitFighterEquipment = null, IEnumerable<SpecialRuleChip>? specialRules = null)
     {
+        _loc = loc;
         Warrior = warrior;
         HeadCount = warrior.HeadCount;
         OriginalEquipmentIds = warrior.Equipment.Select(we => we.Id).ToList();
@@ -1032,6 +1057,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
         PitFighterProfile = pitFighterProfile;
         PitFighterEquipment = pitFighterEquipment ?? new List<EquipmentItem>();
         SpecialRules = specialRules?.ToList() ?? new List<SpecialRuleChip>();
+        Contributors = WarriorOutcomeContributions.For(this);
 
         foreach (var status in new[] { WarriorStatus.Active, WarriorStatus.Dead })
             _statusByLabel[_loc[$"WarriorStatus{status}"]] = status;
@@ -1058,8 +1084,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// multiples"...) ne touche pas le Statut - ces résultats ne sont jamais IsDeath.</summary>
     public void ApplyInjuryRoll(int roll)
     {
-        var isDeath = Warrior.IsHero ? SeriousInjuryTable.IsDeath(roll) : HenchmanInjuryTable.IsDeath(roll);
-        SelectedStatusLabel = _statusByLabel.First(kv => kv.Value == (isDeath ? WarriorStatus.Dead : WarriorStatus.Active)).Key;
+        var status = WarriorOutcomeRules.StatusAfterRoll(Warrior.IsHero, roll);
+        SelectedStatusLabel = _statusByLabel.First(kv => kv.Value == status).Key;
     }
 
     /// <summary>(Re)peuple MultipleInjuryRolls avec exactement <paramref name="count"/> sous-jets (le
@@ -1072,7 +1098,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
         MultipleInjuryRolls.Clear();
         for (var i = 1; i <= count; i++)
         {
-            var entry = new InjurySubRollEntry(i, count, isHero: true, labelKey: "EndOfGameMultipleInjuryLabel", injuryCatalog: _injuryCatalog);
+            var entry = new InjurySubRollEntry(_loc, i, count, isHero: true, labelKey: "EndOfGameMultipleInjuryLabel", injuryCatalog: _injuryCatalog);
             entry.PropertyChanged += (_, _) =>
             {
                 OnPropertyChanged(nameof(SummaryText));
@@ -1103,7 +1129,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     {
         while (FigureInjuryRolls.Count < OutOfActionCount)
         {
-            var entry = new InjurySubRollEntry(FigureInjuryRolls.Count + 1, OutOfActionCount, isHero: false, labelKey: "EndOfGameFigureLabel");
+            var entry = new InjurySubRollEntry(_loc, FigureInjuryRolls.Count + 1, OutOfActionCount, isHero: false, labelKey: "EndOfGameFigureLabel");
             entry.PropertyChanged += (_, _) =>
             {
                 OnPropertyChanged(nameof(SummaryText));
@@ -1130,7 +1156,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
             // bon espacement de paliers Homme de main) mais progresse sur la table Héros ("roll on the
             // Heroes Advancement table as opposed to Henchmen") - le seul endroit où ces deux notions se
             // découplent, voir Warrior.IsHiredSword.
-            var entry = new AdvanceRollEntry(AdvanceRolls.Count + 1, Warrior.IsHero || Warrior.IsHiredSword, Warrior, AdvanceRolls, IsSpellcaster, _promotion)
+            var entry = new AdvanceRollEntry(_loc, AdvanceRolls.Count + 1, Warrior.IsHero || Warrior.IsHiredSword, Warrior, AdvanceRolls, IsSpellcaster, _promotion)
             {
                 // Nouveau chef qui apprend la magie : sort au choix à sa toute première progression (1.6).
                 OffersSuccessorSpell = Warrior.HasPendingSuccessorSpell && Warrior.IsHero && AdvanceRolls.Count == 0
@@ -1149,7 +1175,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     {
         while (ExplorationAdvanceRolls.Count < ExplorationMilestoneCount)
         {
-            var entry = new AdvanceRollEntry(ExplorationAdvanceRolls.Count + 1, Warrior.IsHero || Warrior.IsHiredSword, Warrior, ExplorationAdvanceRolls, IsSpellcaster, _promotion)
+            var entry = new AdvanceRollEntry(_loc, ExplorationAdvanceRolls.Count + 1, Warrior.IsHero || Warrior.IsHiredSword, Warrior, ExplorationAdvanceRolls, IsSpellcaster, _promotion)
             {
                 OffersSuccessorSpell = Warrior.HasPendingSuccessorSpell && Warrior.IsHero && AdvanceRolls.Count == 0 && ExplorationAdvanceRolls.Count == 0
             };

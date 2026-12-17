@@ -4,13 +4,14 @@
              x:Class="MordheimLedgerApp.Components.AdvanceRollEntry.AdvanceRollEntryBaseView"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:eog="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:library="clr-namespace:MordheimLedgerApp.Core.Models.Library;assembly=MordheimLedgerApp.Core"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Name="root">
 
     <VerticalStackLayout BindingContext="{Binding Source={x:Reference root}, Path=Entry}"
-                          x:DataType="eog:AdvanceRollEntry" Spacing="4">
+                          x:DataType="warriors:AdvanceRollEntry" Spacing="4">
         <Label Text="{Binding Label}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"/>
         <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
             <Entry Grid.Column="0" AutomationId="AdvanceRollEntry" Text="{Binding ManualRoll}" Keyboard="Numeric"

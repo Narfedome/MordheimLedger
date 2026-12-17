@@ -333,9 +333,9 @@ conséquences) comme avant ; partie connectée : résultat partagé reçu et env
   `WarriorStatus StatusAfter(InjuryResolution resolution)` (nom du type de jet existant, à garder) ; valeurs reprises de
   `ExperienceMilestones` (Héros et Hommes de main).
 
-- [ ] **Étape 1 : tests** : Héros 0 XP +2 → 1 palier (premier palier à 2) ; Homme de main 1 XP +1 → 1 palier (2) ; XP
+- [x] **Étape 1 : tests** : Héros 0 XP +2 → 1 palier (premier palier à 2) ; Homme de main 1 XP +1 → 1 palier (2) ; XP
   d'Exploration qui franchit un palier déjà franchi par la bataille → 0 de plus.
-- [ ] **Étape 2 : échec ; Étape 3 : extraire, `WarriorOutcomeRow` appelle les règles ; Étape 4 : verts, `check.sh` ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : extraire, `WarriorOutcomeRow` appelle les règles ; Étape 4 : verts, `check.sh` ; Étape 5 : commiter**
 
 ### Tâche 10 : `WarriorOutcomeRow` dans Presentation, guerriers projetés
 
@@ -353,8 +353,8 @@ conséquences) comme avant ; partie connectée : résultat partagé reçu et env
   (`CharacteristicProfile` = M/CC/CT/F/E/PV/I/A/Cd ; type existant s'il y en a un dans Core, sinon créé ici).
 - Chaque `WarriorOutcomeRow` publie un contributeur `AfterInjuries` (statut, effectif) et `AfterExperience` (XP).
 
-- [ ] **Étape 1 : tests** : `Draft_AfterExperience_HasBattleExperience` ; `Draft_HeroKilledThenRevived_KeepsDecisions` (point de revue 1) ; `EndOfGameSaveTests.Warriors_SavedEqualsFinalDraft` (un Héros +3 XP, un Homme de main tué) ; `Differences` vide.
-- [ ] **Étape 2 : échec ; Étape 3 : déplacer, publier ; Étape 4 : verts, XamlC, E2E vert ; Étape 5 : commiter**
+- [x] **Étape 1 : tests** : `Draft_AfterExperience_HasBattleExperience` ; `Draft_HeroKilledThenRevived_KeepsDecisions` (point de revue 1) ; `EndOfGameSaveTests.Warriors_SavedEqualsFinalDraft` (un Héros +3 XP, un Homme de main tué) ; `Differences` vide.
+- [x] **Étape 2 : échec ; Étape 3 : déplacer, publier ; Étape 4 : verts, XamlC, E2E vert ; Étape 5 : commiter**
 
 ---
 

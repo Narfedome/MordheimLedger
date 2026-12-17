@@ -26,6 +26,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
     private readonly IPostBattleSequenceService _sequence;
     private readonly IConnectedGame _connected;
     private readonly IDraftContributor _contributor;
+    private readonly IDraftContributor _departures;
     private Warband? _warband;
     private MercenaryCatalog _catalog = MercenaryCatalog.Empty;
     private IMercenaryRoster _roster = EmptyRoster.Instance;
@@ -39,6 +40,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
         _sequence = sequence;
         _connected = connected;
         _contributor = new DelegateDraftContributor(DraftStage.BeforeSales, Contribute);
+        _departures = new DelegateDraftContributor(DraftStage.Final, ContributeDepartures);
     }
 
     /// <summary>Pose la bande, le catalogue et les guerriers, puis construit les cartes de soldes et d'« Une Poignée
@@ -55,7 +57,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
     private Warband Warband => _warband ?? throw new InvalidOperationException("MercenaryStepsViewModel.Load n'a pas été appelé.");
 
-    public override IEnumerable<IDraftContributor> Contributors => [_contributor];
+    public override IEnumerable<IDraftContributor> Contributors => [_contributor, _departures];
 
     public override bool CanGoNext(StepKind kind) => kind switch
     {
@@ -114,6 +116,20 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
         // Lignes d'avant la partie (réserve d'AfterExploration = celle de l'ouverture) : une pile entière par ligne.
         foreach (var line in outcomes.SelectMany(o => o.SeizedLines))
             draft.Reserve.RemoveSource(line.SourceId!.Value);
+    }
+
+    /// <summary>Guerriers qui quittent la bande, comme l'écriture : vagabonds repartis et soldes refusées (Retired, sans
+    /// leur équipement, WarriorDepartureService), meneur tué par le premier duel perdu. Le nouveau Franc-Tireur n'est pas
+    /// dans le brouillon.</summary>
+    private void ContributeDepartures(WarbandDraft draft)
+    {
+        var leaving = _roster.EngagedWarriors.Where(IsDepartingWanderer)
+            .Concat(LivingDramatisPersonaUpkeepEntries.Where(e => e.WillPay != true).Select(e => e.Warrior))
+            .Concat(LivingHiredSwordUpkeepEntries.Where(e => !e.IsPrepaidFree && e.WillPay != true).Select(e => e.Warrior));
+        foreach (var warrior in leaving)
+            draft.UpdateWarrior(warrior.Id, w => w with { Status = WarriorStatus.Retired, Equipment = [] });
+        if (DuelLoser is { } loser)
+            draft.UpdateWarrior(loser.Id, w => w with { Status = WarriorStatus.Dead });
     }
 
     /// <summary>Or des soldes payées et de l'engagement d'un nouveau Franc-Tireur ; une solde en pierre magique ne

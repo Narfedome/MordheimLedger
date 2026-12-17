@@ -3,9 +3,9 @@ using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 /// <summary>One row of a "roll for every item on the list separately" result (Trésor Caché/Bande
 /// Massacrée - see Core.Rules.ExplorationOutcomeResolver.IsIndependentThresholdResult) - wraps one
@@ -19,8 +19,8 @@ public partial class IndependentOutcomeEntry : ObservableObject
 {
     private readonly IReadOnlyDictionary<string, EquipmentItem> _equipmentItemsByOfficialId;
     private readonly IReadOnlyDictionary<string, SpecialRule> _specialRulesByOfficialId;
-    private readonly IDetailDialogService _detailDialogs;
-    private readonly LocalizationService _loc = LocalizationService.Instance;
+    private readonly IEndOfGameDialogs _dialogs;
+    private readonly ILocalizer _loc;
 
     public ExplorationOutcome Outcome { get; }
 
@@ -117,7 +117,7 @@ public partial class IndependentOutcomeEntry : ObservableObject
 
     [RelayCommand]
     private Task ShowResolvedItemDetail() => ResolvedItem is { } item
-        ? _detailDialogs.ShowEquipmentDetailDialogAsync(item.Item, item.MaterialRule)
+        ? _dialogs.ShowEquipmentDetailAsync(item.Item, item.MaterialRule)
         : Task.CompletedTask;
 
     // --- Artefact Magique (Villa d'un Noble, table dédiée réutilisée telle quelle) ---------------
@@ -142,7 +142,7 @@ public partial class IndependentOutcomeEntry : ObservableObject
 
     [RelayCommand]
     private Task ShowResolvedArtefactDetail() => ResolvedArtefactItem is { } item
-        ? _detailDialogs.ShowEquipmentDetailDialogAsync(item.Item, item.MaterialRule)
+        ? _dialogs.ShowEquipmentDetailAsync(item.Item, item.MaterialRule)
         : Task.CompletedTask;
 
     [RelayCommand]
@@ -161,12 +161,13 @@ public partial class IndependentOutcomeEntry : ObservableObject
         return new WarbandEquipment { Item = item, MaterialRule = materialRule };
     }
 
-    public IndependentOutcomeEntry(ExplorationOutcome outcome, string label, IDetailDialogService detailDialogs,
+    public IndependentOutcomeEntry(ExplorationOutcome outcome, string label, ILocalizer loc, IEndOfGameDialogs dialogs,
         IReadOnlyDictionary<string, EquipmentItem> equipmentItemsByOfficialId, IReadOnlyDictionary<string, SpecialRule> specialRulesByOfficialId)
     {
         Outcome = outcome;
         Label = label;
-        _detailDialogs = detailDialogs;
+        _loc = loc;
+        _dialogs = dialogs;
         _equipmentItemsByOfficialId = equipmentItemsByOfficialId;
         _specialRulesByOfficialId = specialRulesByOfficialId;
 

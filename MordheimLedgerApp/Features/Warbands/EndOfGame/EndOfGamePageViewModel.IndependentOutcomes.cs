@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -32,7 +33,7 @@ public partial class EndOfGamePageViewModel
         // pensé pour une liste à l'écran).
         foreach (var outcome in result.Outcomes.OrderBy(IndependentOutcomeSortOrder))
             IndependentOutcomeEntries.Add(new IndependentOutcomeEntry(outcome, ResolveIndependentOutcomeLabel(outcome),
-                _detailDialogs, _equipmentItemsByOfficialId, _specialRulesByOfficialId));
+                Loc, _dialogs, _equipmentItemsByOfficialId, _specialRulesByOfficialId));
     }
 
     private static int IndependentOutcomeSortOrder(ExplorationOutcome outcome) => outcome switch

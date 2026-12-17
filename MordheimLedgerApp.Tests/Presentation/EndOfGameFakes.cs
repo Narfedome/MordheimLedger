@@ -95,4 +95,6 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
         MaterialRequests++;
         return Task.FromResult(PickedMaterials(choices));
     }
+
+    public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule) => Task.CompletedTask;
 }

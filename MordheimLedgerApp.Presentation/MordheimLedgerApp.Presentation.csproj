@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="MordheimLedgerApp.Tests" />
+    <InternalsVisibleTo Include="MordheimLedgerApp" />
   </ItemGroup>
 
   <ItemGroup>

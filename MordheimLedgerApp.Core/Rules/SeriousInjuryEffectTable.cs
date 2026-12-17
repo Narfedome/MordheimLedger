@@ -77,8 +77,8 @@ public static class SeriousInjuryEffectTable
         {
             22 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.Movement },
             26 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.Toughness },
-            31 when alreadyBlindedInOneEye => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.ForcedRetirement },
-            31 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.BallisticSkill },
+            InjuryStatusRules.BlindedInOneEyeRoll when alreadyBlindedInOneEye => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.ForcedRetirement },
+            InjuryStatusRules.BlindedInOneEyeRoll => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.BallisticSkill },
             33 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.Initiative },
             34 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.WeaponSkill },
             35 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.MissGamesRollD3 },

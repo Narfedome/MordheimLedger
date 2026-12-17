@@ -3,6 +3,7 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Warbands;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
@@ -34,7 +35,7 @@ public partial class EndOfGamePageViewModel
             // guerrier ci-dessous (jet principal, puis chaque sous-jet "Blessures multiples") plutôt que
             // recalculé une seule fois, pour couvrir le cas (rare) où les deux occurrences tombent dans
             // la même Fin de Partie.
-            var alreadyBlindedInOneEye = warrior.Injuries.Any(i => InjuryCatalogLookup.RollRangeMatches(i.Item.RollRange, 31));
+            var alreadyBlindedInOneEye = InjuryStatusRules.HasLostAnEye(warrior.Injuries);
 
             // 2026-09-04, retour utilisateur ("les rolls des blessures doivent être les mêmes qu'une
             // blessure classique... on peut tirer 2 fois Folie qui nous fait roll la folie une fois
@@ -68,7 +69,7 @@ public partial class EndOfGamePageViewModel
 
                 if (entryOutcome?.Kind == SeriousInjuryEffectKind.ForcedRetirement)
                     sentences.Add(string.Format(Loc["HistoryForcedRetirementSentence"], warrior.Name));
-                if (hasRoll && roll == 31) alreadyBlindedInOneEye = true;
+                if (hasRoll && InjuryStatusRules.LosesAnEye(roll)) alreadyBlindedInOneEye = true;
 
                 if (entry.HasHatredTarget)
                 {
@@ -238,7 +239,7 @@ public partial class EndOfGamePageViewModel
                 sentences.Add(string.Format(Loc["HistoryInjurySentence"], warrior.Name, row.ResolvedInjuryText));
                 if (outcome?.Kind == SeriousInjuryEffectKind.ForcedRetirement)
                     sentences.Add(string.Format(Loc["HistoryForcedRetirementSentence"], warrior.Name));
-                if (hasMainRoll && mainRoll == 31) alreadyBlindedInOneEye = true;
+                if (hasMainRoll && InjuryStatusRules.LosesAnEye(mainRoll)) alreadyBlindedInOneEye = true;
             }
 
             // Rancune (56) : la cible choisie par le joueur (EndOfGamePageViewModel.Injury) devient une
@@ -298,7 +299,7 @@ public partial class EndOfGamePageViewModel
                     var rerollInjury = await GetOrCreateInjuryAsync(hasRerollRoll ? rerollRoll : -1, warrior.IsHero, reroll.InjuryResultText);
                     changed |= await injuries.RecordInjuryAsync(warrior, rerollInjury, rerollOutcome);
                     sentences.Add(string.Format(Loc["HistoryInjurySentence"], warrior.Name, reroll.InjuryResultText));
-                    if (hasRerollRoll && rerollRoll == 31) alreadyBlindedInOneEye = true;
+                    if (hasRerollRoll && InjuryStatusRules.LosesAnEye(rerollRoll)) alreadyBlindedInOneEye = true;
 
                     if (reroll.IsDeath)
                     {

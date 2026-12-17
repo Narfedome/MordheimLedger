@@ -91,20 +91,24 @@ public sealed class InjuryService : IInjuryService
                 warrior.Experience += 1;
                 return true;
             case SeriousInjuryEffectKind.MissNextGame:
-                warrior.Status = WarriorStatus.Sick;
                 warrior.SickGamesRemaining += 1;
-                return true;
+                return ImposeStatus(warrior, outcome.Kind);
             case SeriousInjuryEffectKind.MissGamesRollD3:
-                warrior.Status = WarriorStatus.Sick;
                 warrior.SickGamesRemaining += outcome.Value ?? SeriousInjuryEffectTable.RollD3();
-                return true;
+                return ImposeStatus(warrior, outcome.Kind);
             case SeriousInjuryEffectKind.ForcedRetirement:
-                warrior.Status = WarriorStatus.Retired;
                 warrior.OutReason = OutOfPlayReason.ForcedRetirement;
-                return true;
+                return ImposeStatus(warrior, outcome.Kind);
             default:
                 return false;
         }
+    }
+
+    /// <summary>Malade ou Retraité, selon l'effet (InjuryStatusRules).</summary>
+    private static bool ImposeStatus(Warrior warrior, SeriousInjuryEffectKind kind)
+    {
+        warrior.Status = InjuryStatusRules.StatusImposedBy(kind)!.Value;
+        return true;
     }
 
     /// <summary>Rancune (56) : la cible devient une WarriorHatred (une bande du catalogue ou un texte libre).</summary>

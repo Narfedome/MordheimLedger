@@ -2,9 +2,9 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 /// <summary>Shape shared by WarriorOutcomeRow's main roll and InjurySubRollEntry for the "Vendu aux
 /// Fosses" (65) gladiator duel state (WonPitFight/SoldToPitsRerollRoll) - lets EndOfGamePageViewModel
@@ -54,7 +54,7 @@ public interface IPitFightOutcome
 /// devient un jour un vrai besoin.</summary>
 public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
 {
-    private readonly LocalizationService _loc = LocalizationService.Instance;
+    private readonly ILocalizer _loc;
     private readonly string _labelKey;
     private readonly IReadOnlyList<Injury> _injuryCatalog;
 
@@ -353,7 +353,7 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
 
     private void PopulateSoldToPitsRerollRoll()
     {
-        var entry = new InjurySubRollEntry(1, 1, isHero: true, labelKey: PitFightRerollLabelKey, injuryCatalog: _injuryCatalog);
+        var entry = new InjurySubRollEntry(_loc, 1, 1, isHero: true, labelKey: PitFightRerollLabelKey, injuryCatalog: _injuryCatalog);
         entry.PropertyChanged += (_, _) => OnPropertyChanged(nameof(EndsInDeath));
         SoldToPitsRerollRoll.Add(entry);
         OnPropertyChanged(nameof(HasSoldToPitsRerollRoll));
@@ -409,8 +409,9 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
     /// tout pour ce cas précis - un vrai manque, pas seulement Rancune/Branche/Vendu aux Fosses).</summary>
     public bool IsDeath => int.TryParse(ManualRoll, out var roll) && (IsHero ? SeriousInjuryTable.IsDeath(roll) : HenchmanInjuryTable.IsDeath(roll));
 
-    public InjurySubRollEntry(int index, int total, bool isHero, string labelKey, IReadOnlyList<Injury>? injuryCatalog = null)
+    public InjurySubRollEntry(ILocalizer loc, int index, int total, bool isHero, string labelKey, IReadOnlyList<Injury>? injuryCatalog = null)
     {
+        _loc = loc;
         Index = index;
         Total = total;
         IsHero = isHero;

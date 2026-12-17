@@ -1240,4 +1240,162 @@ public class WarriorOutcomeRowTests
 
         Assert.True(decisions >= 4);
     }
+
+    // --- Compléments ------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Construction_EveryEntryEmpty()
+    {
+        var row = Row(Hero());
+
+        Assert.Equal(
+            (string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty),
+            (row.MultipleInjuryCountRoll, row.HatredSubRoll, row.HatredTargetFreeTextInput, row.InjuryBranchSubRoll, row.DeepWoundSubRoll,
+                row.RansomAmount));
+    }
+
+    [Fact]
+    public void ManualRoll_AnnouncesTheConnectedCapture()
+    {
+        var row = Row(Hero());
+        row.ConnectedCapture = new ConnectedCaptureState(Loc, row, [new CaptorOption("p2", "Marc")]);
+        row.IsOutOfAction = true;
+        var log = new PropertyChangedLog(row);
+
+        row.ManualRoll = "61";
+
+        Assert.True(log.Raised(nameof(WarriorOutcomeRow.ShowConnectedCapture)));
+        Assert.True(log.Raised(nameof(WarriorOutcomeRow.ShowManualCapturedChoice)));
+    }
+
+    [Theory]
+    [InlineData(nameof(WarriorOutcomeRow.IsRansomed))]
+    [InlineData(nameof(WarriorOutcomeRow.RansomAmount))]
+    [InlineData(nameof(WarriorOutcomeRow.ManualRoll))]
+    public void Entry_ChangesTheDecisions(string property)
+    {
+        var row = Injured("61");
+        var decisions = 0;
+        row.DecisionsChanged += (_, _) => decisions++;
+
+        switch (property)
+        {
+            case nameof(WarriorOutcomeRow.IsRansomed): row.IsRansomed = true; break;
+            case nameof(WarriorOutcomeRow.RansomAmount): row.RansomAmount = "10"; break;
+            default: row.ManualRoll = "62"; break;
+        }
+
+        Assert.True(decisions > 0);
+    }
+
+    [Fact]
+    public void Summary_StatusChosenWithoutAnInjury()
+    {
+        var row = Row(Hero());
+
+        row.SelectedStatusLabel = DeadLabel;
+
+        Assert.Equal($"Hans : {DeadLabel}", row.SummaryText);
+    }
+
+    [Fact]
+    public void Summary_BattleAndExplorationAdvances()
+    {
+        var row = Row(Hero(experience: 1));
+        row.ExperienceGainedText = "1";
+        row.LeaderExplorationExperience = 2;
+        row.AdvanceRolls.Single().ManualRoll = "2";
+        row.ExplorationAdvanceRolls.Single().ManualRoll = "3";
+
+        Assert.EndsWith($"{row.AdvanceRolls.Single().ShortSummary}, {row.ExplorationAdvanceRolls.Single().ShortSummary}", row.SummaryText);
+    }
+
+    [Fact]
+    public void Summary_Dead_ResolvedAdvanceNotAnnounced()
+    {
+        var row = Row(Hero(experience: 1));
+        row.ExperienceGainedText = "1";
+        row.AdvanceRolls.Single().ManualRoll = "2";
+        row.IsOutOfAction = true;
+
+        row.ManualRoll = "11";
+
+        Assert.Equal($"Hans : {DeadLabel}", row.SummaryText);
+    }
+
+    [Fact]
+    public void MainRoll66_ShiftsTheExplorationStart()
+    {
+        var row = Row(Hero(experience: 5));
+        row.ExperienceGainedText = "2";
+        row.DistributedExplorationExperience = 2;
+        var before = row.ExplorationAdvanceRolls.Count;
+        row.IsOutOfAction = true;
+
+        row.ManualRoll = "66";
+
+        Assert.Equal(1, before);
+        Assert.Equal(0, row.ExplorationMilestoneCount);
+        Assert.Empty(row.ExplorationAdvanceRolls);
+        Assert.False(row.HasExplorationMilestone);
+    }
+
+    [Fact]
+    public void SubRolls_RedrawnCount_BonusOfTheOldSubRollsDropped()
+    {
+        var row = Injured("16", Hero(experience: 3));
+        row.MultipleInjuryCountRoll = "1";
+        row.DistributedExplorationExperience = 1;
+        row.MultipleInjuryRolls[0].ManualRoll = "66";
+        var withBonus = (row.AdvanceRolls.Count, row.ExplorationAdvanceRolls.Count);
+
+        row.MultipleInjuryCountRoll = "2";
+
+        Assert.Equal((1, 0), withBonus);
+        Assert.Empty(row.AdvanceRolls);
+        Assert.Single(row.ExplorationAdvanceRolls);
+    }
+
+    [Fact]
+    public void SuccessorSpell_NotOfferedWithoutAPendingSpell()
+    {
+        var row = Row(Hero(experience: 1));
+
+        row.LeaderExplorationExperience = 2;
+
+        Assert.False(row.ExplorationAdvanceRolls.Single().OffersSuccessorSpell);
+    }
+
+    [Fact]
+    public void MainRoll_OutsideTheTable_NoResult()
+    {
+        var row = Injured("17");
+
+        Assert.Equal(string.Empty, row.InjuryResultText);
+    }
+
+    [Fact]
+    public void SubRollCount_AnnouncesTheSubRolls()
+    {
+        var row = Injured("16");
+        var log = new PropertyChangedLog(row);
+
+        row.MultipleInjuryCountRoll = "2";
+
+        Assert.True(log.Raised(nameof(WarriorOutcomeRow.HasMultipleInjuryRolls)));
+    }
+
+    [Fact]
+    public void Figures_FewerOutOfAction_DeathsAnnounced()
+    {
+        var row = Row(Henchmen());
+        row.OutOfActionCount = 2;
+        row.FigureInjuryRolls[1].ManualRoll = "1";
+        var log = new PropertyChangedLog(row);
+
+        row.OutOfActionCount = 1;
+
+        Assert.Equal(0, row.FigureDeathCount);
+        Assert.True(log.Raised(nameof(WarriorOutcomeRow.FigureDeathCount)));
+    }
 }

@@ -131,3 +131,10 @@ Tranche 4, test ciblé (coordinateur, émulateur r8test, appli Debug) : E2E 4/4 
 Décision : pour l'E2E, `udid` ajouté localement à `AppSession` (téléphone de l'utilisateur branché), retiré après le test.
 Tranche 4 : relecture du diff par l'utilisateur faite (niveau élevé).
 Tranche 4 : fusionnée, 2 tours de revue, niveau eleve
+
+## Tranche 5 : Blessures (branche jalon/fin-de-partie-t5)
+Contrôle tâches 11/12 : la 11 produit `InjuryStepsViewModel` (contributeurs AfterInjuries, SaveStep WarriorOutcomes partie blessures, CapturedEnemies, SicknessLifecycle) et la 12 consomme ses propriétés (5 vues) et ses SaveStep (`Injuries_SavedEqualsFinalDraft`) ; cohérent.
+Contrôle tâche 11 : tests et code concordent ; reçoit aussi ce que la tranche 4 a reporté ici (pénalités de caractéristique, blessures gagnées, équipement perdu dans AfterInjuries ; réintégration à la mutation de `WarriorOutcomeRow`, `InjurySubRollEntry`, `IndependentOutcomeEntry`, `ConnectedCaptureState` ; issue #114).
+Contrôle tâche 12 : n'écrit que des vues et le test d'égalité ; cohérent.
+Décision : les commits de la tranche 5 se font sur `jalon/fin-de-partie-t5` comme pour la tranche 4, parce que l'utilisateur a répondu « Oui, tranche 5 » à la suite du même fonctionnement (relecture sur la PR avant fusion). Si c'est faux : commits à défaire avant la PR.
+Décision : issue #114 corrigée en tâche 11 (red test d'abord), parce que la tâche déplace la partie blessures de `Apply.WarriorOutcomes`. Si c'est faux : un correctif à part.

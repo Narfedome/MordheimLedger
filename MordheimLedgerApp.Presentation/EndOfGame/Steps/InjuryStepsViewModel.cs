@@ -562,7 +562,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
     /// <summary>Stade AfterInjuries, après les lignes des guerriers : ce que leurs Blessures changent encore
     /// (InjuryDraftProjection), l'or des Blessures (rançons payées, combats de gladiateur) et des captifs, et ce que les
     /// captifs apportent à la bande, comme PostBattleSequenceService.ApplyCaptivesAsync : un Zombie rejoint le groupe de
-    /// Zombies vivant (un nouveau groupe n'est pas dans le brouillon), un sacrifice donne 1 XP au chef survivant.</summary>
+    /// Zombies vivant dans le brouillon (un nouveau groupe n'y est pas), un sacrifice donne 1 XP au chef survivant.</summary>
     private void ContributeInjuries(WarbandDraft draft)
     {
         foreach (var row in _rows)
@@ -574,9 +574,13 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
         draft.TreasuryInput = draft.TreasuryInput with { TreasuryWithGains = draft.TreasuryInput.TreasuryWithGains + gold };
 
         var zombies = captives.Count(c => c.Fate == CaptiveFate.KilledForZombie);
-        if (zombies > 0 && _catalog.ZombieArchetype is { } zombie
-            && _roster.Henchmen.FirstOrDefault(w => !w.IsHero && w.HeadCount > 0 && w.WarriorArchetypeId == zombie.Id) is { } group)
-            draft.UpdateWarrior(group.Id, w => w with { HeadCount = w.HeadCount + zombies });
+        if (zombies > 0 && _catalog.ZombieArchetype is { } zombie)
+        {
+            // Vivant dans le brouillon : un groupe anéanti dans cette partie garde son dernier effectif, mais il est Mort.
+            var zombieGroupIds = _roster.Henchmen.Where(w => !w.IsHero && w.WarriorArchetypeId == zombie.Id).Select(w => w.Id).ToHashSet();
+            if (draft.Warriors.FirstOrDefault(w => zombieGroupIds.Contains(w.WarriorId) && w.Status != WarriorStatus.Dead && w.HeadCount > 0) is { } group)
+                draft.UpdateWarrior(group.WarriorId, w => w with { HeadCount = w.HeadCount + zombies });
+        }
 
         var sacrifices = captives.Count(c => c.Fate == CaptiveFate.SacrificedForXp);
         if (sacrifices > 0 && _roster.SurvivingLeader is { } leader)

@@ -367,6 +367,23 @@ public class InjuryStepsViewModelTests
     }
 
     [Fact]
+    public void Captives_ZombieNeverJoinsAGroupWipedOutThisGame()
+    {
+        var zombies = Henchmen(30, headCount: 1, archetypeId: Zombie.Id);
+        var row = Row(zombies);
+        _roster.Henchmen = [zombies];
+        var vm = Open([row]);
+        row.OutOfActionCount = 1;
+        row.FigureInjuryRolls[0].ManualRoll = "1";
+        vm.HasCapturedEnemies = true;
+        vm.CapturedEnemyCount = 1;
+
+        vm.CapturedEnemies[0].SelectedFateLabel = Loc["CapturedEnemyFateKilledForZombie"];
+
+        Assert.Equal((WarriorStatus.Dead, 1), (DraftOf(zombies).Status, DraftOf(zombies).HeadCount));
+    }
+
+    [Fact]
     public void Sickness_CountdownAndWell_InFinalDraft()
     {
         var temporary = new Injury { Id = 120, Name = "Blessure profonde", Category = InjuryCategory.Hero };

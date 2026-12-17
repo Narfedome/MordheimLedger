@@ -61,7 +61,7 @@ public sealed class PostBattleSequenceService : IPostBattleSequenceService
     public PostBattleSequenceService(IWarbandService warbands) => _warbands = warbands;
 
     /// <summary>Captifs : rançon et vente aux esclavagistes rapportent leur montant ; un captif tué devient un
-    /// Zombie qui rejoint le groupe de Zombies existant (ou en crée un) - seulement si zombieArchetype est connu ;
+    /// Zombie qui rejoint le groupe de Zombies vivant (ou en crée un) - seulement si zombieArchetype est connu ;
     /// un captif sacrifié donne +1 XP au chef s'il est encore là. Renvoie le nombre de sacrifices appliqués (0
     /// sans chef), pour l'Historique.</summary>
     public async Task<int> ApplyCaptivesAsync(Warband warband, IReadOnlyList<CaptiveOutcome> captives, IEnumerable<Warrior> roster,
@@ -77,7 +77,7 @@ public sealed class PostBattleSequenceService : IPostBattleSequenceService
                     break;
 
                 case CaptiveFate.KilledForZombie when zombieArchetype is not null:
-                    var group = roster.FirstOrDefault(w => !w.IsHero && w.HeadCount > 0 && w.WarriorArchetypeId == zombieArchetype.Id);
+                    var group = roster.FirstOrDefault(w => !w.IsHero && w.Status != WarriorStatus.Dead && w.HeadCount > 0 && w.WarriorArchetypeId == zombieArchetype.Id);
                     if (group is not null)
                     {
                         group.HeadCount += 1;

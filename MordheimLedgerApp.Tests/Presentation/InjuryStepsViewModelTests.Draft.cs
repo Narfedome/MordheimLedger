@@ -26,7 +26,7 @@ public partial class InjuryStepsViewModelTests
         var row = Row(hero);
         row.IsOutOfAction = true;
         row.ManualRoll = roll;
-        Open([row], new InjuryCatalog(catalog ?? DraftInjuries, [], Zombie, IsUndeadWarband: true, IsPossessedWarband: true));
+        Open([row], new InjuryCatalog(catalog ?? DraftInjuries, Archetypes(), Zombie, IsUndeadWarband: true, IsPossessedWarband: true));
         return (row, hero);
     }
 

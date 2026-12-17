@@ -711,7 +711,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 new WarriorOutcomeRow(Loc, r.Warrior, r.RoleName, r.Warrior.GainsExperience, r.MagicSchools, _promotionContext, injuryCatalog, pitFighterProfile, pitFighterEquipment, r.SpecialRules)));
             // Statut, effectif et XP de chaque guerrier dans le brouillon (les promus n'y sont pas encore), puis ce que ses
             // Blessures et les captifs y changent (groupe Blessures).
-            Injuries.Load(Warband, WarriorRows, new InjuryCatalog(injuryCatalog, data.AllWarbandArchetypes,
+            Injuries.Load(Warband, WarriorRows, new InjuryCatalog(injuryCatalog, async language => await _libraryService.GetWarbandArchetypesAsync(language),
                 warriorArchetypesByOfficialId.GetValueOrDefault(OfficialIds.ZombieWarrior), IsUndeadWarband, IsPossessedWarband), this);
             foreach (var contributor in Injuries.Contributors)
                 _session.Register(contributor);
@@ -835,8 +835,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         return new EndOfGameData(warband, explorationResults, localizedEquipment, equipmentItemsByOfficialId, localizedSpecialRules, specialRulesByOfficialId,
             skillIdsByOfficialId, warbandArchetype, warbandArchetypeNamesByOfficialId, localizedWarriorArchetypes, warriorArchetypesByOfficialId,
             injuryCatalog, localizedHiredSwords, pitFighterProfile, pitFighterEquipment, dramatisPersonaCatalog,
-            dramatisPersonaStartingEquipmentById, opening, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows, gameItemUses,
-            allWarbandArchetypes);
+            dramatisPersonaStartingEquipmentById, opening, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows, gameItemUses);
     }
 
     private sealed record EndOfGameData(
@@ -861,8 +860,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         HashSet<int> OwnedEquipmentItemIds,
         List<int> CooldownDramatisPersonaIds,
         List<WarriorRow> AllRows,
-        List<GameItemUse> GameItemUses,
-        List<WarbandArchetype> AllWarbandArchetypes);
+        List<GameItemUse> GameItemUses);
 
     /// <summary>Tous les abonnements PropertyChanged posés jusque-là dans le constructeur (avant que
     /// InitializeAsync le remplace) - déplacés tels quels dans leur propre méthode plutôt que dans le

@@ -1,4 +1,4 @@
-using MordheimLedgerApp.Core.Data;
+﻿using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
@@ -274,7 +274,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             };
             var injuries = new InjuryStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(),
                 new InjuryService(fixture.Warbands, fixture.Library), new PostBattleSequenceService(fixture.Warbands), new FakeConnectedGame());
-            injuries.Load(warband, rows, new InjuryCatalog(injuryCatalog, [], zombie, IsUndeadWarband: true, IsPossessedWarband: false), roster);
+            injuries.Load(warband, rows, new InjuryCatalog(injuryCatalog, _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]), zombie, IsUndeadWarband: true, IsPossessedWarband: false), roster);
             foreach (var contributor in injuries.Contributors) session.Register(contributor);
             var wounded = rows.Single(r => r.Warrior.Name == "Ulrike Brandt");
             wounded.IsOutOfAction = true;

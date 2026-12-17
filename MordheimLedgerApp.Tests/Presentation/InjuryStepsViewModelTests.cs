@@ -66,10 +66,14 @@ public partial class InjuryStepsViewModelTests
         var warriors = rows.Select(r => r.Warrior).Concat(others ?? []).Select(WarriorDraft.From).ToList();
         _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, _warband.Treasury, 0, new List<ReserveLine>()) { Warriors = warriors });
         var vm = new InjuryStepsViewModel(_session, Loc, _dialogs, _injuries, _sequence, _connected);
-        vm.Load(_warband, rows, catalog ?? new InjuryCatalog(Injuries, [], Zombie, IsUndeadWarband: true, IsPossessedWarband: true), _roster);
+        vm.Load(_warband, rows, catalog ?? new InjuryCatalog(Injuries, Archetypes(), Zombie, IsUndeadWarband: true, IsPossessedWarband: true), _roster);
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
         return vm;
     }
+
+    /// <summary>Types de bande proposés pour une Rancune, quelle que soit la langue.</summary>
+    private static Func<string, Task<IReadOnlyList<WarbandArchetype>>> Archetypes(params WarbandArchetype[] archetypes) =>
+        _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>(archetypes);
 
     private WarriorDraft DraftOf(Warrior warrior, DraftStage stage = DraftStage.AfterInjuries) =>
         _session.Draft(stage).Warriors.Single(w => w.WarriorId == warrior.Id);
@@ -212,7 +216,7 @@ public partial class InjuryStepsViewModelTests
         var rats = new WarbandArchetype { Id = 3, Name = "Skavens" };
         var hero = Hero();
         var row = Row(hero);
-        var vm = Open([row], new InjuryCatalog(Injuries, [new WarbandArchetype { Id = 2, Name = "Nains" }, rats], null, false, false));
+        var vm = Open([row], new InjuryCatalog(Injuries, Archetypes(new WarbandArchetype { Id = 2, Name = "Nains" }, rats), null, false, false));
         _dialogs.ActionSheetChoice = _ => 1;
 
         await vm.PickHatredWarbandArchetypeCommand.ExecuteAsync(row);

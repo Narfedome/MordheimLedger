@@ -4,6 +4,7 @@ using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.Text;
 
 namespace MordheimLedgerApp.Tests.Presentation;
 
@@ -280,13 +281,40 @@ public partial class InjuryStepsViewModelTests
 
     // --- Rancune : type de bande ---------------------------------------------------------------------------------------
 
+    [Fact]
+    public async Task PickHatredWarbandArchetype_ListFollowsTheLanguageAtTheClick()
+    {
+        var text = AppText.Instance;
+        var previous = text.Language;
+        try
+        {
+            text.Language = "fr";
+            var row = Row(Hero());
+            var vm = Open([row], new InjuryCatalog(Injuries,
+                language => Task.FromResult<IReadOnlyList<WarbandArchetype>>([new WarbandArchetype { Id = 3, Name = language == "en" ? "Skaven" : "Skavens" }]),
+                null, false, false));
+            IReadOnlyList<string>? shown = null;
+            _dialogs.ActionSheetChoice = options => { shown = options; return 0; };
+
+            text.Language = "en";
+            await vm.PickHatredWarbandArchetypeCommand.ExecuteAsync(row);
+
+            Assert.Equal(["Skaven"], shown);
+            Assert.Equal("Skaven", row.HatredTargetWarbandArchetype!.Name);
+        }
+        finally
+        {
+            text.Language = previous;
+        }
+    }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(2)]
     public async Task PickHatredWarbandArchetype_CancelledOrOutOfRange_NothingSet(int choice)
     {
         var row = Row(Hero());
-        var vm = Open([row], new InjuryCatalog(Injuries, [new WarbandArchetype { Id = 2, Name = "Nains" }, new WarbandArchetype { Id = 3, Name = "Skavens" }],
+        var vm = Open([row], new InjuryCatalog(Injuries, Archetypes(new WarbandArchetype { Id = 2, Name = "Nains" }, new WarbandArchetype { Id = 3, Name = "Skavens" }),
             null, false, false));
         _dialogs.ActionSheetChoice = _ => choice;
 
@@ -300,7 +328,7 @@ public partial class InjuryStepsViewModelTests
     {
         var dwarfs = new WarbandArchetype { Id = 2, Name = "Nains" };
         var (row, sub, _) = SubRolled("56");
-        var vm = Open([row], new InjuryCatalog(Injuries, [dwarfs], null, false, false));
+        var vm = Open([row], new InjuryCatalog(Injuries, Archetypes(dwarfs), null, false, false));
         _dialogs.ActionSheetChoice = options => options.ToList().IndexOf("Nains");
 
         await vm.PickSubHatredWarbandArchetypeCommand.ExecuteAsync(sub);

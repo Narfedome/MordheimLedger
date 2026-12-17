@@ -236,7 +236,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
 
     private async Task<WarbandArchetype?> PickWarbandArchetypeAsync()
     {
-        var archetypes = _catalog.WarbandArchetypes;
+        var archetypes = await _catalog.WarbandArchetypesIn(Loc.Language);
         var index = await Dialogs.ShowActionSheetAsync(Loc["EndOfGameHatredPickWarbandArchetype"], archetypes.Select(a => a.Name).ToList());
         return index >= 0 && index < archetypes.Count ? archetypes[index] : null;
     }

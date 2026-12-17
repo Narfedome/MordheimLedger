@@ -149,3 +149,6 @@ Décision : correctif de `PostBattleSequenceService.ApplyCaptivesAsync` (Zombie 
 Tâche 11 : tour de correction 1/3 (1 traité, 0 ouvert : Zombie versé dans un groupe anéanti, corrigé dans le brouillon et dans Core, régression 1.6 ; commits fc09020..35051fb).
 Tâche 11 : mineur : les groupes de Zombies déjà gonflés avant ce correctif ne sont pas réparés.
 Tâche 11 : terminée (commits a3d49fd..35051fb, 5 constats notés ; Stryker reporté à la tâche 11b).
+Tâche 12 : non vérifiable depuis le diff, contrôlé : `InjuryStepsViewModel.Load` remplace `_rows` sans notifier `WarriorRows`, sans effet parce que la vue d'étape est construite à l'affichage de l'étape (`StepViewConverter` sur `CurrentStepKind`), après le chargement ; l'E2E le confirmera.
+Tâche 12 : mineur : `EndOfGameSaveTests` passe dans la collection `AppText` (sans parallélisme) parce que le test fixe la langue.
+Tâche 12 : terminée (commits 07b1af0..940c207, revue nette).

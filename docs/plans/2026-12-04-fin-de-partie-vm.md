@@ -391,9 +391,9 @@ captifs (rançon, vente, Zombie, sacrifice) comme avant ; partie connectée : ca
 
 **Fichiers :** `Steps/OutOfActionStepView.xaml`, `InjuryStepView.xaml`, `PitFightStepView.xaml`, `InjuryRecapStepView.xaml`, `CaptivesStepView.xaml` ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `Injuries_SavedEqualsFinalDraft`** (Héros jambe blessée, Homme de main mort, captif vendu) ; Historique identique à l'ordre attendu.
-- [ ] **Étape 2 : rebrancher ; XamlC ; E2E ; partie connectée rejouée (captif payé, refusé puis vendu, à la table)**
-- [ ] **Étape 3 : commiter**
+- [x] **Étape 1 : test `Injuries_SavedEqualsFinalDraft`** (Héros jambe blessée, Homme de main mort, captif vendu) ; Historique identique à l'ordre attendu.
+- [x] **Étape 2 : rebrancher ; XamlC ; E2E ; partie connectée rejouée (captif payé, refusé puis vendu, à la table)**
+- [x] **Étape 3 : commiter**
 
 ---
 

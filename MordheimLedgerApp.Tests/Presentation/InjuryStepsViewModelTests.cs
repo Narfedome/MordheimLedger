@@ -170,8 +170,8 @@ public partial class InjuryStepsViewModelTests
         Assert.False(rerollMissing);
         Assert.Equal(Loc["EndOfGameRollRequired"], rerollError);
         Assert.True(vm.CanGoNextOnPitFight(row));
-        Assert.Equal(hero.Experience + InjuryService.PitFightWinExperience, DraftOf(hero).Experience);
-        Assert.Equal(_warband.Treasury + InjuryService.PitFightWinGold, _session.Draft(DraftStage.AfterInjuries).Treasury);
+        Assert.Equal(7, DraftOf(hero).Experience);
+        Assert.Equal(150, _session.Draft(DraftStage.AfterInjuries).Treasury);
     }
 
     [Fact]
@@ -363,7 +363,7 @@ public partial class InjuryStepsViewModelTests
         vm.CapturedEnemies[1].SelectedFateLabel = Loc["CapturedEnemyFateSacrificedForXp"];
 
         Assert.Equal(3, DraftOf(zombies).HeadCount);
-        Assert.Equal(leader.Experience + PostBattleSequenceService.SacrificeExperience, DraftOf(leader).Experience);
+        Assert.Equal(6, DraftOf(leader).Experience);
     }
 
     [Fact]

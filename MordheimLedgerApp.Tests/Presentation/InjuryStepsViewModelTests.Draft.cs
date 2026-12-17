@@ -216,7 +216,7 @@ public partial class InjuryStepsViewModelTests
 
         var draft = DraftOf(hero);
 
-        Assert.Equal(5 + InjuryService.PitFightWinExperience, draft.Experience);
+        Assert.Equal(7, draft.Experience);
         Assert.Single(draft.Equipment);
     }
 

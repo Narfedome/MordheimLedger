@@ -159,3 +159,10 @@ Tâche 11b : mineur : Jugement — une quarantaine d'assertions portent sur des 
 Tâche 11b : mineur : Jugement — les tests d'écriture des Blessures (InjuryStepsViewModelTests.Write.cs) contrôlent surtout les appels à un faux IInjuryService ; l'égalité brouillon/base reste couverte par EndOfGameSaveTests.
 Tâche 11b : mineur : WarriorOutcomeRowTests.cs dépasse 1 400 lignes (scindable en partial).
 Tâche 11b : terminée (commits a98c819..9b70b2d, 3 constats notés).
+Revue tranche 5 tour 1 : Sécurité 0 constat ; Standards 2 Important (règles du livre doublées Core/brouillon ; attendus de tests recalculés comme le code), 4 Jugement, 1 Nit, 3 Préexistant ; Spec 0 Important, 6 Jugement, 2 Préexistant.
+Revue tranche 5 : Préexistant → issues #116 (« retraite forcée » pour un Héros déjà mort) et #117 (groupes de Zombies gonflés avant le correctif non réparés) ; PitFightWinGold en double traité avec le constat Important 1.
+Revue tranche 5 : Jugement tranché par l'utilisateur : l'or des captifs négociés en partie connectée compte dans le solde du brouillon — gardé, correctif (l'enregistrement versait déjà cet or).
+Revue tranche 5 : Jugement tranché par l'utilisateur : nouveau groupe de Zombies (aucun groupe vivant) absent du brouillon — reporté à la tranche Recrutement, qui apprend au brouillon à ajouter des guerriers.
+Revue tranche 5 : Jugement tranché par l'utilisateur : noms des types de bande de la Rancune relus dans la langue courante à chaque clic — corrigé dans le tour 1.
+Revue tranche 5 : Jugement tranché par l'utilisateur : scénarios d'égalité brouillon/base pour Capturé, Fosses et Blessures multiples — ajoutés dans le tour 1.
+Revue tranche 5 : Jugement gardé tel quel (déjà décidé ou noté) : délégué ApplyProgressionAsync jusqu'à la tranche 6 ; .IndependentOutcomes.cs avec l'Exploration (tranche 7) ; liaisons `Injuries.XxxCommand` dans InjuryStepView/PitFightStepView (le contexte reste la page pour la fiche du guerrier) ; code dupliqué déplacé tel quel dans InjuryWriter ; assertions PropertyChanged ; tests d'écriture sur le faux IInjuryService (frontière Core).

@@ -2,12 +2,14 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.OutOfActionStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:InjuryStepsViewModel"
+             BindingContext="{Binding Injuries, x:DataType=local:EndOfGamePageViewModel}">
     <!-- Étape : Hors de combat - vue d'ensemble, aucun outil de jet ici (chaque guerrier/groupe
          concerné reçoit sa propre étape Blessure juste après, une carte par écran plutôt que
          toutes en même temps). Un Héros (toujours 1 figurine) se coche/décoche ; un groupe
@@ -33,11 +35,11 @@
                             <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center"
                                                     IsVisible="{Binding IsHero, Converter={StaticResource InverseBoolConverter}}">
                                 <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Minus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=Injuries.DecrementOutOfActionCommand}"
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type pres:InjuryStepsViewModel}}, Path=DecrementOutOfActionCommand}"
                                                               CommandParameter="{Binding .}"/>
                                 <Label Text="{Binding OutOfActionLabel}" WidthRequest="36" HorizontalTextAlignment="Center" VerticalOptions="Center"/>
                                 <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Plus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=Injuries.IncrementOutOfActionCommand}"
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type pres:InjuryStepsViewModel}}, Path=IncrementOutOfActionCommand}"
                                                               CommandParameter="{Binding .}"/>
                             </HorizontalStackLayout>
                         </Grid>

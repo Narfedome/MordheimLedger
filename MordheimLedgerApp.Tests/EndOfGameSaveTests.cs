@@ -6,6 +6,7 @@ using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
@@ -15,7 +16,9 @@ using MordheimLedgerApp.Tests.Presentation;
 namespace MordheimLedgerApp.Tests;
 
 /// <summary>Garde-fou du jalon : après l'enregistrement de la Fin de partie, la bande relue en base est égale au
-/// brouillon final. Couvre ici la réserve, la trésorerie et la pierre magique.</summary>
+/// brouillon final. Couvre ici la réserve, la trésorerie et la pierre magique.
+/// Dans la collection AppText : Injuries_SavedEqualsFinalDraft fixe la langue pour lire l'Historique.</summary>
+[Collection(AppTextCollection.Name)]
 public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<SeededDatabaseFixture>
 {
     private const string Language = "en";
@@ -242,6 +245,79 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         var savedDevoured = saved.Warriors.Single(w => w.WarriorId == devoured.Warrior.Id);
         Assert.Equal((WarriorStatus.Dead, session.Opening.Warriors.Single(w => w.WarriorId == devoured.Warrior.Id).Experience),
             (savedDevoured.Status, savedDevoured.Experience));
+    }
+
+    /// <summary>Groupe Blessures de bout en bout : un Héros reçoit une Blessure à la jambe (22, Mouvement -1), une figurine
+    /// des Guerriers meurt sur son jet, un captif est vendu aux esclavagistes (15 CO) et un autre, tué, rejoint le groupe
+    /// de Zombies vivant. L'enregistrement passe par les étapes du groupe (WarriorOutcomes, CapturedEnemies,
+    /// SicknessLifecycle) et écrit l'Historique dans l'ordre des guerriers, puis des captifs.</summary>
+    [Fact]
+    public async Task Injuries_SavedEqualsFinalDraft()
+    {
+        var previousLanguage = AppText.Instance.Language;
+        AppText.Instance.Language = Language;
+        try
+        {
+            var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
+            var allArchetypes = await fixture.Library.GetWarriorArchetypesAsync(
+                (await fixture.Library.GetWarbandArchetypesAsync(Language)).Select(a => a.Id), Language);
+            var zombie = allArchetypes.First(a => a.OfficialId == OfficialIds.ZombieWarrior);
+            var zombies = await fixture.Warbands.RecruitWarriorAsync(warband.Id, zombie, "Zombies", headCount: 2);
+            var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
+            var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
+            var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+            var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, injuryCatalog: injuryCatalog)).ToList();
+            var roster = new FakeInjuryRoster
+            {
+                SurvivingLeader = warriors.First(w => w.IsLeader),
+                Henchmen = warriors.Where(w => !w.IsHero).ToList(),
+            };
+            var injuries = new InjuryStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(),
+                new InjuryService(fixture.Warbands, fixture.Library), new PostBattleSequenceService(fixture.Warbands), new FakeConnectedGame());
+            injuries.Load(warband, rows, new InjuryCatalog(injuryCatalog, [], zombie, IsUndeadWarband: true, IsPossessedWarband: false), roster);
+            foreach (var contributor in injuries.Contributors) session.Register(contributor);
+            var wounded = rows.Single(r => r.Warrior.Name == "Ulrike Brandt");
+            wounded.IsOutOfAction = true;
+            wounded.ManualRoll = "22";
+            var group = rows.Single(r => r.Warrior.Name == "Warriors");
+            group.OutOfActionCount = 1;
+            group.FigureInjuryRolls.Single().ManualRoll = "1";
+            injuries.HasCapturedEnemies = true;
+            injuries.CapturedEnemyCount = 2;
+            injuries.CapturedEnemies[0].SelectedFateLabel = AppText.Instance["CapturedEnemyFateSoldToSlavers"];
+            injuries.CapturedEnemies[0].GoldAmount = "15";
+            injuries.CapturedEnemies[1].SelectedFateLabel = AppText.Instance["CapturedEnemyFateKilledForZombie"];
+            var groupSteps = injuries.SaveSteps.ToDictionary(s => s.Name);
+            var steps = EndOfGameSaveOrder.Names
+                .Select(name => groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
+                .ToList();
+            var finalDraft = session.Draft(DraftStage.Final);
+            var context = new SaveContext { Language = Language, FinalDraft = finalDraft };
+
+            await new EndOfGameSave(steps).ApplyAsync(context);
+
+            var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
+            Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
+            string[] history =
+            [
+                "Ulrike Brandt was taken out of action: Leg wound: Movement permanently reduced by 1.",
+                "Warriors loses 1 model(s), 1 remaining.",
+                "An enemy prisoner was sold to slavers (15 gc).",
+                "An enemy prisoner was killed and turned into a Zombie.",
+            ];
+            Assert.Equal(history, context.Sentences);
+            var openingUlrike = session.Opening.Warriors.Single(w => w.WarriorId == wounded.Warrior.Id);
+            var savedUlrike = saved.Warriors.Single(w => w.WarriorId == wounded.Warrior.Id);
+            Assert.Equal(openingUlrike.Profile.Movement - 1, savedUlrike.Profile.Movement);
+            Assert.Single(savedUlrike.InjuryIds.Except(openingUlrike.InjuryIds));
+            Assert.Equal(1, saved.Warriors.Single(w => w.WarriorId == group.Warrior.Id).HeadCount);
+            Assert.Equal(3, saved.Warriors.Single(w => w.WarriorId == zombies.Id).HeadCount);
+            Assert.Equal(session.Opening.Treasury + 15, saved.Treasury);
+        }
+        finally
+        {
+            AppText.Instance.Language = previousLanguage;
+        }
     }
 
     [Fact]

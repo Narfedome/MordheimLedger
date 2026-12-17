@@ -3,6 +3,7 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 
@@ -34,6 +35,20 @@ internal sealed class FakeResultRoster : IResultRoster
     public bool IsOutOfAction(Warrior warrior) => OutOfAction.Contains(warrior);
 
     public bool IsDead(Warrior warrior) => Dead.Contains(warrior);
+}
+
+/// <summary>Guerriers que la page tiendrait encore, posés par le test.</summary>
+internal sealed class FakeInjuryRoster : IInjuryRoster
+{
+    public Warrior? SurvivingLeader { get; set; }
+
+    public IEnumerable<Warrior> Henchmen { get; set; } = [];
+
+    public IReadOnlyList<Warrior> PreviouslySick { get; set; } = [];
+
+    public Warrior? WellSickHero { get; set; }
+
+    public Warrior? DevouredHero { get; set; }
 }
 
 /// <summary>Partie connectée simulée : le test pose l'état, puis lève <see cref="Changed"/> comme le lobby.</summary>

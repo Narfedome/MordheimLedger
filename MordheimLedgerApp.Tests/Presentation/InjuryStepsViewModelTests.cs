@@ -508,17 +508,4 @@ public class InjuryStepsViewModelTests
         Assert.Same(well, args[1]);
         Assert.Same(devoured, args[2]);
     }
-
-    private sealed class FakeInjuryRoster : IInjuryRoster
-    {
-        public Warrior? SurvivingLeader { get; set; }
-
-        public IEnumerable<Warrior> Henchmen { get; set; } = [];
-
-        public IReadOnlyList<Warrior> PreviouslySick { get; set; } = [];
-
-        public Warrior? WellSickHero { get; set; }
-
-        public Warrior? DevouredHero { get; set; }
-    }
 }

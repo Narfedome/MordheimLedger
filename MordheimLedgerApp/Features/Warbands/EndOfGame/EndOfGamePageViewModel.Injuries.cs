@@ -12,9 +12,9 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// <summary>Groupe Blessures (hors de combat, Blessures, combats de gladiateur, bilan, prisonniers ennemis et captifs de
 /// la partie connectée) : sa logique vit dans <see cref="InjuryStepsViewModel"/> (Presentation). La page le construit sur
 /// sa session, lui fournit les guerriers qu'elle tient encore (<see cref="IInjuryRoster"/>, provisoire) et la partie
-/// progression de l'écriture d'un guerrier (jusqu'à l'extraction de la Progression). Les vues Bilan et Prisonniers lisent
-/// <see cref="Injuries"/> ; les vues Hors de combat, Blessure et combat de gladiateur lisent encore la page (étape
-/// courante) et appellent les commandes du groupe.</summary>
+/// progression de l'écriture d'un guerrier (jusqu'à l'extraction de la Progression). Les vues Hors de combat, Bilan et
+/// Prisonniers lisent <see cref="Injuries"/> ; les vues Blessure et combat de gladiateur lisent encore la page (guerrier et
+/// combat courants, progression, fiches détaillées) et appellent les commandes du groupe.</summary>
 public partial class EndOfGamePageViewModel : IInjuryRoster
 {
     private InjuryStepsViewModel _injuries = null!;

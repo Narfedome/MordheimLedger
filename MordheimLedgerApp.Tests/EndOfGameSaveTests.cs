@@ -247,38 +247,90 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             (savedDevoured.Status, savedDevoured.Experience));
     }
 
-    /// <summary>Groupe Blessures de bout en bout : un Héros reçoit une Blessure à la jambe (22, Mouvement -1), une figurine
-    /// des Guerriers meurt sur son jet, un captif est vendu aux esclavagistes (15 CO) et un autre, tué, rejoint le groupe
-    /// de Zombies vivant. L'enregistrement passe par les étapes du groupe (WarriorOutcomes, CapturedEnemies,
-    /// SicknessLifecycle) et écrit l'Historique dans l'ordre des guerriers, puis des captifs.</summary>
-    [Fact]
-    public async Task Injuries_SavedEqualsFinalDraft()
+    /// <summary>Groupe Blessures de bout en bout, sur la bande d'exemple augmentée d'un groupe de 2 Zombies : decide pose les
+    /// décisions sur les lignes et le ViewModel, puis l'enregistrement passe par les étapes du groupe (WarriorOutcomes,
+    /// CapturedEnemies, SicknessLifecycle) et EndGame, qui sauvegarde la bande. Rend le brouillon final, la bande relue et les phrases d'Historique.</summary>
+    private async Task<InjuriesSaved> SaveInjuriesAsync(Action<IReadOnlyList<WarriorOutcomeRow>, InjuryStepsViewModel> decide)
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
+        var allArchetypes = await fixture.Library.GetWarriorArchetypesAsync(
+            (await fixture.Library.GetWarbandArchetypesAsync(Language)).Select(a => a.Id), Language);
+        var zombie = allArchetypes.First(a => a.OfficialId == OfficialIds.ZombieWarrior);
+        var zombies = await fixture.Warbands.RecruitWarriorAsync(warband.Id, zombie, "Zombies", headCount: 2);
+        var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
+        var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, injuryCatalog: injuryCatalog)).ToList();
+        var roster = new FakeInjuryRoster
+        {
+            SurvivingLeader = warriors.First(w => w.IsLeader),
+            Henchmen = warriors.Where(w => !w.IsHero).ToList(),
+        };
+        var injuries = new InjuryStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(),
+            new InjuryService(fixture.Warbands, fixture.Library), new PostBattleSequenceService(fixture.Warbands), new FakeConnectedGame());
+        injuries.Load(warband, rows, new InjuryCatalog(injuryCatalog, _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]), zombie,
+            IsUndeadWarband: true, IsPossessedWarband: false), roster);
+        foreach (var contributor in injuries.Contributors) session.Register(contributor);
+        decide(rows, injuries);
+        // L'or des Blessures (rançon, combat de gladiateur) est posé sur la bande sans la sauvegarder : EndGame
+        // (ResultStepsViewModel) la sauvegarde ensuite, comme à Terminer.
+        var groupSteps = injuries.SaveSteps
+            .Append(new SaveStep(SaveStepName.EndGame, _ => fixture.Warbands.SaveWarbandAsync(warband)))
+            .ToDictionary(s => s.Name);
+        var steps = EndOfGameSaveOrder.Names
+            .Select(name => groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
+            .ToList();
+        var finalDraft = session.Draft(DraftStage.Final);
+        var context = new SaveContext { Language = Language, FinalDraft = finalDraft };
+
+        await new EndOfGameSave(steps).ApplyAsync(context);
+
+        var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
+        return new InjuriesSaved(session.Opening, finalDraft, saved, context.Sentences, rows, zombies.Id);
+    }
+
+    private sealed record InjuriesSaved(WarbandSnapshot Opening, WarbandDraft FinalDraft, WarbandSnapshot Saved, IReadOnlyList<string> Sentences,
+        IReadOnlyList<WarriorOutcomeRow> Rows, int ZombiesId)
+    {
+        public WarriorDraft OpeningOf(string name) => Opening.Warriors.Single(w => w.WarriorId == Row(name).Warrior.Id);
+
+        public WarriorDraft SavedOf(string name) => Saved.Warriors.Single(w => w.WarriorId == Row(name).Warrior.Id);
+
+        private WarriorOutcomeRow Row(string name) => Rows.Single(r => r.Warrior.Name == name);
+    }
+
+    /// <summary>Langue de l'Historique fixée pour la durée du test.</summary>
+    private static async Task InEnglishAsync(Func<Task> test)
     {
         var previousLanguage = AppText.Instance.Language;
         AppText.Instance.Language = Language;
         try
         {
-            var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
-            var allArchetypes = await fixture.Library.GetWarriorArchetypesAsync(
-                (await fixture.Library.GetWarbandArchetypesAsync(Language)).Select(a => a.Id), Language);
-            var zombie = allArchetypes.First(a => a.OfficialId == OfficialIds.ZombieWarrior);
-            var zombies = await fixture.Warbands.RecruitWarriorAsync(warband.Id, zombie, "Zombies", headCount: 2);
-            var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
-            var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
-            var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
-            var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, injuryCatalog: injuryCatalog)).ToList();
-            var roster = new FakeInjuryRoster
-            {
-                SurvivingLeader = warriors.First(w => w.IsLeader),
-                Henchmen = warriors.Where(w => !w.IsHero).ToList(),
-            };
-            var injuries = new InjuryStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(),
-                new InjuryService(fixture.Warbands, fixture.Library), new PostBattleSequenceService(fixture.Warbands), new FakeConnectedGame());
-            injuries.Load(warband, rows, new InjuryCatalog(injuryCatalog, _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]), zombie, IsUndeadWarband: true, IsPossessedWarband: false), roster);
-            foreach (var contributor in injuries.Contributors) session.Register(contributor);
-            var wounded = rows.Single(r => r.Warrior.Name == "Ulrike Brandt");
-            wounded.IsOutOfAction = true;
-            wounded.ManualRoll = "22";
+            await test();
+        }
+        finally
+        {
+            AppText.Instance.Language = previousLanguage;
+        }
+    }
+
+    private static WarriorOutcomeRow OutOfAction(IReadOnlyList<WarriorOutcomeRow> rows, string name, string roll)
+    {
+        var row = rows.Single(r => r.Warrior.Name == name);
+        row.IsOutOfAction = true;
+        row.ManualRoll = roll;
+        return row;
+    }
+
+    /// <summary>Un Héros reçoit une Blessure à la jambe (22, Mouvement -1), une figurine des Guerriers meurt sur son jet, un
+    /// captif est vendu aux esclavagistes (15 CO) et un autre, tué, rejoint le groupe de Zombies vivant. L'Historique suit
+    /// l'ordre des guerriers, puis des captifs.</summary>
+    [Fact]
+    public Task Injuries_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveInjuriesAsync((rows, injuries) =>
+        {
+            OutOfAction(rows, "Ulrike Brandt", "22");
             var group = rows.Single(r => r.Warrior.Name == "Warriors");
             group.OutOfActionCount = 1;
             group.FigureInjuryRolls.Single().ManualRoll = "1";
@@ -287,38 +339,127 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             injuries.CapturedEnemies[0].SelectedFateLabel = AppText.Instance["CapturedEnemyFateSoldToSlavers"];
             injuries.CapturedEnemies[0].GoldAmount = "15";
             injuries.CapturedEnemies[1].SelectedFateLabel = AppText.Instance["CapturedEnemyFateKilledForZombie"];
-            var groupSteps = injuries.SaveSteps.ToDictionary(s => s.Name);
-            var steps = EndOfGameSaveOrder.Names
-                .Select(name => groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-                .ToList();
-            var finalDraft = session.Draft(DraftStage.Final);
-            var context = new SaveContext { Language = Language, FinalDraft = finalDraft };
+        });
 
-            await new EndOfGameSave(steps).ApplyAsync(context);
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "Ulrike Brandt was taken out of action: Leg wound: Movement permanently reduced by 1.",
+            "Warriors loses 1 model(s), 1 remaining.",
+            "An enemy prisoner was sold to slavers (15 gc).",
+            "An enemy prisoner was killed and turned into a Zombie.",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal(result.OpeningOf("Ulrike Brandt").Profile.Movement - 1, result.SavedOf("Ulrike Brandt").Profile.Movement);
+        Assert.Single(result.SavedOf("Ulrike Brandt").InjuryIds.Except(result.OpeningOf("Ulrike Brandt").InjuryIds));
+        Assert.Equal(1, result.SavedOf("Warriors").HeadCount);
+        Assert.Equal(3, result.Saved.Warriors.Single(w => w.WarriorId == result.ZombiesId).HeadCount);
+        Assert.Equal(result.Opening.Treasury + 15, result.Saved.Treasury);
+    });
 
-            var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
-            Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
-            string[] history =
-            [
-                "Ulrike Brandt was taken out of action: Leg wound: Movement permanently reduced by 1.",
-                "Warriors loses 1 model(s), 1 remaining.",
-                "An enemy prisoner was sold to slavers (15 gc).",
-                "An enemy prisoner was killed and turned into a Zombie.",
-            ];
-            Assert.Equal(history, context.Sentences);
-            var openingUlrike = session.Opening.Warriors.Single(w => w.WarriorId == wounded.Warrior.Id);
-            var savedUlrike = saved.Warriors.Single(w => w.WarriorId == wounded.Warrior.Id);
-            Assert.Equal(openingUlrike.Profile.Movement - 1, savedUlrike.Profile.Movement);
-            Assert.Single(savedUlrike.InjuryIds.Except(openingUlrike.InjuryIds));
-            Assert.Equal(1, saved.Warriors.Single(w => w.WarriorId == group.Warrior.Id).HeadCount);
-            Assert.Equal(3, saved.Warriors.Single(w => w.WarriorId == zombies.Id).HeadCount);
-            Assert.Equal(session.Opening.Treasury + 15, saved.Treasury);
-        }
-        finally
+    private const string CapturedText =
+        "Captured: ransom, exchange, or sold as a slave (1D6x5 gc). Equipment kept if exchanged or sold back alive.";
+
+    private const string SoldToThePitsText = "Sold to the pits: fights a gladiator (Hired Sword). Win: +50 gc, +2 XP, joins the warband "
+        + "with their equipment. Loss: reroll keeping only 11-35; if they survive, joins the warband with no armor or weapons.";
+
+    /// <summary>Capturé (61) : Ulrike est rachetée 30 CO et garde son équipement, Klaus n'est pas racheté, mort et sans
+    /// équipement.</summary>
+    [Fact]
+    public Task Injuries_Captured_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveInjuriesAsync((rows, _) =>
         {
-            AppText.Instance.Language = previousLanguage;
-        }
-    }
+            var ransomed = OutOfAction(rows, "Ulrike Brandt", "61");
+            ransomed.IsRansomed = true;
+            ransomed.RansomAmount = "30";
+            OutOfAction(rows, "Klaus", "61");
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            $"Ulrike Brandt was taken out of action: {CapturedText}",
+            "Ulrike Brandt was captured and ransomed back for 30 gc.",
+            $"Klaus was taken out of action: {CapturedText}",
+            "Klaus was captured and never returned - considered dead.",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal(result.OpeningOf("Ulrike Brandt").Equipment, result.SavedOf("Ulrike Brandt").Equipment);
+        Assert.Equal(WarriorStatus.Dead, result.SavedOf("Klaus").Status);
+        Assert.Empty(result.SavedOf("Klaus").Equipment);
+        Assert.Equal(result.Opening.Treasury - 30, result.Saved.Treasury);
+    });
+
+    /// <summary>Vendu aux Fosses (65), combat gagné : 50 CO et 2 XP, équipement gardé.</summary>
+    [Fact]
+    public Task Injuries_PitFightWon_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveInjuriesAsync((rows, _) => OutOfAction(rows, "Ulrike Brandt", "65").WonPitFight = true);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            $"Ulrike Brandt was taken out of action: {SoldToThePitsText}",
+            "Ulrike Brandt won their gladiator fight and returns with +50 gc and +2 XP.",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal(result.OpeningOf("Ulrike Brandt").Experience + 2, result.SavedOf("Ulrike Brandt").Experience);
+        Assert.Equal(result.OpeningOf("Ulrike Brandt").Equipment, result.SavedOf("Ulrike Brandt").Equipment);
+        Assert.Equal(result.Opening.Treasury + 50, result.Saved.Treasury);
+    });
+
+    /// <summary>Vendu aux Fosses, combat perdu, relance sur 22 : Blessure à la jambe et plus d'équipement.</summary>
+    [Fact]
+    public Task Injuries_PitFightLost_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveInjuriesAsync((rows, _) =>
+            OutOfAction(rows, "Klaus", "65").SoldToPitsRerollRoll.Single().ManualRoll = "22");
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            $"Klaus was taken out of action: {SoldToThePitsText}",
+            "Klaus was taken out of action: Leg wound: Movement permanently reduced by 1.",
+            "Klaus lost their gladiator fight but survives, returning with no armour or weapons.",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal(result.OpeningOf("Klaus").Profile.Movement - 1, result.SavedOf("Klaus").Profile.Movement);
+        Assert.Empty(result.SavedOf("Klaus").Equipment);
+        Assert.Equal(result.Opening.Treasury, result.Saved.Treasury);
+    });
+
+    /// <summary>Blessures multiples (16), trois sous-jets : 26 (Endurance -1), 36 (Dépouillée) et 65 gagné (50 CO, 2 XP ;
+    /// l'objet perdu juste avant ne revient pas).</summary>
+    [Fact]
+    public Task Injuries_MultipleInjuries_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveInjuriesAsync((rows, _) =>
+        {
+            var row = OutOfAction(rows, "Ulrike Brandt", "16");
+            row.MultipleInjuryCountRoll = "3";
+            row.MultipleInjuryRolls[0].ManualRoll = "26";
+            row.MultipleInjuryRolls[1].ManualRoll = "36";
+            row.MultipleInjuryRolls[2].ManualRoll = "65";
+            row.MultipleInjuryRolls[2].WonPitFight = true;
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "Ulrike Brandt was taken out of action: Multiple injuries: not dead. Roll 1D6 times more on this table (reroll any Dead, "
+                + "Captured or further Multiple injuries) and stack every effect obtained.",
+            "Ulrike Brandt was taken out of action: Chest wound: Toughness permanently reduced by 1.",
+            "Ulrike Brandt was taken out of action: Robbed: escapes but loses all weapons, armor and equipment.",
+            $"Ulrike Brandt was taken out of action: {SoldToThePitsText}",
+            "Ulrike Brandt won their gladiator fight and returns with +50 gc and +2 XP.",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal(result.OpeningOf("Ulrike Brandt").Profile.Toughness - 1, result.SavedOf("Ulrike Brandt").Profile.Toughness);
+        Assert.Equal(result.OpeningOf("Ulrike Brandt").Experience + 2, result.SavedOf("Ulrike Brandt").Experience);
+        Assert.Empty(result.SavedOf("Ulrike Brandt").Equipment);
+        Assert.Equal(result.Opening.Treasury + 50, result.Saved.Treasury);
+    });
 
     [Fact]
     public async Task Differences_ReportWarriorsTheSaveDidNotWrite()

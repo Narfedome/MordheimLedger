@@ -16,57 +16,6 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// EndOfGamePageViewModel.cs's Finish() pour l'ordre d'appel complet du pipeline.</summary>
 public partial class EndOfGamePageViewModel
 {
-    /// <summary>Étape "Prisonniers ennemis" (EndOfGamePageViewModel.IsCaptivesStep) - une seule fois
-    /// pour toute la bande, pas par guerrier (contrairement à ApplyWarriorOutcomesAsync ci-dessus).
-    /// Contrepartie de Capturé (61, un DE NOS guerriers capturé PAR l'adversaire, simplifié en rançon/
-    /// mort faute de vrai capteur modélisé, voir SERIOUS_INJURIES_STATUS.md) : ici NOUS sommes le
-    /// capteur, donc notre propre type de bande (EndOfGamePageViewModel.IsUndeadWarband/
-    /// IsPossessedWarband) est une donnée bien réelle - les 4 issues du livre restent toutes
-    /// distinguées plutôt que simplifiées.</summary>
-    private async Task ApplyCapturedEnemiesAsync(
-        IReadOnlyDictionary<string, WarriorArchetype> warriorArchetypesByOfficialId, List<string> sentences)
-    {
-        if (Warband is null) return;
-
-        // Les écritures (or, Zombie, XP du chef) : PostBattleSequenceService (Core, testé) ; ici les phrases.
-        var outcomes = new List<CaptiveOutcome>();
-        // Captifs de la partie connectée (v2, lot 4b) d'abord, puis ceux saisis à la main.
-        foreach (var (outcome, sentence) in ConnectedCaptiveOutcomes())
-        {
-            outcomes.Add(outcome);
-            if (sentence is not null) sentences.Add(sentence);
-        }
-        if (outcomes.Count == 0 && !HasCapturedEnemies) return;
-        foreach (var entry in HasCapturedEnemies ? CapturedEnemies : [])
-        {
-            var hasGold = int.TryParse(entry.GoldAmount, out var gold);
-            switch (entry.SelectedFate)
-            {
-                case CapturedEnemyFate.Ransomed when hasGold:
-                    outcomes.Add(new CaptiveOutcome(CaptiveFate.Ransomed, gold));
-                    sentences.Add(string.Format(Loc["HistoryCapturedEnemyRansomedSentence"], gold));
-                    break;
-                case CapturedEnemyFate.SoldToSlavers when hasGold:
-                    outcomes.Add(new CaptiveOutcome(CaptiveFate.SoldToSlavers, gold));
-                    sentences.Add(string.Format(Loc["HistoryCapturedEnemySoldSentence"], gold));
-                    break;
-                case CapturedEnemyFate.KilledForZombie:
-                    outcomes.Add(new CaptiveOutcome(CaptiveFate.KilledForZombie));
-                    sentences.Add(Loc["HistoryCapturedEnemyKilledSentence"]);
-                    break;
-                case CapturedEnemyFate.SacrificedForXp:
-                    outcomes.Add(new CaptiveOutcome(CaptiveFate.SacrificedForXp));
-                    break;
-            }
-        }
-
-        var leader = SurvivingLeader?.Warrior;
-        var sacrifices = await _services.Sequence.ApplyCaptivesAsync(Warband, outcomes,
-            Henchmen.Select(r => r.Warrior), warriorArchetypesByOfficialId.GetValueOrDefault(OfficialIds.ZombieWarrior), leader);
-        for (var i = 0; i < sacrifices; i++)
-            sentences.Add(string.Format(Loc["HistoryCapturedEnemySacrificedSentence"], leader!.Name));
-    }
-
     /// <summary>Étape "Vente de pierre magique" (livre, étape 4 - EndOfGamePageViewModel.
     /// IsWyrdstoneSaleStep) : absente du wizard si le stock était vide à l'ouverture (voir Steps), donc
     /// ShardsToSell reste à 0 par défaut dans ce cas - rien à faire, pas besoin de re-vérifier ici.</summary>

@@ -5,12 +5,8 @@
       "**/EndOfGame/**/*.cs",
       "**/Text/*.cs",
       "**/Components/MaterialChoice*.cs",
-      "!**/EndOfGame/Warriors/WarriorOutcomeRow.cs",
-      "!**/EndOfGame/Warriors/InjurySubRollEntry.cs",
-      "!**/EndOfGame/Warriors/IndependentOutcomeEntry.cs",
       "!**/EndOfGame/Warriors/PromotionContext.cs",
       "!**/EndOfGame/Warriors/AdvanceRollEntry.cs",
-      "!**/EndOfGame/Warriors/ConnectedCaptureState.cs",
       "!**/EndOfGame/Effects/*.cs"
     ],
     "coverage-analysis": "off",

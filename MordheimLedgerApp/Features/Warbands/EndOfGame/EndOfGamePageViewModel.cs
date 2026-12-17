@@ -16,6 +16,7 @@ using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
@@ -188,7 +189,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         NotifyWyrdstoneFoundThisGameChanged();
         SyncPostInjuryDeaths();
         NotifyRosterChanged();
-        if (Current.Kind == StepKind.InjuryRecap) OnPropertyChanged(nameof(InjuryRecapLines));
+        if (Current.Kind == StepKind.InjuryRecap) Injuries.RefreshInjuryRecap();
         if (Current.Kind == StepKind.Recap) NotifyRecapChanged();
     }
 
@@ -311,12 +312,12 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // combat de gladiateur (SubRoll distingue l'occurrence, voir WizardStep/CurrentPitFightOutcome)
             // - un guerrier peut donc enchaîner plusieurs étapes Vendu aux Fosses dans la même Fin de
             // Partie.
+            var pitFights = Injuries.PitFights.ToList();
             foreach (var r in WarriorRows.Where(w => w.IsOutOfAction))
             {
                 steps.Add(new WizardStep(StepKind.Injury, r));
-                if (r.ShowSoldToThePits) steps.Add(new WizardStep(StepKind.PitFight, r));
-                foreach (var sub in r.MultipleInjuryRolls)
-                    if (sub.ShowSoldToThePits) steps.Add(new WizardStep(StepKind.PitFight, r, SubRoll: sub));
+                foreach (var (_, sub) in pitFights.Where(f => ReferenceEquals(f.Row, r)))
+                    steps.Add(new WizardStep(StepKind.PitFight, r, SubRoll: sub));
             }
             // Bilan des blessures (2026-11-02) : seulement si au moins un guerrier a été mis hors de combat.
             if (WarriorRows.Any(w => w.IsOutOfAction)) steps.Add(new(StepKind.InjuryRecap));
@@ -568,42 +569,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private bool IsUndeadWarband => _warbandArchetypeOfficialId == OfficialIds.UndeadWarband;
     private bool IsPossessedWarband => _warbandArchetypeOfficialId == OfficialIds.CultOfThePossessedWarband;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SummaryCapturedEnemiesText))]
-    private bool hasCapturedEnemies;
-
-    partial void OnHasCapturedEnemiesChanged(bool value) => SyncCapturedEnemies();
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SummaryCapturedEnemiesText))]
-    private int capturedEnemyCount = 1;
-
-    partial void OnCapturedEnemyCountChanged(int value) => SyncCapturedEnemies();
-
-    public ObservableCollection<CapturedEnemyEntry> CapturedEnemies { get; } = new();
-
-    /// <summary>Ajoute/retire des entrées en bout de liste pour matcher CapturedEnemyCount, sans jamais
-    /// recréer celles déjà là - même principe que WarriorOutcomeRow.SyncFigureInjuryRolls (préserve la
-    /// saisie déjà faite sur les prisonniers 1..N si le joueur ajuste le compte après coup). Vide
-    /// entièrement si HasCapturedEnemies repasse à faux.</summary>
-    private void SyncCapturedEnemies()
-    {
-        if (!HasCapturedEnemies)
-        {
-            CapturedEnemies.Clear();
-            return;
-        }
-
-        while (CapturedEnemies.Count < CapturedEnemyCount)
-            CapturedEnemies.Add(new CapturedEnemyEntry(CapturedEnemies.Count + 1, IsUndeadWarband, IsPossessedWarband, Loc));
-        while (CapturedEnemies.Count > CapturedEnemyCount)
-            CapturedEnemies.RemoveAt(CapturedEnemies.Count - 1);
-    }
-
-    public string SummaryCapturedEnemiesText => HasCapturedEnemies
-        ? string.Format(Loc["EndOfGameCapturedEnemiesSummary"], CapturedEnemyCount)
-        : string.Empty;
-
     /// <summary>Bande éditée par ce wizard - résolue depuis WarbandId (QueryProperty) dans
     /// InitializeAsync, jamais null une fois cette dernière terminée avec succès (voir son garde).
     /// Membre plutôt que variable locale : le pipeline Apply*Async (EndOfGamePageViewModel.Apply.cs) en
@@ -614,7 +579,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// DramatisPersonae), Sick included, Dead/Retired excluded - même ensemble que
     /// WarbandDetailViewModel.AllActiveWarriorRows (voir sa doc), nécessaire ici uniquement pour
     /// retrouver "le chef" pour quelques bonus étroits d'Exploration/Prisonniers (voir
-    /// ApplyExplorationOutcomeAsync/ApplyCapturedEnemiesAsync), qu'il participe ou non à CETTE bataille.
+    /// ApplyExplorationOutcomeAsync, captifs du groupe Blessures), qu'il participe ou non à CETTE bataille.
     /// Instantané figé pris une fois dans InitializeAsync, même raisonnement que tous les autres
     /// instantanés pré-bataille de ce ViewModel (_session.Opening etc.) - jamais rechargé en cours de
     /// wizard.</summary>
@@ -632,6 +597,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         && !IsDeadThisBattle(r.Warrior));
 
     partial void OnWarbandIdChanged(int value) => _ = InitializeAsync(value);
+
+    /// <summary>Partie connectée en cours : vue par les groupes à travers LobbyConnectedGame (StartSession).</summary>
+    private readonly LobbySession _lobby;
 
     public EndOfGamePageViewModel(ISkillPickerService skillPicker, IDetailDialogService detailDialogs, ILibraryReader libraryService,
         IHiredSwordPickerService hiredSwordPicker, IEquipmentPickerService equipmentPicker, ISellEquipmentPickerService sellEquipmentPicker,
@@ -741,9 +709,12 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 localizedWarriorArchetypes.Where(a => a.IsHero).SelectMany(a => a.AllowedSkillCategories));
             WarriorRows = new ObservableCollection<WarriorOutcomeRow>(activeWarriorRows.Select(r =>
                 new WarriorOutcomeRow(Loc, r.Warrior, r.RoleName, r.Warrior.GainsExperience, r.MagicSchools, _promotionContext, injuryCatalog, pitFighterProfile, pitFighterEquipment, r.SpecialRules)));
-            // Statut, effectif et XP de chaque guerrier dans le brouillon (les promus n'y sont pas encore).
-            foreach (var row in WarriorRows)
-                row.RegisterIn(_session);
+            // Statut, effectif et XP de chaque guerrier dans le brouillon (les promus n'y sont pas encore), puis ce que ses
+            // Blessures et les captifs y changent (groupe Blessures).
+            Injuries.Load(Warband, WarriorRows, new InjuryCatalog(injuryCatalog, data.AllWarbandArchetypes,
+                warriorArchetypesByOfficialId.GetValueOrDefault(OfficialIds.ZombieWarrior), IsUndeadWarband, IsPossessedWarband), this);
+            foreach (var contributor in Injuries.Contributors)
+                _session.Register(contributor);
 
             // Effectif déjà recruté de chaque type, poussé sur CountDisplay (voir WarriorRecruitRow.
             // ExternalHeadCount) - doit suivre WarriorRows (ExistingCountForArchetype s'appuie dessus), pas
@@ -772,7 +743,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // trop large sur un ViewModel de cette taille), un seul PropertyChanged avec un nom vide -
             // idiome standard "toutes les propriétés ont changé", respecté par le moteur de binding MAUI -
             // force TOUS les bindings déjà posés sur cette page à se relire une fois le chargement fini.
-            InitializeConnectedGame();
             OnPropertyChanged(string.Empty);
         });
     }
@@ -806,6 +776,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
 
         // Toutes les bandes (pas seulement la nôtre) - une règle de Haine peut cibler n'importe
         // laquelle, voir WarriorRosterBuilder.BuildSpecialRuleChips.
+        // Aussi la cible d'une Rancune, portée « toutes les bandes de ce type » (groupe Blessures).
         var allWarbandArchetypes = await _libraryService.GetWarbandArchetypesAsync(language);
         var warbandArchetypeNames = allWarbandArchetypes.ToDictionary(a => a.Id, a => a.Name);
         var warbandArchetypeNamesByOfficialId = allWarbandArchetypes.Where(a => a.OfficialId is not null)
@@ -864,7 +835,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         return new EndOfGameData(warband, explorationResults, localizedEquipment, equipmentItemsByOfficialId, localizedSpecialRules, specialRulesByOfficialId,
             skillIdsByOfficialId, warbandArchetype, warbandArchetypeNamesByOfficialId, localizedWarriorArchetypes, warriorArchetypesByOfficialId,
             injuryCatalog, localizedHiredSwords, pitFighterProfile, pitFighterEquipment, dramatisPersonaCatalog,
-            dramatisPersonaStartingEquipmentById, opening, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows, gameItemUses);
+            dramatisPersonaStartingEquipmentById, opening, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows, gameItemUses,
+            allWarbandArchetypes);
     }
 
     private sealed record EndOfGameData(
@@ -889,7 +861,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         HashSet<int> OwnedEquipmentItemIds,
         List<int> CooldownDramatisPersonaIds,
         List<WarriorRow> AllRows,
-        List<GameItemUse> GameItemUses);
+        List<GameItemUse> GameItemUses,
+        List<WarbandArchetype> AllWarbandArchetypes);
 
     /// <summary>Tous les abonnements PropertyChanged posés jusque-là dans le constructeur (avant que
     /// InitializeAsync le remplace) - déplacés tels quels dans leur propre méthode plutôt que dans le
@@ -1048,9 +1021,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     {
         return Current.Kind switch
         {
-            StepKind.Injury => ValidateInjuryStep(CurrentInjuryWarrior!),
-            StepKind.PitFight => ValidatePitFightStep(),
-            StepKind.Captives => ValidateCaptivesStep(),
+            StepKind.Injury => Injuries.CanGoNextOnInjury(CurrentInjuryWarrior!),
+            StepKind.PitFight => Injuries.CanGoNextOnPitFight(CurrentPitFightOutcome),
+            StepKind.Captives => Injuries.CanGoNext(StepKind.Captives),
             StepKind.Advance => ValidateAdvanceStep(CurrentAdvanceRolls ?? Enumerable.Empty<AdvanceRollEntry>()),
             StepKind.ExplorationRoll => ValidateExplorationRollStep(),
             StepKind.ExplorationResult => ValidateExplorationResultStep(),
@@ -1098,19 +1071,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
 
         await ChangeStepAsync(StepIndex - 1);
     }
-
-    // Étape "Hors de combat" : un Héros (toujours HeadCount 1) se coche/décoche, mais un groupe
-    // d'Hommes de main compte plusieurs figurines - le jet de Blessure Grave se fait par figurine
-    // hors de combat, pas une fois pour tout le groupe (règle confirmée par l'utilisateur, 2026-08-17).
-    // Ces deux commandes pilotent le stepper +/- du groupe, borné à [0, HeadCount] ; le clic est la
-    // seule voie d'entrée (pas de saisie libre), donc pas de validation nécessaire ici.
-    [RelayCommand]
-    private void IncrementOutOfAction(WarriorOutcomeRow row) =>
-        row.OutOfActionCount = Math.Min(row.Warrior.HeadCount, row.OutOfActionCount + 1);
-
-    [RelayCommand]
-    private void DecrementOutOfAction(WarriorOutcomeRow row) =>
-        row.OutOfActionCount = Math.Max(0, row.OutOfActionCount - 1);
 
     /// <summary>Chip tapable sur le nom d'un guerrier DÉJÀ ACTIF, réutilisée par plusieurs étapes du
     /// wizard (Renvoyer/Vétérans/Hors de combat/Blessure/Progression/Expérience) - 2026-09-23, retour
@@ -1203,8 +1163,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         [
             Result.SaveSteps.Single(s => s.Name == SaveStepName.ScenarioRewards),
             new(SaveStepName.ExplorationOutcome, c => ApplyExplorationOutcomeAsync(c.Sentences)),
-            new(SaveStepName.WarriorOutcomes, c => ApplyWarriorOutcomesAsync(c.Language, c.Sentences)),
-            new(SaveStepName.CapturedEnemies, c => ApplyCapturedEnemiesAsync(_warriorArchetypesByOfficialId, c.Sentences)),
+            // Blessures (la progression de chaque guerrier passe juste avant les siennes, ApplyProgressionAsync) et captifs.
+            .. Injuries.SaveSteps.Where(s => s.Name is SaveStepName.WarriorOutcomes or SaveStepName.CapturedEnemies),
             new(SaveStepName.WyrdstoneSale, c => ApplyWyrdstoneSaleAsync(c.Sentences)),
             new(SaveStepName.AvailableVeterans, c =>
             {
@@ -1228,16 +1188,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 ApplyHaggleSavings(haggleSavings, c.Sentences);
                 return Task.CompletedTask;
             }),
-            // Doit rester APRÈS WarriorOutcomes : cette dernière resynchronise Warrior.Status
-            // depuis l'étape Blessure (Actif/Mort) et écraserait Sick si elle passait avant (bug du
-            // 2026-08-18) - invariant explicite ici plutôt qu'implicite dans l'ordre du code.
-            // previouslySickWarriors vient de _allActiveWarriorRows, un instantané figé pris dans
-            // InitializeAsync avant toute interaction du joueur avec ce wizard (même snapshot que
-            // l'ancien previouslySickWarriors, capturé au tout début de WarbandDetailViewModel.
-            // EndOfGame() avant ce refactor) - son contenu ne change jamais en cours de wizard, donc le
-            // recalculer ici plutôt qu'au tout début produit exactement le même résultat.
-            new(SaveStepName.SicknessLifecycle, _ => ApplySicknessLifecycleAsync(
-                _allActiveWarriorRows.Where(r => r.Warrior.Status == WarriorStatus.Sick).ToList())),
+            // Doit rester APRÈS WarriorOutcomes, qui resynchronise Warrior.Status depuis l'étape Blessure (bug du 2026-08-18).
+            Injuries.SaveSteps.Single(s => s.Name == SaveStepName.SicknessLifecycle),
             // Réallouer l'équipement : côté Héros seulement (la Réserve est couverte par l'étape Reserve).
             new(SaveStepName.EquipmentReallocation, c => ApplyEquipmentReallocationAsync(c.Sentences)),
             ReserveSaveStep.Create(_services.Trading, _session.Opening),

@@ -1,3 +1,5 @@
+using MordheimLedgerApp.Core.Lobby;
+
 namespace MordheimLedgerApp.Presentation.EndOfGame;
 
 /// <summary>Un adversaire de la partie connectée : son nom et les clés du catalogue (« o:… »/« s:… ») des Dramatis
@@ -34,6 +36,29 @@ public interface IConnectedGame
     /// <summary>Propose le vainqueur à tous (null = match nul), seulement si personne ne l'a fait avant ; le lobby note
     /// lui-même qui l'a choisi.</summary>
     Task ProposeResultAsync(string? winnerPlayerId);
+
+    // --- Captifs négociés d'un appareil à l'autre (Core.Lobby.CaptureLedger) ---------------------------------------
+
+    /// <summary>Échange en cours sur un guerrier de ce joueur capturé par un adversaire, null s'il n'y en a pas.</summary>
+    Capture? FindCapture(int warriorId);
+
+    /// <summary>Guerriers adverses capturés par ce joueur.</summary>
+    IReadOnlyList<Capture> HeldCaptures { get; }
+
+    /// <summary>Propriétaire : déclare son guerrier capturé par <paramref name="captorPlayerId"/>.</summary>
+    Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName);
+
+    /// <summary>Propriétaire : le guerrier n'est plus capturé (jet changé).</summary>
+    Task CancelCaptureAsync(int warriorId);
+
+    /// <summary>Capteur : propose une rançon.</summary>
+    Task OfferRansomAsync(string captureId, int amount);
+
+    /// <summary>Propriétaire : paie ou refuse la rançon proposée.</summary>
+    Task AnswerRansomAsync(string captureId, bool accepted);
+
+    /// <summary>L'un ou l'autre : « Décider à la table ».</summary>
+    Task CaptureToTableAsync(string captureId);
 
     /// <summary>L'état de la partie connectée a changé (joueurs, paquets, messages).</summary>
     event EventHandler? Changed;

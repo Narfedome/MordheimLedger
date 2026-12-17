@@ -32,7 +32,7 @@
                             </Label.FormattedText>
                         </Label>
                         <Label Text="{Binding ProjectedWarbandRatingDisplay}" FontAttributes="Bold"/>
-                        <Label Text="{Binding SummaryCapturedEnemiesText}" IsVisible="{Binding HasCapturedEnemies}"/>
+                        <Label Text="{Binding Injuries.SummaryCapturedEnemiesText}" IsVisible="{Binding Injuries.HasCapturedEnemies}"/>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecapWarriorRows}" Spacing="4">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="warriors:WarriorOutcomeRow">

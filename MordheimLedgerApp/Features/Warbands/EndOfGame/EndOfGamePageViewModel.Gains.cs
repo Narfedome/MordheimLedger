@@ -31,13 +31,13 @@ public partial class EndOfGamePageViewModel
     private IEnumerable<ReserveInflow> RarePurchaseGains() =>
         RareItemSearchEntries.Where(e => e.IsPurchased).Select(e => new ReserveInflow(e.SelectedItem!, e.SelectedMaterial, 1));
 
-    /// <summary>Or rapporté par cette partie hors scénario : Exploration (y compris chaque ligne d'un Trésor
-    /// Caché/Bande Massacrée), vente de pierres magiques, prisonniers ennemis rançonnés ou vendus.</summary>
+    /// <summary>Or rapporté par cette partie hors scénario et hors Blessures : Exploration (y compris chaque ligne d'un
+    /// Trésor Caché/Bande Massacrée) et vente de pierres magiques. L'or des Blessures (rançons, combats de gladiateur) et des
+    /// prisonniers ennemis est contribué par InjuryStepsViewModel au stade AfterInjuries.</summary>
     public int GainedGoldThisGame =>
         (ResolvedExplorationOutcome?.Kind == ExplorationOutcomeKind.Gold && int.TryParse(ExplorationGoldAmount, out var gold) ? gold : 0)
         + IndependentOutcomeGold
-        + WyrdstoneSaleValue
-        + CapturedEnemiesGold;
+        + WyrdstoneSaleValue;
 
     /// <summary>Or des lignes Trésor Caché/Bande Massacrée passées - mêmes conditions qu'
     /// ApplyExplorationOutcomeAsync. Absent du solde jusqu'au 2026-11-02 (retour utilisateur - la
@@ -52,15 +52,8 @@ public partial class EndOfGamePageViewModel
         .Where(e => e.ShowResult && e.IsWyrdstone)
         .Sum(e => int.TryParse(e.AmountRoll, out var amount) ? amount : 0);
 
-    /// <summary>Prisonniers ennemis rançonnés/vendus aux esclavagistes - mêmes conditions
-    /// qu'ApplyCapturedEnemiesAsync.</summary>
-    private int CapturedEnemiesGold => !HasCapturedEnemies ? 0 : CapturedEnemies
-        .Where(e => e.SelectedFate is CapturedEnemyFate.Ransomed or CapturedEnemyFate.SoldToSlavers)
-        .Sum(e => int.TryParse(e.GoldAmount, out var amount) ? amount : 0);
-
-    /// <summary>Gains de cette partie hors scénario + l'or des Blessures (rançons payées, combats de gladiateur -
-    /// WarriorOutcomeRow.TreasuryDelta), ajoutés au stade AfterExploration à la trésorerie d'ouverture et à l'or du
-    /// scénario - base de EndOfGameTreasuryRemaining, qui retranche ensuite toutes les dépenses décidées dans le
-    /// wizard. Rien n'est écrit avant Terminer.</summary>
-    private int TreasuryGainsAfterScenario => GainedGoldThisGame + WarriorRows.Sum(r => r.TreasuryDelta);
+    /// <summary>Gains de cette partie hors scénario et hors Blessures, ajoutés au stade AfterExploration à la trésorerie
+    /// d'ouverture, à l'or du scénario et à celui des Blessures - base de EndOfGameTreasuryRemaining, qui retranche ensuite
+    /// toutes les dépenses décidées dans le wizard. Rien n'est écrit avant Terminer.</summary>
+    private int TreasuryGainsAfterScenario => GainedGoldThisGame;
 }

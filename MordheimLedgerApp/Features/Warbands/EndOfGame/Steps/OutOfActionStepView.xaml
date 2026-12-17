@@ -33,11 +33,11 @@
                             <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center"
                                                     IsVisible="{Binding IsHero, Converter={StaticResource InverseBoolConverter}}">
                                 <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Minus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=DecrementOutOfActionCommand}"
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=Injuries.DecrementOutOfActionCommand}"
                                                               CommandParameter="{Binding .}"/>
                                 <Label Text="{Binding OutOfActionLabel}" WidthRequest="36" HorizontalTextAlignment="Center" VerticalOptions="Center"/>
                                 <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Plus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=IncrementOutOfActionCommand}"
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=Injuries.IncrementOutOfActionCommand}"
                                                               CommandParameter="{Binding .}"/>
                             </HorizontalStackLayout>
                         </Grid>

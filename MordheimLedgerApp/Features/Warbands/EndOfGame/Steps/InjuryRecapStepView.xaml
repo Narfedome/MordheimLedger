@@ -2,10 +2,13 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
+             xmlns:injuries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;assembly=MordheimLedgerApp.Presentation"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.InjuryRecapStepView"
-             x:DataType="local:EndOfGamePageViewModel">
-            <!-- Étape : Bilan des blessures - lecture seule, voir EndOfGamePageViewModel.InjuryRecap.cs. -->
+             x:DataType="pres:InjuryStepsViewModel"
+             BindingContext="{Binding Injuries, x:DataType=local:EndOfGamePageViewModel}">
+            <!-- Étape : Bilan des blessures - lecture seule, voir InjuryStepsViewModel.InjuryRecapLines. -->
             <VerticalStackLayout Spacing="8">
                 <VerticalStackLayout Spacing="2">
                     <Label Text="{loc:Loc EndOfGameInjuryRecapHeading}" FontAttributes="Bold"/>
@@ -14,7 +17,7 @@
                 <Border Style="{StaticResource SectionCardBorderStyle}">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding InjuryRecapLines}" Spacing="6">
                         <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="local:InjuryRecapLine">
+                            <DataTemplate x:DataType="injuries:InjuryRecapLine">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                     <Label Grid.Column="0" Text="{Binding Name}" FontAttributes="Bold" FontSize="13"/>
                                     <Label Grid.Column="1" Text="{Binding Text}" FontSize="13">

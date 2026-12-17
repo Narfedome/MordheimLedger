@@ -33,6 +33,10 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
         return confirmed == true ? choices : null;
     }
 
+    public Task<int> ShowActionSheetAsync(string title, IReadOnlyList<string> options) =>
+        DialogStack.Instance.PushAsync(new ActionSheetDialog(new ActionSheetDialogViewModel(title, options.ToArray(),
+            LocalizationService.Instance["BtnCancel"])), BaseViewModel.CurrentPage);
+
     public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule) =>
         detailDialogs.ShowEquipmentDetailDialogAsync(item, materialRule);
 }

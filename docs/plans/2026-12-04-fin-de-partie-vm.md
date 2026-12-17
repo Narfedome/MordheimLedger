@@ -381,11 +381,11 @@ captifs (rançon, vente, Zombie, sacrifice) comme avant ; partie connectée : ca
   étape nommée, composée par `EndOfGameSave`), `CapturedEnemies`, `SicknessLifecycle`.
 - `IConnectedGame` gagne les membres de `CaptureLedger` utilisés aujourd'hui (déclarer, proposer une rançon, payer/refuser, « Décider à la table »).
 
-- [ ] **Étape 1 : tests** : `Injury_MissingRoll_BlocksNext_WithMessage` ; `MultipleInjuries_EachSubRollResolved` ;
+- [x] **Étape 1 : tests** : `Injury_MissingRoll_BlocksNext_WithMessage` ; `MultipleInjuries_EachSubRollResolved` ;
   `PitFight_OnlyForSoldToPits` ; `Captive_Connected_PendingBlocksNext_TableUnblocks` ;
   `Captive_Connected_MessageWhileStepHidden_AppliedOnReturn` (point de revue 5 : `IConnectedGame.Changed` levé hors de
   l'étape Captifs → l'état est dans la session, visible au retour) ; `HenchmanGroup_NoInjuryChip` (règle 2026-11-11).
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 12 : vues et égalité
 

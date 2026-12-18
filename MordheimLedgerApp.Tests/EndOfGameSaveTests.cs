@@ -529,6 +529,41 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         Assert.Equal(result.OpeningOf("Warriors").Experience + 2, otto.Experience);
     });
 
+    /// <summary>Tire « Ce gars est doué » pour le groupe (2 XP), promeut name et lui fait prendre skill.</summary>
+    private static async Task PromoteAsync(IReadOnlyList<WarriorOutcomeRow> rows, AdvanceStepsViewModel advances,
+        FakeEndOfGameDialogs dialogs, string group, string name, Skill skill)
+    {
+        var row = rows.Single(r => r.Warrior.Name == group);
+        row.ExperienceGainedText = "2";
+        var promotion = row.AdvanceRolls.Single();
+        promotion.ManualRoll = "10";
+        promotion.PromotedWarriorName = name;
+        promotion.SelectedPromotionCategoryLabel1 = promotion.SkillCategoryOptions[0];
+        promotion.SelectedPromotionCategoryLabel2 = promotion.SkillCategoryOptions[1];
+        promotion.NestedHeroRoll!.ManualRoll = "4";
+        dialogs.PickedSkills = () => [skill];
+        await advances.PickAdvanceSkillCommand.ExecuteAsync(promotion.NestedHeroRoll);
+        promotion.NestedHenchmanRoll!.ManualRoll = "5";
+    }
+
+    /// <summary>Deux promotions acceptées dans l'ordre inverse des lignes de leurs groupes : chaque promu du brouillon est
+    /// comparé au guerrier créé pour lui, pas à celui créé au même rang.</summary>
+    [Fact]
+    public Task Advances_PromotionsAcceptedInReverseOrder_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var skills = (await fixture.Library.GetSkillsAsync(Language)).Where(s => s.Category == SkillCategory.Combat).Take(2).ToList();
+        var result = await SaveInjuriesAsync((_, _) => { }, async (rows, advances, dialogs) =>
+        {
+            Assert.True(rows.ToList().FindIndex(r => r.Warrior.Name == "Warriors") < rows.ToList().FindIndex(r => r.Warrior.Name == "Marksmen"));
+            await PromoteAsync(rows, advances, dialogs, "Marksmen", "Max", skills[1]);
+            await PromoteAsync(rows, advances, dialogs, "Warriors", "Otto", skills[0]);
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        var created = result.Saved.Warriors.Where(w => result.Opening.Warriors.All(o => o.WarriorId != w.WarriorId)).ToList();
+        Assert.Equal(2, created.Count);
+    });
+
     /// <summary>Ulrike connaît un sort dont la difficulté a déjà baissé de 1 et le tire de nouveau à sa progression : la
     /// réduction passe à 2, dans le brouillon comme en base.</summary>
     [Fact]

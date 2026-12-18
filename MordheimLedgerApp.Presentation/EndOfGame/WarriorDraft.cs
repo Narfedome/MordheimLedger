@@ -13,6 +13,10 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
     /// sort ; un sort sans réduction n'y figure pas.</summary>
     public IReadOnlyDictionary<int, int> SpellDifficultyReductions { get; init; } = new Dictionary<int, int>();
 
+    /// <summary>Type de guerrier et nom : ce qui retrouve en base un guerrier créé pendant la Fin de partie (un promu, qui
+    /// n'a dans le brouillon qu'un id provisoire), la base ne gardant aucun lien vers son groupe d'origine.</summary>
+    public (int? WarriorArchetypeId, string Name) CreationKey { get; init; }
+
     public static WarriorDraft From(Warrior warrior) => new(warrior.Id, warrior.Status, warrior.Experience, warrior.HeadCount,
         warrior.Injuries.Select(i => i.Item.Id).ToList(),
         warrior.Skills.Select(s => s.Item.Id).ToList(),
@@ -22,6 +26,7 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
     {
         SpellDifficultyReductions = warrior.Spells.Where(s => s.DifficultyReduction > 0)
             .ToDictionary(s => s.Item.Id, s => s.DifficultyReduction),
+        CreationKey = (warrior.WarriorArchetypeId, warrior.Name),
     };
 
     /// <summary>Un exemplaire de moins sur la ligne de cet objet et de ce matériau, qui disparaît à zéro, comme

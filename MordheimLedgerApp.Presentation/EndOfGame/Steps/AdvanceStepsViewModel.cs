@@ -268,7 +268,10 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
     {
         if (Session.Opening.Warriors.FirstOrDefault(w => w.WarriorId == group.Warrior.Id) is not { } opening) return;
         var hero = new WarriorDraft(PromotedDraftId(advance), promoted.Status, opening.Experience + group.ExperienceGained, 1, [], [], [],
-            opening.Equipment, CharacteristicProfile.Of(promoted));
+            opening.Equipment, CharacteristicProfile.Of(promoted))
+        {
+            CreationKey = (promoted.WarriorArchetypeId, promoted.Name),
+        };
         draft.Warriors.Add(AdvanceDraftProjection.Apply(hero, heroRoll));
         draft.UpdateWarrior(group.Warrior.Id, w =>
         {

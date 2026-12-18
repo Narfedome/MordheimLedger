@@ -209,6 +209,7 @@ public partial class WarbandArchetypeViewModel : BaseViewModel
             Id = s.Id,
             Name = s.Name,
             Source = s.Source,
+            Publication = s.Publication,
             OfficialId = s.OfficialId,
             Grade = s.Grade,
             StartingTreasury = s.StartingTreasury,

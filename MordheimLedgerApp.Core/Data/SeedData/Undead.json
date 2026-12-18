@@ -1,5 +1,6 @@
 {
   "id": "warband.undead",
+  "publication": "Mordheim Rulebook",
   "grade": "Core",
   "raceId": "race.undead",
   "imagePath": "the_undead.jpg",
@@ -401,6 +402,8 @@
   "equipment": [
     {
       "id": "equipment.book-of-the-dead",
+      "publication": "Town Cryer #11",
+      "grade": "Grade1b",
       "name": {
         "en": "Book of the Dead",
         "fr": "Livre des Morts"

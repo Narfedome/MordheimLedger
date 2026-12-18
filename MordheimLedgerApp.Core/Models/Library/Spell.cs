@@ -8,7 +8,7 @@ namespace MordheimLedgerApp.Core.Models.Library;
 /// against (see WarriorEditDialogViewModel.AddSpell). Purely descriptive like the rest of the Library
 /// ("no rules engine V1") - there's no in-app casting/rolling, just reference text.
 /// </summary>
-public class Spell
+public class Spell : IPublished
 {
     public int Id { get; set; }
 
@@ -42,6 +42,12 @@ public class Spell
     public int? Difficulty { get; set; }
 
     public ContentSource Source { get; set; }
+    /// <summary>Publication d'origine (titre officiel anglais, non traduit, ex. "Mordheim Rulebook",
+    /// "Town Cryer #22") - null pour une entrée personnelle. Affichée avec son grade dans le récap du Codex.</summary>
+    public string? Publication { get; set; }
+    /// <summary>Grade de la publication (null = inconnu, entrée personnelle) - la bande garde le sien dans
+    /// WarbandArchetype.Grade.</summary>
+    public PublicationGrade? Grade { get; set; }
 
     /// <summary>Identifiant stable du contenu officiel (id slug du JSON de seed, ex. "equipment.sword"),
     /// jamais modifié ni réattribué - null pour une entrée créée par l'utilisateur.</summary>

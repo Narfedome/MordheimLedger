@@ -77,6 +77,54 @@ public class ContentSyncTests : IAsyncLifetime
         Assert.Equal("Axe", (await LocalItemAsync("equipment.axe")).Name);
     }
 
+    /// <summary>Une base installée avant le champ Publication reçoit la source de chaque entrée par la synchro.</summary>
+    [Fact]
+    public async Task InstalledBaseWithoutPublications_ReceivesThem()
+    {
+        var localAxe = await ByOfficialIdAsync<EquipmentItemEntity>(_local, "equipment.axe");
+        localAxe.Publication = null;
+        localAxe.Grade = null;
+        await _local.Connection.UpdateAsync(localAxe);
+
+        var report = await SyncAsync();
+
+        Assert.Equal(new ContentSyncReport(1, 0, 0, 0), report);
+        var after = await LocalItemAsync("equipment.axe");
+        Assert.Equal("Mordheim Rulebook", after.Publication);
+        Assert.Equal(PublicationGrade.Core, after.Grade);
+        Assert.Equal(ContentSource.Official, after.Source);
+    }
+
+    /// <summary>Entrée modifiée par le joueur avant l'arrivée des sources : si la source est la seule nouveauté
+    /// officielle, elle la reçoit sans conflit à départager et garde ses modifications.</summary>
+    [Fact]
+    public async Task ModifiedRowFromBeforePublications_TakesThePublication_WithoutConflict()
+    {
+        // Version officielle d'avant : la Hache sans source.
+        var seedAxe = await ByOfficialIdAsync<EquipmentItemEntity>(_seed, "equipment.axe");
+        seedAxe.Publication = null;
+        seedAxe.Grade = null;
+        await _seed.Connection.UpdateAsync(seedAxe);
+        await SyncAsync();
+        var mine = await LocalItemAsync("equipment.axe");
+        mine.Cost = 7;
+        await _library.SaveEquipmentItemAsync(mine, "en");
+        // Nouvelle version officielle : la même Hache, avec sa source.
+        var seed = new SQLite.SQLiteAsyncConnection(_seedPath);
+        await seed.ExecuteAsync("UPDATE EquipmentItemEntity SET Publication = ?, Grade = ? WHERE OfficialId = ?",
+            "Mordheim Rulebook", (int)PublicationGrade.Core, "equipment.axe");
+        await seed.CloseAsync();
+
+        var report = await SyncAsync();
+
+        Assert.Equal(0, report.Conflicts);
+        var after = await LocalItemAsync("equipment.axe");
+        Assert.Equal(7, after.Cost);
+        Assert.Equal(ContentSource.Modified, after.Source);
+        Assert.Equal("Mordheim Rulebook", after.Publication);
+        Assert.Equal(PublicationGrade.Core, after.Grade);
+    }
+
     [Fact]
     public async Task NewRow_InsertedWithTranslationsAndLinks()
     {

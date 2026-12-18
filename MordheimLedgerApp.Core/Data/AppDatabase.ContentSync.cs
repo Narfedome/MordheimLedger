@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using MordheimLedgerApp.Core.Data.Entities;
+using MordheimLedgerApp.Core.Data.Entities.Library;
 using MordheimLedgerApp.Core.Models.Library;
 using SQLite;
 
@@ -240,6 +241,19 @@ public partial class AppDatabase
                     await _db.InsertOrReplaceAsync(new OfficialContentHashEntity { OfficialId = officialId, Hash = snapshot.ComputeHash(table, row) });
     }
 
+    /// <summary>Recopie sur une entrée Modifiée les colonnes de source que le joueur n'a pas renseignées.</summary>
+    private async Task TakePublicationAsync(CatalogTable table, TableMapping mapping, object seedRow, object localRow)
+    {
+        var changed = false;
+        foreach (var column in mapping.Columns.Where(c => ContentSnapshot.IsPublicationColumn(table, c.Name)))
+        {
+            if (column.GetValue(localRow) is not null) continue;
+            column.SetValue(localRow, column.GetValue(seedRow));
+            changed = true;
+        }
+        if (changed) await _db.UpdateAsync(localRow);
+    }
+
     private async Task<ContentSyncReport> ApplySeedSnapshotAsync(ContentSnapshot seed)
     {
         var local = await ContentSnapshot.LoadAsync(_db);
@@ -268,6 +282,13 @@ public partial class AppDatabase
                     {
                         toApply.Add((table, seedRow, localRow));
                         updated++;
+                    }
+                    else if (source == ContentSource.Modified
+                             && storedHashes.TryGetValue(officialId, out var before) && before != seedHash
+                             && before == seed.ComputeHash(table, seedRow, withoutPublication: true))
+                    {
+                        // Seule nouveauté officielle : la source. Le joueur la reçoit sans rien avoir à départager.
+                        await TakePublicationAsync(table, mapping, seedRow, localRow);
                     }
                     else if (source == ContentSource.Modified
                              && (!storedHashes.TryGetValue(officialId, out var known) || known != seedHash)
@@ -470,14 +491,18 @@ public partial class AppDatabase
             _translations.TryGetValue(key, out var byLanguage) ? byLanguage : new SortedDictionary<string, string>();
 
         /// <summary>Empreinte d'une ligne indépendante de la base : Id et clés de traduction remplacés par ce
-        /// qu'ils désignent (OfficialId, textes), jointures possédées incluses. Source/OfficialId exclus.</summary>
-        public string ComputeHash(CatalogTable table, object row)
+        /// qu'ils désignent (OfficialId, textes), jointures possédées incluses. Source/OfficialId exclus.
+        /// Publication et Grade (sources, arrivées après les autres colonnes) ne comptent que renseignés : une
+        /// empreinte notée avant leur arrivée reste celle de la même ligne sans source.
+        /// <paramref name="withoutPublication"/> : empreinte de la ligne comme si elle n'avait pas de source.</summary>
+        public string ComputeHash(CatalogTable table, object row, bool withoutPublication = false)
         {
             var mapping = Mappings[table.Type];
             var text = new StringBuilder();
             foreach (var column in mapping.Columns.Where(c => !c.IsPK && c.Name is not ("Source" or "OfficialId")).OrderBy(c => c.Name, StringComparer.Ordinal))
             {
                 var value = column.GetValue(row);
+                if (IsPublicationColumn(table, column.Name) && (value is null || withoutPublication)) continue;
                 text.Append(column.Name).Append('=');
                 if (table.TranslationColumns.Contains(column.Name))
                     foreach (var (language, translation) in TranslationsOf((string?)value ?? string.Empty))
@@ -498,6 +523,12 @@ public partial class AppDatabase
                     .Append('\u001f');
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
         }
+
+        /// <summary>Colonnes de la source d'une entrée. Le grade d'une bande, plus ancien et jamais vide, compte
+        /// comme une colonne ordinaire.</summary>
+        public static bool IsPublicationColumn(CatalogTable table, string column) =>
+            column == nameof(IPublished.Publication)
+            || (column == nameof(IPublished.Grade) && table.Type != typeof(WarbandArchetypeEntity));
 
         /// <summary>OfficialId de la ligne visée ; "#id" pour une ligne personnalisée (jamais égale à une
         /// référence de la seed, donc toujours vue comme une différence).</summary>

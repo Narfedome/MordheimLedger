@@ -266,6 +266,22 @@ public class LibraryService : ILibraryService
         return rows.Select(r => r.ToModel(translations)).OrderBy(r => r.Name).ToList();
     }
 
+    /// <summary>Tables du Codex qui portent une source (voir IPublished).</summary>
+    private static readonly Type[] PublishedTables =
+    [
+        typeof(WarbandArchetypeEntity), typeof(WarriorArchetypeEntity), typeof(EquipmentItemEntity), typeof(MutationEntity),
+        typeof(SkillEntity), typeof(SpecialRuleEntity), typeof(MagicSchoolEntity), typeof(SpellEntity), typeof(HiredSwordEntity),
+        typeof(DramatisPersonaEntity), typeof(InjuryEntity),
+    ];
+
+    public async Task<List<string>> GetPublicationsAsync()
+    {
+        await _db.Initialization;
+        var union = string.Join(" UNION ", PublishedTables.Select(t => $"SELECT Publication FROM {t.Name} WHERE Publication IS NOT NULL AND Publication <> ''"));
+        var publications = await _db.Connection.QueryScalarsAsync<string>(union);
+        return publications.Distinct().Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
     public async Task<List<SpecialRule>> GetSpecialRulesAsync(string languageCode)
     {
         await _db.Initialization;

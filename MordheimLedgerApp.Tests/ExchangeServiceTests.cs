@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Data.Entities;
 using MordheimLedgerApp.Core.Data.Entities.Library;
@@ -189,6 +189,23 @@ public class ExchangeServiceTests : IDisposable
         Assert.DoesNotContain(bobWarbands, w => w.Id == first);
         Assert.Equal(warband.Treasury, bobWarbands.Single(w => w.Id == replaced).Treasury);
         Assert.Empty(await _bob.Db.Connection.QueryAsync<WarriorEntity>("SELECT * FROM WarriorEntity WHERE WarbandId = ?", first));
+    }
+
+    /// <summary>La source d'une entrée personnelle voyage avec elle (ticket Support #4).</summary>
+    [Fact]
+    public async Task CustomEntry_TravelsWithItsPublication()
+    {
+        var blade = await CustomItemAsync(_alice, "Lame de Wyrd", 42);
+        blade.Publication = "Town Cryer #29";
+        blade.Grade = PublicationGrade.Grade1b;
+        await _alice.Library.SaveEquipmentItemAsync(blade, "fr");
+
+        var share = await ThroughArchiveAsync(await _alice.Exchange.ExportCatalogAsync([new CatalogItemRef(typeof(EquipmentItemEntity), blade.Id)]));
+        await _bob.Exchange.ImportAsync(share);
+
+        var received = (await _bob.Library.GetEquipmentItemsAsync("fr")).Single(i => i.Name == "Lame de Wyrd");
+        Assert.Equal("Town Cryer #29", received.Publication);
+        Assert.Equal(PublicationGrade.Grade1b, received.Grade);
     }
 
     [Fact]

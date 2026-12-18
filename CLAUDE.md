@@ -869,6 +869,22 @@ une correction du contenu officiel sur les bases installées, modifier le JSON s
 l'empreinte, donc ne déclenche rien - le bouton « Synchroniser » couvre ce cas. Seules restent les réparations des
 parties jouées (`RepairPlayedDataAsync`, guerriers déjà recrutés), que la synchro ne touche jamais.
 
+**Source du contenu (branche `claude/source-contenu-7b2592`, 2026-12-18, ticket Support #4)** : chaque entrée du catalogue
+(11 types, pas les Races ni les Profils raciaux) porte `Publication` (texte, en anglais comme mordheimer.net) et `Grade`
+(`PublicationGrade?`, ex-`WarbandGrade` renommé ; la bande garde son `Grade` non nullable et n'ajoute que `Publication`),
+via l'interface `Models/Library/IPublished`. Seed : `"publication"`/`"grade"` dans les JSON ; une entrée sans les siens hérite
+de son propriétaire (guerrier → bande, sort → école, objet propre à une bande → bande - `PublishedSeedData`,
+`AppDatabase.Seed` `Publish`/`InheritPublication`). Relevé fait sur mordheimer.net (Armurerie objet par objet, pages par grade
+des Francs-Tireurs/Dramatis Personae) ; les bandes du livre de base restent Core (décision, même si mordheimer classe le Culte
+en 1a). **Exception** : les 6 mutations hors livre de base (Corps cristallin, Morsure venimeuse, Brute épaisse, Queue
+préhensile, Peau écailleuse, Ailes) = « Corrupted Characters, Mutiny in Marienburg » 2a, source donnée par l'utilisateur,
+absente de mordheimer.net. Les préfixes « Source: … » des descriptions de Francs-Tireurs sont passés dans le champ. Synchro :
+le hash d'une ligne ignore les colonnes de source nulles (anciennes empreintes valides) et une entrée Modifiée dont seule la
+source officielle a changé la reçoit sans conflit (`ContentSync.TakePublicationAsync`). Colonnes simples : rien à déclarer dans
+`OfficialContentSchema`/`PlayedDataSchema`, le format d'échange les transporte. UI : `Components/PublicationChoice` (liste
+des publications connues `ILibraryReader.GetPublicationsAsync` + « Autre… » + grade) dans les 11 formulaires du Codex,
+`PublicationLabel` (« Source : X · 1a », `Rules/PublicationText`) en bas des 10 dialogs récap.
+
 mordheimer.net bloque WebFetch direct (403) — passer par le Browser pane (`preview_start` +
 `get_page_text`) fonctionne.
 

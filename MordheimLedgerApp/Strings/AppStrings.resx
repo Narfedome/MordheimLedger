@@ -3675,6 +3675,27 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   <data name="RaceOfWarband" xml:space="preserve">
     <value>Race de la bande</value>
   </data>
+  <data name="PublicationPickerLabel" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="PublicationUnspecified" xml:space="preserve">
+    <value>Non précisée</value>
+  </data>
+  <data name="PublicationGradeUnspecified" xml:space="preserve">
+    <value>Non précisé</value>
+  </data>
+  <data name="PublicationOther" xml:space="preserve">
+    <value>Autre…</value>
+  </data>
+  <data name="PublicationOtherTitle" xml:space="preserve">
+    <value>Autre publication</value>
+  </data>
+  <data name="PublicationOtherMessage" xml:space="preserve">
+    <value>Titre de la publication, en anglais comme dans le matériel officiel.</value>
+  </data>
+  <data name="PublicationLine" xml:space="preserve">
+    <value>Source : {0}</value>
+  </data>
   <data name="RaceUnspecified" xml:space="preserve">
     <value>Non précisée</value>
   </data>

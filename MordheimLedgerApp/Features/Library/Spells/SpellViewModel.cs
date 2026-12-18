@@ -197,6 +197,8 @@ public partial class SpellViewModel : BaseViewModel
             RollValue = s.RollValue,
             Difficulty = s.Difficulty,
             Source = s.Source,
+            Publication = s.Publication,
+            Grade = s.Grade,
             OfficialId = s.OfficialId,
             ImagePath = s.ImagePath
         };

@@ -30,11 +30,15 @@ public partial class MutationEditDialogViewModel : DialogViewModel<bool>
     /// Mutation.RestrictedToWarbandArchetypeIds).</summary>
     public WarbandRestrictionEditor WarbandRestriction { get; }
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public MutationEditDialogViewModel(Mutation item, string title, IWarbandArchetypePickerService warbandPicker,
         IReadOnlyList<WarbandArchetype> allWarbandArchetypes)
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item);
 
         WarbandRestriction = new WarbandRestrictionEditor(item.RestrictedToWarbandArchetypeIds, allWarbandArchetypes, warbandPicker);
     }

@@ -1,5 +1,6 @@
 {
   "id": "warband.cult-of-the-possessed",
+  "publication": "Mordheim Rulebook",
   "grade": "Core",
   "raceId": "race.chaos-human",
   "imagePath": "cult_of_the_possessed.jpg",
@@ -253,6 +254,8 @@
   "equipment": [
     {
       "id": "equipment.obsidian-weapon",
+      "publication": "Border Town Burning",
+      "grade": "Grade1c",
       "name": {
         "en": "Obsidian Weapon",
         "fr": "Arme en obsidienne"
@@ -268,6 +271,8 @@
     },
     {
       "id": "equipment.chaos-armour",
+      "publication": "Border Town Burning",
+      "grade": "Grade1c",
       "name": {
         "en": "Chaos Armour",
         "fr": "Armure du Chaos"

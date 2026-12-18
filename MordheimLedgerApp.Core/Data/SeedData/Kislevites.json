@@ -1,5 +1,6 @@
 {
   "id": "warband.kislevites",
+  "publication": "Town Cryer #16, revised in Mordheim Annual 2002",
   "grade": "Grade1a",
   "raceId": "race.human",
   "imagePath": "kislevites_warriors.jpg",
@@ -402,6 +403,8 @@
   "equipment": [
     {
       "id": "equipment.bear-claw-necklace",
+      "publication": "Town Cryer #11, Mordheim Annual 2002",
+      "grade": "Grade1b",
       "name": {
         "en": "Bear-Claw Necklace",
         "fr": "Collier de Griffes d'Ours"
@@ -423,6 +426,8 @@
     },
     {
       "id": "equipment.vodka",
+      "publication": "Town Cryer #11, Mordheim Annual 2002",
+      "grade": "Grade1b",
       "name": {
         "en": "Vodka",
         "fr": "Vodka"

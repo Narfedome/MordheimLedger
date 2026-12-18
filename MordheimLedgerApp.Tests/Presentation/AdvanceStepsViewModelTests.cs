@@ -74,19 +74,27 @@ public class AdvanceStepsViewModelTests
     [Fact]
     public void ExperiencePrefill_SurvivalAndWinningLeader()
     {
-        var leader = Row(Hero(isLeader: true));
-        var henchmen = Row(Henchmen());
-        var vm = Open([leader, henchmen]);
-        _roster.IsVictory = true;
+        var text = AppText.Instance;
+        var previous = text.Language;
+        try
+        {
+            text.Language = "en";
+            var leader = Row(Hero(isLeader: true));
+            var henchmen = Row(Henchmen());
+            var vm = Open([leader, henchmen]);
+            _roster.IsVictory = true;
 
-        vm.ApplyExperiencePrefill();
+            vm.ApplyExperiencePrefill();
 
-        Assert.Equal("2", leader.ExperienceGainedText);
-        Assert.Equal("1", henchmen.ExperienceGainedText);
-        var survival = string.Format(Loc["EndOfGameXpPartSurvival"], 1);
-        var winner = string.Format(Loc["EndOfGameXpPartWinningLeader"], 1);
-        Assert.Equal(string.Format(Loc["EndOfGameXpPrefillTipFormat"], $"{survival}, {winner}"), leader.ExperiencePrefillTip);
-        Assert.Equal(string.Format(Loc["EndOfGameXpPrefillTipFormat"], survival), henchmen.ExperiencePrefillTip);
+            Assert.Equal("2", leader.ExperienceGainedText);
+            Assert.Equal("1", henchmen.ExperienceGainedText);
+            Assert.Equal("Pre-filled: survival 1, winning leader 1.", leader.ExperiencePrefillTip);
+            Assert.Equal("Pre-filled: survival 1.", henchmen.ExperiencePrefillTip);
+        }
+        finally
+        {
+            text.Language = previous;
+        }
     }
 
     // --- Progression ------------------------------------------------------------------------------------------------

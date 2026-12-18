@@ -564,8 +564,8 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         Assert.Equal(2, created.Count);
     });
 
-    /// <summary>Ulrike connaît un sort dont la difficulté a déjà baissé de 1 et le tire de nouveau à sa progression : la
-    /// réduction passe à 2, dans le brouillon comme en base.</summary>
+    /// <summary>Ulrike connaît un sort dont la difficulté a déjà baissé de 1 et le tire deux fois à ses progressions : la
+    /// réduction passe à 3, dans le brouillon comme en base.</summary>
     [Fact]
     public Task Advances_DuplicateSpell_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
     {

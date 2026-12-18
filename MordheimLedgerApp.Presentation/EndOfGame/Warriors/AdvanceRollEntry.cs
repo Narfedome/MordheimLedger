@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
@@ -164,6 +165,10 @@ public partial class AdvanceRollEntry : ObservableObject
     [ObservableProperty]
     private string resultText = string.Empty;
 
+    /// <summary>Le jet a un résultat (table ou sort du nouveau chef) : il compte pour le brouillon et l'écriture ; un jet
+    /// sans résultat est ignoré.</summary>
+    public bool IsResolved => !string.IsNullOrWhiteSpace(ResultText);
+
     /// <summary>Résultat structuré du jet (voir Core.Rules.AdvanceOutcome) - null tant que ManualRoll
     /// n'est pas un jet complet et valide.</summary>
     public AdvanceOutcome? Outcome { get; private set; }
@@ -249,6 +254,11 @@ public partial class AdvanceRollEntry : ObservableObject
     // --- Promotion (Homme de main uniquement, voir Core.Rules.AdvanceOutcome.Kind == Promotion) -------
 
     public bool IsPromotionResult => Outcome?.Kind == AdvanceKind.Promotion;
+
+    /// <summary>Promotion dont le Héros est constitué (deux listes choisies) : le brouillon et l'écriture ajoutent le promu
+    /// (PromotedWarriorPreview, son jet NestedHeroRoll) et retirent une figure du groupe.</summary>
+    [MemberNotNullWhen(true, nameof(PromotedWarriorPreview), nameof(NestedHeroRoll))]
+    public bool IsConstitutedPromotion => IsPromotionResult && PromotedWarriorPreview is not null && NestedHeroRoll is not null;
 
     /// <summary>6 Héros maximum par bande (règle fixe du jeu, PAS dérivée du catalogue - voir
     /// Core.Rules.PromotionRules), en comptant les promotions déjà obtenues dans cette Fin de partie (voir

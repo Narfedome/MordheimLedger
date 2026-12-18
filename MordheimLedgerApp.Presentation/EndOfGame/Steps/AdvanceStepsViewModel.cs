@@ -249,11 +249,11 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
     {
         foreach (var row in _rows.Where(r => !r.IsDead))
         {
-            foreach (var advance in advancesOf(row).Where(a => !string.IsNullOrWhiteSpace(a.ResultText)))
+            foreach (var advance in advancesOf(row).Where(a => a.IsResolved))
             {
-                if (advance.IsPromotionResult && advance.PromotedWarriorPreview is { } promoted && advance.NestedHeroRoll is { } heroRoll)
+                if (advance.IsConstitutedPromotion)
                 {
-                    AddPromoted(draft, row, advance, promoted, heroRoll);
+                    AddPromoted(draft, row, advance, advance.PromotedWarriorPreview, advance.NestedHeroRoll);
                     continue;
                 }
                 draft.UpdateWarrior(row.Warrior.Id, w => AdvanceDraftProjection.Apply(w, advance));
@@ -292,7 +292,7 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
             {
                 w = w with { Experience = w.Experience + promotedRow.DistributedExplorationExperience };
                 if (!promotedRow.HasExplorationMilestone) return w;
-                foreach (var advance in promotedRow.ExplorationAdvanceRolls.Where(a => !string.IsNullOrWhiteSpace(a.ResultText)))
+                foreach (var advance in promotedRow.ExplorationAdvanceRolls.Where(a => a.IsResolved))
                     w = AdvanceDraftProjection.Apply(w, advance);
                 return w;
             });

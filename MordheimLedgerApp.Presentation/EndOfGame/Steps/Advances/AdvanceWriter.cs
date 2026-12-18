@@ -40,13 +40,15 @@ public sealed class AdvanceWriter(IAdvancementService advancement, IWarbandServi
         // Paliers de la bataille, puis ceux de l'XP d'Exploration : même application une fois les jets faits.
         foreach (var advance in row.IsDead ? [] : row.AdvanceRolls.Concat(row.ExplorationAdvanceRolls))
         {
-            if (string.IsNullOrWhiteSpace(advance.ResultText)) continue;
+            if (!advance.IsResolved) continue;
 
             // « Ce gars est doué » (10-12) : XP de la partie, copie de l'équipement du groupe, jet immédiat du Héros, modèle
             // retiré du groupe et jet du reste du groupe (AdvancementService) ; l'XP d'Exploration du promu et les paliers
             // qu'elle lui fait franchir, ici.
-            if (advance.IsPromotionResult && advance.PromotedWarriorPreview is { } promoted && advance.NestedHeroRoll is { } heroRoll)
+            if (advance.IsConstitutedPromotion)
             {
+                var promoted = advance.PromotedWarriorPreview;
+                var heroRoll = advance.NestedHeroRoll;
                 var remainderRoll = advance.NestedHenchmanRoll;
                 var promotedRow = promotedRowFor(advance, promoted);
                 await advancement.PromoteHenchmanAsync(warrior, promoted, ToAdvanceResult(heroRoll),
@@ -58,7 +60,7 @@ public sealed class AdvanceWriter(IAdvancementService advancement, IWarbandServi
                     sentences.Add(string.Format(loc["HistoryAdvanceSentence"], warrior.Name, AdvanceText(remainderRoll)));
                 if (promotedRow is not null && promotedRow.HasExplorationMilestone)
                 {
-                    foreach (var explorationAdvance in promotedRow.ExplorationAdvanceRolls.Where(a => !string.IsNullOrWhiteSpace(a.ResultText)))
+                    foreach (var explorationAdvance in promotedRow.ExplorationAdvanceRolls.Where(a => a.IsResolved))
                         await ApplyResolvedAdvanceAsync(promoted, explorationAdvance);
                     await warbands.SaveWarriorAsync(promoted);
                 }

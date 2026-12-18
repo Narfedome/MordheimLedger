@@ -24,8 +24,9 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
         warrior.Equipment.Select(e => (e.Item.Id, e.MaterialRule?.Id, e.Quantity)).ToList(),
         CharacteristicProfile.Of(warrior))
     {
+        // Groupés par sort : une fiche qui porterait deux fois le même sort ne fait pas échouer l'ouverture.
         SpellDifficultyReductions = warrior.Spells.Where(s => s.DifficultyReduction > 0)
-            .ToDictionary(s => s.Item.Id, s => s.DifficultyReduction),
+            .GroupBy(s => s.Item.Id).ToDictionary(g => g.Key, g => g.Sum(s => s.DifficultyReduction)),
         CreationKey = (warrior.WarriorArchetypeId, warrior.Name),
     };
 

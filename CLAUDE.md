@@ -74,7 +74,7 @@ d'échange (`<clé>@k`) recopient le groupe et gardent les doublons. Règle : `C
 absent ou hors bornes = premier lot) ; les trois engagements (assistant, Fin de partie, Exploration) passent par elle et par
 `BaseViewModel.ChooseHiredSwordLoadoutAsync` (liste d'action, ✕ = pas engagé, rien demandé sans lots), lot affiché et
 modifiable par `Components/HiredSwordLoadout/HiredSwordLoadoutView`. `RecruitHiredSwordAsync` groupe les doublons en une
-ligne « x2 » comme les Dramatis Personae (deux Épées en donnaient une). Lots éditables dans le Codex et listés dans le récap.
+ligne « x2 » comme les Dramatis Personae (deux Épées en donnaient une). Lots éditables dans le Codex ; dans le récap, une puce par lot (« Épée + Hache », maquette du 2026-12-18), qui ouvre la fiche de l'objet ou, pour un lot mélangé, une fiche à un onglet par objet (`EquipmentLotDetailDialog`, contenu partagé avec la fiche d'objet par `EquipmentItemDetailView`).
 Les Francs-Tireurs déjà engagés gardent leur équipement.
 
 ## Séparation Library vs Campagne

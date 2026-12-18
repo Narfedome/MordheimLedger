@@ -81,26 +81,19 @@
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Spacing="4" IsVisible="{Binding HasStartingEquipmentChoices}">
-                        <Label Text="{loc:Loc HiredSwordStartingEquipmentChoicesPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
-                        <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding StartingEquipmentChoices}">
+                        <Label Text="{loc:Loc HiredSwordStartingEquipmentOneOfPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                        <!-- Une puce par lot (maquette du 2026-12-18) ; la toucher montre la fiche de l'objet, ou demande lequel
+                             pour un lot mélangé (ShowStartingEquipmentChoiceDetail). -->
+                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding StartingEquipmentChoices}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="local:StartingEquipmentChoiceDisplay">
-                                    <VerticalStackLayout Spacing="2">
-                                        <Label Text="{Binding Title}" FontSize="12" FontAttributes="Bold" TextColor="{DynamicResource AppText}"/>
-                                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Equipment}">
-                                            <BindableLayout.ItemTemplate>
-                                                <DataTemplate x:DataType="components:EquipmentQuantityChip">
-                                                    <components:ChipView Item="{Binding .}"
-                                                                          IconGlyph="{Binding Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
-                                                                          IconFontFamily="RpgAwesome"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:HiredSwordDetailDialogViewModel}}, Path=ShowStartingEquipmentDetailCommand}"/>
-                                                </DataTemplate>
-                                            </BindableLayout.ItemTemplate>
-                                        </FlexLayout>
-                                    </VerticalStackLayout>
+                                    <components:ChipView Item="{Binding .}"
+                                                          IconGlyph="{Binding Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
+                                                          IconFontFamily="RpgAwesome"
+                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:HiredSwordDetailDialogViewModel}}, Path=ShowStartingEquipmentChoiceDetailCommand}"/>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
-                        </VerticalStackLayout>
+                        </FlexLayout>
                     </VerticalStackLayout>
 
                     <components:ChipListView HeaderText="{Binding RestrictedWarbandsHeaderText}"

@@ -50,6 +50,9 @@ public interface IDetailDialogService
     /// <param name="blessingRule">The attached blessing rule (e.g. "Blessed Weapon"), loaded separately -
     /// see WarriorEquipment.BlessingRule. Independent of materialRule - both can be set at once.</param>
     Task ShowEquipmentDetailDialogAsync(EquipmentItem item, SpecialRule? materialRule = null, int? foundValueOverride = null, SpecialRule? blessingRule = null);
+
+    /// <summary>Fiche d'un lot qui mélange plusieurs objets (Épée + Hache d'un Franc-Tireur) : un onglet par objet.</summary>
+    Task ShowEquipmentLotDetailDialogAsync(string title, IReadOnlyList<EquipmentItem> items);
     Task ShowSkillDetailDialogAsync(Skill item);
     Task ShowSpecialRuleDetailDialogAsync(SpecialRule item);
     Task ShowMutationDetailDialogAsync(Mutation item);
@@ -106,7 +109,18 @@ public class DetailDialogService : IDetailDialogService
         await ShowAsync(new WarriorArchetypeDetailDialog(new WarriorArchetypeDetailDialogViewModel(item, warbandEquipmentLists, raceName)));
     }
 
-    public async Task ShowEquipmentDetailDialogAsync(EquipmentItem item, SpecialRule? materialRule = null, int? foundValueOverride = null, SpecialRule? blessingRule = null)
+    public async Task ShowEquipmentDetailDialogAsync(EquipmentItem item, SpecialRule? materialRule = null, int? foundValueOverride = null, SpecialRule? blessingRule = null) =>
+        await ShowAsync(new EquipmentItemDetailDialog(await BuildEquipmentDetailAsync(item, materialRule, foundValueOverride, blessingRule)));
+
+    public async Task ShowEquipmentLotDetailDialogAsync(string title, IReadOnlyList<EquipmentItem> items)
+    {
+        var details = new List<EquipmentItemDetailDialogViewModel>();
+        foreach (var item in items) details.Add(await BuildEquipmentDetailAsync(item));
+        await ShowAsync(new EquipmentLotDetailDialog(new EquipmentLotDetailDialogViewModel(title, details)));
+    }
+
+    private async Task<EquipmentItemDetailDialogViewModel> BuildEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule = null,
+        int? foundValueOverride = null, SpecialRule? blessingRule = null)
     {
         var language = LocalizationService.Instance.Language;
         var categoryLabel = LocalizationService.Instance[$"EquipmentCategory{item.Category}"];
@@ -125,11 +139,10 @@ public class DetailDialogService : IDetailDialogService
             : (await _libraryService.GetWarriorArchetypesAsync(item.RestrictedToWarbandArchetypeIds, language))
                 .Where(w => item.RestrictedToWarriorArchetypeIds.Contains(w.Id)).ToList();
 
-        await ShowAsync(new EquipmentItemDetailDialog(
-            new EquipmentItemDetailDialogViewModel(item, categoryLabel, restrictedWarbands, allWarbands, restrictedWarriors, this, materialRule, foundValueOverride, blessingRule,
-                noEffectOnRaces,
-                item.SingleUse?.AfterBattle.Any(o => o.Kind == AfterBattleOutcomeKind.GainSpecialRule) == true
-                    ? await _libraryService.GetSpecialRulesAsync(language) : null)));
+        return new EquipmentItemDetailDialogViewModel(item, categoryLabel, restrictedWarbands, allWarbands, restrictedWarriors, this, materialRule, foundValueOverride, blessingRule,
+            noEffectOnRaces,
+            item.SingleUse?.AfterBattle.Any(o => o.Kind == AfterBattleOutcomeKind.GainSpecialRule) == true
+                ? await _libraryService.GetSpecialRulesAsync(language) : null);
     }
 
     public async Task ShowSkillDetailDialogAsync(Skill item)
@@ -182,9 +195,7 @@ public class DetailDialogService : IDetailDialogService
             : await _libraryService.GetEquipmentItemsAsync(language);
         var startingEquipment = EquipmentQuantityChip.GroupFrom(item.StartingEquipmentIds, equipmentCatalogue);
         var startingEquipmentChoices = item.StartingEquipmentChoices
-            .Select((choice, index) => new StartingEquipmentChoiceDisplay(
-                string.Format(LocalizationService.Instance["HiredSwordStartingEquipmentChoiceTitle"], index + 1),
-                EquipmentQuantityChip.GroupFrom(choice, equipmentCatalogue)))
+            .Select(choice => new StartingEquipmentChoiceDisplay(EquipmentQuantityChip.GroupFrom(choice, equipmentCatalogue)))
             .ToList();
 
         var magicSchoolSpells = item.MagicSchool is null

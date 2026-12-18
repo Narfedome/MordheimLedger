@@ -6,8 +6,13 @@ using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Library.HiredSwords.CreateEdit;
 
-/// <summary>Un lot d'équipement au choix dans le récap (« Lot 1 » et ses puces « x2 »).</summary>
-public sealed record StartingEquipmentChoiceDisplay(string Title, List<EquipmentQuantityChip> Equipment);
+/// <summary>Un lot au choix du récap, montré en une seule puce (« Épée + Hache », « Gourdin x2 ») : Name et Category sont lus
+/// par ChipView, l'icône est celle du premier objet. Choix du 2026-12-18 sur maquette (une puce par lot).</summary>
+public sealed record StartingEquipmentChoiceDisplay(List<EquipmentQuantityChip> Equipment)
+{
+    public string Name => string.Join(" + ", Equipment.Select(chip => chip.Name));
+    public EquipmentCategory Category => Equipment[0].Category;
+}
 
 /// <summary>Read-only recap of HiredSwordEditDialog.</summary>
 public partial class HiredSwordDetailDialogViewModel : ReadOnlyDialogViewModel
@@ -72,6 +77,14 @@ public partial class HiredSwordDetailDialogViewModel : ReadOnlyDialogViewModel
     /// des attributs propres qu'un simple Nom+Description ne montre pas.</summary>
     [RelayCommand]
     private Task ShowStartingEquipmentDetail(EquipmentQuantityChip chip) => _detailDialogs.ShowEquipmentDetailDialogAsync(chip.Item);
+
+    /// <summary>Un lot d'un seul objet (Gourdin x2) ouvre directement sa fiche ; un lot mélangé (Épée + Hache) ouvre une fiche
+    /// à un onglet par objet.</summary>
+    [RelayCommand]
+    private Task ShowStartingEquipmentChoiceDetail(StartingEquipmentChoiceDisplay choice) =>
+        choice.Equipment.Count == 1
+            ? _detailDialogs.ShowEquipmentDetailDialogAsync(choice.Equipment[0].Item)
+            : _detailDialogs.ShowEquipmentLotDetailDialogAsync(choice.Name, choice.Equipment.Select(chip => chip.Item).ToList());
 
     [RelayCommand]
     private Task ShowWarbandDetail(WarbandArchetype warband) => ShowChipDetailAsync(warband.Name, warband.Description);

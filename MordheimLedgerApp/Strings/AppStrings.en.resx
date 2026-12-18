@@ -1029,6 +1029,9 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   <data name="HiredSwordStartingEquipmentChoicesHint" xml:space="preserve">
     <value>None: the starting equipment is fixed.</value>
   </data>
+  <data name="HiredSwordStartingEquipmentOneOfPh" xml:space="preserve">
+    <value>+ one set of your choice</value>
+  </data>
   <data name="HiredSwordStartingEquipmentChoiceTitle" xml:space="preserve">
     <value>Option {0}</value>
   </data>

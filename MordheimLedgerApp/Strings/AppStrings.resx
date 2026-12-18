@@ -1029,6 +1029,9 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   <data name="HiredSwordStartingEquipmentChoicesHint" xml:space="preserve">
     <value>Aucun : l'équipement de départ est fixe.</value>
   </data>
+  <data name="HiredSwordStartingEquipmentOneOfPh" xml:space="preserve">
+    <value>+ un lot au choix</value>
+  </data>
   <data name="HiredSwordStartingEquipmentChoiceTitle" xml:space="preserve">
     <value>Lot {0}</value>
   </data>

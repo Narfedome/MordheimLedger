@@ -4,7 +4,7 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Save;
 /// test dès que la projection et l'écriture divergent. Compare la trésorerie, la pierre magique, la réserve par objet,
 /// matériau et valeur trouvée (l'écriture fusionne les lignes identiques, les identifiants changent), et chaque guerrier
 /// par son id (un promu, par l'ordre de création) : statut, XP, effectif, profil, blessures, compétences et sorts (comme
-/// ensembles), équipement porté par objet et matériau.</summary>
+/// ensembles), réduction de difficulté de chaque sort, équipement porté par objet et matériau.</summary>
 public static class WarbandDraftComparison
 {
     public static IReadOnlyList<string> Differences(WarbandDraft final, WarbandSnapshot saved)
@@ -56,6 +56,10 @@ public static class WarbandDraftComparison
         foreach (var difference in SetDifferences("blessures", draft.InjuryIds, inBase.InjuryIds)) yield return difference;
         foreach (var difference in SetDifferences("compétences", draft.SkillIds, inBase.SkillIds)) yield return difference;
         foreach (var difference in SetDifferences("sorts", draft.SpellIds, inBase.SpellIds)) yield return difference;
+        foreach (var spellId in draft.SpellDifficultyReductions.Keys.Union(inBase.SpellDifficultyReductions.Keys)
+                     .Where(id => draft.SpellDifficultyReductions.GetValueOrDefault(id) != inBase.SpellDifficultyReductions.GetValueOrDefault(id)))
+            yield return $"sort {spellId}, réduction de difficulté : {draft.SpellDifficultyReductions.GetValueOrDefault(spellId)} dans le "
+                + $"brouillon, {inBase.SpellDifficultyReductions.GetValueOrDefault(spellId)} en base.";
 
         var expected = EquipmentQuantities(draft);
         var actual = EquipmentQuantities(inBase);

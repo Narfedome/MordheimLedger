@@ -243,7 +243,28 @@ public class AdvanceStepsViewModelTests
 
         Assert.Equal([true], _dialogs.SpellRollAllowDuplicate);
         Assert.Equal("Boule de feu (−1)", entry.ShortSummary);
-        Assert.Equal([Fireball.Id], _session.Draft(DraftStage.AfterExperience).Warriors.Single().SpellIds);
+        var draft = _session.Draft(DraftStage.AfterExperience).Warriors.Single();
+        Assert.Equal([Fireball.Id], draft.SpellIds);
+        Assert.Equal(new Dictionary<int, int> { [Fireball.Id] = 1 }, draft.SpellDifficultyReductions);
+    }
+
+    /// <summary>Un sort dont la difficulté a déjà baissé, tiré encore une fois : la réduction se cumule.</summary>
+    [Fact]
+    public async Task DuplicateSpell_ReductionAccumulates()
+    {
+        var hero = Hero(experience: 5);
+        hero.Spells.Add(new WarriorSpell { Item = Fireball, DifficultyReduction = 1 });
+        var row = Row(hero, [Lore]);
+        var vm = Open([row]);
+        row.ExperienceGainedText = "1";
+        var entry = row.AdvanceRolls.Single();
+        entry.ManualRoll = "4";
+        _dialogs.RolledSpell = Fireball;
+
+        await vm.PickAdvanceSpellCommand.ExecuteAsync(entry);
+
+        Assert.Equal(new Dictionary<int, int> { [Fireball.Id] = 2 },
+            _session.Draft(DraftStage.AfterExperience).Warriors.Single().SpellDifficultyReductions);
     }
 
     [Fact]

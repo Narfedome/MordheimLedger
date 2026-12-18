@@ -251,16 +251,18 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
     /// <summary>Groupes Blessures et Progression de bout en bout, sur la bande d'exemple augmentée d'un groupe de 2 Zombies :
     /// decide pose les décisions de Blessures, advance celles de Progression, puis l'enregistrement passe par les étapes du
     /// groupe Blessures (WarriorOutcomes, qui écrit la progression de chaque guerrier avant ses Blessures, CapturedEnemies,
-    /// SicknessLifecycle) et EndGame, qui sauvegarde la bande. Rend le brouillon final, la bande relue et les phrases
-    /// d'Historique.</summary>
+    /// SicknessLifecycle) et EndGame, qui sauvegarde la bande. prepare complète la bande en base avant l'ouverture. Rend le
+    /// brouillon final, la bande relue et les phrases d'Historique.</summary>
     private async Task<InjuriesSaved> SaveInjuriesAsync(Action<IReadOnlyList<WarriorOutcomeRow>, InjuryStepsViewModel> decide,
-        Func<IReadOnlyList<WarriorOutcomeRow>, AdvanceStepsViewModel, FakeEndOfGameDialogs, Task>? advance = null)
+        Func<IReadOnlyList<WarriorOutcomeRow>, AdvanceStepsViewModel, FakeEndOfGameDialogs, Task>? advance = null,
+        Func<IReadOnlyList<Warrior>, Task>? prepare = null)
     {
         var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
         var allArchetypes = await fixture.Library.GetWarriorArchetypesAsync(
             (await fixture.Library.GetWarbandArchetypesAsync(Language)).Select(a => a.Id), Language);
         var zombie = allArchetypes.First(a => a.OfficialId == OfficialIds.ZombieWarrior);
         var zombies = await fixture.Warbands.RecruitWarriorAsync(warband.Id, zombie, "Zombies", headCount: 2);
+        if (prepare is not null) await prepare(await fixture.Warbands.GetWarriorsAsync(warband.Id, Language));
         var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
         var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
         var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
@@ -527,6 +529,31 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         Assert.Equal(result.OpeningOf("Warriors").Experience + 2, otto.Experience);
     });
 
+    /// <summary>Ulrike connaît un sort dont la difficulté a déjà baissé de 1 et le tire de nouveau à sa progression : la
+    /// réduction passe à 2, dans le brouillon comme en base.</summary>
+    [Fact]
+    public Task Advances_DuplicateSpell_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var spell = (await fixture.Library.GetSpellsAsync(Language)).First();
+        var result = await SaveInjuriesAsync((_, _) => { }, async (rows, advances, dialogs) =>
+        {
+            var ulrike = rows.Single(r => r.Warrior.Name == "Ulrike Brandt");
+            ulrike.ExperienceGainedText = "6";
+            foreach (var roll in ulrike.AdvanceRolls) roll.ManualRoll = "4";
+            dialogs.RolledSpell = spell;
+            await advances.PickAdvanceSpellCommand.ExecuteAsync(ulrike.AdvanceRolls[0]);
+            await advances.PickAdvanceSpellCommand.ExecuteAsync(ulrike.AdvanceRolls[1]);
+        }, async warriors =>
+        {
+            var known = await fixture.Warbands.AddWarriorSpellAsync(warriors.Single(w => w.Name == "Ulrike Brandt").Id, spell);
+            known.DifficultyReduction = 1;
+            await fixture.Warbands.SaveWarriorSpellAsync(known);
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(new Dictionary<int, int> { [spell.Id] = 3 }, result.SavedOf("Ulrike Brandt").SpellDifficultyReductions);
+    });
+
     [Fact]
     public async Task Differences_ReportWarriorsTheSaveDidNotWrite()
     {
@@ -542,6 +569,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             InjuryIds = [.. w.InjuryIds, 999],
             SkillIds = [.. w.SkillIds, 998],
             SpellIds = [.. w.SpellIds, 997],
+            SpellDifficultyReductions = new Dictionary<int, int> { [997] = 1 },
             Equipment = [.. w.Equipment, (sword.Id, null, 1)],
             Profile = w.Profile with { WeaponSkill = w.Profile.WeaponSkill + 1 },
         })));
@@ -559,6 +587,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             $"Guerrier {id}, effectif : 2 dans le brouillon, 1 en base.",
             $"Guerrier {id}, profil : {finalDraft.Warriors.First().Profile} dans le brouillon, {captain.Profile} en base.",
             $"Guerrier {id}, sorts : 997 en plus dans le brouillon.",
+            $"Guerrier {id}, sort 997, réduction de difficulté : 1 dans le brouillon, 0 en base.",
             $"Guerrier {id}, statut : Dead dans le brouillon, Active en base.",
             $"Guerrier {id}, XP : {captain.Experience + 3} dans le brouillon, {captain.Experience} en base.",
             $"Guerrier {id}, équipement {sword.Id} : {swordsInBase + 1} dans le brouillon, {swordsInBase} en base.",

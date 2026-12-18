@@ -123,6 +123,28 @@ public class AdvanceStepsViewModelTests
         Assert.Equal([Leap], row.AdvanceRolls[0].SelectedSkills);
     }
 
+    /// <summary>Un Héros franchit un palier à la bataille, puis un autre grâce à l'XP d'Exploration : chaque progression
+    /// est appliquée une seule fois, celle de l'Exploration seulement au stade AfterExploration.</summary>
+    [Fact]
+    public async Task ExplorationAdvance_InDraftAfterExplorationOnce()
+    {
+        var row = Row(Hero(experience: 5));
+        var vm = Open([row]);
+        row.ExperienceGainedText = "1";
+        var battleAdvance = row.AdvanceRolls.Single();
+        battleAdvance.ManualRoll = "4";
+        _dialogs.PickedSkills = () => [Dodge];
+        await vm.PickAdvanceSkillCommand.ExecuteAsync(battleAdvance);
+        row.DistributedExplorationExperience = 2;
+        var explorationAdvance = row.ExplorationAdvanceRolls.Single();
+        explorationAdvance.ManualRoll = "4";
+        _dialogs.PickedSkills = () => [Leap];
+        await vm.PickAdvanceSkillCommand.ExecuteAsync(explorationAdvance);
+
+        Assert.Equal([Dodge.Id], _session.Draft(DraftStage.AfterExperience).Warriors.Single().SkillIds);
+        Assert.Equal([Dodge.Id, Leap.Id], _session.Draft(DraftStage.AfterExploration).Warriors.Single().SkillIds);
+    }
+
     // --- Promotion --------------------------------------------------------------------------------------------------
 
     /// <summary>Groupe qui franchit un palier et tire « Ce gars est doué » (10).</summary>

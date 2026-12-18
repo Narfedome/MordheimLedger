@@ -42,6 +42,7 @@
                         <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                         <Label Text="{Binding Item.Description}" TextColor="{DynamicResource AppText}"/>
                     </VerticalStackLayout>
+                    <components:PublicationLabel Item="{Binding Item}"/>
                 </VerticalStackLayout>
             </dialogs:AnimatedHeightScrollView>
         </Grid>

@@ -53,6 +53,7 @@ public partial class EndOfGamePageViewModel
     {
         var session = new EndOfGameSession(opening);
         var connected = new LobbyConnectedGame(_lobby, opening.WarbandId);
+        _connectedGame = connected;
         if (Result is not null)
         {
             Result.PropertyChanged -= OnResultPropertyChanged;

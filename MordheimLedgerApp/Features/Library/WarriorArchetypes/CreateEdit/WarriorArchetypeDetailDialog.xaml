@@ -91,6 +91,7 @@
                                               ItemsSource="{Binding Item.SpecialRules}"
                                               IconGlyph="{x:Static icons:SolidFont.Scroll}"
                                               Command="{Binding ShowSpecialRuleDetailCommand}"/>
+                    <components:PublicationLabel Item="{Binding Item}"/>
                 </VerticalStackLayout>
             </dialogs:AnimatedHeightScrollView>
         </Grid>

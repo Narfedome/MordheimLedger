@@ -7,9 +7,9 @@ namespace MordheimLedgerApp.Features.Onboarding
     public partial class OnboardingViewModel : BaseViewModel
     {
         // Étapes de l'accueil (carrousel repris de Resonance) : Bienvenue (+ langue), créer sa bande,
-        // jouer (Lancer la partie › Fin de partie), le Codex, puis palette et choix entre la bande
+        // jouer (Lancer la partie › Fin de partie), jouer à plusieurs (partie connectée), le Codex, puis palette et choix entre la bande
         // d'exemple et une install vide.
-        private const int StepCount = 5;
+        private const int StepCount = 6;
 
         private readonly ThemeService _theme = ThemeService.Instance;
         private readonly AppShell _shell;
@@ -25,7 +25,7 @@ namespace MordheimLedgerApp.Features.Onboarding
         private AppPalette selectedPalette;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsWelcomeStep), nameof(IsWarbandStep), nameof(IsPlayStep), nameof(IsCodexStep), nameof(IsReadyStep), nameof(IsFirstStep))]
+        [NotifyPropertyChangedFor(nameof(IsWelcomeStep), nameof(IsWarbandStep), nameof(IsPlayStep), nameof(IsMultiplayerStep), nameof(IsCodexStep), nameof(IsReadyStep), nameof(IsFirstStep))]
         private int currentStep;
 
         // Un booléen par étape plutôt qu'un convertisseur "étape == N" : la page lie directement
@@ -33,7 +33,8 @@ namespace MordheimLedgerApp.Features.Onboarding
         public bool IsWelcomeStep => CurrentStep == 0;
         public bool IsWarbandStep => CurrentStep == 1;
         public bool IsPlayStep => CurrentStep == 2;
-        public bool IsCodexStep => CurrentStep == 3;
+        public bool IsMultiplayerStep => CurrentStep == 3;
+        public bool IsCodexStep => CurrentStep == 4;
         public bool IsReadyStep => CurrentStep == StepCount - 1;
         public bool IsFirstStep => CurrentStep == 0;
 

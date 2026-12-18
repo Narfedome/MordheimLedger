@@ -167,7 +167,8 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         /// éligibilité à CETTE bande et par "pas déjà recruté" (ExcludedHiredSwordIds), donc "un seul de
         /// chaque type" (livre des règles) n'a même pas besoin d'être revérifié ici. Seule la trésorerie
         /// reste à checker (sauf en Mode Libre, comme IncrementWarrior) - s'arrête au premier
-        /// inabordable plutôt que de tout annuler, même idiome qu'AddEquipment.</summary>
+        /// inabordable plutôt que de tout annuler, même idiome qu'AddEquipment. Un Franc-Tireur qui a des lots
+        /// d'équipement au choix demande le sien (✕ = il n'est pas engagé).</summary>
         [RelayCommand]
         private async Task AddHiredSword()
         {
@@ -185,11 +186,28 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
                     await ShowInfoAsync(Loc["WarbandsInsufficientFundsTitle"], Loc["WarbandsInsufficientFundsMessage"]);
                     break;
                 }
+                var loadout = await ChooseHiredSwordLoadoutAsync(hiredSword, await HiredSwordEquipmentCatalogAsync());
+                if (loadout is null) continue;
+                row.Loadout = loadout;
                 row.IsRecruited = true;
             }
 
             UpdateRecruitability();
         }
+
+        /// <summary>Rouvre le choix du lot d'une nouvelle recrue (« Changer l'équipement » sous la liste) ; ✕ garde l'actuel.</summary>
+        [RelayCommand]
+        private async Task ChangeHiredSwordLoadout(HiredSwordRecruitRow row)
+        {
+            var loadout = await ChooseHiredSwordLoadoutAsync(row.HiredSword, await HiredSwordEquipmentCatalogAsync(), row.Loadout?.ChoiceIndex);
+            if (loadout is not null) row.Loadout = loadout;
+        }
+
+        private List<EquipmentItem>? _hiredSwordEquipmentCatalog;
+
+        /// <summary>Catalogue d'équipement pour les libellés des lots, lu au premier besoin.</summary>
+        private async Task<List<EquipmentItem>> HiredSwordEquipmentCatalogAsync() =>
+            _hiredSwordEquipmentCatalog ??= await _libraryService.GetEquipmentItemsAsync(LocalizationService.Instance.Language);
 
         /// <summary>Décocher un Franc-Tireur déjà en base (ChipListView.RemoveCommand) ne fait rien
         /// d'autre que marquer la ligne - la suppression réelle (DeleteWarriorAsync, sans remboursement : bande
@@ -198,6 +216,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         private void RemoveHiredSword(HiredSwordRecruitRow row)
         {
             row.IsRecruited = false;
+            row.Loadout = null;
             UpdateRecruitability();
         }
 

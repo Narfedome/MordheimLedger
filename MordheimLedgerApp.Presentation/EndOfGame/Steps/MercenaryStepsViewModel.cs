@@ -1,11 +1,13 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Exchange;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
+using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.Text;
@@ -186,7 +188,32 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
             if (value is null || !AvailableHiredSwordRecruitOptions.Contains(value)) return;
             if (!SetProperty(ref selectedNewHiredSwordOption, value)) return;
             SelectedNewHiredSword = value.HiredSword;
+            NewHiredSwordLoadout = null;
+            if (value.HiredSword is { StartingEquipmentChoices.Count: > 0 } hiredSword) _ = AskNewHiredSwordLoadoutAsync(hiredSword);
         }
+    }
+
+    /// <summary>Lot d'équipement du Franc-Tireur choisi ci-dessus (s'il en a) - null sinon.</summary>
+    [ObservableProperty]
+    private HiredSwordLoadoutPick? newHiredSwordLoadout;
+
+    /// <summary>Juste après le choix d'un Franc-Tireur qui a des lots : ✕ revient à « Aucun », comme s'il n'avait pas été
+    /// choisi.</summary>
+    private async Task AskNewHiredSwordLoadoutAsync(HiredSword hiredSword)
+    {
+        var loadout = await Dialogs.ChooseHiredSwordLoadoutAsync(hiredSword, _catalog.Equipment, null);
+        if (SelectedNewHiredSword != hiredSword) return;
+        if (loadout is null) SelectedNewHiredSwordOption = AvailableHiredSwordRecruitOptions[0];
+        else NewHiredSwordLoadout = loadout;
+    }
+
+    /// <summary>« Changer l'équipement » : rouvre le choix du lot ; ✕ garde l'actuel.</summary>
+    [RelayCommand]
+    private async Task ChangeNewHiredSwordLoadout()
+    {
+        if (SelectedNewHiredSword is not { } hiredSword) return;
+        var loadout = await Dialogs.ChooseHiredSwordLoadoutAsync(hiredSword, _catalog.Equipment, NewHiredSwordLoadout?.ChoiceIndex);
+        if (loadout is not null && SelectedNewHiredSword == hiredSword) NewHiredSwordLoadout = loadout;
     }
 
     /// <summary>L'étape Francs-Tireurs n'apparaît que s'il y a une solde à régler ou un Franc-Tireur à recruter.</summary>
@@ -496,7 +523,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
         if (SelectedNewHiredSword is { } hiredSword)
         {
-            var startingEquipment = _catalog.Equipment.Where(e => hiredSword.StartingEquipmentIds.Contains(e.Id)).ToList();
+            var startingEquipment = HiredSwordLoadouts.StartingEquipment(hiredSword, NewHiredSwordLoadout?.ChoiceIndex, _catalog.Equipment);
             var name = NewHiredSwordName.Trim();
             await _sequence.HireAsync(Warband, hiredSword, name, startingEquipment);
             sentences.Add(string.Format(Loc["HistoryHiredSwordHiredSentence"], name, hiredSword.Name));

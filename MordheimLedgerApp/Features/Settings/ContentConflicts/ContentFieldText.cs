@@ -20,6 +20,8 @@ public static partial class ContentFieldText
     {
         if (field == "SingleUseJson" && !string.IsNullOrWhiteSpace(value))
             return SingleUseJson.Deserialize(value) is { } profile ? SingleUseText.Summary(profile, o => o.SpecialRuleId) : value;
+        if (field == "Grade" && Enum.TryParse<Core.Models.Library.PublicationGrade>(value, out var grade))
+            return Core.Rules.PublicationText.ShortLabel(grade);
         if (field != "EffectsJson" || string.IsNullOrWhiteSpace(value)) return value;
         try
         {
@@ -66,6 +68,8 @@ public static partial class ContentFieldText
             "IsDesignatedSuccessor" => Loc["WarriorArchetypeIsDesignatedSuccessor"],
             "CanBeRehiredAfterDeath" => Loc["WarriorArchetypeCanBeRehiredAfterDeath"],
             "SuccessorLearnsMagic" => Loc["WarbandArchetypeSuccessorLearnsMagic"],
+            "Publication" => Loc["PublicationPickerLabel"],
+            "Grade" => Loc["WarbandGradePh"],
             "Movement" or "WeaponSkill" or "BallisticSkill" or "Strength" or "Toughness" or "Wounds" or "Initiative" or "Attacks" or "Leadership"
                 => Loc[$"Stat{field}Abbr"],
             "RaceId" or "RacialProfileId" or "WarbandArchetypeId" or "EquipmentListId" or "MagicSchoolId"

@@ -53,6 +53,10 @@ namespace MordheimLedgerApp.Services
         public const string WizardRecruitsKey = "Tour.WizardRecruits";
         public const string WizardEquipmentKey = "Tour.WizardEquipment";
 
+        public const string LobbyCodeKey = "Tour.LobbyCode";
+        public const string LobbyPlayersKey = "Tour.LobbyPlayers";
+        public const string LobbyFooterKey = "Tour.LobbyFooter";
+
         private const string WarbandsTourKey = "mordheim-warbands";
         private const string DetailTourKey = "mordheim-warband-detail";
         // Étape photo de la fiche (1.3) livrée à part : qui avait déjà terminé la visite de la fiche ne la
@@ -62,9 +66,10 @@ namespace MordheimLedgerApp.Services
         private const string WizardGeneralTourKey = "mordheim-wizard-general";
         private const string WizardWarriorsTourKey = "mordheim-wizard-warriors";
         private const string WizardEquipmentTourKey = "mordheim-wizard-equipment";
+        private const string LobbyTourKey = "mordheim-lobby";
 
         private static readonly string[] AllTourKeys =
-            [WarbandsTourKey, DetailTourKey, DetailPhotoTourKey, CodexTourKey, WizardGeneralTourKey, WizardWarriorsTourKey, WizardEquipmentTourKey];
+            [WarbandsTourKey, DetailTourKey, DetailPhotoTourKey, CodexTourKey, WizardGeneralTourKey, WizardWarriorsTourKey, WizardEquipmentTourKey, LobbyTourKey];
 
         // Seules plateformes où le plugin sait lire la position d'un contrôle à l'écran (cf.
         // OnboardingBoundsExtensions) : ailleurs, chaque étape attendrait 10 s pour rien.
@@ -85,6 +90,7 @@ namespace MordheimLedgerApp.Services
         public bool IsWizardGeneralTourPending => IsPending(WizardGeneralTourKey);
         public bool IsWizardWarriorsTourPending => IsPending(WizardWarriorsTourKey);
         public bool IsWizardEquipmentTourPending => IsPending(WizardEquipmentTourKey);
+        public bool IsLobbyTourPending => IsPending(LobbyTourKey);
 
         /// <summary>Fait revenir toutes les visites, chacune à la prochaine arrivée sur son écran.</summary>
         public void ResetAll()
@@ -182,6 +188,21 @@ namespace MordheimLedgerApp.Services
         public Task StartWizardEquipmentTourAsync() => StartAsync(null, OnboardingTourBuilder.Create(WizardEquipmentTourKey)
             .AddStep(Step(WizardEquipmentKey, "TourWizardEquipmentTitle", "TourWizardEquipmentBody"))
             .Build());
+
+        /// <summary>Salle d'attente d'une partie connectée, au premier passage (hôte ou invité).</summary>
+        /// <param name="isHost">Le QR et le code ne s'affichent que chez l'hôte, dont le pied ne fait pas la même chose.</param>
+        public Task StartLobbyTourAsync(bool isHost)
+        {
+            var builder = OnboardingTourBuilder.Create(LobbyTourKey)
+                .AddStep(Intro("TourLobbyIntroTitle", "TourLobbyIntroBody"));
+            if (isHost)
+                builder.AddStep(Step(LobbyCodeKey, "TourLobbyCodeTitle", "TourLobbyCodeBody"));
+            return StartAsync(null, builder
+                .AddStep(Step(LobbyPlayersKey, "TourLobbyPlayersTitle", "TourLobbyPlayersBody"))
+                .AddStep(Step(LobbyFooterKey, isHost ? "TourLobbyStartTitle" : "TourLobbyWaitTitle",
+                    isHost ? "TourLobbyStartBody" : "TourLobbyWaitBody"))
+                .Build());
+        }
 
         private static bool IsPending(string tourKey) => IsSupported && !OnboardingCompletionStore.IsCompleted(tourKey);
 

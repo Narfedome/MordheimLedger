@@ -191,3 +191,83 @@ Choix de Claude, à contrôler :
   portent que des règles.
 - La façon de câbler la passe Stryker du nouveau projet (config à part, job à part), dans le respect des contraintes.
 - L'ordre des groupes après le premier, tant que chaque groupe arrive avec ses tests et que l'E2E passe.
+
+## Jalon « Partie connectée résiliente »
+
+### But et raison
+
+La recette multijoueur 2.0 du 2026-12-12 (PC Windows, téléphone réel, joueur simulé ; rapport « Recette multijoueur
+2.0 » sur claude.ai) a montré que la partie connectée tient tant que rien ne se coupe : une coupure de Wi-Fi fait perdre
+la partie pour de bon (le joueur ne peut plus revenir, il finit seul), les départs ne sont annoncés à personne, et un
+échange qui arrive pendant que le joueur est sur une autre étape passe inaperçu. Or une vraie partie dure une à trois
+heures, téléphones en veille dans la poche.
+
+### Buts
+
+- Un joueur coupé reprend sa place, sa bande et ses échanges dès qu'il revient, même après des heures, même après que
+  son appli a été relancée.
+- Chacun voit qui est déconnecté, qui est revenu, qui est parti.
+- Un échange qui attend un joueur vient à lui, où qu'il soit dans l'appli, sans lui faire perdre sa saisie.
+
+### Hors périmètre
+
+- Reprendre une partie après la fermeture de l'appli de l'hôte : la partie est alors finie.
+- Garder la saisie d'une Fin de partie après un relancement de l'appli (rien n'est enregistré avant Terminer).
+- Jouer hors du même réseau local (pas de serveur, décision du lot 4a).
+
+### Décisions
+
+Décisions de l'utilisateur :
+
+1. 2026-12-12 — Reconnexion automatique : l'appareil coupé retente seul, avec un bandeau « Reconnexion… », et reprend
+   sa place (même joueur, même bande, mêmes échanges).
+2. 2026-12-12 — Les autres voient « X est déconnecté, en attente… » au bout de 30 s à 1 min sans nouvelles, puis
+   « X est revenu » ou « X a quitté la partie ».
+3. 2026-12-12 — La place d'un joueur déconnecté est gardée sans limite de temps, tant que l'hôte n'a pas fermé la
+   partie : une bataille dure des heures, téléphone en veille. Un joueur ne part que s'il quitte lui-même ou si l'hôte le
+   retire (« Retirer »). Un échange en attente avec un joueur déconnecté garde « Décider à la table ». Remplace les
+   « ~2 minutes puis à la table » envisagées d'abord.
+4. 2026-12-12 — Un joueur est reconnu à son retour par un jeton secret que l'hôte lui remet à son arrivée (pas par le
+   nom de l'appareil, que n'importe qui sur le Wi-Fi pourrait prendre).
+5. 2026-12-12 — Hôte coupé : les invités retentent vers lui comme pour toute coupure ; l'hôte garde partie et places
+   tant que son appli tourne. Appli de l'hôte fermée ou tuée = partie finie.
+6. 2026-12-12 — Appli d'un invité relancée : elle garde le jeton et l'adresse de l'hôte, et une bande « en partie »
+   propose « Reprendre la partie connectée ».
+7. 2026-12-12 — Quand l'hôte enregistre sa Fin de partie, la partie reste ouverte tant qu'un autre joueur n'a pas fini
+   la sienne ou quitté ; l'hôte voit « En attente des autres joueurs (n) ». Seul « Quitter la partie » sur l'hôte la
+   ferme pour tous, après une confirmation qui dit que leurs échanges passeront à la table.
+8. 2026-12-12 — Une fenêtre s'ouvre par-dessus l'étape en cours, sans perdre la saisie, pour les deux échanges qui
+   attendent l'autre joueur : chez le capteur, un captif déclaré (proposer une rançon ou « à la table ») ; chez le
+   propriétaire, une offre reçue (payer, refuser ou « à la table »). Le résultat reste un pré-remplissage ; le sort du
+   captif après un refus reste dans Prisonniers ennemis.
+9. 2026-12-12 — La fenêtre a « Plus tard » : l'échange reste signalé par une pastille et un rappel sur son étape.
+10. 2026-12-12 — Plusieurs échanges en attente se présentent par ordre d'arrivée, un à la fois.
+11. 2026-12-12 — Un capteur qui n'est pas dans sa Fin de partie voit la fenêtre où il est dans l'appli (proposition de
+   rançon seulement) ; le captif l'attend ensuite dans Prisonniers ennemis.
+12. 2026-12-12 — Vocabulaire : Échange, À la table, Déconnecté, Parti, Partie connectée, Hôte, Invité (`CONTEXT.md`).
+13. 2026-12-12 — Une maquette à 2-3 variantes (fenêtre d'échange, bandeau de présence, « Retirer ») avant le plan.
+14. 2026-12-12 — Ordre avec le jalon « Fin de partie en ViewModels d'étape », en cours : la partie réseau (reconnexion,
+   présence, annonces, reprise) se fait maintenant, hors du code de la Fin de partie ; la fenêtre d'échange vient en
+   dernière tranche, construite sur Presentation une fois les tranches 3 (Résultat) et 5 (Blessures) de l'autre jalon
+   arrivées dans master. Écrite avant, elle serait réécrite par l'extraction.
+15. 2026-12-12 — Pendant une partie connectée, chaque appareil Android affiche une notification « Partie connectée en
+   cours » (service au premier plan, type `connectedDevice`) pour garder la connexion en veille et ne pas être tué :
+   indispensable à l'hôte, utile aux invités. La déclaration Google Play (vidéo) est faite par l'utilisateur. Le test de
+   veille de la recette (D3) est fait pendant la première tranche.
+16. 2026-12-12 — Partir est définitif : un joueur qui a quitté ou que l'hôte a retiré ne reprend pas sa place avec son
+   jeton (ses échanges sont déjà passés à la table) ; il peut rejoindre une nouvelle partie.
+17. 2026-12-12 — L'hôte ne peut « Retirer » qu'un joueur déconnecté, depuis la liste des joueurs, après confirmation.
+
+18. 2026-12-12 — Maquette « Maquette Partie connectée résiliente » (claude.ai) : fenêtre d'échange en **dialog centré**
+   (variante A, comme les autres dialogs : voile, « n sur N », « Plus tard » en lien) ; présence en **bandeau sous
+   l'en-tête** (variante A, durable pendant la coupure, « revenu » 3 s) ; le reste tel que maquetté : puce « n échanges »
+   dans l'en-tête de la Fin de partie qui rouvre la fenêtre, rappel dans la ligne du jet 61, « Retirer » dans l'onglet
+   Adversaires de l'hôte, bandeau « En attente des autres joueurs (n) » et « Quitter la partie » sur la fiche de l'hôte,
+   « Reprendre » dans la liste des bandes, notification « Partie connectée en cours · chez Cyril · 3 joueurs ».
+
+### Au choix du constructeur
+
+- Le signal de présence (fréquence, délai exact entre 30 s et 1 min) et le rythme des tentatives de reconnexion.
+- La forme du jeton et l'endroit où l'invité le garde (préférences, avec l'adresse de l'hôte).
+- Le message de protocole de retour (`rejoin` ou équivalent) et l'éventuelle montée de `LobbyProtocol.Version`.
+- Où vit la file des échanges en attente (Core, à côté de `CaptureLedger`, de préférence, pour être testée).

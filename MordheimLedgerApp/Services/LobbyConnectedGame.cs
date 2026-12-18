@@ -11,10 +11,16 @@ public sealed class LobbyConnectedGame : IConnectedGame
     private readonly LobbySession _lobby;
     private readonly int _warbandId;
 
+    /// <summary>Registre des captifs de la partie, gardé ici : à la fermeture de la partie (hôte parti, connexion perdue),
+    /// LobbySession l'oublie après avoir passé les échanges en cours à la table, et les lignes doivent encore le refléter
+    /// - sinon le capteur restait bloqué sur une rançon sans réponse (recette du 2026-12-11).</summary>
+    private CaptureLedger? _captures;
+
     public LobbyConnectedGame(LobbySession lobby, int warbandId)
     {
         _lobby = lobby;
         _warbandId = warbandId;
+        _captures = lobby.Captures;
         WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, _) => ((LobbyConnectedGame)r).Changed?.Invoke(r, EventArgs.Empty));
     }
 
@@ -40,9 +46,16 @@ public sealed class LobbyConnectedGame : IConnectedGame
     /// <summary>Le lobby envoie le vainqueur au nom de ce joueur.</summary>
     public Task ProposeResultAsync(string? winnerPlayerId) => _lobby.ProposeResultAsync(winnerPlayerId);
 
-    public Capture? FindCapture(int warriorId) => _lobby.Captures?.FindByWarrior(warriorId);
+    public IReadOnlyDictionary<string, string?> ResultChoices => _lobby.ResultChoices;
 
-    public IReadOnlyList<Capture> HeldCaptures => _lobby.Captures?.Held ?? [];
+    private CaptureLedger? Captures => _captures = _lobby.Captures ?? _captures;
+
+    /// <summary>Un échange de captif a eu lieu dans cette partie, dans un sens ou dans l'autre (passé à la table compris).</summary>
+    public bool HasCaptures => Captures is { } captures && captures.Mine.Concat(captures.Held).Any();
+
+    public Capture? FindCapture(int warriorId) => Captures?.FindByWarrior(warriorId);
+
+    public IReadOnlyList<Capture> HeldCaptures => Captures?.Held ?? [];
 
     public Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName) =>
         _lobby.DeclareCaptureAsync(warriorId, captorPlayerId, warriorName, roleName, warbandName);

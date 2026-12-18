@@ -75,6 +75,11 @@ internal sealed class FakeConnectedGame : IConnectedGame
         return Task.CompletedTask;
     }
 
+    /// <summary>Dernier vainqueur déclaré par chaque joueur, posé par le test comme le lobby.</summary>
+    public Dictionary<string, string?> ResultChoices { get; } = new();
+
+    IReadOnlyDictionary<string, string?> IConnectedGame.ResultChoices => ResultChoices;
+
     /// <summary>Échanges de captifs, posés par le test comme le registre du lobby.</summary>
     public List<Capture> Captures { get; } = new();
 
@@ -152,6 +157,19 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
     public Func<IReadOnlyList<string>, int> ActionSheetChoice { get; set; } = _ => -1;
 
     public List<string> ActionSheetTitles { get; } = new();
+
+    /// <summary>Lot choisi pour un Franc-Tireur qui en a (index), ou null pour ✕ ; null par défaut.</summary>
+    public Func<HiredSword, int?> LoadoutChoice { get; set; } = _ => null;
+
+    public List<(string HiredSword, int? Current)> LoadoutRequests { get; } = new();
+
+    public Task<HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(HiredSword hiredSword, IReadOnlyCollection<EquipmentItem> catalogue,
+        int? currentChoiceIndex)
+    {
+        LoadoutRequests.Add((hiredSword.Name, currentChoiceIndex));
+        if (hiredSword.StartingEquipmentChoices.Count == 0) return Task.FromResult<HiredSwordLoadoutPick?>(HiredSwordLoadoutPick.For(hiredSword, null, catalogue));
+        return Task.FromResult(LoadoutChoice(hiredSword) is { } index ? HiredSwordLoadoutPick.For(hiredSword, index, catalogue) : null);
+    }
 
     public Task<int> ShowActionSheetAsync(string title, IReadOnlyList<string> options)
     {

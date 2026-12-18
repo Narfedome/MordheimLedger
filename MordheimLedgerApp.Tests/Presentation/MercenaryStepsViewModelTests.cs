@@ -39,6 +39,7 @@ public class MercenaryStepsViewModelTests
     private readonly IWarbandService _warbands;
     private readonly CallRecorder<IWarbandService> _warbandCalls;
     private readonly FakeConnectedGame _connected = new();
+    private readonly FakeEndOfGameDialogs _dialogs = new();
     private readonly List<DramatisPersona> _personae = new();
     private readonly List<HiredSword> _hiredSwords = new() { Ogre };
     private readonly Dictionary<int, List<EquipmentQuantityChip>> _startingEquipment = new();
@@ -54,7 +55,7 @@ public class MercenaryStepsViewModelTests
     private MercenaryStepsViewModel Open(int treasury = 100, params ReserveLine[] reserve)
     {
         _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, treasury, 0, reserve) { Warriors = _engaged.Select(WarriorDraft.From).ToList() });
-        var vm = new MercenaryStepsViewModel(_session, AppText.Instance, new FakeEndOfGameDialogs(), _warbands, _sequence, _connected);
+        var vm = new MercenaryStepsViewModel(_session, AppText.Instance, _dialogs, _warbands, _sequence, _connected);
         vm.Load(_warband, new MercenaryCatalog(_hiredSwords, _personae, FistfulRuleId, _startingEquipment, [Sword, Axe]), _roster);
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
         return vm;
@@ -275,6 +276,65 @@ public class MercenaryStepsViewModelTests
         var vm = Open();
 
         Assert.False(vm.HasAnyHiredSwordRelevance);
+    }
+
+    /// <summary>Garde du Corps Ogre (Support #3) : rien de fixe, puis deux Épées, deux Haches ou une Épée et une Hache.</summary>
+    private static HiredSword OgreWithLoadouts() => new()
+    {
+        Id = 6,
+        Name = "Ogre",
+        HireCost = 80,
+        Upkeep = 15,
+        StartingEquipmentChoices = [[Sword.Id, Sword.Id], [Axe.Id, Axe.Id], [Sword.Id, Axe.Id]],
+    };
+
+    [Fact]
+    public async Task NewHiredSword_WithLoadouts_HiredWithTheChosenLoadout()
+    {
+        _hiredSwords.Clear();
+        _hiredSwords.Add(OgreWithLoadouts());
+        _dialogs.LoadoutChoice = _ => 1;
+        var vm = Open(treasury: 100);
+
+        vm.SelectedNewHiredSwordOption = vm.AvailableHiredSwordRecruitOptions[1];
+        vm.NewHiredSwordName = "Brok";
+
+        Assert.Equal(1, vm.NewHiredSwordLoadout?.ChoiceIndex);
+        Assert.Equal([("Ogre", (int?)null)], _dialogs.LoadoutRequests);
+        await SaveAsync(vm, SaveStepName.HiredSwordUpkeep);
+        var hired = _sequenceCalls.CallsTo(nameof(IPostBattleSequenceService.HireAsync)).Single();
+        Assert.Equal([Axe.Id, Axe.Id], ((IReadOnlyList<EquipmentItem>)hired[3]!).Select(e => e.Id));
+    }
+
+    [Fact]
+    public void NewHiredSword_LoadoutDismissed_BackToNone()
+    {
+        _hiredSwords.Clear();
+        _hiredSwords.Add(OgreWithLoadouts());
+        var vm = Open(treasury: 100);
+
+        vm.SelectedNewHiredSwordOption = vm.AvailableHiredSwordRecruitOptions[1];
+
+        Assert.Null(vm.SelectedNewHiredSwordOption?.HiredSword);
+        Assert.Null(vm.SelectedNewHiredSword);
+        Assert.Null(vm.NewHiredSwordLoadout);
+    }
+
+    [Fact]
+    public async Task NewHiredSword_ChangeLoadout_ReopensWithCurrentAndKeepsItOnDismiss()
+    {
+        _hiredSwords.Clear();
+        _hiredSwords.Add(OgreWithLoadouts());
+        _dialogs.LoadoutChoice = _ => 2;
+        var vm = Open(treasury: 100);
+        vm.SelectedNewHiredSwordOption = vm.AvailableHiredSwordRecruitOptions[1];
+
+        _dialogs.LoadoutChoice = _ => null;
+        await vm.ChangeNewHiredSwordLoadoutCommand.ExecuteAsync(null);
+
+        Assert.Equal(("Ogre", (int?)2), _dialogs.LoadoutRequests[^1]);
+        Assert.Equal(2, vm.NewHiredSwordLoadout?.ChoiceIndex);
+        Assert.Equal(["Épée", "Hache"], vm.NewHiredSwordLoadout!.Equipment.Select(c => c.Name));
     }
 
     [Fact]

@@ -3009,4 +3009,19 @@ public class RulesTests
     {
         Assert.Equal(expected, SicknessRules.RecoversAfterGame(remaining));
     }
+    // --- PublicationText -----------------------------------------------------------------------
+
+    [Theory]
+    [InlineData("Mordheim Rulebook", PublicationGrade.Core, "Mordheim Rulebook · Core")]
+    [InlineData("Corrupted Characters, Mutiny in Marienburg", PublicationGrade.Grade2a, "Corrupted Characters, Mutiny in Marienburg · 2a")]
+    [InlineData("Border Town Burning", PublicationGrade.Grade1c, "Border Town Burning · 1c")]
+    [InlineData("Town Cryer #29", null, "Town Cryer #29")]
+    public void PublicationText_ShowsThePublicationAndItsGrade(string publication, PublicationGrade? grade, string expected) =>
+        Assert.Equal(expected, PublicationText.Format(publication, grade));
+
+    [Theory]
+    [InlineData(null, PublicationGrade.Core)]
+    [InlineData("  ", null)]
+    public void PublicationText_WithoutPublication_ShowsNothing(string? publication, PublicationGrade? grade) =>
+        Assert.Null(PublicationText.Format(publication, grade));
 }

@@ -37,6 +37,10 @@ public interface IConnectedGame
     /// lui-même qui l'a choisi.</summary>
     Task ProposeResultAsync(string? winnerPlayerId);
 
+    /// <summary>Dernier vainqueur déclaré par chaque joueur (ce joueur compris, null = match nul), pour signaler un
+    /// désaccord.</summary>
+    IReadOnlyDictionary<string, string?> ResultChoices { get; }
+
     // --- Captifs négociés d'un appareil à l'autre (Core.Lobby.CaptureLedger) ---------------------------------------
 
     /// <summary>Échange en cours sur un guerrier de ce joueur capturé par un adversaire, null s'il n'y en a pas.</summary>

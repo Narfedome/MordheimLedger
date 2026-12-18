@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MordheimLedgerApp.Core.Lobby;
+using MordheimLedgerApp.Services;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
@@ -14,6 +16,19 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 public partial class EndOfGamePageViewModel : IResultRoster
 {
     private ResultStepsViewModel _result = null!;
+
+    /// <summary>Partie connectée de la session courante (StartSession), gardée pour le message de fin de partie.</summary>
+    private LobbyConnectedGame? _connectedGame;
+
+    /// <summary>Partie connectée fermée pendant la Fin de partie : le joueur l'apprend ici (la fiche, dessous, ne le dit
+    /// qu'une fois revenue à l'écran), et les échanges de captifs en cours sont déjà passés à la table.</summary>
+    private async void OnConnectedGameEnded(LobbyCloseReason reason)
+    {
+        if (Result?.IsConnectedGame != true) return;
+        var message = Loc[Lobby.LobbyTexts.CloseReasonKey(reason)];
+        if (_connectedGame?.HasCaptures == true) message += " " + Loc["ConnectedGameEndedCaptives"];
+        await ShowInfoAsync(Loc["LobbyTitle"], message);
+    }
 
     /// <summary>Notifiée : réaffectée à chaque nouvelle session (StartSession).</summary>
     public ResultStepsViewModel Result

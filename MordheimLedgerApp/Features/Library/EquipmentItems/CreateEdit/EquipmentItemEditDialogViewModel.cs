@@ -116,11 +116,15 @@ public partial class EquipmentItemEditDialogViewModel : DialogViewModel<bool>
     [ObservableProperty]
     private bool lossLeaderOnly;
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public EquipmentItemEditDialogViewModel(EquipmentItem item, string title, IWarbandArchetypePickerService warbandPicker,
         IReadOnlyList<WarbandArchetype> allWarbandArchetypes, ISpecialRulePickerService specialRulePicker, ILibraryReader libraryService)
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item, libraryService);
         _specialRulePicker = specialRulePicker;
 
         foreach (var category in Enum.GetValues<EquipmentCategory>())

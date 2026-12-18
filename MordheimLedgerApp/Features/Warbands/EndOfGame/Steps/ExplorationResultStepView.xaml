@@ -452,6 +452,8 @@
                                                           Command="{Binding ShowFreeHiredSwordDetailCommand}"
                                                           AddCommand="{Binding AddFreeHiredSwordCommand}"
                                                           RemoveCommand="{Binding RemoveFreeHiredSwordCommand}"/>
+                                <components:HiredSwordLoadoutView Loadout="{Binding FreeHiredSwordLoadout}"
+                                                                   ChangeCommand="{Binding ChangeFreeHiredSwordLoadoutCommand}"/>
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasFreeHiredSwordWarning}">
                                     <Label Grid.Column="0" Text="{x:Static icons:SolidFont.TriangleExclamation}" FontFamily="FontSolid"
                                            FontSize="11" TextColor="{DynamicResource AppWarning}" VerticalOptions="Start" Margin="0,2,0,0"/>

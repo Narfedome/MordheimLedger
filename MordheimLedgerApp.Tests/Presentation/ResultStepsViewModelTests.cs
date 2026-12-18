@@ -213,6 +213,35 @@ public class ResultStepsViewModelTests
     }
 
     [Fact]
+    public void Connected_WinnerContradicted_AmberMessage_UntilResultsAgree()
+    {
+        StartConnectedGame();
+        var vm = Open();
+        vm.SelectedWinner = vm.WinnerOptions[0];
+
+        _connected.ResultChoices["me"] = "me";
+        _connected.ResultChoices["marc"] = "marc";
+        _connected.RaiseChanged();
+
+        Assert.Equal(Text("ConnectedResultDisagreeSelf", "Marc"), vm.ResultDisagreementText);
+
+        vm.SelectedResult = vm.ResultOptions[1];
+
+        Assert.Equal(string.Empty, vm.ResultDisagreementText);
+    }
+
+    [Fact]
+    public void NotConnected_NoDisagreement()
+    {
+        _connected.ResultChoices["marc"] = "marc";
+        var vm = Open();
+
+        vm.SelectedResult = vm.ResultOptions[0];
+
+        Assert.Equal(string.Empty, vm.ResultDisagreementText);
+    }
+
+    [Fact]
     public void Connected_SharedResult_PrefillsUntilTouched()
     {
         StartConnectedGame();

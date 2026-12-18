@@ -183,13 +183,13 @@ public class LibraryService : ILibraryService
         var rows = await _db.CachedTableAsync<HiredSwordEntity>();
         var translations = await ResolveTranslationsAsync(rows.SelectMany(r => new[] { r.NameKey, r.DescriptionKey }), languageCode);
         var restrictions = await LoadHiredSwordRestrictionsAsync();
-        var startingEquipment = await LoadHiredSwordEquipmentAsync();
+        var (startingEquipment, startingEquipmentChoices) = await LoadHiredSwordEquipmentAsync();
         var specialRules = await LoadHiredSwordSpecialRulesAsync(languageCode);
         // Une poignée de Francs-Tireurs sont lanceurs de sorts en propre (ex. le Sorcier/"Warlock",
         // Magie Mineure) - voir Models.Library.HiredSword.MagicSchoolId, un simple FK, pas de table de
         // jointure comme les 3 chargements ci-dessus.
         var magicSchoolsById = (await GetMagicSchoolsAsync(languageCode)).ToDictionary(s => s.Id);
-        return rows.Select(r => r.ToModel(translations, restrictions, startingEquipment, specialRules, magicSchoolsById)).ToList();
+        return rows.Select(r => r.ToModel(translations, restrictions, startingEquipment, specialRules, magicSchoolsById, startingEquipmentChoices)).ToList();
     }
 
     public async Task<List<DramatisPersona>> GetDramatisPersonaeAsync(string languageCode)
@@ -264,6 +264,22 @@ public class LibraryService : ILibraryService
         var rows = await _db.CachedTableAsync<MagicSchoolEntity>();
         var translations = await ResolveTranslationsAsync(rows.SelectMany(r => new[] { r.NameKey, r.DescriptionKey }), languageCode);
         return rows.Select(r => r.ToModel(translations)).OrderBy(r => r.Name).ToList();
+    }
+
+    /// <summary>Tables du Codex qui portent une source (voir IPublished).</summary>
+    private static readonly Type[] PublishedTables =
+    [
+        typeof(WarbandArchetypeEntity), typeof(WarriorArchetypeEntity), typeof(EquipmentItemEntity), typeof(MutationEntity),
+        typeof(SkillEntity), typeof(SpecialRuleEntity), typeof(MagicSchoolEntity), typeof(SpellEntity), typeof(HiredSwordEntity),
+        typeof(DramatisPersonaEntity), typeof(InjuryEntity),
+    ];
+
+    public async Task<List<string>> GetPublicationsAsync()
+    {
+        await _db.Initialization;
+        var union = string.Join(" UNION ", PublishedTables.Select(t => $"SELECT Publication FROM {t.Name} WHERE Publication IS NOT NULL AND Publication <> ''"));
+        var publications = await _db.Connection.QueryScalarsAsync<string>(union);
+        return publications.Distinct().Order(StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     public async Task<List<SpecialRule>> GetSpecialRulesAsync(string languageCode)
@@ -390,10 +406,17 @@ public class LibraryService : ILibraryService
         return rows.GroupBy(r => r.HiredSwordId).ToDictionary(g => g.Key, g => g.Select(r => r.WarbandArchetypeId).ToList());
     }
 
-    private async Task<Dictionary<int, List<int>>> LoadHiredSwordEquipmentAsync()
+    /// <summary>Équipement fixe (ChoiceIndex null) et lots au choix (par ChoiceIndex croissant) de chaque Franc-Tireur,
+    /// doublons compris.</summary>
+    private async Task<(Dictionary<int, List<int>> Fixed, Dictionary<int, List<List<int>>> Choices)> LoadHiredSwordEquipmentAsync()
     {
         var rows = await _db.CachedTableAsync<HiredSwordEquipmentEntity>();
-        return rows.GroupBy(r => r.HiredSwordId).ToDictionary(g => g.Key, g => g.Select(r => r.EquipmentItemId).ToList());
+        var fixedGear = rows.Where(r => r.ChoiceIndex is null).GroupBy(r => r.HiredSwordId)
+            .ToDictionary(g => g.Key, g => g.Select(r => r.EquipmentItemId).ToList());
+        var choices = rows.Where(r => r.ChoiceIndex is not null).GroupBy(r => r.HiredSwordId)
+            .ToDictionary(g => g.Key, g => g.GroupBy(r => r.ChoiceIndex!.Value).OrderBy(c => c.Key)
+                .Select(c => c.Select(r => r.EquipmentItemId).ToList()).ToList());
+        return (fixedGear, choices);
     }
 
     private async Task<Dictionary<int, List<SpecialRule>>> LoadHiredSwordSpecialRulesAsync(string languageCode)
@@ -549,11 +572,19 @@ public class LibraryService : ILibraryService
             await _db.Connection.InsertAsync(new WarbandArchetypeHiredSwordEntity { HiredSwordId = hiredSwordId, WarbandArchetypeId = warbandArchetypeId });
     }
 
-    private async Task SaveHiredSwordEquipmentAsync(int hiredSwordId, List<int> equipmentItemIds)
+    private async Task SaveHiredSwordEquipmentAsync(int hiredSwordId, List<int> equipmentItemIds, List<List<int>> choices)
     {
         await ExecuteRawDeleteAsync<HiredSwordEquipmentEntity>("DELETE FROM HiredSwordEquipmentEntity WHERE HiredSwordId = ?", hiredSwordId);
         foreach (var equipmentItemId in equipmentItemIds)
             await _db.Connection.InsertAsync(new HiredSwordEquipmentEntity { HiredSwordId = hiredSwordId, EquipmentItemId = equipmentItemId });
+        // Un lot vide ne se stocke pas (aucune ligne) : il disparaît à la relecture, les suivants se renumérotent.
+        var choiceIndex = 0;
+        foreach (var choice in choices.Where(c => c.Count > 0))
+        {
+            foreach (var equipmentItemId in choice)
+                await _db.Connection.InsertAsync(new HiredSwordEquipmentEntity { HiredSwordId = hiredSwordId, EquipmentItemId = equipmentItemId, ChoiceIndex = choiceIndex });
+            choiceIndex++;
+        }
     }
 
     private async Task SaveHiredSwordSpecialRulesAsync(int hiredSwordId, List<SpecialRule> specialRules)
@@ -691,7 +722,7 @@ public class LibraryService : ILibraryService
         }
 
         await SaveHiredSwordRestrictionsAsync(hiredSword.Id, hiredSword.RestrictedToWarbandArchetypeIds);
-        await SaveHiredSwordEquipmentAsync(hiredSword.Id, hiredSword.StartingEquipmentIds);
+        await SaveHiredSwordEquipmentAsync(hiredSword.Id, hiredSword.StartingEquipmentIds, hiredSword.StartingEquipmentChoices);
         await SaveHiredSwordSpecialRulesAsync(hiredSword.Id, hiredSword.SpecialRules);
     }
 

@@ -7,6 +7,14 @@ using MordheimLedgerApp.Presentation.Components;
 
 namespace MordheimLedgerApp.Features.Library.HiredSwords.CreateEdit;
 
+/// <summary>Un lot au choix du récap, montré en une seule puce (« Épée + Hache », « Gourdin x2 ») : Name et Category sont lus
+/// par ChipView, l'icône est celle du premier objet. Choix du 2026-12-18 sur maquette (une puce par lot).</summary>
+public sealed record StartingEquipmentChoiceDisplay(List<EquipmentQuantityChip> Equipment)
+{
+    public string Name => string.Join(" + ", Equipment.Select(chip => chip.Name));
+    public EquipmentCategory Category => Equipment[0].Category;
+}
+
 /// <summary>Read-only recap of HiredSwordEditDialog.</summary>
 public partial class HiredSwordDetailDialogViewModel : ReadOnlyDialogViewModel
 {
@@ -30,6 +38,12 @@ public partial class HiredSwordDetailDialogViewModel : ReadOnlyDialogViewModel
     /// same treatment as DramatisPersonaDetailDialogViewModel.StartingEquipment.</summary>
     public List<EquipmentQuantityChip> StartingEquipment { get; }
 
+    /// <summary>Lots au choix (HiredSword.StartingEquipmentChoices), listés sous l'équipement de départ - vide pour presque
+    /// tous les Francs-Tireurs, la section est alors masquée.</summary>
+    public List<StartingEquipmentChoiceDisplay> StartingEquipmentChoices { get; }
+
+    public bool HasStartingEquipmentChoices => StartingEquipmentChoices.Count > 0;
+
     /// <summary>Collapsed to its complement against allWarbandArchetypes when it covers more than half
     /// the catalog - see WarbandRestrictionDisplay.</summary>
     public List<WarbandArchetype> RestrictedWarbands { get; }
@@ -44,12 +58,13 @@ public partial class HiredSwordDetailDialogViewModel : ReadOnlyDialogViewModel
     private readonly IDetailDialogService _detailDialogs;
 
     public HiredSwordDetailDialogViewModel(HiredSword item, List<EquipmentQuantityChip> startingEquipment,
-        List<WarbandArchetype> restrictedWarbands, List<WarbandArchetype> allWarbandArchetypes, List<Spell> magicSchoolSpells,
+        List<StartingEquipmentChoiceDisplay> startingEquipmentChoices, List<WarbandArchetype> restrictedWarbands, List<WarbandArchetype> allWarbandArchetypes, List<Spell> magicSchoolSpells,
         IDetailDialogService detailDialogs)
     {
         Item = item;
         Title = item.Name;
         StartingEquipment = startingEquipment;
+        StartingEquipmentChoices = startingEquipmentChoices;
         RestrictedWarbands = WarbandRestrictionDisplay.DisplayedFor(restrictedWarbands, allWarbandArchetypes);
         RestrictedWarbandsHeaderText = WarbandRestrictionDisplay.HeaderTextFor(restrictedWarbands, allWarbandArchetypes);
         _magicSchoolSpells = magicSchoolSpells;
@@ -63,6 +78,14 @@ public partial class HiredSwordDetailDialogViewModel : ReadOnlyDialogViewModel
     /// des attributs propres qu'un simple Nom+Description ne montre pas.</summary>
     [RelayCommand]
     private Task ShowStartingEquipmentDetail(EquipmentQuantityChip chip) => _detailDialogs.ShowEquipmentDetailDialogAsync(chip.Item);
+
+    /// <summary>Un lot d'un seul objet (Gourdin x2) ouvre directement sa fiche ; un lot mélangé (Épée + Hache) ouvre une fiche
+    /// à un onglet par objet.</summary>
+    [RelayCommand]
+    private Task ShowStartingEquipmentChoiceDetail(StartingEquipmentChoiceDisplay choice) =>
+        choice.Equipment.Count == 1
+            ? _detailDialogs.ShowEquipmentDetailDialogAsync(choice.Equipment[0].Item)
+            : _detailDialogs.ShowEquipmentLotDetailDialogAsync(choice.Name, choice.Equipment.Select(chip => chip.Item).ToList());
 
     [RelayCommand]
     private Task ShowWarbandDetail(WarbandArchetype warband) => ShowChipDetailAsync(warband.Name, warband.Description);

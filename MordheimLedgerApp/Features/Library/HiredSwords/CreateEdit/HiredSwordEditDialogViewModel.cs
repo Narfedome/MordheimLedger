@@ -28,6 +28,21 @@ public partial class SkillCategoryOption : ObservableObject
     }
 }
 
+/// <summary>Un lot d'équipement au choix en cours d'édition (voir HiredSword.StartingEquipmentChoices) : ses objets, doublons
+/// permis (deux Épées = deux puces).</summary>
+public partial class StartingEquipmentChoiceEditRow : ObservableObject
+{
+    [ObservableProperty]
+    private string title = string.Empty;
+
+    public ObservableCollection<EquipmentItem> Items { get; }
+
+    public StartingEquipmentChoiceEditRow(IEnumerable<EquipmentItem> items) => Items = new ObservableCollection<EquipmentItem>(items);
+
+    [RelayCommand]
+    private void RemoveItem(EquipmentItem equipmentItem) => Items.Remove(equipmentItem);
+}
+
 public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
 {
     private readonly IEquipmentPickerService _equipmentPicker;
@@ -38,7 +53,7 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
 
     protected override bool CancelResult => false;
 
-    protected override object? EditableState => new object?[] { Item, MovementInput, SkillCategoryOptions.Where(o => o.IsChecked).Select(o => o.Category), StartingEquipment.Select(e => e.Id), WarbandRestriction.SelectedIds, SpecialRules.Select(r => r.Id), MagicSchools.Select(s => s.Id) };
+    protected override object? EditableState => new object?[] { Item, MovementInput, SkillCategoryOptions.Where(o => o.IsChecked).Select(o => o.Category), StartingEquipment.Select(e => e.Id), StartingEquipmentChoices.Select(c => c.Items.Select(e => e.Id)), WarbandRestriction.SelectedIds, SpecialRules.Select(r => r.Id), MagicSchools.Select(s => s.Id) };
 
     [ObservableProperty]
     private HiredSword item;
@@ -64,6 +79,12 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
     /// EquipmentListEditDialogViewModel.Items.</summary>
     public ObservableCollection<EquipmentItem> StartingEquipment { get; }
 
+    /// <summary>Lots au choix, en plus de StartingEquipment (Garde du Corps Ogre : deux Gourdins, deux Épées...) - recopiés
+    /// sur Item.StartingEquipmentChoices à la sauvegarde.</summary>
+    public ObservableCollection<StartingEquipmentChoiceEditRow> StartingEquipmentChoices { get; }
+
+    public bool HasNoStartingEquipmentChoices => StartingEquipmentChoices.Count == 0;
+
     /// <summary>Édité en mémoire ici, recopié sur Item.RestrictedToWarbandArchetypeIds à la sauvegarde -
     /// même Include/Exclude editor que SkillEditDialogViewModel.WarbandRestriction.</summary>
     public WarbandRestrictionEditor WarbandRestriction { get; }
@@ -82,13 +103,17 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
     /// <summary>Race du personnage (objets « Sans effet sur ») - voir RaceRules.</summary>
     public RaceChoice Race { get; }
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public HiredSwordEditDialogViewModel(HiredSword item, string title, IWarbandArchetypePickerService warbandPicker,
         IEquipmentPickerService equipmentPicker, ISpecialRulePickerService specialRulePicker, IMagicSchoolPickerService magicSchoolPicker,
         IDetailDialogService detailDialogs, ILibraryReader libraryService, IReadOnlyList<WarbandArchetype> allWarbandArchetypes,
-        IReadOnlyList<EquipmentItem> initialStartingEquipment)
+        IReadOnlyList<EquipmentItem> initialStartingEquipment, IReadOnlyList<IReadOnlyList<EquipmentItem>> initialStartingEquipmentChoices)
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item, libraryService);
         _equipmentPicker = equipmentPicker;
         _specialRulePicker = specialRulePicker;
         _magicSchoolPicker = magicSchoolPicker;
@@ -101,6 +126,14 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
                 new SkillCategoryOption(c, Loc[$"SkillCategory{c}"], item.AllowedSkillCategories.Contains(c))));
 
         StartingEquipment = new ObservableCollection<EquipmentItem>(initialStartingEquipment);
+        StartingEquipmentChoices = new ObservableCollection<StartingEquipmentChoiceEditRow>(
+            initialStartingEquipmentChoices.Select(choice => new StartingEquipmentChoiceEditRow(choice)));
+        StartingEquipmentChoices.CollectionChanged += (_, _) =>
+        {
+            NumberStartingEquipmentChoices();
+            OnPropertyChanged(nameof(HasNoStartingEquipmentChoices));
+        };
+        NumberStartingEquipmentChoices();
         WarbandRestriction = new WarbandRestrictionEditor(item.RestrictedToWarbandArchetypeIds, allWarbandArchetypes, warbandPicker);
         SpecialRules = new ObservableCollection<SpecialRule>(item.SpecialRules);
         MagicSchools = new ObservableCollection<MagicSchool>(item.MagicSchool is { } school ? new[] { school } : Array.Empty<MagicSchool>());
@@ -113,12 +146,9 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
         // warbandArchetypeId: 0 - aucune bande réelle n'est concernée par l'équipement de départ d'un
         // Franc-Tireur (jamais recruté), ce qui limite le picker aux objets communs/non-restreints -
         // suffisant pour Morgenstern/Casque/Gantelet à pointes, tous non-restreints.
-        var picked = await _equipmentPicker.PickEquipmentAsync(warbandArchetypeId: 0);
-        foreach (var equipmentItem in picked)
-        {
-            if (StartingEquipment.Any(i => i.Id == equipmentItem.Id)) continue;
+        // Un objet déjà présent s'ajoute une fois de plus (deux Épées), comme dans les lots.
+        foreach (var equipmentItem in await _equipmentPicker.PickEquipmentAsync(warbandArchetypeId: 0))
             StartingEquipment.Add(equipmentItem);
-        }
     }
 
     [RelayCommand]
@@ -126,6 +156,26 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
 
     [RelayCommand]
     private void RemoveStartingEquipment(EquipmentItem equipmentItem) => StartingEquipment.Remove(equipmentItem);
+
+    [RelayCommand]
+    private void AddStartingEquipmentChoice() => StartingEquipmentChoices.Add(new StartingEquipmentChoiceEditRow([]));
+
+    [RelayCommand]
+    private void RemoveStartingEquipmentChoice(StartingEquipmentChoiceEditRow choice) => StartingEquipmentChoices.Remove(choice);
+
+    /// <summary>Même sélecteur que l'équipement fixe ; un objet déjà dans le lot s'y ajoute une fois de plus (deux Épées).</summary>
+    [RelayCommand]
+    private async Task AddToStartingEquipmentChoice(StartingEquipmentChoiceEditRow choice)
+    {
+        foreach (var equipmentItem in await _equipmentPicker.PickEquipmentAsync(warbandArchetypeId: 0))
+            choice.Items.Add(equipmentItem);
+    }
+
+    private void NumberStartingEquipmentChoices()
+    {
+        for (var i = 0; i < StartingEquipmentChoices.Count; i++)
+            StartingEquipmentChoices[i].Title = string.Format(Loc["HiredSwordStartingEquipmentChoiceTitle"], i + 1);
+    }
 
     // Catalogue non filtré (null) - même choix que les callers EquipmentItem, une règle propre à un
     // Franc-Tireur (ex. "Deathwish") n'est attachée qu'à HiredSwordSpecialRuleEntity, jamais à
@@ -193,6 +243,8 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
         if (int.TryParse(MovementInput, out var movement)) Item.Movement = movement;
         Item.AllowedSkillCategories = SkillCategoryOptions.Where(o => o.IsChecked).Select(o => o.Category).ToList();
         Item.StartingEquipmentIds = StartingEquipment.Select(e => e.Id).ToList();
+        // Un lot vide est écarté à l'enregistrement (LibraryService.SaveHiredSwordAsync).
+        Item.StartingEquipmentChoices = StartingEquipmentChoices.Select(c => c.Items.Select(e => e.Id).ToList()).ToList();
         Item.RestrictedToWarbandArchetypeIds = WarbandRestriction.SelectedIds;
         Item.SpecialRules = SpecialRules.ToList();
         Item.MagicSchool = MagicSchools.FirstOrDefault();

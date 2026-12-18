@@ -61,6 +61,8 @@
                                 <Label Grid.Column="0" Text="{loc:Loc HiredSwordHireCostPh}" VerticalOptions="Center"/>
                                 <Label Grid.Column="1" Text="{Binding SelectedNewHiredSword.HireCost}" VerticalOptions="Center"/>
                             </Grid>
+                            <components:HiredSwordLoadoutView Loadout="{Binding NewHiredSwordLoadout}"
+                                                               ChangeCommand="{Binding ChangeNewHiredSwordLoadoutCommand}"/>
                             <Label Text="{Binding NewHiredSwordAffordError}" FontSize="11" TextColor="{StaticResource AppDanger}"
                                    IsVisible="{Binding NewHiredSwordAffordError, Converter={StaticResource IsNotNullConverter}}"/>
                         </VerticalStackLayout>

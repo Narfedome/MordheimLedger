@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Components;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -30,10 +31,14 @@ public partial class SpellEditDialogViewModel : DialogViewModel<bool>
     [ObservableProperty]
     private string? nameError;
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public SpellEditDialogViewModel(Spell item, string title, IReadOnlyList<MagicSchool> allMagicSchools)
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item);
 
         foreach (var school in allMagicSchools)
         {

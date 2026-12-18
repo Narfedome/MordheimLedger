@@ -178,3 +178,9 @@ Tranche 6, contrôles : tâches 13 et 14 partagent AdvanceStepView/ExperienceSte
 Tâche 13 : ses 5 tests portent sur ce que le ViewModel produit (prefill, exclusion de compétence, plafond de Héros, promu dans le brouillon, doublon de sort) ; AdvanceRollEntry, EffectActionRow, EffectTexts sont déjà dans Presentation depuis la tranche 4 : la tâche les branche sans les redéplacer.
 Décision : le délégué ApplyProgressionAsync de la page (tâche 11) est remplacé par l'écrivain de progression du groupe Progression, appelé par le groupe Blessures dans le même ordre XP → progressions → blessures, parce que l'ordre des phrases d'Historique par guerrier ne doit pas changer. Si c'est faux : une couture de plus entre deux groupes, sans effet visible.
 Tâche 14 : le test d'égalité couvre progression et promotion ; l'E2E reste au coordinateur.
+Tâche 13 : mineur : Jugement — DuplicateSpell_DifficultyMinusOne ne vérifie le −1 que par le texte « (−1) » ; WarriorDraft ne porte pas la réduction de difficulté, le test d'égalité ne la verra pas.
+Tâche 13 : mineur : Jugement — AdvanceWriter porté tel quel sans test à sa couture (0/61 mutants tués) ; couvert par le test d'égalité de la tâche 14.
+Tâche 13 : mineur : réserve de l'implémenteur — le promu a un id provisoire négatif dans le brouillon ; la tâche 14 doit l'apparier autrement que par WarriorId.
+Tâche 13 : tour de correction 1/3 (1 traité, 0 ouvert : test du brouillon AfterExploration pour un promu, commits 098ea79..0799ce9)
+Tâche 13 : mineur : la projection des ExplorationAdvanceRolls d'un guerrier non promu (AdvanceStepsViewModel.cs:397) reste sans test.
+Tâche 13 : terminée (commits 5be2f8d..0799ce9, 4 constats notés)

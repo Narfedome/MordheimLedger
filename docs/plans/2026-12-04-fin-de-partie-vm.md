@@ -419,9 +419,9 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
   quitte son groupe d'origine dans le brouillon) ; sa part de la `SaveStep` `WarriorOutcomes`.
 - `IEndOfGameDialogs` gagne : `PickSkillAsync`, `PickSpellsAsync`, `RollSpellAsync(IReadOnlyList<MagicSchool> schools, IReadOnlyCollection<int> knownSpellIds, bool allowDuplicate)` (signatures recopiées des services actuels).
 
-- [ ] **Étape 1 : tests** : `ExperiencePrefill_SurvivalAndWinningLeader` ; `Advance_SkillAlreadyKnown_Excluded` ;
+- [x] **Étape 1 : tests** : `ExperiencePrefill_SurvivalAndWinningLeader` ; `Advance_SkillAlreadyKnown_Excluded` ;
   `Promotion_HeroCapCountsPromotionsThisGame` ; `Promoted_InDraftOnce` (point de revue 3) ; `DuplicateSpell_DifficultyMinusOne`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 14 : vues et égalité
 

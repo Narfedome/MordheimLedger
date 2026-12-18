@@ -248,6 +248,39 @@ public class ExchangeServiceTests : IDisposable
         Assert.Equal(CatalogImportStatus.Identical, (await _bob.Exchange.PreviewAsync(share)).Catalog.Single(c => c.IsShared).Status);
     }
 
+    /// <summary>Franc-Tireur Personnalisé retouché chez l'expéditeur : le conflit d'import montre l'équipement fixe puis
+    /// chaque lot entre crochets, et une jointure sans groupe (règles spéciales) en simple liste triée.</summary>
+    [Fact]
+    public async Task EditedCustomHiredSword_Conflict_ShowsFixedGearThenEachLoadoutInBrackets()
+    {
+        var aliceEquipment = await _alice.Library.GetEquipmentItemsAsync("en");
+        int AliceId(string officialId) => aliceEquipment.Single(e => e.OfficialId == officialId).Id;
+        var aliceRules = await _alice.Library.GetSpecialRulesAsync("en");
+        var brute = new HiredSword
+        {
+            Name = "Brute de Wyrd",
+            Source = ContentSource.Custom,
+            StartingEquipmentIds = [AliceId("equipment.light-armour")],
+            StartingEquipmentChoices = [[AliceId("equipment.club"), AliceId("equipment.club")]],
+            SpecialRules = [aliceRules.Single(r => r.OfficialId == "rule.causes-fear")],
+        };
+        await _alice.Library.SaveHiredSwordAsync(brute, "en");
+        await _bob.Exchange.ImportAsync(await _alice.Exchange.ExportCatalogAsync([new CatalogItemRef(typeof(HiredSwordEntity), brute.Id)]));
+
+        brute.StartingEquipmentChoices = [[AliceId("equipment.sword"), AliceId("equipment.axe")], [AliceId("equipment.double-handed-weapon")]];
+        brute.SpecialRules = [.. brute.SpecialRules, aliceRules.Single(r => r.OfficialId == "rule.large-target")];
+        await _alice.Library.SaveHiredSwordAsync(brute, "en");
+        var edited = await _alice.Exchange.ExportCatalogAsync([new CatalogItemRef(typeof(HiredSwordEntity), brute.Id)]);
+
+        var conflict = (await _bob.Exchange.PreviewAsync(edited)).Catalog.Single(c => c.IsShared);
+
+        Assert.Equal(CatalogImportStatus.Conflict, conflict.Status);
+        var equipment = Assert.Single(conflict.Differences, d => d.Field == nameof(HiredSwordEquipmentEntity));
+        Assert.Equal(("Light Armour, [Axe, Sword], [Double-handed weapon]", "Light Armour, [Club, Club]"), (equipment.Official, equipment.Mine));
+        var rules = Assert.Single(conflict.Differences, d => d.Field == nameof(HiredSwordSpecialRuleEntity));
+        Assert.Equal(("Causes Fear, Large Target", "Causes Fear"), (rules.Official, rules.Mine));
+    }
+
     [Fact]
     public async Task CompactText_WithoutOfficialContent_ResolvesOfficialLocally_AndReportsWhatIsMissing()
     {

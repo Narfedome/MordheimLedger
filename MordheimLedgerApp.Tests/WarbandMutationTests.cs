@@ -149,15 +149,16 @@ public class WarbandMutationTests : IDisposable
         Assert.Equal(startingEquipment.Count, persisted.Equipment.Count);
     }
 
-    /// <summary>Lots d'équipement au choix d'un Franc-Tireur modifiés dans le Codex : relus tels quels, doublons et ordre
-    /// compris, l'équipement fixe à part ; l'entrée Officielle passe en Modifiée.</summary>
+    /// <summary>Équipement fixe et lots d'un Franc-Tireur modifiés dans le Codex : relus tels quels, doublons et ordre
+    /// compris (deux Épées fixes restent deux Épées) ; l'entrée Officielle passe en Modifiée.</summary>
     [Fact]
     public async Task SaveHiredSword_KeepsStartingEquipmentChoicesWithDuplicates_AndFlipsToModified()
     {
         var equipment = await _library.GetEquipmentItemsAsync("en");
         int Id(string officialId) => equipment.Single(e => e.OfficialId == officialId).Id;
         var pitFighter = (await _library.GetHiredSwordsAsync("en")).Single(h => h.Name == "Pit Fighter");
-        var fixedGear = pitFighter.StartingEquipmentIds.ToList();
+        var fixedGear = new List<int> { Id("equipment.sword"), Id("equipment.sword"), Id("equipment.helmet") };
+        pitFighter.StartingEquipmentIds = fixedGear;
         pitFighter.StartingEquipmentChoices = [[Id("equipment.sword"), Id("equipment.sword")], [Id("equipment.double-handed-weapon")]];
 
         await _library.SaveHiredSwordAsync(pitFighter, "en");
@@ -168,6 +169,24 @@ public class WarbandMutationTests : IDisposable
         Assert.Equal(2, reread.StartingEquipmentChoices.Count);
         Assert.Equal([Id("equipment.sword"), Id("equipment.sword")], reread.StartingEquipmentChoices[0]);
         Assert.Equal([Id("equipment.double-handed-weapon")], reread.StartingEquipmentChoices[1]);
+    }
+
+    /// <summary>Un lot vide (ajouté dans le Codex sans objet) n'est pas enregistré ; les lots suivants se renumérotent.</summary>
+    [Fact]
+    public async Task SaveHiredSword_DropsEmptyLoadout_AndRenumbersTheNextOnes()
+    {
+        var equipment = await _library.GetEquipmentItemsAsync("en");
+        int Id(string officialId) => equipment.Single(e => e.OfficialId == officialId).Id;
+        var pitFighter = (await _library.GetHiredSwordsAsync("en")).Single(h => h.Name == "Pit Fighter");
+        pitFighter.StartingEquipmentChoices = [[Id("equipment.sword")], [], [Id("equipment.axe")]];
+
+        await _library.SaveHiredSwordAsync(pitFighter, "en");
+
+        var reread = (await _library.GetHiredSwordsAsync("en")).Single(h => h.Id == pitFighter.Id);
+        Assert.Equal([[Id("equipment.sword")], [Id("equipment.axe")]], reread.StartingEquipmentChoices);
+        var choiceIndexes = (await _db.Connection.Table<HiredSwordEquipmentEntity>().Where(r => r.HiredSwordId == pitFighter.Id).ToListAsync())
+            .Select(r => r.ChoiceIndex).Where(i => i is not null).Distinct().Order();
+        Assert.Equal([0, 1], choiceIndexes);
     }
 
     /// <summary>Un lot de deux Épées donne bien deux Épées au Franc-Tireur engagé (l'engagement fusionnait les doublons).</summary>

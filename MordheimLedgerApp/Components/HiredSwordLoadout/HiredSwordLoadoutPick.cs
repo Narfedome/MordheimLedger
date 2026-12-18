@@ -21,7 +21,7 @@ public sealed record HiredSwordLoadoutPick(int? ChoiceIndex, List<EquipmentQuant
     /// <summary>Libellé d'une liste d'ids (« Gourdin x2 », « Épée, Hache ») ; un id absent du catalogue est ignoré.</summary>
     public static string Label(IEnumerable<int> ids, IReadOnlyCollection<EquipmentItem> catalogue)
     {
-        var known = ids.Where(id => catalogue.Any(e => e.Id == id)).ToList();
-        return string.Join(", ", EquipmentQuantityChip.GroupFrom(known, catalogue).Select(c => c.Name));
+        var items = HiredSwordLoadouts.Resolve(ids, catalogue);
+        return string.Join(", ", EquipmentQuantityChip.GroupFrom(items.Select(e => e.Id), items).Select(c => c.Name));
     }
 }

@@ -23,13 +23,15 @@ public static class HiredSwordLoadouts
         return ids;
     }
 
-    /// <summary>StartingEquipmentIds résolus contre le catalogue (un id absent du catalogue est ignoré).</summary>
-    public static List<EquipmentItem> StartingEquipment(HiredSword hiredSword, int? choiceIndex, IReadOnlyCollection<EquipmentItem> catalogue)
+    /// <summary>StartingEquipmentIds résolus contre le catalogue, voir Resolve.</summary>
+    public static List<EquipmentItem> StartingEquipment(HiredSword hiredSword, int? choiceIndex, IReadOnlyCollection<EquipmentItem> catalogue) =>
+        Resolve(StartingEquipmentIds(hiredSword, choiceIndex), catalogue);
+
+    /// <summary>Objets du catalogue désignés par une liste d'ids, dans l'ordre et doublons compris (deux Épées = deux
+    /// objets) ; un id absent du catalogue est ignoré. Sert aussi au Codex (équipement fixe et lots en édition).</summary>
+    public static List<EquipmentItem> Resolve(IEnumerable<int> ids, IReadOnlyCollection<EquipmentItem> catalogue)
     {
         var byId = catalogue.ToDictionary(e => e.Id);
-        return StartingEquipmentIds(hiredSword, choiceIndex)
-            .Where(byId.ContainsKey)
-            .Select(id => byId[id])
-            .ToList();
+        return ids.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
     }
 }

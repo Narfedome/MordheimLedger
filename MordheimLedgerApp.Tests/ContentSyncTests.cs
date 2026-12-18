@@ -395,4 +395,26 @@ public class ContentSyncTests : IAsyncLifetime
         Assert.Equal(ContentSource.Modified, ogre.Source);
         Assert.Equal([[sword.Id, sword.Id]], ogre.StartingEquipmentChoices);
     }
+    /// <summary>« Versions à départager » d'un Franc-Tireur Modifié : l'équipement fixe d'abord, puis chaque lot entre
+    /// crochets dans l'ordre des lots ; une jointure sans groupe (règles spéciales) garde sa simple liste triée.</summary>
+    [Fact]
+    public async Task HiredSwordLoadouts_Conflict_ShowsFixedGearThenEachLoadoutInBrackets()
+    {
+        var sword = await LocalItemAsync("equipment.sword");
+        var mine = await LocalHiredSwordAsync("hiredsword.ogre-bodyguard");
+        mine.StartingEquipmentChoices = [[sword.Id, sword.Id]];
+        mine.SpecialRules = mine.SpecialRules.Where(r => r.OfficialId == "rule.causes-fear").ToList();
+        await _library.SaveHiredSwordAsync(mine, "en");
+        await SwapOgreFirstAndLastLoadoutsInSeedAsync();
+        await SyncAsync();
+
+        var conflict = Assert.Single(await _local.GetContentConflictsAsync(OpenSeed, "en"));
+
+        var equipment = Assert.Single(conflict.Differences, d => d.Field == nameof(HiredSwordEquipmentEntity));
+        Assert.Equal("Light Armour, [Double-handed weapon], [Sword, Sword], [Axe, Axe], [Axe, Sword], [Club, Sword], [Axe, Club], [Club, Club]",
+            equipment.Official);
+        Assert.Equal("Light Armour, [Sword, Sword]", equipment.Mine);
+        var rules = Assert.Single(conflict.Differences, d => d.Field == nameof(HiredSwordSpecialRuleEntity));
+        Assert.Equal(("Causes Fear, Large Target", "Causes Fear"), (rules.Official, rules.Mine));
+    }
 }

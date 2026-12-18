@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Library.HiredSwords.CreateEdit;
 using MordheimLedgerApp.Services;
@@ -174,11 +175,10 @@ public partial class HiredSwordViewModel : BaseViewModel
             MagicSchool = s.MagicSchool
         };
 
-        var initialEquipment = _equipmentItems.Where(e => s.StartingEquipmentIds.Contains(e.Id)).ToList();
-        // Lots résolus id par id : un doublon (deux Épées) reste deux objets.
-        var equipmentById = _equipmentItems.ToDictionary(e => e.Id);
+        // Résolus id par id : un doublon (deux Épées) reste deux objets, dans l'équipement fixe comme dans les lots.
+        var initialEquipment = HiredSwordLoadouts.Resolve(s.StartingEquipmentIds, _equipmentItems);
         var initialChoices = s.StartingEquipmentChoices
-            .Select(choice => (IReadOnlyList<EquipmentItem>)choice.Where(equipmentById.ContainsKey).Select(id => equipmentById[id]).ToList())
+            .Select(choice => (IReadOnlyList<EquipmentItem>)HiredSwordLoadouts.Resolve(choice, _equipmentItems))
             .ToList();
         var dialogViewModel = new HiredSwordEditDialogViewModel(copy, Loc["HiredSwordEditTitle"],
             _warbandPicker, _equipmentPicker, _specialRulePicker, _magicSchoolPicker, _detailDialogs, _libraryService, _warbandArchetypes, initialEquipment, initialChoices);

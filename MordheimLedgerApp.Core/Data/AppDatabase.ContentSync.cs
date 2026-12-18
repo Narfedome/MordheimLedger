@@ -457,16 +457,9 @@ public partial class AppDatabase
             };
         }
 
-        /// <summary>Noms des lignes visées, triés ; chaque groupe (GroupColumn) suit entre crochets, dans l'ordre des groupes.</summary>
-        public string DisplayJoin(OwnedJoin join, int ownerId, string languageCode)
-        {
-            var links = JoinedLinks(join, ownerId).ToList();
-            string Names(IEnumerable<JoinLink> part) =>
-                string.Join(", ", part.Select(l => NameOf(join.Other, l.Other, languageCode)).Order(StringComparer.CurrentCulture));
-            var groups = links.Where(l => l.Group is not null).GroupBy(l => l.Group!.Value).OrderBy(g => g.Key).Select(g => $"[{Names(g)}]");
-            var ungrouped = links.Where(l => l.Group is null).ToList();
-            return string.Join(", ", (ungrouped.Count > 0 ? [Names(ungrouped)] : Array.Empty<string>()).Concat(groups));
-        }
+        /// <summary>Noms des lignes visées, voir JoinGroups.Display.</summary>
+        public string DisplayJoin(OwnedJoin join, int ownerId, string languageCode) =>
+            JoinGroups.Display(JoinedLinks(join, ownerId).Select(l => (NameOf(join.Other, l.Other, languageCode), l.Group)));
 
         private string NameOf(Type table, int? id, string languageCode) =>
             id is { } value && value != 0 && Rows[table].TryGetValue(value, out var row)
@@ -501,13 +494,10 @@ public partial class AppDatabase
             var id = (int)mapping.PK.GetValue(row);
             foreach (var join in OfficialContentSchema.Joins.Where(j => j.Owner == table.Type))
                 text.Append(join.Type.Name).Append('=')
-                    .AppendJoin(',', JoinedLinks(join, id).Select(link => Reference(join.Other, link.Other) + GroupSuffix(link.Group)).Order(StringComparer.Ordinal))
+                    .AppendJoin(',', JoinedLinks(join, id).Select(link => JoinGroups.Value(Reference(join.Other, link.Other), link.Group)).Order(StringComparer.Ordinal))
                     .Append('\u001f');
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
         }
-
-        /// <summary>"@k" pour une ligne du groupe k, rien hors groupe (empreintes inchangées pour les jointures sans groupe).</summary>
-        private static string GroupSuffix(int? group) => group is { } g ? "@" + g.ToString(CultureInfo.InvariantCulture) : string.Empty;
 
         /// <summary>OfficialId de la ligne visée ; "#id" pour une ligne personnalisée (jamais égale à une
         /// référence de la seed, donc toujours vue comme une différence).</summary>

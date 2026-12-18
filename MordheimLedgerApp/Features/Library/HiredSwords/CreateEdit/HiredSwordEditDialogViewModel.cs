@@ -80,7 +80,7 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
     public ObservableCollection<EquipmentItem> StartingEquipment { get; }
 
     /// <summary>Lots au choix, en plus de StartingEquipment (Garde du Corps Ogre : deux Gourdins, deux Épées...) - recopiés
-    /// sur Item.StartingEquipmentChoices à la sauvegarde, sans les lots vides.</summary>
+    /// sur Item.StartingEquipmentChoices à la sauvegarde.</summary>
     public ObservableCollection<StartingEquipmentChoiceEditRow> StartingEquipmentChoices { get; }
 
     public bool HasNoStartingEquipmentChoices => StartingEquipmentChoices.Count == 0;
@@ -142,12 +142,9 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
         // warbandArchetypeId: 0 - aucune bande réelle n'est concernée par l'équipement de départ d'un
         // Franc-Tireur (jamais recruté), ce qui limite le picker aux objets communs/non-restreints -
         // suffisant pour Morgenstern/Casque/Gantelet à pointes, tous non-restreints.
-        var picked = await _equipmentPicker.PickEquipmentAsync(warbandArchetypeId: 0);
-        foreach (var equipmentItem in picked)
-        {
-            if (StartingEquipment.Any(i => i.Id == equipmentItem.Id)) continue;
+        // Un objet déjà présent s'ajoute une fois de plus (deux Épées), comme dans les lots.
+        foreach (var equipmentItem in await _equipmentPicker.PickEquipmentAsync(warbandArchetypeId: 0))
             StartingEquipment.Add(equipmentItem);
-        }
     }
 
     [RelayCommand]
@@ -242,8 +239,8 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
         if (int.TryParse(MovementInput, out var movement)) Item.Movement = movement;
         Item.AllowedSkillCategories = SkillCategoryOptions.Where(o => o.IsChecked).Select(o => o.Category).ToList();
         Item.StartingEquipmentIds = StartingEquipment.Select(e => e.Id).ToList();
-        Item.StartingEquipmentChoices = StartingEquipmentChoices.Where(c => c.Items.Count > 0)
-            .Select(c => c.Items.Select(e => e.Id).ToList()).ToList();
+        // Un lot vide est écarté à l'enregistrement (LibraryService.SaveHiredSwordAsync).
+        Item.StartingEquipmentChoices = StartingEquipmentChoices.Select(c => c.Items.Select(e => e.Id).ToList()).ToList();
         Item.RestrictedToWarbandArchetypeIds = WarbandRestriction.SelectedIds;
         Item.SpecialRules = SpecialRules.ToList();
         Item.MagicSchool = MagicSchools.FirstOrDefault();

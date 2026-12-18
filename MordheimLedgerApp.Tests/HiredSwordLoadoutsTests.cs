@@ -57,4 +57,11 @@ public class HiredSwordLoadoutsTests
         Assert.Equal(0, HiredSwordLoadouts.EffectiveChoiceIndex(Ogre(), 7));
         Assert.Equal(2, HiredSwordLoadouts.EffectiveChoiceIndex(Ogre(), 2));
     }
+    [Fact]
+    public void Resolve_KeepsDuplicatesAndOrder_AndSkipsUnknownIds()
+    {
+        var items = HiredSwordLoadouts.Resolve([Sword.Id, 99, Sword.Id, Club.Id], Catalogue);
+
+        Assert.Equal(["Sword", "Sword", "Club"], Names(items));
+    }
 }

@@ -560,11 +560,10 @@ public partial class AppDatabase
             await _db.InsertAsync(entity);
 
             foreach (var itemOfficialId in hs.StartingEquipmentIds)
-            {
-                if (!_equipmentIdsByOfficialId.TryGetValue(itemOfficialId, out var itemId))
-                    throw new InvalidOperationException($"HiredSwords.json references unknown equipment '{itemOfficialId}'");
-                await _db.InsertAsync(new HiredSwordEquipmentEntity { HiredSwordId = entity.Id, EquipmentItemId = itemId });
-            }
+                await _db.InsertAsync(new HiredSwordEquipmentEntity { HiredSwordId = entity.Id, EquipmentItemId = HiredSwordEquipmentId(itemOfficialId) });
+            for (var choiceIndex = 0; choiceIndex < hs.StartingEquipmentChoices.Count; choiceIndex++)
+                foreach (var itemOfficialId in hs.StartingEquipmentChoices[choiceIndex])
+                    await _db.InsertAsync(new HiredSwordEquipmentEntity { HiredSwordId = entity.Id, EquipmentItemId = HiredSwordEquipmentId(itemOfficialId), ChoiceIndex = choiceIndex });
 
             foreach (var sr in hs.SpecialRules)
             {
@@ -576,6 +575,11 @@ public partial class AppDatabase
                 _pendingSharedRestrictions.Add(new PendingSharedRestriction(SharedRestrictionKind.HiredSword, entity.Id, hsWarbandIds));
         }
     }
+
+    private int HiredSwordEquipmentId(string itemOfficialId) =>
+        _equipmentIdsByOfficialId.TryGetValue(itemOfficialId, out var itemId)
+            ? itemId
+            : throw new InvalidOperationException($"HiredSwords.json references unknown equipment '{itemOfficialId}'");
 
     /// <summary>Plain insert, no dedup - the only source of DramatisPersona data in the seed pipeline.
     /// Runs AFTER all 15 SeedWarbandFromJsonAsync calls (unlike SeedHiredSwordsAsync, which runs before

@@ -63,6 +63,12 @@ public class HiredSword
     /// Helmet, Spiked gauntlet), resolved via HiredSwordEquipmentEntity.</summary>
     public List<int> StartingEquipmentIds { get; set; } = new();
 
+    /// <summary>Lots d'équipement au choix, en plus de StartingEquipmentIds (Garde du Corps Ogre : deux Gourdins, deux
+    /// Épées... ou une Arme à deux mains) : le joueur en prend un à l'engagement, le premier par défaut. Un id présent deux
+    /// fois dans un lot = deux exemplaires. Vide = pas de choix. Stocké dans HiredSwordEquipmentEntity (ChoiceIndex) -
+    /// voir Core.Rules.HiredSwordLoadouts.</summary>
+    public List<List<int>> StartingEquipmentChoices { get; set; } = new();
+
     /// <summary>Empty = hireable by every warband. Non-empty = these WarbandArchetype ids only (e.g. Pit
     /// Fighter: every warband except Undead and Skaven) - same Include/Exclude semantics/UI as Skill/
     /// Mutation/EquipmentItem (see WarbandRestrictionEditor).</summary>

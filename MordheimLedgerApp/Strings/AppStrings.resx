@@ -1023,6 +1023,33 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   <data name="HiredSwordNoMagicSchool" xml:space="preserve">
     <value>Aucune (pas un lanceur de sorts)</value>
   </data>
+  <data name="HiredSwordStartingEquipmentChoicesPh" xml:space="preserve">
+    <value>Équipements au choix</value>
+  </data>
+  <data name="HiredSwordStartingEquipmentChoicesHint" xml:space="preserve">
+    <value>Aucun : l'équipement de départ est fixe.</value>
+  </data>
+  <data name="HiredSwordStartingEquipmentOneOfPh" xml:space="preserve">
+    <value>+ un lot au choix</value>
+  </data>
+  <data name="HiredSwordStartingEquipmentChoiceTitle" xml:space="preserve">
+    <value>Lot {0}</value>
+  </data>
+  <data name="HiredSwordAddStartingEquipmentChoice" xml:space="preserve">
+    <value>Ajouter un lot</value>
+  </data>
+  <data name="HiredSwordRemoveStartingEquipmentChoice" xml:space="preserve">
+    <value>Supprimer le lot</value>
+  </data>
+  <data name="HiredSwordAddToStartingEquipmentChoice" xml:space="preserve">
+    <value>Ajouter un objet au lot</value>
+  </data>
+  <data name="HiredSwordLoadoutAlways" xml:space="preserve">
+    <value>Toujours : {0}</value>
+  </data>
+  <data name="HiredSwordLoadoutChange" xml:space="preserve">
+    <value>Changer l'équipement</value>
+  </data>
   <data name="DramatisPersonaAlternativePaymentItemPh" xml:space="preserve">
     <value>Objet de paiement alternatif</value>
   </data>

@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MordheimLedgerApp.Components;
 using MordheimLedgerApp.Core.Models.Library;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
@@ -67,7 +68,32 @@ public partial class EndOfGamePageViewModel
             if (value is null || !AvailableHiredSwordRecruitOptions.Contains(value)) return;
             if (!SetProperty(ref selectedNewHiredSwordOption, value)) return;
             SelectedNewHiredSword = value.HiredSword;
+            NewHiredSwordLoadout = null;
+            if (value.HiredSword is { StartingEquipmentChoices.Count: > 0 } hiredSword) _ = AskNewHiredSwordLoadoutAsync(hiredSword);
         }
+    }
+
+    /// <summary>Lot d'équipement du Franc-Tireur choisi ci-dessus (s'il en a) - null sinon.</summary>
+    [ObservableProperty]
+    private HiredSwordLoadoutPick? newHiredSwordLoadout;
+
+    /// <summary>Juste après le choix d'un Franc-Tireur qui a des lots : ✕ revient à « Aucun », comme s'il n'avait pas été
+    /// choisi.</summary>
+    private async Task AskNewHiredSwordLoadoutAsync(HiredSword hiredSword)
+    {
+        var loadout = await ChooseHiredSwordLoadoutAsync(hiredSword, _localizedEquipmentCatalog);
+        if (SelectedNewHiredSword != hiredSword) return;
+        if (loadout is null) SelectedNewHiredSwordOption = AvailableHiredSwordRecruitOptions[0];
+        else NewHiredSwordLoadout = loadout;
+    }
+
+    /// <summary>« Changer l'équipement » : rouvre le choix du lot ; ✕ garde l'actuel.</summary>
+    [RelayCommand]
+    private async Task ChangeNewHiredSwordLoadout()
+    {
+        if (SelectedNewHiredSword is not { } hiredSword) return;
+        var loadout = await ChooseHiredSwordLoadoutAsync(hiredSword, _localizedEquipmentCatalog, NewHiredSwordLoadout?.ChoiceIndex);
+        if (loadout is not null && SelectedNewHiredSword == hiredSword) NewHiredSwordLoadout = loadout;
     }
 
     private bool HasAnyHiredSwordRelevance => LivingHiredSwordUpkeepEntries.Any() || AvailableHiredSwordsToRecruit.Count > 0;

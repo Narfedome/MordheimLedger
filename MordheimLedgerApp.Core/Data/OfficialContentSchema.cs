@@ -12,8 +12,14 @@ internal sealed record CatalogTable(Type Type, string[] TranslationColumns,
 
 /// <summary>Table de jointure entre deux lignes du catalogue, rattachée à son PROPRIÉTAIRE : la ligne dont
 /// l'éditeur réécrit la jointure à la sauvegarde (LibraryService.SaveXxxAsync) - donc celle qui passe en
-/// Modifié si le joueur y touche. La synchro ne réécrit la jointure que d'un propriétaire resté Officiel.</summary>
-internal sealed record OwnedJoin(Type Type, string OwnerColumn, Type Owner, string OtherColumn, Type Other);
+/// Modifié si le joueur y touche. La synchro ne réécrit la jointure que d'un propriétaire resté Officiel.
+/// GroupColumn : colonne entière facultative qui range les lignes en groupes (HiredSwordEquipmentEntity.ChoiceIndex : null =
+/// équipement fixe, k = lot au choix n° k) - recopiée par la synchro et le format d'échange, comptée dans l'empreinte.
+/// Les doublons (deux lignes vers la même cible) sont gardés partout.</summary>
+internal sealed record OwnedJoin(Type Type, string OwnerColumn, Type Owner, string OtherColumn, Type Other, string? GroupColumn = null);
+
+/// <summary>Une ligne de jointure : la ligne visée et son groupe (null hors GroupColumn ou hors groupe).</summary>
+internal readonly record struct JoinLink(int Other, int? Group);
 
 /// <summary>Carte du contenu officiel synchronisable. L'Exploration n'y figure pas : elle est reconstruite
 /// en entier depuis le JSON à chaque lancement (AppDatabase.ResyncExplorationResultsAsync).
@@ -67,7 +73,7 @@ internal static class OfficialContentSchema
         new(typeof(WarbandArchetypeMutationEntity), "MutationId", typeof(MutationEntity), "WarbandArchetypeId", typeof(WarbandArchetypeEntity)),
         new(typeof(InjurySpecialRuleEntity), "InjuryId", typeof(InjuryEntity), "SpecialRuleId", typeof(SpecialRuleEntity)),
         new(typeof(WarbandArchetypeHiredSwordEntity), "HiredSwordId", typeof(HiredSwordEntity), "WarbandArchetypeId", typeof(WarbandArchetypeEntity)),
-        new(typeof(HiredSwordEquipmentEntity), "HiredSwordId", typeof(HiredSwordEntity), "EquipmentItemId", typeof(EquipmentItemEntity)),
+        new(typeof(HiredSwordEquipmentEntity), "HiredSwordId", typeof(HiredSwordEntity), "EquipmentItemId", typeof(EquipmentItemEntity), "ChoiceIndex"),
         new(typeof(HiredSwordSpecialRuleEntity), "HiredSwordId", typeof(HiredSwordEntity), "SpecialRuleId", typeof(SpecialRuleEntity)),
         new(typeof(WarbandArchetypeDramatisPersonaEntity), "DramatisPersonaId", typeof(DramatisPersonaEntity), "WarbandArchetypeId", typeof(WarbandArchetypeEntity)),
         new(typeof(DramatisPersonaSpecialRuleEntity), "DramatisPersonaId", typeof(DramatisPersonaEntity), "SpecialRuleId", typeof(SpecialRuleEntity)),

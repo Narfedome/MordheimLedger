@@ -355,11 +355,12 @@ public partial class AppDatabase
         {
             var joinMapping = seed.Mappings[join.Type];
             await _db.ExecuteAsync($"DELETE FROM \"{joinMapping.TableName}\" WHERE \"{join.OwnerColumn}\" = ?", localId);
-            foreach (var other in seed.JoinedIds(join, seedId))
+            foreach (var link in seed.JoinedLinks(join, seedId))
             {
                 var joinRow = Activator.CreateInstance(join.Type)!;
                 joinMapping.FindColumn(join.OwnerColumn).SetValue(joinRow, localId);
-                joinMapping.FindColumn(join.OtherColumn).SetValue(joinRow, MapId(join.Other, other));
+                joinMapping.FindColumn(join.OtherColumn).SetValue(joinRow, MapId(join.Other, link.Other));
+                if (join.GroupColumn is { } groupColumn) joinMapping.FindColumn(groupColumn).SetValue(joinRow, link.Group);
                 await _db.InsertAsync(joinRow);
             }
         }
@@ -390,7 +391,7 @@ public partial class AppDatabase
         public Dictionary<Type, Dictionary<int, object>> Rows { get; } = new();
         public Dictionary<Type, Dictionary<string, int>> IdByOfficialId { get; } = new();
         private readonly Dictionary<string, SortedDictionary<string, string>> _translations = new();
-        private readonly Dictionary<Type, ILookup<int, int>> _joins = new();
+        private readonly Dictionary<Type, ILookup<int, JoinLink>> _joins = new();
 
         public static async Task<ContentSnapshot> LoadAsync(SQLiteAsyncConnection connection)
         {
@@ -413,8 +414,9 @@ public partial class AppDatabase
                 snapshot.Mappings[join.Type] = mapping;
                 var owner = mapping.FindColumn(join.OwnerColumn);
                 var other = mapping.FindColumn(join.OtherColumn);
+                var group = join.GroupColumn is { } groupColumn ? mapping.FindColumn(groupColumn) : null;
                 snapshot._joins[join.Type] = (await connection.QueryAsync(mapping, $"SELECT * FROM \"{mapping.TableName}\""))
-                    .ToLookup(r => (int)owner.GetValue(r), r => (int)other.GetValue(r));
+                    .ToLookup(r => (int)owner.GetValue(r), r => new JoinLink((int)other.GetValue(r), (int?)group?.GetValue(r)));
             }
             foreach (var t in await connection.Table<TranslationEntity>().ToListAsync())
             {
@@ -427,7 +429,7 @@ public partial class AppDatabase
 
         public string? OfficialIdOf(Type table, object row) => (string?)Mappings[table].FindColumn("OfficialId").GetValue(row);
 
-        public IEnumerable<int> JoinedIds(OwnedJoin join, int ownerId) => _joins[join.Type][ownerId];
+        public IEnumerable<JoinLink> JoinedLinks(OwnedJoin join, int ownerId) => _joins[join.Type][ownerId];
 
         /// <summary>Texte d'une clé de traduction dans languageCode, repli sur l'anglais.</summary>
         public string Text(string? key, string languageCode)
@@ -455,8 +457,9 @@ public partial class AppDatabase
             };
         }
 
+        /// <summary>Noms des lignes visées, voir JoinGroups.Display.</summary>
         public string DisplayJoin(OwnedJoin join, int ownerId, string languageCode) =>
-            string.Join(", ", JoinedIds(join, ownerId).Select(id => NameOf(join.Other, id, languageCode)).Order(StringComparer.CurrentCulture));
+            JoinGroups.Display(JoinedLinks(join, ownerId).Select(l => (NameOf(join.Other, l.Other, languageCode), l.Group)));
 
         private string NameOf(Type table, int? id, string languageCode) =>
             id is { } value && value != 0 && Rows[table].TryGetValue(value, out var row)
@@ -491,7 +494,7 @@ public partial class AppDatabase
             var id = (int)mapping.PK.GetValue(row);
             foreach (var join in OfficialContentSchema.Joins.Where(j => j.Owner == table.Type))
                 text.Append(join.Type.Name).Append('=')
-                    .AppendJoin(',', JoinedIds(join, id).Select(other => Reference(join.Other, other)).Order(StringComparer.Ordinal))
+                    .AppendJoin(',', JoinedLinks(join, id).Select(link => JoinGroups.Value(Reference(join.Other, link.Other), link.Group)).Order(StringComparer.Ordinal))
                     .Append('\u001f');
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
         }

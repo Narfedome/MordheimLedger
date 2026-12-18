@@ -128,6 +128,29 @@ public abstract partial class BaseViewModel : ObservableObject
         return ShowDialogAsync(popup);
     }
 
+    /// <summary>Choix du lot d'équipement d'un Franc-Tireur qu'on engage (assistant de création, Fin de partie, Exploration) :
+    /// une ligne par lot, rappel de l'équipement fixe en tête, le lot courant (le premier par défaut) en évidence. Null = ✕,
+    /// le Franc-Tireur n'est pas engagé. Sans lots, rien n'est demandé : l'équipement fixe est renvoyé tel quel.</summary>
+    protected async Task<Components.HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(Core.Models.Library.HiredSword hiredSword,
+        IReadOnlyCollection<Core.Models.Library.EquipmentItem> catalogue, int? currentChoiceIndex = null)
+    {
+        var choiceIndex = currentChoiceIndex;
+        if (hiredSword.StartingEquipmentChoices.Count > 0)
+        {
+            var highlighted = Core.Rules.HiredSwordLoadouts.EffectiveChoiceIndex(hiredSword, currentChoiceIndex);
+            var options = new List<ActionSheetOption>();
+            if (hiredSword.StartingEquipmentIds.Count > 0)
+                options.Add(new ActionSheetOption(-1, string.Format(Loc["HiredSwordLoadoutAlways"],
+                    Components.HiredSwordLoadoutPick.Label(hiredSword.StartingEquipmentIds, catalogue)), IsHeader: true));
+            options.AddRange(hiredSword.StartingEquipmentChoices.Select((choice, index) =>
+                new ActionSheetOption(index, Components.HiredSwordLoadoutPick.Label(choice, catalogue), IsSelected: index == highlighted)));
+
+            choiceIndex = await ShowActionSheetIndexAsync(Loc["HiredSwordStartingEquipmentPh"], options);
+            if (choiceIndex < 0) return null;
+        }
+        return Components.HiredSwordLoadoutPick.For(hiredSword, choiceIndex, catalogue);
+    }
+
     /// <summary>Pre-built option list variant - lets a caller mix in non-selectable header rows.</summary>
     protected Task<int> ShowActionSheetIndexAsync(string title, IEnumerable<ActionSheetOption> options)
     {

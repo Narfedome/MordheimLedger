@@ -184,6 +184,35 @@ public class DataServiceTests : IClassFixture<SeededDatabaseFixture>
         Assert.DoesNotContain(warbands.Single(w => w.Name == "Skaven of Clan Eshin").Id, pitFighter.RestrictedToWarbandArchetypeIds);
     }
 
+    /// <summary>Équipement au choix du livre : l'Ogre a son Armure légère en fixe puis deux Gourdins/Épées/Haches mélangés
+    /// ou une Arme à deux mains (les deux Gourdins en premier, l'équipement qu'il avait avant les lots) ; le Tueur de
+    /// Trolls n'a rien de fixe, deux Haches ou une Arme à deux mains.</summary>
+    [Fact]
+    public async Task HiredSwords_SeedStartingEquipmentChoices_ForOgreAndTrollSlayer()
+    {
+        var hiredSwords = await _library.GetHiredSwordsAsync("en");
+        var officialIdById = (await _library.GetEquipmentItemsAsync("en")).ToDictionary(e => e.Id, e => e.OfficialId);
+        List<string?> Officials(IEnumerable<int> ids) => ids.Select(id => officialIdById[id]).ToList();
+
+        var ogre = Assert.Single(hiredSwords, h => h.OfficialId == "hiredsword.ogre-bodyguard");
+        Assert.Equal(["equipment.light-armour"], Officials(ogre.StartingEquipmentIds));
+        Assert.Equal(
+        [
+            ["equipment.club", "equipment.club"],
+            ["equipment.sword", "equipment.sword"],
+            ["equipment.axe", "equipment.axe"],
+            ["equipment.sword", "equipment.axe"],
+            ["equipment.sword", "equipment.club"],
+            ["equipment.axe", "equipment.club"],
+            ["equipment.double-handed-weapon"],
+        ], ogre.StartingEquipmentChoices.Select(Officials).ToList());
+
+        var slayer = Assert.Single(hiredSwords, h => h.OfficialId == "hiredsword.dwarf-troll-slayer");
+        Assert.Empty(slayer.StartingEquipmentIds);
+        Assert.Equal([["equipment.axe", "equipment.axe"], ["equipment.double-handed-weapon"]],
+            slayer.StartingEquipmentChoices.Select(Officials).ToList());
+    }
+
     /// <summary>"Pit Fighter" is the rulebook's English name for the Hired Sword type ("Franc-Tireur" in
     /// French is the CATEGORY name, not this specific archetype) - its own French name is "Gladiateur".</summary>
     [Fact]

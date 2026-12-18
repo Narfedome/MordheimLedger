@@ -369,7 +369,7 @@ public partial class EndOfGamePageViewModel
         if (SelectedNewHiredSword is { } hiredSword)
         {
             var localizedEquipment = await _libraryService.GetEquipmentItemsAsync(LocalizationService.Instance.Language);
-            var startingEquipment = localizedEquipment.Where(e => hiredSword.StartingEquipmentIds.Contains(e.Id)).ToList();
+            var startingEquipment = HiredSwordLoadouts.StartingEquipment(hiredSword, NewHiredSwordLoadout?.ChoiceIndex, localizedEquipment);
             var name = NewHiredSwordName.Trim();
 
             await sequence.HireAsync(Warband, hiredSword, name, startingEquipment);

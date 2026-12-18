@@ -103,6 +103,9 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
     /// <summary>Race du personnage (objets « Sans effet sur ») - voir RaceRules.</summary>
     public RaceChoice Race { get; }
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public HiredSwordEditDialogViewModel(HiredSword item, string title, IWarbandArchetypePickerService warbandPicker,
         IEquipmentPickerService equipmentPicker, ISpecialRulePickerService specialRulePicker, IMagicSchoolPickerService magicSchoolPicker,
         IDetailDialogService detailDialogs, ILibraryReader libraryService, IReadOnlyList<WarbandArchetype> allWarbandArchetypes,
@@ -110,6 +113,7 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item, libraryService);
         _equipmentPicker = equipmentPicker;
         _specialRulePicker = specialRulePicker;
         _magicSchoolPicker = magicSchoolPicker;

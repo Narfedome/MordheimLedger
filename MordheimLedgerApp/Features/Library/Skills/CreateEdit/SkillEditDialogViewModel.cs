@@ -64,12 +64,16 @@ public partial class SkillEditDialogViewModel : DialogViewModel<bool>
     public string RestrictedWarriorsHeaderText =>
         RestrictedWarriors.Count > 0 ? Loc["LibRestrictedToWarriorsPh"] : Loc["LibRestrictedToWarriorsHint"];
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public SkillEditDialogViewModel(Skill item, string title, IWarbandArchetypePickerService warbandPicker,
         IWarriorArchetypePickerService warriorPicker, IReadOnlyList<WarbandArchetype> allWarbandArchetypes,
         IReadOnlyList<WarriorArchetype> initialRestrictedWarriors, SkillEffectNames effectNames)
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item);
         _warriorPicker = warriorPicker;
 
         foreach (var category in Enum.GetValues<SkillCategory>())

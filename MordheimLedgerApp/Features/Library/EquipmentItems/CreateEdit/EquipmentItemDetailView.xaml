@@ -78,5 +78,6 @@
                                   ItemsSource="{Binding DisplayedSpecialRules}"
                                   IconGlyph="{x:Static icons:SolidFont.Scroll}"
                                   Command="{Binding ShowSpecialRuleDetailCommand}"/>
+        <components:PublicationLabel Item="{Binding Item}"/>
     </VerticalStackLayout>
 </ContentView>

@@ -55,6 +55,7 @@
                     <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                     <Editor Text="{Binding Item.Description}" HeightRequest="90"/>
                 </VerticalStackLayout>
+                <components:PublicationChoiceView Choice="{Binding Publication}"/>
 
                 <!-- Race (objets « Sans effet sur »), vide = non précisée. -->
                 <VerticalStackLayout Spacing="4">

@@ -3675,6 +3675,27 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   <data name="RaceOfWarband" xml:space="preserve">
     <value>Warband's race</value>
   </data>
+  <data name="PublicationPickerLabel" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="PublicationUnspecified" xml:space="preserve">
+    <value>Not specified</value>
+  </data>
+  <data name="PublicationGradeUnspecified" xml:space="preserve">
+    <value>Not specified</value>
+  </data>
+  <data name="PublicationOther" xml:space="preserve">
+    <value>Other…</value>
+  </data>
+  <data name="PublicationOtherTitle" xml:space="preserve">
+    <value>Other publication</value>
+  </data>
+  <data name="PublicationOtherMessage" xml:space="preserve">
+    <value>Publication title, as printed in the official material.</value>
+  </data>
+  <data name="PublicationLine" xml:space="preserve">
+    <value>Source: {0}</value>
+  </data>
   <data name="RaceUnspecified" xml:space="preserve">
     <value>Not specified</value>
   </data>

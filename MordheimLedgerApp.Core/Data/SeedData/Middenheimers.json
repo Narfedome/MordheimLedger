@@ -1,5 +1,6 @@
 {
   "id": "warband.middenheimers",
+  "publication": "Mordheim Rulebook",
   "grade": "Core",
   "raceId": "race.human",
   "imagePath": "middenheimers_mercenaries.jpg",
@@ -213,6 +214,8 @@
   "equipment": [
     {
       "id": "equipment.wolfcloak",
+      "publication": "Opulent Goods, Mordheim Annual 2002, Border Town Burning",
+      "grade": "Grade1b",
       "name": {
         "en": "Wolfcloak",
         "fr": "Cape de loup"

@@ -1,5 +1,22 @@
 namespace MordheimLedgerApp.Core.Data;
 
+/// <summary>Publication d'origine d'une entrée de seed ("publication" + "grade" dans le JSON, grade = nom d'un
+/// membre de PublicationGrade, ex. "Grade1c"). Absente, l'entrée hérite de celle de son propriétaire : la bande
+/// pour ce que déclare un fichier de bande, l'école pour ses sorts, le Franc-Tireur ou le Dramatis Persona pour
+/// les règles qu'il crée. Les catalogues communs la déclarent entrée par entrée.</summary>
+public abstract class PublishedSeedData
+{
+    public string? Publication { get; set; }
+    public string? Grade { get; set; }
+
+    internal PublicationRef ResolvePublication(PublicationRef inherited) => new(
+        Publication ?? inherited.Publication,
+        Grade is { } grade ? Enum.Parse<Models.Library.PublicationGrade>(grade) : inherited.Grade);
+}
+
+/// <summary>Publication et grade résolus d'une entrée de seed (voir PublishedSeedData).</summary>
+internal readonly record struct PublicationRef(string? Publication, Models.Library.PublicationGrade? Grade);
+
 /// <summary>
 /// JSON shape for a warband's seed data (Data/SeedData/*.json, embedded resources). Genuinely common
 /// data (universal SpecialRules, the generic Equipment/Skill/Mutation pools, MagicSchools + their
@@ -26,8 +43,12 @@ public class WarbandSeedData
 
     /// <summary>Official quality/provenance tier (mordheimer.net's Core/1a/1b/1c/2a classification,
     /// the sole reference source retained for this - see CLAUDE.md). Matches
-    /// MordheimLedgerApp.Core.Models.Library.WarbandGrade member names exactly (e.g. "Grade1a").</summary>
-    public string Grade { get; set; } = nameof(Models.Library.WarbandGrade.Core);
+    /// MordheimLedgerApp.Core.Models.Library.PublicationGrade member names exactly (e.g. "Grade1a").</summary>
+    public string Grade { get; set; } = nameof(Models.Library.PublicationGrade.Core);
+
+    /// <summary>Publication de la bande (ex. "Mordheim Rulebook", "Town Cryer 6") - héritée, avec Grade, par
+    /// tout ce que ce fichier déclare sans source propre (voir PublishedSeedData).</summary>
+    public string? Publication { get; set; }
 
     /// <summary>Id reference into Data/SeedData/Races.json (e.g. "Human", "Skaven") - resolved
     /// once at seed time (see AppDatabase.SeedRacesAsync, seeded before any
@@ -91,7 +112,7 @@ public class WarbandSeedData
     public List<EquipmentListSeedData> EquipmentLists { get; set; } = new();
 }
 
-public class WarriorSeedData
+public class WarriorSeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>
@@ -181,7 +202,7 @@ public class WarriorSeedData
     public string? RaceId { get; set; }
 }
 
-public class EquipmentSeedData
+public class EquipmentSeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>
@@ -297,7 +318,7 @@ public class EquipmentListSeedData
     public List<string> ItemIds { get; set; } = new();
 }
 
-public class SpellSeedData
+public class SpellSeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>
@@ -313,7 +334,7 @@ public class SpellSeedData
 
 /// <summary>One magic school entry (see WarbandSeedData.MagicSchools) - find-or-created by id
 /// at seed time, same shape/rationale as SpecialRuleSeedData.</summary>
-public class MagicSchoolSeedData
+public class MagicSchoolSeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>
@@ -366,7 +387,7 @@ public class RacialProfileSeedData
 /// <summary>One named, reusable SpecialRule entry (see WarbandSeedData.SpecialRules/WarriorSeedData.
 /// SpecialRules) - find-or-created by id at seed time so the same rule attached across
 /// multiple warbands/warrior types resolves to a single shared catalog row instead of duplicate text.</summary>
-public class SpecialRuleSeedData
+public class SpecialRuleSeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>
@@ -405,7 +426,7 @@ public class SpecialRuleSeedData
 /// WarbandSeedData.Mutations. Most entries are shared verbatim across Chaos-adjacent warbands
 /// (RestrictedToThisWarband false); some warbands add their own exclusive entries instead (e.g.
 /// Kermesse du Chaos's Nurgle-themed Bénédictions).</summary>
-public class MutationSeedData
+public class MutationSeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>
@@ -427,7 +448,7 @@ public class MutationSeedData
 
 /// <summary>One Skill catalog entry - either from the common pool (Data/SeedData/Skills.json, always
 /// unrestricted) or a warband's own special-skill table (WarbandSeedData.Skills).</summary>
-public class SkillSeedData
+public class SkillSeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>
@@ -468,7 +489,7 @@ public class SkillSeedData
 
 /// <summary>One Hired Sword catalog entry (Data/SeedData/HiredSwords.json, always common - no per-band
 /// file declares its own, unlike Skill/Mutation). See Models.Library.HiredSword.</summary>
-public class HiredSwordSeedData
+public class HiredSwordSeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>
@@ -528,7 +549,7 @@ public class HiredSwordSeedData
 /// Models.Library.DramatisPersona for why this is a separate, deliberately smaller shape than
 /// HiredSwordSeedData (no AllowedSkillCategories/StartingEquipmentIds: these characters don't advance
 /// or shop, their gear/skills stay part of Description).</summary>
-public class DramatisPersonaSeedData
+public class DramatisPersonaSeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>
@@ -613,7 +634,7 @@ public class DramatisPersonaSeedData
 
 /// <summary>One row of the rulebook's Serious Injuries charts (Data/SeedData/Injuries.json, common to
 /// every warband - not declared per-band). See Injury.Category/RollRange.</summary>
-public class InjurySeedData
+public class InjurySeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>
@@ -770,7 +791,7 @@ public class ExplorationOutcomeSeedData
 /// <summary>One magic school plus its full spell table (Data/SeedData/MagicSchools.json only) - the
 /// explicit owner of a school's spells, referenced by warband files via WarbandSeedData.MagicSchools
 /// (name-only, no Description, no Spells) to link a spellcaster without redeclaring the table.</summary>
-public class MagicSchoolWithSpellsSeedData
+public class MagicSchoolWithSpellsSeedData : PublishedSeedData
 {
     /// <summary>Identifiant stable (slug, ex. "equipment.sword") - jamais modifié une fois publié, même si
     /// l'entrée est renommée. Toute référence entre fichiers de seed passe par lui, jamais par un nom.</summary>

@@ -1,5 +1,6 @@
 {
   "id": "warband.sisters-of-sigmar",
+  "publication": "Mordheim Rulebook",
   "grade": "Core",
   "raceId": "race.human",
   "imagePath": "sisters_of_sigmar.jpg",
@@ -281,6 +282,8 @@
   "equipment": [
     {
       "id": "equipment.sigmarite-warhammer",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Sigmarite Warhammer",
         "fr": "Marteau de Guerre Sigmarite"
@@ -319,6 +322,8 @@
     },
     {
       "id": "equipment.steel-whip",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Steel Whip",
         "fr": "Fouet d'Acier"
@@ -357,6 +362,8 @@
     },
     {
       "id": "equipment.blessed-water",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Blessed Water",
         "fr": "Eau Bénite"
@@ -395,6 +402,8 @@
     },
     {
       "id": "equipment.holy-relic",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Holy Relic",
         "fr": "Relique Sacrée"
@@ -429,6 +438,8 @@
     },
     {
       "id": "equipment.holy-tome",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Holy Tome",
         "fr": "Livre Saint"

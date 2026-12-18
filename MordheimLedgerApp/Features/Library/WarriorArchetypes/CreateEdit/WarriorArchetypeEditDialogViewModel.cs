@@ -116,11 +116,15 @@ public partial class WarriorArchetypeEditDialogViewModel : DialogViewModel<bool>
     [ObservableProperty]
     private bool neverGainsExperience;
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public WarriorArchetypeEditDialogViewModel(WarriorArchetype item, string title, ISpecialRulePickerService specialRulePicker,
         IReadOnlyList<EquipmentList> allEquipmentLists, ILibraryReader libraryService, IReadOnlyList<RacialProfile> allRacialProfiles)
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item, libraryService);
         _specialRulePicker = specialRulePicker;
         _libraryService = libraryService;
         SpecialRules = new ObservableCollection<SpecialRule>(item.SpecialRules);

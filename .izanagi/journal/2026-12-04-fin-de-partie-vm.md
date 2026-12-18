@@ -186,3 +186,11 @@ Tâche 13 : mineur : la projection des ExplorationAdvanceRolls d'un guerrier non
 Tâche 13 : terminée (commits 5be2f8d..0799ce9, 4 constats notés)
 Tâche 14 : mineur : Jugement — WarbandDraftComparison apparie par ordre tout guerrier d'id négatif du brouillon avec les guerriers en plus en base : ambigu avec deux promus acceptés dans l'autre ordre, et les recrues des tranches suivantes entreront dans la même file ; porter le groupe d'origine ou le nom dans WarriorDraft lèverait l'ambiguïté.
 Tâche 14 : terminée (commits bf644b5..bf0cc1a, 1 constat noté)
+Revue tranche 6, tour 1 : Sécurité 0 constat ; Standards 1 Important (test du pré-remplissage qui recalcule la formule), 4 Jugement, 2 Nit ; Spec 2 Important (EffectToggle.cs listé non déplacé, progressions d'Exploration d'un non-promu sans test), 3 Jugement.
+Décision : EffectToggle.cs ne sert qu'aux dés d'Exploration ; le plan est corrigé pour le confier à la tranche 7 plutôt que de le déplacer, parce que la tranche 6 n'en a aucune partie progression. Si c'est faux : un déplacement de plus en tranche 7.
+Revue tranche 6 : Jugements tranchés par l'utilisateur, à faire maintenant : réduction −1 des sorts dans le brouillon et la comparaison ; appariement des promus par groupe d'origine ; propriétés uniques IsResolved/IsConstitutedPromotion sur AdvanceRollEntry.
+Revue tranche 6 : écarté : BOM retiré (même décision qu'à la tranche 5) ; délégation provisoire de .Promotion.cs (prévue par le plan) ; retrait des exclusions Stryker (demandé par le brief).
+Revue tranche 6 : mineurs de tâche écartés par les relecteurs : AdvanceWriter sans test (couvert par Advances_SavedEqualsFinalDraft) ; id négatif du promu (traité par la tâche 14).
+Revue tranche 6, tour 2 (commits 1a1ca18..3a74419) : les 6 points traités (3 Important, 3 Jugements de l'utilisateur) ; Sécurité 0, Spec 0, Standards 1 Nit corrigé (résumé du test du sort en double).
+Revue tranche 6 : promus appariés par (type de guerrier, nom) plutôt que par groupe d'origine, parce que la base ne garde aucun lien entre un promu et son groupe (CloneAsPromotedHero) ; deux promus de même type et même nom restent appariés par ordre de création.
+Revue tranche 6 : convergée en 2 tours, niveau retenu élevé, 4 constats écartés.

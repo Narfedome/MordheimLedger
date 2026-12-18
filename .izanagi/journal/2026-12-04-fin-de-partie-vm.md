@@ -184,3 +184,5 @@ Tâche 13 : mineur : réserve de l'implémenteur — le promu a un id provisoire
 Tâche 13 : tour de correction 1/3 (1 traité, 0 ouvert : test du brouillon AfterExploration pour un promu, commits 098ea79..0799ce9)
 Tâche 13 : mineur : la projection des ExplorationAdvanceRolls d'un guerrier non promu (AdvanceStepsViewModel.cs:397) reste sans test.
 Tâche 13 : terminée (commits 5be2f8d..0799ce9, 4 constats notés)
+Tâche 14 : mineur : Jugement — WarbandDraftComparison apparie par ordre tout guerrier d'id négatif du brouillon avec les guerriers en plus en base : ambigu avec deux promus acceptés dans l'autre ordre, et les recrues des tranches suivantes entreront dans la même file ; porter le groupe d'origine ou le nom dans WarriorDraft lèverait l'ambiguïté.
+Tâche 14 : terminée (commits bf644b5..bf0cc1a, 1 constat noté)

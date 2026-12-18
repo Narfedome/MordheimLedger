@@ -427,8 +427,8 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
 
 **Fichiers :** `Steps/ExperienceStepView.xaml`, `AdvanceStepView.xaml`, `Effects/*View.xaml` (`xmlns`) ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `Advances_SavedEqualsFinalDraft`** (Héros +1 CC, compétence ; promotion d'un Homme de main) ; `Differences` vide.
-- [ ] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
+- [x] **Étape 1 : test `Advances_SavedEqualsFinalDraft`** (Héros +1 CC, compétence ; promotion d'un Homme de main) ; `Differences` vide.
+- [x] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
 
 ---
 

@@ -411,7 +411,7 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
 **Fichiers :**
 - Créer : `MordheimLedgerApp.Presentation/EndOfGame/Steps/AdvanceStepsViewModel.cs`
 - Déplacer et adapter : `.Advance.cs`, `.Promotion.cs`, `.ExperiencePrefill.cs`, `.Effects.cs` (partie progression), `AdvanceRollEntry.cs`,
-  `Effects/EffectToggle.cs`, `EffectActionRow.cs`, `EffectTexts.cs`, partie progression d'`Apply.WarriorOutcomes.cs`
+  `EffectActionRow.cs`, `EffectTexts.cs`, partie progression d'`Apply.WarriorOutcomes.cs`
 - Test : `MordheimLedgerApp.Tests/Presentation/AdvanceStepsViewModelTests.cs`
 
 **Interfaces :**
@@ -445,7 +445,8 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
 
 **Fichiers :**
 - Créer : `MordheimLedgerApp.Presentation/EndOfGame/Steps/ExplorationStepsViewModel.cs`
-- Déplacer et adapter : partie jets et résultats de `.Exploration.cs`, `ExplorationDieEntry.cs`
+- Déplacer et adapter : partie jets et résultats de `.Exploration.cs`, `ExplorationDieEntry.cs`,
+  `Effects/EffectToggle.cs` (servait seulement aux dés d'Exploration, retiré de la tranche 6)
 - Test : `MordheimLedgerApp.Tests/Presentation/ExplorationStepsViewModelTests.cs`
 
 **Interfaces :**

@@ -65,6 +65,18 @@ MVVM via **CommunityToolkit.Mvvm** (`[ObservableProperty]`, `[RelayCommand]`, `O
 partout, y compris dans les ViewModels de dialogues. Navigation Shell classique avec routes
 enregistrées dans `AppShell.xaml.cs` et paramètres passés en query string (`[QueryProperty]`).
 
+**Équipement de départ au choix des Francs-Tireurs (branche `fix/ogre-equipement`, ticket Support #3, 2026-12-18)** :
+`HiredSword.StartingEquipmentIds` = équipement toujours fourni, `StartingEquipmentChoices` = lots complets au choix (Ogre :
+Armure légère + deux Gourdins/Épées/Haches mélangés ou une Arme à deux mains, Gourdins en premier ; Tueur de Trolls : deux
+Haches ou une Arme à deux mains). Pas de table en plus : `HiredSwordEquipmentEntity.ChoiceIndex` (null = fixe, k = lot k),
+déclarée comme `GroupColumn` de la jointure dans `OfficialContentSchema` - la synchro, l'empreinte (suffixe `@k`) et le format
+d'échange (`<clé>@k`) recopient le groupe et gardent les doublons. Règle : `Core/Rules/HiredSwordLoadouts` (fixe + lot, choix
+absent ou hors bornes = premier lot) ; les trois engagements (assistant, Fin de partie, Exploration) passent par elle et par
+`BaseViewModel.ChooseHiredSwordLoadoutAsync` (liste d'action, ✕ = pas engagé, rien demandé sans lots), lot affiché et
+modifiable par `Components/HiredSwordLoadout/HiredSwordLoadoutView`. `RecruitHiredSwordAsync` groupe les doublons en une
+ligne « x2 » comme les Dramatis Personae (deux Épées en donnaient une). Lots éditables dans le Codex et listés dans le récap.
+Les Francs-Tireurs déjà engagés gardent leur équipement.
+
 ## Séparation Library vs Campagne
 
 C'est la distinction structurante du modèle de données, demandée explicitement par l'utilisateur :

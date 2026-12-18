@@ -241,8 +241,9 @@ public class WarbandService : IWarbandService
         await _db.Connection.InsertAsync(entity);
         warrior.Id = entity.Id;
 
-        foreach (var item in startingEquipment)
-            await AddWarriorEquipmentAsync(warrior.Id, item);
+        // Groupé par objet comme RecruitDramatisPersonaAsync : un lot de deux Épées = une ligne « x2 ».
+        foreach (var group in startingEquipment.GroupBy(item => item.Id))
+            await AddWarriorEquipmentAsync(warrior.Id, group.First(), quantity: group.Count());
 
         return warrior;
     }

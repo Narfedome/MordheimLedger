@@ -1023,6 +1023,30 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   <data name="HiredSwordNoMagicSchool" xml:space="preserve">
     <value>None (not a spellcaster)</value>
   </data>
+  <data name="HiredSwordStartingEquipmentChoicesPh" xml:space="preserve">
+    <value>Equipment options</value>
+  </data>
+  <data name="HiredSwordStartingEquipmentChoicesHint" xml:space="preserve">
+    <value>None: the starting equipment is fixed.</value>
+  </data>
+  <data name="HiredSwordStartingEquipmentChoiceTitle" xml:space="preserve">
+    <value>Option {0}</value>
+  </data>
+  <data name="HiredSwordAddStartingEquipmentChoice" xml:space="preserve">
+    <value>Add an option</value>
+  </data>
+  <data name="HiredSwordRemoveStartingEquipmentChoice" xml:space="preserve">
+    <value>Remove this option</value>
+  </data>
+  <data name="HiredSwordAddToStartingEquipmentChoice" xml:space="preserve">
+    <value>Add an item to this option</value>
+  </data>
+  <data name="HiredSwordLoadoutAlways" xml:space="preserve">
+    <value>Always: {0}</value>
+  </data>
+  <data name="HiredSwordLoadoutChange" xml:space="preserve">
+    <value>Change equipment</value>
+  </data>
   <data name="DramatisPersonaAlternativePaymentItemPh" xml:space="preserve">
     <value>Alternative payment item</value>
   </data>

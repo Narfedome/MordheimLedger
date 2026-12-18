@@ -6,6 +6,9 @@ using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Library.HiredSwords.CreateEdit;
 
+/// <summary>Un lot d'équipement au choix dans le récap (« Lot 1 » et ses puces « x2 »).</summary>
+public sealed record StartingEquipmentChoiceDisplay(string Title, List<EquipmentQuantityChip> Equipment);
+
 /// <summary>Read-only recap of HiredSwordEditDialog.</summary>
 public partial class HiredSwordDetailDialogViewModel : ReadOnlyDialogViewModel
 {
@@ -29,6 +32,12 @@ public partial class HiredSwordDetailDialogViewModel : ReadOnlyDialogViewModel
     /// same treatment as DramatisPersonaDetailDialogViewModel.StartingEquipment.</summary>
     public List<EquipmentQuantityChip> StartingEquipment { get; }
 
+    /// <summary>Lots au choix (HiredSword.StartingEquipmentChoices), listés sous l'équipement de départ - vide pour presque
+    /// tous les Francs-Tireurs, la section est alors masquée.</summary>
+    public List<StartingEquipmentChoiceDisplay> StartingEquipmentChoices { get; }
+
+    public bool HasStartingEquipmentChoices => StartingEquipmentChoices.Count > 0;
+
     /// <summary>Collapsed to its complement against allWarbandArchetypes when it covers more than half
     /// the catalog - see WarbandRestrictionDisplay.</summary>
     public List<WarbandArchetype> RestrictedWarbands { get; }
@@ -43,12 +52,13 @@ public partial class HiredSwordDetailDialogViewModel : ReadOnlyDialogViewModel
     private readonly IDetailDialogService _detailDialogs;
 
     public HiredSwordDetailDialogViewModel(HiredSword item, List<EquipmentQuantityChip> startingEquipment,
-        List<WarbandArchetype> restrictedWarbands, List<WarbandArchetype> allWarbandArchetypes, List<Spell> magicSchoolSpells,
+        List<StartingEquipmentChoiceDisplay> startingEquipmentChoices, List<WarbandArchetype> restrictedWarbands, List<WarbandArchetype> allWarbandArchetypes, List<Spell> magicSchoolSpells,
         IDetailDialogService detailDialogs)
     {
         Item = item;
         Title = item.Name;
         StartingEquipment = startingEquipment;
+        StartingEquipmentChoices = startingEquipmentChoices;
         RestrictedWarbands = WarbandRestrictionDisplay.DisplayedFor(restrictedWarbands, allWarbandArchetypes);
         RestrictedWarbandsHeaderText = WarbandRestrictionDisplay.HeaderTextFor(restrictedWarbands, allWarbandArchetypes);
         _magicSchoolSpells = magicSchoolSpells;

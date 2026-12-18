@@ -68,13 +68,17 @@
     "upkeep": 10,
     "baseRating": 12,
     "description": {
-      "en": "Source: Mordheim Rulebook. Having committed some unforgivable crime or dishonour, a Dwarf forsakes his home to seek an honourable death fighting the enemies of Dwarfkind - Mordheim offers plenty of opportunity. Employer: Mercenaries and Witch Hunters (a warband with Elves could hire one too, paying 20 gc upkeep instead of 10 - no Elf warband exists in this app, so that exception is moot for now).\n\nEquipped with Two Axes or a Double-Handed Axe (the hiring player's choice - only Axe is listed as fixed starting gear here). As he gains experience he may instead learn one of the Troll Slayer skills: Ferocious Charge (double Attacks on the turn he charges, at -1 to hit), Monster Slayer (always wounds on a D6 of 4+ regardless of Toughness, unless a lower score already applies) or Berserker (+1 to hit on the turn he charges).",
-      "fr": "Source : Livre des règles Mordheim. Ayant commis un crime impardonnable ou subi un déshonneur irréparable, un Nain abandonne son foyer pour chercher une mort honorable en combattant les ennemis de son peuple - Mordheim lui en offre l'occasion. Employeur : Mercenaires et Chasseurs de Sorcières (une bande comptant des Elfes pourrait aussi en engager un, contre 20 CO de solde au lieu de 10 - aucune bande Elfe n'existe dans l'appli, exception sans objet pour l'instant).\n\nÉquipé de Deux Haches ou d'une Hache à Deux Mains (au choix du joueur à l'engagement - seule la Hache est listée comme équipement fixe ici). En gagnant de l'expérience il peut aussi apprendre l'une des compétences de Tueur de Troll : Charge Féroce (double ses Attaques au tour où il charge, à -1 pour toucher), Tueur de Monstres (blesse toujours sur un 1D6 de 4+ quelle que soit l'Endurance adverse, sauf si un score inférieur suffit déjà) ou Berserker (+1 pour toucher au tour où il charge)."
+      "en": "Source: Mordheim Rulebook. Having committed some unforgivable crime or dishonour, a Dwarf forsakes his home to seek an honourable death fighting the enemies of Dwarfkind - Mordheim offers plenty of opportunity. Employer: Mercenaries and Witch Hunters (a warband with Elves could hire one too, paying 20 gc upkeep instead of 10 - no Elf warband exists in this app, so that exception is moot for now).\n\nEquipped with Two Axes or a Double-Handed Axe (the hiring player's choice). As he gains experience he may instead learn one of the Troll Slayer skills: Ferocious Charge (double Attacks on the turn he charges, at -1 to hit), Monster Slayer (always wounds on a D6 of 4+ regardless of Toughness, unless a lower score already applies) or Berserker (+1 to hit on the turn he charges).",
+      "fr": "Source : Livre des règles Mordheim. Ayant commis un crime impardonnable ou subi un déshonneur irréparable, un Nain abandonne son foyer pour chercher une mort honorable en combattant les ennemis de son peuple - Mordheim lui en offre l'occasion. Employeur : Mercenaires et Chasseurs de Sorcières (une bande comptant des Elfes pourrait aussi en engager un, contre 20 CO de solde au lieu de 10 - aucune bande Elfe n'existe dans l'appli, exception sans objet pour l'instant).\n\nÉquipé de Deux Haches ou d'une Hache à Deux Mains (au choix du joueur à l'engagement). En gagnant de l'expérience il peut aussi apprendre l'une des compétences de Tueur de Troll : Charge Féroce (double ses Attaques au tour où il charge, à -1 pour toucher), Tueur de Monstres (blesse toujours sur un 1D6 de 4+ quelle que soit l'Endurance adverse, sauf si un score inférieur suffit déjà) ou Berserker (+1 pour toucher au tour où il charge)."
     },
     "movement": 3, "weaponSkill": 4, "ballisticSkill": 3, "strength": 3, "toughness": 4,
     "wounds": 1, "initiative": 2, "attacks": 1, "leadership": 9,
     "allowedSkillCategories": ["Combat", "Strength"],
-    "startingEquipmentIds": ["equipment.axe"],
+    "startingEquipmentIds": [],
+    "startingEquipmentChoices": [
+      ["equipment.axe", "equipment.axe"],
+      ["equipment.double-handed-weapon"]
+    ],
     "restrictedToWarbandIds": [
       "warband.averlanders", "warband.ostlanders", "warband.reiklanders", "warband.middenheimers", "warband.marienburgers", "warband.witch-hunters"
     ],
@@ -284,13 +288,22 @@
     "upkeep": 30,
     "baseRating": 25,
     "description": {
-      "en": "Source: Mordheim Rulebook. Standing some ten feet tall and all of it bone and muscle, Ogres are much in demand as bodyguards and mercenaries despite their lack of brains - they happily accept any employer. Employer: any warband except Skaven.\n\nEquipped with either two Swords, Axes or Clubs (any mix), or a Double-Handed Weapon (the hiring player's choice - only a Club is listed as fixed starting gear here), plus Light Armour.",
-      "fr": "Source : Livre des règles Mordheim. Culminant à environ trois mètres, tout en os et en muscles, les Ogres sont très demandés comme gardes du corps et mercenaires malgré leur manque de jugeote - ils acceptent volontiers n'importe quel employeur. Employeur : toute bande sauf les Skavens.\n\nÉquipé soit de deux Épées, Haches ou Gourdins (au choix, mélange possible), soit d'une Arme à Deux Mains (au choix du joueur à l'engagement - seul un Gourdin est listé comme équipement fixe ici), plus une Armure légère."
+      "en": "Source: Mordheim Rulebook. Standing some ten feet tall and all of it bone and muscle, Ogres are much in demand as bodyguards and mercenaries despite their lack of brains - they happily accept any employer. Employer: any warband except Skaven.\n\nEquipped with either two Swords, Axes or Clubs (any mix), or a Double-Handed Weapon (the hiring player's choice), plus Light Armour.",
+      "fr": "Source : Livre des règles Mordheim. Culminant à environ trois mètres, tout en os et en muscles, les Ogres sont très demandés comme gardes du corps et mercenaires malgré leur manque de jugeote - ils acceptent volontiers n'importe quel employeur. Employeur : toute bande sauf les Skavens.\n\nÉquipé soit de deux Épées, Haches ou Gourdins (au choix, mélange possible), soit d'une Arme à Deux Mains (au choix du joueur à l'engagement), plus une Armure légère."
     },
     "movement": 6, "weaponSkill": 3, "ballisticSkill": 2, "strength": 4, "toughness": 4,
     "wounds": 3, "initiative": 3, "attacks": 2, "leadership": 7,
     "allowedSkillCategories": ["Combat", "Strength"],
-    "startingEquipmentIds": ["equipment.club", "equipment.light-armour"],
+    "startingEquipmentIds": ["equipment.light-armour"],
+    "startingEquipmentChoices": [
+      ["equipment.club", "equipment.club"],
+      ["equipment.sword", "equipment.sword"],
+      ["equipment.axe", "equipment.axe"],
+      ["equipment.sword", "equipment.axe"],
+      ["equipment.sword", "equipment.club"],
+      ["equipment.axe", "equipment.club"],
+      ["equipment.double-handed-weapon"]
+    ],
     "restrictedToWarbandIds": [
       "warband.undead", "warband.dwarf-treasure-hunters", "warband.averlanders", "warband.ostlanders", "warband.reiklanders", "warband.middenheimers",
       "warband.marienburgers", "warband.carnival-of-chaos", "warband.cult-of-the-possessed", "warband.orc-mob", "warband.beastmen-raiders",

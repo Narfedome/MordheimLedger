@@ -177,15 +177,22 @@ public class DetailDialogService : IDetailDialogService
             ? new List<WarbandArchetype>()
             : allWarbands.Where(w => item.RestrictedToWarbandArchetypeIds.Contains(w.Id)).ToList();
 
-        var startingEquipment = item.StartingEquipmentIds.Count == 0
-            ? new List<EquipmentQuantityChip>()
-            : EquipmentQuantityChip.GroupFrom(item.StartingEquipmentIds, await _libraryService.GetEquipmentItemsAsync(language));
+        var equipmentCatalogue = item.StartingEquipmentIds.Count == 0 && item.StartingEquipmentChoices.Count == 0
+            ? new List<EquipmentItem>()
+            : await _libraryService.GetEquipmentItemsAsync(language);
+        var startingEquipment = EquipmentQuantityChip.GroupFrom(item.StartingEquipmentIds, equipmentCatalogue);
+        var startingEquipmentChoices = item.StartingEquipmentChoices
+            .Select((choice, index) => new StartingEquipmentChoiceDisplay(
+                string.Format(LocalizationService.Instance["HiredSwordStartingEquipmentChoiceTitle"], index + 1),
+                EquipmentQuantityChip.GroupFrom(choice, equipmentCatalogue)))
+            .ToList();
 
         var magicSchoolSpells = item.MagicSchool is null
             ? new List<Spell>()
             : (await _libraryService.GetSpellsAsync(language)).Where(s => s.MagicSchoolId == item.MagicSchool.Id).ToList();
 
-        await ShowAsync(new HiredSwordDetailDialog(new HiredSwordDetailDialogViewModel(item, startingEquipment, restrictedWarbands, allWarbands, magicSchoolSpells, this)));
+        await ShowAsync(new HiredSwordDetailDialog(new HiredSwordDetailDialogViewModel(item, startingEquipment, startingEquipmentChoices,
+            restrictedWarbands, allWarbands, magicSchoolSpells, this)));
     }
 
     /// <summary>Toujours le profil complet de CE personnage précis (stats/équipement/compétences), même

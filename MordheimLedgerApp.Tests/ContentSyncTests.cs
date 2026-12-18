@@ -351,4 +351,48 @@ public class ContentSyncTests : IAsyncLifetime
         Assert.Equal(new[] { undead.Id, possessed.Id }.Order(), MordheimLedgerApp.Core.Rules.RaceRules.ParseIds(crimson.NoEffectOnRaceIds).Order());
         Assert.NotNull(crimson.SingleUseJson);
     }
+    private async Task<HiredSword> LocalHiredSwordAsync(string officialId) =>
+        (await _library.GetHiredSwordsAsync("en")).Single(h => h.OfficialId == officialId);
+
+    /// <summary>Dans la seed, l'Arme à deux mains de l'Ogre passe en premier lot et les deux Gourdins en dernier.</summary>
+    private async Task SwapOgreFirstAndLastLoadoutsInSeedAsync()
+    {
+        var ogre = await ByOfficialIdAsync<HiredSwordEntity>(_seed, "hiredsword.ogre-bodyguard");
+        await _seed.Connection.ExecuteAsync(
+            "UPDATE HiredSwordEquipmentEntity SET ChoiceIndex = CASE ChoiceIndex WHEN 0 THEN 6 ELSE 0 END WHERE HiredSwordId = ? AND ChoiceIndex IN (0, 6)",
+            ogre.Id);
+    }
+
+    [Fact]
+    public async Task HiredSwordLoadouts_OfficialChange_ReachesAnOfficialRow()
+    {
+        await SwapOgreFirstAndLastLoadoutsInSeedAsync();
+
+        var report = await SyncAsync();
+
+        Assert.Equal(new ContentSyncReport(1, 0, 0, 0), report);
+        var ogre = await LocalHiredSwordAsync("hiredsword.ogre-bodyguard");
+        var equipment = (await _library.GetEquipmentItemsAsync("en")).ToDictionary(e => e.Id, e => e.OfficialId);
+        Assert.Equal(7, ogre.StartingEquipmentChoices.Count);
+        Assert.Equal(["equipment.double-handed-weapon"], ogre.StartingEquipmentChoices[0].Select(id => equipment[id]));
+        Assert.Equal(["equipment.club", "equipment.club"], ogre.StartingEquipmentChoices[6].Select(id => equipment[id]));
+        Assert.Equal(["equipment.light-armour"], ogre.StartingEquipmentIds.Select(id => equipment[id]));
+    }
+
+    [Fact]
+    public async Task HiredSwordLoadouts_OfAModifiedRow_KeptWhenOfficialChanges()
+    {
+        var sword = await LocalItemAsync("equipment.sword");
+        var mine = await LocalHiredSwordAsync("hiredsword.ogre-bodyguard");
+        mine.StartingEquipmentChoices = [[sword.Id, sword.Id]];
+        await _library.SaveHiredSwordAsync(mine, "en");
+        await SwapOgreFirstAndLastLoadoutsInSeedAsync();
+
+        var report = await SyncAsync();
+
+        Assert.Equal(new ContentSyncReport(0, 0, 0, 1), report);
+        var ogre = await LocalHiredSwordAsync("hiredsword.ogre-bodyguard");
+        Assert.Equal(ContentSource.Modified, ogre.Source);
+        Assert.Equal([[sword.Id, sword.Id]], ogre.StartingEquipmentChoices);
+    }
 }

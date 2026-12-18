@@ -149,6 +149,45 @@ public class WarbandMutationTests : IDisposable
         Assert.Equal(startingEquipment.Count, persisted.Equipment.Count);
     }
 
+    /// <summary>Lots d'équipement au choix d'un Franc-Tireur modifiés dans le Codex : relus tels quels, doublons et ordre
+    /// compris, l'équipement fixe à part ; l'entrée Officielle passe en Modifiée.</summary>
+    [Fact]
+    public async Task SaveHiredSword_KeepsStartingEquipmentChoicesWithDuplicates_AndFlipsToModified()
+    {
+        var equipment = await _library.GetEquipmentItemsAsync("en");
+        int Id(string officialId) => equipment.Single(e => e.OfficialId == officialId).Id;
+        var pitFighter = (await _library.GetHiredSwordsAsync("en")).Single(h => h.Name == "Pit Fighter");
+        var fixedGear = pitFighter.StartingEquipmentIds.ToList();
+        pitFighter.StartingEquipmentChoices = [[Id("equipment.sword"), Id("equipment.sword")], [Id("equipment.double-handed-weapon")]];
+
+        await _library.SaveHiredSwordAsync(pitFighter, "en");
+
+        var reread = (await _library.GetHiredSwordsAsync("en")).Single(h => h.Id == pitFighter.Id);
+        Assert.Equal(ContentSource.Modified, reread.Source);
+        Assert.Equal(fixedGear, reread.StartingEquipmentIds);
+        Assert.Equal(2, reread.StartingEquipmentChoices.Count);
+        Assert.Equal([Id("equipment.sword"), Id("equipment.sword")], reread.StartingEquipmentChoices[0]);
+        Assert.Equal([Id("equipment.double-handed-weapon")], reread.StartingEquipmentChoices[1]);
+    }
+
+    /// <summary>Un lot de deux Épées donne bien deux Épées au Franc-Tireur engagé (l'engagement fusionnait les doublons).</summary>
+    [Fact]
+    public async Task RecruitHiredSword_WithTwoSwordsLoadout_CarriesTwoSwords()
+    {
+        var warband = await _warbands.CreateWarbandAsync("The Bleeding Roses", await GetReiklandersAsync());
+        var equipment = await _library.GetEquipmentItemsAsync("en");
+        var sword = equipment.Single(e => e.OfficialId == "equipment.sword");
+        var hiredSword = (await _library.GetHiredSwordsAsync("en")).Single(h => h.Name == "Pit Fighter");
+        hiredSword.StartingEquipmentIds = [];
+        hiredSword.StartingEquipmentChoices = [[sword.Id, sword.Id]];
+
+        await _warbands.RecruitHiredSwordAsync(warband.Id, hiredSword, "Grimjaw", HiredSwordLoadouts.StartingEquipment(hiredSword, 0, equipment));
+
+        var persisted = Assert.Single(await _warbands.GetWarriorsAsync(warband.Id, "en"));
+        // Une seule ligne « x2 », comme pour les doublons des Dramatis Personae (RecruitDramatisPersonaAsync).
+        Assert.Equal(2, Assert.Single(persisted.Equipment, e => e.Item.Id == sword.Id).Quantity);
+    }
+
     /// <summary>The Warlock is the one Hired Sword that's a spellcaster in its own right (Lesser Magic,
     /// not the hiring warband's own schools) - see Models.Library.HiredSword.MagicSchoolId, seeded via
     /// HiredSwords.json's magicSchoolName stub resolved against the same MagicSchools.json entry every

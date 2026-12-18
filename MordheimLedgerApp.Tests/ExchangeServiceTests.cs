@@ -221,6 +221,33 @@ public class ExchangeServiceTests : IDisposable
         Assert.Single(await _bob.Library.GetEquipmentItemsAsync("fr"), i => i.Name == "Lame de Wyrd");
     }
 
+    /// <summary>Franc-Tireur Personnalisé avec équipement fixe et lots au choix (doublons compris) : reçu à l'identique,
+    /// puis reconnu comme identique au renvoi.</summary>
+    [Fact]
+    public async Task CustomHiredSword_WithStartingEquipmentChoices_RoundTrips()
+    {
+        var aliceEquipment = await _alice.Library.GetEquipmentItemsAsync("en");
+        int AliceId(string officialId) => aliceEquipment.Single(e => e.OfficialId == officialId).Id;
+        var brute = new HiredSword
+        {
+            Name = "Brute de Wyrd",
+            Source = ContentSource.Custom,
+            StartingEquipmentIds = [AliceId("equipment.light-armour")],
+            StartingEquipmentChoices = [[AliceId("equipment.sword"), AliceId("equipment.sword")], [AliceId("equipment.double-handed-weapon")]],
+        };
+        await _alice.Library.SaveHiredSwordAsync(brute, "fr");
+        var share = await ThroughArchiveAsync(await _alice.Exchange.ExportCatalogAsync([new CatalogItemRef(typeof(HiredSwordEntity), brute.Id)]));
+
+        Assert.Equal(1, (await _bob.Exchange.ImportAsync(share)).CatalogCreated);
+
+        var bobEquipment = (await _bob.Library.GetEquipmentItemsAsync("en")).ToDictionary(e => e.Id, e => e.OfficialId);
+        var received = (await _bob.Library.GetHiredSwordsAsync("fr")).Single(h => h.Name == "Brute de Wyrd");
+        Assert.Equal(["equipment.light-armour"], received.StartingEquipmentIds.Select(id => bobEquipment[id]));
+        Assert.Equal([["equipment.sword", "equipment.sword"], ["equipment.double-handed-weapon"]],
+            received.StartingEquipmentChoices.Select(choice => choice.Select(id => bobEquipment[id]).ToList()).ToList());
+        Assert.Equal(CatalogImportStatus.Identical, (await _bob.Exchange.PreviewAsync(share)).Catalog.Single(c => c.IsShared).Status);
+    }
+
     [Fact]
     public async Task CompactText_WithoutOfficialContent_ResolvesOfficialLocally_AndReportsWhatIsMissing()
     {

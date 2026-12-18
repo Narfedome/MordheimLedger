@@ -498,6 +498,10 @@ public class HiredSwordSeedData
     /// unknown id (same fail-fast precedent as the other XxxIdsByOfficialId lookups).</summary>
     public List<string> StartingEquipmentIds { get; set; } = new();
 
+    /// <summary>Lots d'équipement au choix (Models.Library.HiredSword.StartingEquipmentChoices), ids d'Equipment.json
+    /// résolus comme StartingEquipmentIds - un id répété dans un lot = deux exemplaires.</summary>
+    public List<List<string>> StartingEquipmentChoices { get; set; } = new();
+
     /// <summary>Same mechanism as EquipmentSeedData.RestrictedToWarbandIds - null/empty = hireable by
     /// every warband.</summary>
     public List<string>? RestrictedToWarbandIds { get; set; }

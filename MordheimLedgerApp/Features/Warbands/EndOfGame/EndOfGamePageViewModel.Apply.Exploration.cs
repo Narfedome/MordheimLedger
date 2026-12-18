@@ -166,7 +166,7 @@ public partial class EndOfGamePageViewModel
             if (outcome.GrantsFreeHiredSword && SelectedFreeHiredSword is { } hiredSword)
             {
                 var localizedEquipment = await _libraryService.GetEquipmentItemsAsync(LocalizationService.Instance.Language);
-                freeHiredSword = (hiredSword, localizedEquipment.Where(e => hiredSword.StartingEquipmentIds.Contains(e.Id)).ToList());
+                freeHiredSword = (hiredSword, HiredSwordLoadouts.StartingEquipment(hiredSword, FreeHiredSwordLoadout?.ChoiceIndex, localizedEquipment));
                 sentences.Add(string.Format(Loc["HistoryHiredSwordFreeGrantSentence"], hiredSword.Name));
             }
         }

@@ -451,7 +451,8 @@ public static class EntityMapping
         IReadOnlyDictionary<int, List<int>>? restrictions = null,
         IReadOnlyDictionary<int, List<int>>? startingEquipmentByHiredSwordId = null,
         IReadOnlyDictionary<int, List<SpecialRule>>? specialRulesByHiredSwordId = null,
-        IReadOnlyDictionary<int, MagicSchool>? magicSchoolsById = null) => new()
+        IReadOnlyDictionary<int, MagicSchool>? magicSchoolsById = null,
+        IReadOnlyDictionary<int, List<List<int>>>? startingEquipmentChoicesByHiredSwordId = null) => new()
     {
         Id = e.Id,
         Name = ResolveName(e.NameKey, translations),
@@ -475,6 +476,7 @@ public static class EntityMapping
         Leadership = e.Leadership,
         AllowedSkillCategories = ParseSkillCategories(e.AllowedSkillCategories),
         StartingEquipmentIds = startingEquipmentByHiredSwordId?.GetValueOrDefault(e.Id) ?? new List<int>(),
+        StartingEquipmentChoices = startingEquipmentChoicesByHiredSwordId?.GetValueOrDefault(e.Id) ?? new List<List<int>>(),
         RestrictedToWarbandArchetypeIds = restrictions?.GetValueOrDefault(e.Id) ?? new List<int>(),
         SpecialRules = specialRulesByHiredSwordId?.GetValueOrDefault(e.Id) ?? new List<SpecialRule>(),
         MagicSchoolId = e.MagicSchoolId,

@@ -349,7 +349,7 @@ public sealed class ExchangeService
         var rowId = (int)mapping.PK.GetValue(row);
         foreach (var join in OfficialContentSchema.Joins.Where(j => j.Owner == table.Type))
         {
-            var keys = snapshot.JoinedIds(join, rowId).Select(other => reference(join.Other, other)).Order(StringComparer.Ordinal).ToList();
+            var keys = snapshot.JoinedLinks(join, rowId).Select(link => JoinValue(reference(join.Other, link.Other), link.Group)).Order(StringComparer.Ordinal).ToList();
             if (keys.Count > 0) entry.Joins[join.Type.Name] = keys;
         }
         return entry;
@@ -494,11 +494,13 @@ public sealed class ExchangeService
                 var joinMapping = await Connection.GetMappingAsync(join.Type);
                 await Connection.ExecuteAsync($"DELETE FROM \"{joinMapping.TableName}\" WHERE \"{join.OwnerColumn}\" = ?", rowId);
                 _db.InvalidateCachedTable(join.Type);
-                foreach (var other in entry.Joins.GetValueOrDefault(join.Type.Name) ?? [])
+                foreach (var value in entry.Joins.GetValueOrDefault(join.Type.Name) ?? [])
                 {
+                    var (other, group) = ParseJoinValue(join, value);
                     var joinRow = Activator.CreateInstance(join.Type)!;
                     joinMapping.FindColumn(join.OwnerColumn).SetValue(joinRow, rowId);
                     joinMapping.FindColumn(join.OtherColumn).SetValue(joinRow, plan.MapReference(join.Other, other));
+                    if (join.GroupColumn is { } groupColumn) joinMapping.FindColumn(groupColumn).SetValue(joinRow, group);
                     await Connection.InsertAsync(joinRow);
                 }
             }
@@ -646,7 +648,7 @@ public sealed class ExchangeService
                 {
                     var join = OfficialContentSchema.Joins.FirstOrDefault(j => j.Type.Name == joinName && j.Owner == table.Type)
                         ?? throw new ExchangeFormatException($"Jointure inconnue : {joinName}");
-                    foreach (var key in keys) plan.Check(join.Other, key);
+                    foreach (var value in keys) plan.Check(join.Other, ParseJoinValue(join, value).Key);
                 }
             }
 
@@ -742,8 +744,12 @@ public sealed class ExchangeService
                 else
                     Compare(name, ValueText(incoming.Values, name, table.Type, column), ValueText(local.Values, name, table.Type, column));
             }
+            string JoinNames(OwnedJoin join, IEnumerable<string>? values) => string.Join(", ",
+                (values ?? []).Select(v => ParseJoinValue(join, v))
+                    .Select(link => NameOfKey(join.Other, link.Key, languageCode) + (link.Group is { } g ? $" [{g + 1}]" : string.Empty))
+                    .Order(StringComparer.CurrentCulture));
             foreach (var join in OfficialContentSchema.Joins.Where(j => j.Owner == table.Type))
-                Compare(join.Type.Name, Names(join.Other, incoming.Joins.GetValueOrDefault(join.Type.Name)), Names(join.Other, local.Joins.GetValueOrDefault(join.Type.Name)));
+                Compare(join.Type.Name, JoinNames(join, incoming.Joins.GetValueOrDefault(join.Type.Name)), JoinNames(join, local.Joins.GetValueOrDefault(join.Type.Name)));
             return differences;
         }
 
@@ -777,6 +783,20 @@ public sealed class ExchangeService
     // --- Outils -------------------------------------------------------------------------------------------
 
     private static string NewShareId() => Guid.NewGuid().ToString("N");
+
+    /// <summary>Valeur d'une ligne de jointure dans CatalogEntry.Joins : la clé de la ligne visée, suivie de « @k » pour une
+    /// ligne du groupe k (OwnedJoin.GroupColumn, ex. lot au choix d'un Franc-Tireur). Une clé ne contient jamais « @ ».</summary>
+    private static string JoinValue(string key, int? group) =>
+        group is { } g ? $"{key}@{g.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : key;
+
+    private static (string Key, int? Group) ParseJoinValue(OwnedJoin join, string value)
+    {
+        var at = value.LastIndexOf('@');
+        if (join.GroupColumn is null || at < 0) return (value, null);
+        return int.TryParse(value.AsSpan(at + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var group)
+            ? (value[..at], group)
+            : throw new ExchangeFormatException($"Groupe de jointure illisible : {value}");
+    }
 
     private static string NameOf(CatalogEntry entry, string languageCode) =>
         entry.Translations.TryGetValue("NameKey", out var texts)

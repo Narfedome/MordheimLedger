@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using MordheimLedgerApp.Components;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 
@@ -27,6 +28,11 @@ public partial class HiredSwordRecruitRow : ObservableObject
 
     [ObservableProperty]
     private string name;
+
+    /// <summary>Équipement de départ choisi pour une nouvelle recrue (lot au choix, voir HiredSword.StartingEquipmentChoices) -
+    /// null pour un Franc-Tireur déjà en base, dont l'équipement ne change plus ici.</summary>
+    [ObservableProperty]
+    private HiredSwordLoadoutPick? loadout;
 
     public int Cost => HiredSword.HireCost;
 

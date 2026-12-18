@@ -113,6 +113,51 @@
                     </FlexLayout>
                 </VerticalStackLayout>
 
+                <!-- Lots d'équipement au choix (Garde du Corps Ogre : deux Gourdins, deux Épées... ou une Arme à deux mains) :
+                     une carte par lot, le joueur en prend un à l'engagement. Un objet ajouté deux fois = deux exemplaires. -->
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{loc:Loc HiredSwordStartingEquipmentChoicesPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                    <Label Text="{loc:Loc HiredSwordStartingEquipmentChoicesHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"
+                           IsVisible="{Binding HasNoStartingEquipmentChoices}"/>
+                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding StartingEquipmentChoices}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:StartingEquipmentChoiceEditRow">
+                                <Border Style="{StaticResource SectionCardBorderStyle}">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                            <Label Grid.Column="0" Text="{Binding Title}" FontAttributes="Bold" VerticalOptions="Center"/>
+                                            <components:FaIconButtonView Grid.Column="1" Style="{StaticResource GhostIconButtonStyle}"
+                                                                          Icon="{x:Static icons:SolidFont.Plus}"
+                                                                          IconSize="12" ButtonWidthRequest="22" ButtonHeightRequest="22"
+                                                                          AccessibleName="{loc:Loc HiredSwordAddToStartingEquipmentChoice}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:HiredSwordEditDialogViewModel}}, Path=AddToStartingEquipmentChoiceCommand}"
+                                                                          CommandParameter="{Binding .}"/>
+                                            <components:FaIconButtonView Grid.Column="2" Style="{StaticResource GhostIconButtonStyle}"
+                                                                          Icon="{x:Static icons:SolidFont.Trash}"
+                                                                          IconSize="12" ButtonWidthRequest="22" ButtonHeightRequest="22"
+                                                                          AccessibleName="{loc:Loc HiredSwordRemoveStartingEquipmentChoice}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:HiredSwordEditDialogViewModel}}, Path=RemoveStartingEquipmentChoiceCommand}"
+                                                                          CommandParameter="{Binding .}"/>
+                                        </Grid>
+                                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Items}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="library:EquipmentItem">
+                                                    <components:ChipView Item="{Binding .}"
+                                                                          IconGlyph="{Binding Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
+                                                                          IconFontFamily="RpgAwesome"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:HiredSwordEditDialogViewModel}}, Path=ShowStartingEquipmentDetailCommand}"
+                                                                          RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type local:StartingEquipmentChoiceEditRow}}, Path=RemoveItemCommand}"/>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </FlexLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Button Text="{loc:Loc HiredSwordAddStartingEquipmentChoice}" HorizontalOptions="Start" Command="{Binding AddStartingEquipmentChoiceCommand}"/>
+                </VerticalStackLayout>
+
                 <!-- Règles spéciales propres (ex. Tueur de Troll : Deathwish/Hard to Kill) - les systèmes
                      plus élaborés (tables de marché, compétences uniques, monture/garde du corps compagnon)
                      restent en texte libre dans la Description, pas de chip pour ceux-là. -->

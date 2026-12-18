@@ -215,4 +215,33 @@ public class AdvanceStepsViewModelTests
         Assert.Equal("Boule de feu (−1)", entry.ShortSummary);
         Assert.Equal([Fireball.Id], _session.Draft(DraftStage.AfterExperience).Warriors.Single().SpellIds);
     }
+
+    [Fact]
+    public async Task Promoted_ExplorationExperienceAndAdvance_InDraftAfterExploration()
+    {
+        var group = Henchmen(headCount: 3, experience: 1);
+        var row = Row(group);
+        var vm = Open([row]);
+        _dialogs.PickedSkills = () => [Leap];
+        var entry = RollPromotion(row);
+        Promote(entry, "Otto");
+        entry.NestedHeroRoll!.ManualRoll = "5";
+        entry.NestedHenchmanRoll!.ManualRoll = "5";
+        vm.SyncPromotedHeroRows();
+        var promotedRow = vm.PromotedHeroRows.Single();
+
+        // XP répartie par l'Exploration : le promu franchit un palier de Héros et y prend une compétence.
+        promotedRow.DistributedExplorationExperience = 3;
+        Assert.True(promotedRow.HasExplorationMilestone);
+        var explorationAdvance = promotedRow.ExplorationAdvanceRolls.First();
+        explorationAdvance.ManualRoll = "4";
+        await vm.PickAdvanceSkillCommand.ExecuteAsync(explorationAdvance);
+
+        var afterExperience = _session.Draft(DraftStage.AfterExperience).Warriors.Single(w => w.WarriorId != group.Id);
+        var afterExploration = _session.Draft(DraftStage.AfterExploration).Warriors.Single(w => w.WarriorId != group.Id);
+        Assert.Equal(2, afterExperience.Experience);
+        Assert.Empty(afterExperience.SkillIds);
+        Assert.Equal(5, afterExploration.Experience);
+        Assert.Equal([Leap.Id], afterExploration.SkillIds);
+    }
 }

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Contenu de la fiche d'un objet, partagé par EquipmentItemDetailDialog (un objet) et EquipmentLotDetailDialog (un onglet
+     par objet d'un lot de Franc-Tireur). Le BindingContext est l'EquipmentItemDetailDialogViewModel de l'objet. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:system="clr-namespace:System;assembly=mscorlib"
+             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Library.EquipmentItems.CreateEdit"
+             xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
+             xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
+             xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+             x:Class="MordheimLedgerApp.Features.Library.EquipmentItems.CreateEdit.EquipmentItemDetailView"
+             x:DataType="local:EquipmentItemDetailDialogViewModel">
+    <VerticalStackLayout Spacing="8">
+        <VerticalStackLayout Spacing="4">
+            <Label Text="{loc:Loc EquipmentItemCategoryPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+            <Label Text="{Binding CategoryLabel}" TextColor="{DynamicResource AppText}"/>
+        </VerticalStackLayout>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <VerticalStackLayout Grid.Column="0" Spacing="4">
+                <Label Text="{loc:Loc EquipmentItemCostPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                <Label Text="{Binding CostDisplay}" TextColor="{DynamicResource AppText}"/>
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                <Label Text="{loc:Loc EquipmentItemRarityPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                <Label Text="{Binding RarityDisplay}" TextColor="{DynamicResource AppText}"/>
+            </VerticalStackLayout>
+        </Grid>
+        <VerticalStackLayout Spacing="4">
+            <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+            <Label Text="{Binding Item.Description}" TextColor="{DynamicResource AppText}"/>
+        </VerticalStackLayout>
+
+        <!-- Profil - uniquement pour la catégorie Animal (une monture), voir
+             EquipmentItemEditDialog pour le même principe en édition. -->
+        <VerticalStackLayout Spacing="4" IsVisible="{Binding IsAnimalCategory}">
+            <Label Text="{loc:Loc LibTabProfile}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+            <components:StatRowView Item="{Binding Item}" MovementText="{Binding Item.Movement}"/>
+        </VerticalStackLayout>
+
+        <components:ChipListView HeaderText="{Binding RestrictedWarbandsHeaderText}"
+                                  AlwaysShowSection="True"
+                                  ItemsSource="{Binding RestrictedWarbands}"
+                                  IconGlyph="{x:Static icons:SolidFont.Users}"
+                                  Command="{Binding ShowWarbandDetailCommand}"/>
+
+        <components:ChipListView HeaderText="{loc:Loc LibRestrictedToWarriorsPh}"
+                                  ItemsSource="{Binding RestrictedWarriors}"
+                                  IconGlyph="{x:Static icons:SolidFont.User}"
+                                  Command="{Binding ShowWarriorDetailCommand}"/>
+
+        <VerticalStackLayout Spacing="2" IsVisible="{Binding HasSingleUse}">
+            <Label Text="{loc:Loc SingleUsePh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+            <Label Text="{Binding SingleUseText}" FontSize="13"/>
+        </VerticalStackLayout>
+        <VerticalStackLayout Spacing="2" IsVisible="{Binding HasBonuses}">
+            <Label Text="{loc:Loc SingleUseBonusesHeading}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+            <Label Text="{Binding BonusesText}" FontSize="13"/>
+        </VerticalStackLayout>
+        <VerticalStackLayout Spacing="2" IsVisible="{Binding HasTable}">
+            <Label Text="{Binding TableHeading}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+            <VerticalStackLayout Spacing="0" BindableLayout.ItemsSource="{Binding TableLines}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="system:String">
+                        <Label Text="{Binding .}" FontSize="13"/>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <Label Text="{loc:Loc SingleUseOtherResultsNone}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+        </VerticalStackLayout>
+        <Label Text="{Binding LossText}" IsVisible="{Binding HasLoss}" FontSize="13"/>
+
+        <components:ChipListView HeaderText="{loc:Loc NoEffectOnRacesPh}"
+                                  ItemsSource="{Binding NoEffectOnRaces}"
+                                  IconGlyph="{x:Static icons:SolidFont.Ban}"
+                                  Command="{Binding ShowRaceDetailCommand}"/>
+
+        <components:ChipListView HeaderText="{loc:Loc LibSpecialRulesPh}"
+                                  ItemsSource="{Binding DisplayedSpecialRules}"
+                                  IconGlyph="{x:Static icons:SolidFont.Scroll}"
+                                  Command="{Binding ShowSpecialRuleDetailCommand}"/>
+        <components:PublicationLabel Item="{Binding Item}"/>
+    </VerticalStackLayout>
+</ContentView>

@@ -24,4 +24,9 @@ public interface IEndOfGameDialogs
 
     /// <summary>Fiche d'un objet en lecture seule, avec son matériau.</summary>
     Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule);
+
+    /// <summary>Lot d'équipement d'un Franc-Tireur qu'on engage (Ogre, Tueur de Trolls) : null = ✕. Sans lots, rien n'est
+    /// demandé et l'équipement fixe est renvoyé tel quel.</summary>
+    Task<HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(HiredSword hiredSword, IReadOnlyCollection<EquipmentItem> catalogue,
+        int? currentChoiceIndex);
 }

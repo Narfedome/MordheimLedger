@@ -173,6 +173,8 @@ public partial class DramatisPersonaViewModel : BaseViewModel
             DescriptionKey = s.DescriptionKey,
             PairDescriptionKey = s.PairDescriptionKey,
             Source = s.Source,
+            Publication = s.Publication,
+            Grade = s.Grade,
             OfficialId = s.OfficialId,
             ImagePath = s.ImagePath,
             Movement = s.Movement,

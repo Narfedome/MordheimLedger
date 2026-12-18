@@ -63,6 +63,7 @@
                         </VerticalStackLayout>
                         <Label Text="{loc:Loc EffectsLegend}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                     </VerticalStackLayout>
+                    <components:PublicationLabel Item="{Binding Item}"/>
                 </VerticalStackLayout>
             </dialogs:AnimatedHeightScrollView>
         </Grid>

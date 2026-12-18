@@ -87,7 +87,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
                 r.NameSlots.Select(s => new object?[] { s.Name, SlotState(s) }),
                 r.HenchmanGroupDrafts.Select(g => new object?[] { g.Name, g.Count, SlotState(g) })
             }),
-            HiredSwordRows.Select(h => new object?[] { h.HiredSword.Id, h.IsRecruited, h.Name })
+            HiredSwordRows.Select(h => new object?[] { h.HiredSword.Id, h.IsRecruited, h.Name, h.Loadout?.ChoiceIndex })
         };
 
         private static object?[] SlotState(RecruitSlot slot) =>
@@ -637,8 +637,8 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             foreach (var warrior in _pendingFullDeletions)
                 await _warbandService.DeleteWarriorAsync(warrior.Id);
 
-            // Francs-Tireurs : équipement de départ résolu une seule fois (fixe, voir HiredSword.
-            // StartingEquipmentIds) - seulement si au moins une NOUVELLE recrue en a besoin.
+            // Francs-Tireurs : équipement de départ (fixe + lot choisi, voir HiredSwordLoadouts) résolu contre le
+            // catalogue une seule fois - seulement si au moins une NOUVELLE recrue en a besoin.
             var hiredSwordEquipmentCatalog = HiredSwordRows.Any(r => r.IsRecruited && r.ExistingWarrior is null)
                 ? await _libraryService.GetEquipmentItemsAsync(LocalizationService.Instance.Language)
                 : new List<EquipmentItem>();
@@ -658,7 +658,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
                     }
                     else
                     {
-                        var startingEquipment = hiredSwordEquipmentCatalog.Where(e => row.HiredSword.StartingEquipmentIds.Contains(e.Id)).ToList();
+                        var startingEquipment = HiredSwordLoadouts.StartingEquipment(row.HiredSword, row.Loadout?.ChoiceIndex, hiredSwordEquipmentCatalog);
                         await _warbandService.RecruitHiredSwordAsync(warbandId, row.HiredSword, row.Name.Trim(), startingEquipment);
                     }
                 }

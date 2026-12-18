@@ -1,5 +1,6 @@
 {
   "id": "warband.reiklanders",
+  "publication": "Mordheim Rulebook",
   "grade": "Core",
   "raceId": "race.human",
   "imagePath": "mercenaries_empire.jpg",
@@ -217,6 +218,8 @@
   "equipment": [
     {
       "id": "equipment.rapier",
+      "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+      "grade": "Grade1a",
       "name": {
         "en": "Rapier",
         "fr": "Rapière"

@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Components;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Components.Dialogs;
@@ -39,10 +40,14 @@ public partial class SpecialRuleEditDialogViewModel : DialogViewModel<bool>
     [ObservableProperty]
     private bool isMaterialRule;
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public SpecialRuleEditDialogViewModel(SpecialRule item, string title)
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item);
         isMaterialRule = item.CostMultiplier.HasValue;
     }
 

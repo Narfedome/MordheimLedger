@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MordheimLedgerApp.Components;
 using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
@@ -1393,6 +1394,7 @@ public partial class EndOfGamePageViewModel
     {
         FreeHiredSwordError = null;
         Mercenaries.FreeHiredSwordId = value?.Id;
+        if (value is null) FreeHiredSwordLoadout = null;
     }
 
     /// <summary>0 ou 1 élément - le ChipListView de l'étape (voir EndOfGamePage.xaml), même idiome que
@@ -1418,8 +1420,25 @@ public partial class EndOfGamePageViewModel
         // FreeHiredSwordWarning.
         var hiredSword = await _hiredSwordPicker.PickHiredSwordAsync(null, excludedIds);
         if (hiredSword is null) return;
+        // Lot d'équipement au choix (Ogre, Tueur de Trolls) : ✕ = pas de Franc-Tireur choisi.
+        var loadout = await ChooseHiredSwordLoadoutAsync(hiredSword, _localizedEquipmentCatalog);
+        if (loadout is null) return;
 
+        FreeHiredSwordLoadout = loadout;
         SelectedFreeHiredSword = hiredSword;
+    }
+
+    /// <summary>Lot d'équipement du Franc-Tireur offert (s'il en a) - voir HiredSwordLoadoutView.</summary>
+    [ObservableProperty]
+    private HiredSwordLoadoutPick? freeHiredSwordLoadout;
+
+    /// <summary>« Changer l'équipement » : rouvre le choix du lot ; ✕ garde l'actuel.</summary>
+    [RelayCommand]
+    private async Task ChangeFreeHiredSwordLoadout()
+    {
+        if (SelectedFreeHiredSword is not { } hiredSword) return;
+        var loadout = await ChooseHiredSwordLoadoutAsync(hiredSword, _localizedEquipmentCatalog, FreeHiredSwordLoadout?.ChoiceIndex);
+        if (loadout is not null && SelectedFreeHiredSword == hiredSword) FreeHiredSwordLoadout = loadout;
     }
 
     [RelayCommand]

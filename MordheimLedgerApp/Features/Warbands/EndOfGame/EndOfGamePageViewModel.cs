@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using MordheimLedgerApp.Components;
 using MordheimLedgerApp.Components.Dialogs;
 using MordheimLedgerApp.Core.Data;
@@ -607,6 +608,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         ISpellPickerService spellPicker, LobbySession lobby, PostBattleServices services, IEndOfGameDialogs dialogs, LoadingService loading)
     {
         _lobby = lobby;
+        WeakReferenceMessenger.Default.Register<LobbyEndedMessage>(this, (r, m) => ((EndOfGamePageViewModel)r).OnConnectedGameEnded(m.Reason));
         _dialogs = dialogs;
         Loading = loading;
         _services = services;

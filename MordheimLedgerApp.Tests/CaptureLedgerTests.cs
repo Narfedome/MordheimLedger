@@ -80,4 +80,25 @@ public class CaptureLedgerTests
         Assert.True(_cyril.PlayerLeft("marc"));
         Assert.Equal(CaptureStatus.Manual, _cyril.Find(id)!.Status);
     }
+
+    /// <summary>Recette du 2026-12-11 : l'hôte quitte la partie pendant que le capteur attend la réponse à sa rançon - le
+    /// capteur restait bloqué. Partie fermée = tous les échanges en cours passent à la table, les tranchés restent.</summary>
+    [Fact]
+    public void GameClosed_PendingExchangesGoToTheTable_SettledOnesStay()
+    {
+        Deliver(_cyril, _cyril.Declare(1, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        Deliver(_cyril, _cyril.Declare(2, "marc", "Gunther Hassel", "Capitaine", "Les Roses Sanglantes"));
+        Deliver(_cyril, _cyril.Declare(3, "marc", "Karl", "Champion", "Les Roses Sanglantes"));
+        var offered = _marc.Held.Single(c => c.WarriorName == "Gunther Hassel").Id;
+        var paid = _marc.Held.Single(c => c.WarriorName == "Karl").Id;
+        Deliver(_marc, _marc.Offer(offered, 40));
+        Deliver(_marc, _marc.Offer(paid, 30));
+        Deliver(_cyril, _cyril.Answer(paid, accepted: true));
+
+        Assert.True(_marc.GameClosed());
+
+        Assert.All(_marc.Held.Where(c => c.Id != paid), c => Assert.Equal(CaptureStatus.Manual, c.Status));
+        Assert.Equal(CaptureStatus.Accepted, _marc.Find(paid)!.Status);
+        Assert.False(_marc.GameClosed());
+    }
 }

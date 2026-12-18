@@ -75,6 +75,7 @@
                                          <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                                          <Editor Text="{Binding Item.Description}" HeightRequest="90"/>
                                      </VerticalStackLayout>
+                                     <components:PublicationChoiceView Choice="{Binding Publication}"/>
                                  </VerticalStackLayout>
 
                                  <!-- Type (Héros/Homme de main) + Profil regroupés dans le même onglet (vont de pair) - la

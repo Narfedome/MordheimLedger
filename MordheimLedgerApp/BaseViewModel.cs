@@ -133,6 +133,11 @@ public abstract partial class BaseViewModel : ObservableObject
         return ShowDialogAsync(popup);
     }
 
+    /// <summary>Choix du lot d'équipement d'un Franc-Tireur qu'on engage - voir Components.HiredSwordLoadoutChooser.</summary>
+    protected Task<Presentation.Components.HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(Core.Models.Library.HiredSword hiredSword,
+        IReadOnlyCollection<Core.Models.Library.EquipmentItem> catalogue, int? currentChoiceIndex = null) =>
+        Components.HiredSwordLoadoutChooser.ChooseAsync(hiredSword, catalogue, currentChoiceIndex, ShowActionSheetIndexAsync);
+
     /// <summary>Pre-built option list variant - lets a caller mix in non-selectable header rows.</summary>
     protected Task<int> ShowActionSheetIndexAsync(string title, IEnumerable<ActionSheetOption> options)
     {

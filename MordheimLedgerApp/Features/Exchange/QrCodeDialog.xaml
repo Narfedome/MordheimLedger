@@ -24,11 +24,14 @@
                                               IconSize="14" ButtonWidthRequest="24" ButtonHeightRequest="24"
                                               Command="{Binding CancelCommand}"/>
             </Grid>
+            <!-- Taille fixe portée par le cadre : sous Windows, le générateur ignore sa propre WidthRequest et prenait toute la
+                 largeur de la fenêtre, jusqu'à repousser le reste du dialog hors de l'écran. -->
             <Border BackgroundColor="White" StrokeThickness="0" Padding="12" HorizontalOptions="Center"
-                    StrokeShape="RoundRectangle 8">
+                    WidthRequest="{OnIdiom Default=304, Desktop=384}" HeightRequest="{OnIdiom Default=304, Desktop=384}" StrokeShape="RoundRectangle 8">
                 <zxing:BarcodeGeneratorView Format="QrCode" Value="{Binding CurrentCode}"
                                             ForegroundColor="Black" BackgroundColor="White" Margin="0"
-                                            WidthRequest="280" HeightRequest="280"/>
+                                            WidthRequest="{OnIdiom Default=280, Desktop=360}" HeightRequest="{OnIdiom Default=280, Desktop=360}"
+                                            HorizontalOptions="Center" VerticalOptions="Center"/>
             </Border>
             <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HasSeveralCodes}">
                 <Button Grid.Column="0" Text="{loc:Loc LibBack}" Command="{Binding PreviousCommand}"

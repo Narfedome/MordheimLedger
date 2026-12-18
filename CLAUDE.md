@@ -65,6 +65,18 @@ MVVM via **CommunityToolkit.Mvvm** (`[ObservableProperty]`, `[RelayCommand]`, `O
 partout, y compris dans les ViewModels de dialogues. Navigation Shell classique avec routes
 enregistrées dans `AppShell.xaml.cs` et paramètres passés en query string (`[QueryProperty]`).
 
+**Équipement de départ au choix des Francs-Tireurs (branche `fix/ogre-equipement`, ticket Support #3, 2026-12-18)** :
+`HiredSword.StartingEquipmentIds` = équipement toujours fourni, `StartingEquipmentChoices` = lots complets au choix (Ogre :
+Armure légère + deux Gourdins/Épées/Haches mélangés ou une Arme à deux mains, Gourdins en premier ; Tueur de Trolls : deux
+Haches ou une Arme à deux mains). Pas de table en plus : `HiredSwordEquipmentEntity.ChoiceIndex` (null = fixe, k = lot k),
+déclarée comme `GroupColumn` de la jointure dans `OfficialContentSchema` - la synchro, l'empreinte (suffixe `@k`) et le format
+d'échange (`<clé>@k`) recopient le groupe et gardent les doublons. Règle : `Core/Rules/HiredSwordLoadouts` (fixe + lot, choix
+absent ou hors bornes = premier lot) ; les trois engagements (assistant, Fin de partie, Exploration) passent par elle et par
+`BaseViewModel.ChooseHiredSwordLoadoutAsync` (liste d'action, ✕ = pas engagé, rien demandé sans lots), lot affiché et
+modifiable par `Components/HiredSwordLoadout/HiredSwordLoadoutView`. `RecruitHiredSwordAsync` groupe les doublons en une
+ligne « x2 » comme les Dramatis Personae (deux Épées en donnaient une). Lots éditables dans le Codex ; dans le récap, une puce par lot (« Épée + Hache », maquette du 2026-12-18), qui ouvre la fiche de l'objet ou, pour un lot mélangé, une fiche à un onglet par objet (`EquipmentLotDetailDialog`, contenu partagé avec la fiche d'objet par `EquipmentItemDetailView`).
+Les Francs-Tireurs déjà engagés gardent leur équipement.
+
 ## Séparation Library vs Campagne
 
 C'est la distinction structurante du modèle de données, demandée explicitement par l'utilisateur :
@@ -150,7 +162,7 @@ officiels, + `Services/SampleWarbandService.cs` côté appli), visites « projec
 (`Services/AppTourService.cs`, plugin intégré en source dans `ThirdParty/PluginMauiOnboarding/`, voir son
 README pour les écarts avec l'original) : liste des bandes, fiche de bande, Codex (section Bandes) et
 assistant de création (une visite par étape Général/Guerriers/Équipement). Cibles posées en XAML via
-`OnboardingTargetBehavior` + clés `AppTourService.XxxKey`. Section « Découvrir » des Paramètres pour
+`OnboardingTargetBehavior` + clés `AppTourService.XxxKey`. Depuis la 2.0 : diapo « Jouer à plusieurs » et visite de la salle d'attente d'une partie connectée (hôte : QR/code, joueurs, Commencer ; invité : sans le QR). Section « Découvrir » des Paramètres pour
 recharger l'exemple, revoir les visites ou l'accueil.
 
 **Photo de la figurine (branche `feature/warrior-photo`, 1.3, 2026-10-26)** : `Warrior.PhotoPath` ne garde
@@ -856,6 +868,22 @@ une correction du contenu officiel sur les bases installées, modifier le JSON s
 `Backfill*` pour ça. Limite : un changement du seul code C# du seed (sans JSON modifié) ne change pas
 l'empreinte, donc ne déclenche rien - le bouton « Synchroniser » couvre ce cas. Seules restent les réparations des
 parties jouées (`RepairPlayedDataAsync`, guerriers déjà recrutés), que la synchro ne touche jamais.
+
+**Source du contenu (branche `claude/source-contenu-7b2592`, 2026-12-18, ticket Support #4)** : chaque entrée du catalogue
+(11 types, pas les Races ni les Profils raciaux) porte `Publication` (texte, en anglais comme mordheimer.net) et `Grade`
+(`PublicationGrade?`, ex-`WarbandGrade` renommé ; la bande garde son `Grade` non nullable et n'ajoute que `Publication`),
+via l'interface `Models/Library/IPublished`. Seed : `"publication"`/`"grade"` dans les JSON ; une entrée sans les siens hérite
+de son propriétaire (guerrier → bande, sort → école, objet propre à une bande → bande - `PublishedSeedData`,
+`AppDatabase.Seed` `Publish`/`InheritPublication`). Relevé fait sur mordheimer.net (Armurerie objet par objet, pages par grade
+des Francs-Tireurs/Dramatis Personae) ; les bandes du livre de base restent Core (décision, même si mordheimer classe le Culte
+en 1a). **Exception** : les 6 mutations hors livre de base (Corps cristallin, Morsure venimeuse, Brute épaisse, Queue
+préhensile, Peau écailleuse, Ailes) = « Corrupted Characters, Mutiny in Marienburg » 2a, source donnée par l'utilisateur,
+absente de mordheimer.net. Les préfixes « Source: … » des descriptions de Francs-Tireurs sont passés dans le champ. Synchro :
+le hash d'une ligne ignore les colonnes de source nulles (anciennes empreintes valides) et une entrée Modifiée dont seule la
+source officielle a changé la reçoit sans conflit (`ContentSync.TakePublicationAsync`). Colonnes simples : rien à déclarer dans
+`OfficialContentSchema`/`PlayedDataSchema`, le format d'échange les transporte. UI : `Components/PublicationChoice` (liste
+des publications connues `ILibraryReader.GetPublicationsAsync` + « Autre… » + grade) dans les 11 formulaires du Codex,
+`PublicationLabel` (« Source : X · 1a », `Rules/PublicationText`) en bas des 10 dialogs récap.
 
 mordheimer.net bloque WebFetch direct (403) — passer par le Browser pane (`preview_start` +
 `get_page_text`) fonctionne.

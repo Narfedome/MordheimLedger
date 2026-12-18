@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Components;
 using MordheimLedgerApp.Components.Dialogs;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
@@ -39,4 +40,10 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
 
     public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule) =>
         detailDialogs.ShowEquipmentDetailDialogAsync(item, materialRule);
+
+    public Task<HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(HiredSword hiredSword, IReadOnlyCollection<EquipmentItem> catalogue,
+        int? currentChoiceIndex) =>
+        HiredSwordLoadoutChooser.ChooseAsync(hiredSword, catalogue, currentChoiceIndex, (title, options) =>
+            DialogStack.Instance.PushAsync(new ActionSheetDialog(new ActionSheetDialogViewModel(title, options,
+                LocalizationService.Instance["BtnCancel"])), BaseViewModel.CurrentPage));
 }

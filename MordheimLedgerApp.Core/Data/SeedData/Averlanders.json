@@ -1,5 +1,6 @@
 {
   "id": "warband.averlanders",
+  "publication": "Town Cryer #10, revised in Mordheim Annual 2002",
   "grade": "Grade1a",
   "raceId": "race.human",
   "imagePath": "averland_mercenaries.jpg",
@@ -260,6 +261,8 @@
   "equipment": [
     {
       "id": "equipment.hunting-arrows",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Hunting Arrows",
         "fr": "Flèches de Chasse"

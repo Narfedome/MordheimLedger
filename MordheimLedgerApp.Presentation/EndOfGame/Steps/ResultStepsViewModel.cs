@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
@@ -111,7 +112,9 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         set
         {
             if (!ResultOptions.Contains(value)) return;
-            if (SetProperty(ref selectedResult, value)) OnPropertyChanged(nameof(IsVictory));
+            if (!SetProperty(ref selectedResult, value)) return;
+            OnPropertyChanged(nameof(IsVictory));
+            RefreshResultAgreement();
         }
     }
 
@@ -142,6 +145,15 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
     [ObservableProperty]
     private string resultChosenByText = string.Empty;
 
+    /// <summary>Message ambre : le résultat de cette bande contredit le vainqueur déclaré par un autre joueur (jamais
+    /// bloquant, le joueur décide) - recette 2.0, deux joueurs pouvaient se déclarer vainqueurs.</summary>
+    [ObservableProperty]
+    private string resultDisagreementText = string.Empty;
+
+    /// <summary>Joueur de cet appareil et noms des joueurs, pris au chargement : encore lisibles après la fin de la partie.</summary>
+    private string _myPlayerId = string.Empty;
+    private readonly Dictionary<string, string> _playerNames = new(StringComparer.Ordinal);
+
     /// <summary>Le joueur a choisi lui-même le vainqueur : un choix reçu ensuite ne l'écrase pas.</summary>
     private bool _resultTouched;
 
@@ -163,6 +175,8 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
     {
         IsConnectedGame = _connected.IsActive;
         if (!IsConnectedGame || _connected.LocalPlayerId is not { } me) return;
+        _myPlayerId = me;
+        foreach (var player in _connected.Players) _playerNames[player.Id] = player.Name;
 
         foreach (var player in _connected.Players)
             WinnerOptions.Add(new WinnerOptionRow(player.Id, player.Id == me
@@ -176,8 +190,24 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
     /// reçu est appliqué tout de suite, visible au retour sur l'étape.</summary>
     private void OnConnectedChanged(object? sender, EventArgs e)
     {
-        if (IsConnectedGame) ApplySharedResult();
+        if (!IsConnectedGame) return;
+        ApplySharedResult();
+        RefreshResultAgreement();
     }
+
+    /// <summary>Recalculé à chaque choix reçu et à chaque changement du résultat de cette bande.</summary>
+    private void RefreshResultAgreement()
+    {
+        if (!IsConnectedGame) return;
+        var mine = (GameOutcome)Math.Max(0, ResultOptions.IndexOf(SelectedResult));
+        ResultDisagreementText = string.Join(Environment.NewLine, GameResultAgreement.Contradictions(_myPlayerId, mine, _connected.ResultChoices)
+            .Select(c => c.Winner is null ? string.Format(Loc["ConnectedResultDisagreeDraw"], NameOf(c.PlayerId))
+                : c.Winner == _myPlayerId ? string.Format(Loc["ConnectedResultDisagreeYou"], NameOf(c.PlayerId))
+                : c.Winner == c.PlayerId ? string.Format(Loc["ConnectedResultDisagreeSelf"], NameOf(c.PlayerId))
+                : string.Format(Loc["ConnectedResultDisagreeOther"], NameOf(c.PlayerId), NameOf(c.Winner))));
+    }
+
+    private string NameOf(string playerId) => _playerNames.GetValueOrDefault(playerId, _connected.PlayerNameOf(playerId));
 
     [RelayCommand]
     private void SelectWinner(WinnerOptionRow row)

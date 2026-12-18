@@ -19,7 +19,7 @@
                     <!-- Toute l'XP de la partie se saisit ici, scénario et victoire compris (pas d'étape
                          XP séparée dans Récompenses du scénario - retirée comme doublon, 2026-09-25). -->
                     <Label Text="{loc:Loc EndOfGameExperienceHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
-                    <Label Text="{Binding ExperienceUnderdogHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}" FontAttributes="Italic"/>
+                    <Label Text="{Binding Advances.ExperienceUnderdogHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}" FontAttributes="Italic"/>
                 </VerticalStackLayout>
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding WarriorRows}" Spacing="10">
                     <BindableLayout.ItemTemplate>
@@ -44,7 +44,7 @@
                                                TextColor="{DynamicResource AppTextMuted}"/>
                                         <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
                                             <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Minus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=DecrementExperienceGainedCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=Advances.DecrementExperienceGainedCommand}"
                                                                           CommandParameter="{Binding .}"/>
                                             <Entry Text="{Binding ExperienceGainedText}" Keyboard="Numeric" Placeholder="0"
                                                    WidthRequest="56" HorizontalTextAlignment="Center" VerticalOptions="Center">
@@ -53,7 +53,7 @@
                                                 </Entry.Behaviors>
                                             </Entry>
                                             <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Plus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=IncrementExperienceGainedCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=Advances.IncrementExperienceGainedCommand}"
                                                                           CommandParameter="{Binding .}"/>
                                         </HorizontalStackLayout>
                                     </Grid>

@@ -17,6 +17,7 @@ using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
@@ -57,8 +58,6 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 [QueryProperty(nameof(WarbandId), "warbandId")]
 public partial class EndOfGamePageViewModel : BaseViewModel
 {
-    private readonly ISkillPickerService _skillPicker;
-    private readonly ISpellPickerService _spellPicker;
     private readonly PostBattleServices _services;
     private readonly IEndOfGameDialogs _dialogs;
     private readonly IMutationPickerService _mutationPicker;
@@ -139,11 +138,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// archétypes de LA bande jouée (une branche conditionnée à une bande ne référence jamais l'archétype
     /// d'une autre).</summary>
     private IReadOnlyDictionary<string, WarriorArchetype> _warriorArchetypesByOfficialId = new Dictionary<string, WarriorArchetype>();
-
-    /// <summary>Id officiel -> Id en base de la compétence, pour résoudre EquipmentItem.
-    /// GrantsSpecificSkillOfficialId (voir Core.Rules.SkillEligibility.EffectiveExtraSkillOfficialIds) vers
-    /// les ids que _skillPicker attend.</summary>
-    private IReadOnlyDictionary<string, int> _skillIdsByOfficialId = new Dictionary<string, int>();
 
     [ObservableProperty]
     private int warbandId;
@@ -287,7 +281,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         OnPropertyChanged(nameof(PurchasedReserveItemsCost));
         OnPropertyChanged(nameof(PendingSalesTotal));
         OnPropertyChanged(nameof(EquipmentTradingNetTotal));
-        if (CurrentStepKind == StepKind.Experience) ApplyExperiencePrefill();
+        if (CurrentStepKind == StepKind.Experience) Advances.ApplyExperiencePrefill();
         if (CurrentStepKind == StepKind.LeaderSuccession) BuildLeaderCandidates();
         if (CurrentStepKind == StepKind.TomeOfMagic) _ = Services.UiErrors.RunAsync(BuildTomeEntriesAsync, nameof(BuildTomeEntriesAsync));
         if (CurrentStepKind == StepKind.SingleUse) Result.BuildAfterBattleRolls();
@@ -602,18 +596,16 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// <summary>Partie connectée en cours : vue par les groupes à travers LobbyConnectedGame (StartSession).</summary>
     private readonly LobbySession _lobby;
 
-    public EndOfGamePageViewModel(ISkillPickerService skillPicker, IDetailDialogService detailDialogs, ILibraryReader libraryService,
+    public EndOfGamePageViewModel(IDetailDialogService detailDialogs, ILibraryReader libraryService,
         IHiredSwordPickerService hiredSwordPicker, IEquipmentPickerService equipmentPicker, ISellEquipmentPickerService sellEquipmentPicker,
         IDramatisPersonaPickerService dramatisPersonaPicker, IWarbandService warbandService, IMutationPickerService mutationPicker,
-        ISpellPickerService spellPicker, LobbySession lobby, PostBattleServices services, IEndOfGameDialogs dialogs, LoadingService loading)
+        LobbySession lobby, PostBattleServices services, IEndOfGameDialogs dialogs, LoadingService loading)
     {
         _lobby = lobby;
         WeakReferenceMessenger.Default.Register<LobbyEndedMessage>(this, (r, m) => ((EndOfGamePageViewModel)r).OnConnectedGameEnded(m.Reason));
         _dialogs = dialogs;
         Loading = loading;
         _services = services;
-        _skillPicker = skillPicker;
-        _spellPicker = spellPicker;
         _detailDialogs = detailDialogs;
         _libraryService = libraryService;
         _hiredSwordPicker = hiredSwordPicker;
@@ -692,7 +684,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             _warriorArchetypesByOfficialId = warriorArchetypesByOfficialId;
             _specialRulesByOfficialId = specialRulesByOfficialId;
             _session = StartSession(data.Opening);
-            _skillIdsByOfficialId = skillIdsByOfficialId;
             _ownedEquipmentItemIds = ownedEquipmentItemIds;
             _cooldownDramatisPersonaIds = cooldownDramatisPersonaIds;
             _recruitableWarbandArchetype = warbandArchetype;
@@ -717,6 +708,10 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 warriorArchetypesByOfficialId.GetValueOrDefault(OfficialIds.ZombieWarrior), IsUndeadWarband, IsPossessedWarband), this);
             foreach (var contributor in Injuries.Contributors)
                 _session.Register(contributor);
+            // Progressions et promus, après l'XP de chaque ligne : un promu part de l'XP de son groupe après la bataille.
+            Advances.Load(Warband, WarriorRows, new AdvanceCatalog(_promotionContext, skillIdsByOfficialId, RatingBeforeGame()), this);
+            foreach (var contributor in Advances.Contributors)
+                _session.Register(contributor);
 
             // Effectif déjà recruté de chaque type, poussé sur CountDisplay (voir WarriorRecruitRow.
             // ExternalHeadCount) - doit suivre WarriorRows (ExistingCountForArchetype s'appuie dessus), pas
@@ -724,7 +719,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             foreach (var row in RecruitRows)
                 row.ExternalHeadCount = ExistingCountForArchetype(row.Archetype.Id);
 
-            CaptureRatingBeforeGame();
             Mercenaries.Load(Warband, new MercenaryCatalog(localizedHiredSwords, dramatisPersonaCatalog,
                 specialRulesByOfficialId.GetValueOrDefault(OfficialIds.FistfulOfCrownsRule)?.Id, dramatisPersonaStartingEquipmentById,
                 localizedEquipment), this);
@@ -1000,17 +994,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         await ShowInfoAsync(Loc["WarbandsWeaponLimitWarningTitle"], string.Format(Loc["WarbandsWeaponLimitWarningMessage"], targetLabel));
     }
 
-    /// <summary>Steppeur de l'étape Expérience (2026-09-25, retour utilisateur - remplace la saisie clavier).
-    /// ExperienceGainedText reste la source (vide = 0), seule la façon de la modifier change.</summary>
-    [RelayCommand]
-    private void IncrementExperienceGained(WarriorOutcomeRow row) => row.ExperienceGainedText = (row.ExperienceGained + 1).ToString();
-
-    [RelayCommand]
-    private void DecrementExperienceGained(WarriorOutcomeRow row)
-    {
-        if (row.ExperienceGained > 0) row.ExperienceGainedText = (row.ExperienceGained - 1).ToString();
-    }
-
     /// <summary>Bloque le passage à l'étape suivante tant qu'un jet visible de l'étape courante est vide
     /// ou invalide - seules les étapes Blessure et Progression ont des jets à valider (Résultat/Hors de
     /// combat/Expérience/Trésor n'en ont pas). Pose RollError/MultipleInjuryCountError sur chaque jet
@@ -1024,7 +1007,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             StepKind.Injury => Injuries.CanGoNextOnInjury(CurrentInjuryWarrior!),
             StepKind.PitFight => Injuries.CanGoNextOnPitFight(CurrentPitFightOutcome),
             StepKind.Captives => Injuries.CanGoNext(StepKind.Captives),
-            StepKind.Advance => ValidateAdvanceStep(CurrentAdvanceRolls ?? Enumerable.Empty<AdvanceRollEntry>()),
+            StepKind.Advance => Advances.CanGoNextOnAdvance(CurrentAdvanceRolls ?? Enumerable.Empty<AdvanceRollEntry>()),
             StepKind.ExplorationRoll => ValidateExplorationRollStep(),
             StepKind.ExplorationResult => ValidateExplorationResultStep(),
             StepKind.AvailableVeterans => ValidateAvailableVeteransStep(),
@@ -1163,7 +1146,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         [
             Result.SaveSteps.Single(s => s.Name == SaveStepName.ScenarioRewards),
             new(SaveStepName.ExplorationOutcome, c => ApplyExplorationOutcomeAsync(c.Sentences)),
-            // Blessures (la progression de chaque guerrier passe juste avant les siennes, ApplyProgressionAsync) et captifs.
+            // Blessures (la progression de chaque guerrier passe juste avant les siennes, AdvanceStepsViewModel.ApplyProgressionAsync)
+            // et captifs.
             .. Injuries.SaveSteps.Where(s => s.Name is SaveStepName.WarriorOutcomes or SaveStepName.CapturedEnemies),
             new(SaveStepName.WyrdstoneSale, c => ApplyWyrdstoneSaleAsync(c.Sentences)),
             new(SaveStepName.AvailableVeterans, c =>

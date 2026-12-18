@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.Components;
 
@@ -29,4 +30,16 @@ public interface IEndOfGameDialogs
     /// demandé et l'équipement fixe est renvoyé tel quel.</summary>
     Task<HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(HiredSword hiredSword, IReadOnlyCollection<EquipmentItem> catalogue,
         int? currentChoiceIndex);
+
+    /// <summary>Sélecteur de compétences (voir ISkillPickerService de l'appli) ; liste vide si le joueur n'a rien choisi.</summary>
+    Task<IReadOnlyList<Skill>> PickSkillAsync(int warbandArchetypeId, int? warriorArchetypeId = null,
+        IReadOnlyList<SkillCategory>? allowedCategories = null, IReadOnlyList<int>? extraAllowedSkillIds = null, bool singleSelect = false,
+        Warrior? forWarrior = null, bool forWarriorIsSpellcaster = false, IReadOnlyCollection<int>? excludedSkillIds = null);
+
+    /// <summary>Sélecteur de sorts des écoles données ; liste vide si le joueur n'a rien choisi.</summary>
+    Task<IReadOnlyList<Spell>> PickSpellsAsync(IReadOnlyList<int> allowedMagicSchoolIds);
+
+    /// <summary>Tirage d'un sort au 1D6 dans les écoles données : le sort tiré, ou null si le joueur a annulé. Un sort déjà
+    /// connu n'est accepté que si <paramref name="allowDuplicate"/> (sa difficulté baissera de 1).</summary>
+    Task<Spell?> RollSpellAsync(IReadOnlyList<MagicSchool> schools, IReadOnlyCollection<int> knownSpellIds, bool allowDuplicate);
 }

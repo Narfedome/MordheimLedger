@@ -60,6 +60,12 @@ public partial class EndOfGamePageViewModel
             Result.Dispose();
         }
         Result = CreateResult(session, connected);
+        if (Advances is not null)
+        {
+            Advances.PromotedHeroRowAdded -= OnPromotedHeroRowAdded;
+            Advances.PromotedHeroRowRemoved -= OnPromotedHeroRowRemoved;
+        }
+        Advances = CreateAdvances(session);
         Injuries?.Dispose();
         Injuries = CreateInjuries(session, connected);
         if (Mercenaries is not null) Mercenaries.PropertyChanged -= OnMercenariesPropertyChanged;

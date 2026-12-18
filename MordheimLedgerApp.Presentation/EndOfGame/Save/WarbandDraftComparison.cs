@@ -3,8 +3,8 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Save;
 /// <summary>Écarts entre le brouillon final et la bande relue en base après Terminer : le garde-fou qui fait échouer un
 /// test dès que la projection et l'écriture divergent. Compare la trésorerie, la pierre magique, la réserve par objet,
 /// matériau et valeur trouvée (l'écriture fusionne les lignes identiques, les identifiants changent), et chaque guerrier
-/// par son id : statut, XP, effectif, profil, blessures, compétences et sorts (comme ensembles), équipement porté par objet
-/// et matériau.</summary>
+/// par son id (un promu, par l'ordre de création) : statut, XP, effectif, profil, blessures, compétences et sorts (comme
+/// ensembles), équipement porté par objet et matériau.</summary>
 public static class WarbandDraftComparison
 {
     public static IReadOnlyList<string> Differences(WarbandDraft final, WarbandSnapshot saved)
@@ -24,14 +24,26 @@ public static class WarbandDraftComparison
             .Select(d => $"Réserve, {d.Name} : {d.Expected} dans le brouillon, {d.Actual} en base."));
 
         var savedWarriors = saved.Warriors.ToDictionary(w => w.WarriorId);
-        foreach (var warrior in final.Warriors)
+        foreach (var warrior in final.Warriors.Where(w => w.WarriorId >= 0))
         {
             if (!savedWarriors.Remove(warrior.WarriorId, out var inBase))
                 differences.Add($"Guerrier {warrior.WarriorId} : dans le brouillon, absent en base.");
             else
                 differences.AddRange(WarriorDifferences(warrior, inBase).Select(d => $"Guerrier {warrior.WarriorId}, {d}"));
         }
-        differences.AddRange(savedWarriors.Keys.Select(id => $"Guerrier {id} : en base, absent du brouillon."));
+
+        // Promus : créés en base à l'enregistrement, ils n'ont dans le brouillon qu'un id provisoire négatif (-1 pour la
+        // première promotion). Appariés dans l'ordre avec les guerriers que la base a en plus, par id croissant.
+        var created = new Queue<WarriorDraft>(savedWarriors.Values.OrderBy(w => w.WarriorId));
+        foreach (var promoted in final.Warriors.Where(w => w.WarriorId < 0).OrderByDescending(w => w.WarriorId))
+        {
+            if (!created.TryDequeue(out var inBase))
+                differences.Add($"Guerrier {promoted.WarriorId} : dans le brouillon, absent en base.");
+            else
+                differences.AddRange(WarriorDifferences(promoted, inBase)
+                    .Select(d => $"Guerrier {promoted.WarriorId} (créé {inBase.WarriorId}), {d}"));
+        }
+        differences.AddRange(created.Select(w => $"Guerrier {w.WarriorId} : en base, absent du brouillon."));
         return differences;
     }
 

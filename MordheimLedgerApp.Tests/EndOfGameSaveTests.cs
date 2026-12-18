@@ -6,6 +6,7 @@ using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
@@ -247,10 +248,13 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             (savedDevoured.Status, savedDevoured.Experience));
     }
 
-    /// <summary>Groupe Blessures de bout en bout, sur la bande d'exemple augmentée d'un groupe de 2 Zombies : decide pose les
-    /// décisions sur les lignes et le ViewModel, puis l'enregistrement passe par les étapes du groupe (WarriorOutcomes,
-    /// CapturedEnemies, SicknessLifecycle) et EndGame, qui sauvegarde la bande. Rend le brouillon final, la bande relue et les phrases d'Historique.</summary>
-    private async Task<InjuriesSaved> SaveInjuriesAsync(Action<IReadOnlyList<WarriorOutcomeRow>, InjuryStepsViewModel> decide)
+    /// <summary>Groupes Blessures et Progression de bout en bout, sur la bande d'exemple augmentée d'un groupe de 2 Zombies :
+    /// decide pose les décisions de Blessures, advance celles de Progression, puis l'enregistrement passe par les étapes du
+    /// groupe Blessures (WarriorOutcomes, qui écrit la progression de chaque guerrier avant ses Blessures, CapturedEnemies,
+    /// SicknessLifecycle) et EndGame, qui sauvegarde la bande. Rend le brouillon final, la bande relue et les phrases
+    /// d'Historique.</summary>
+    private async Task<InjuriesSaved> SaveInjuriesAsync(Action<IReadOnlyList<WarriorOutcomeRow>, InjuryStepsViewModel> decide,
+        Func<IReadOnlyList<WarriorOutcomeRow>, AdvanceStepsViewModel, FakeEndOfGameDialogs, Task>? advance = null)
     {
         var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
         var allArchetypes = await fixture.Library.GetWarriorArchetypesAsync(
@@ -260,18 +264,29 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
         var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
         var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
-        var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, injuryCatalog: injuryCatalog)).ToList();
+        var promotion = new PromotionContext(warriors.Count(w => w.IsHero), [SkillCategory.Combat, SkillCategory.Strength, SkillCategory.Speed]);
+        var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, promotion: promotion,
+            injuryCatalog: injuryCatalog)).ToList();
         var roster = new FakeInjuryRoster
         {
             SurvivingLeader = warriors.First(w => w.IsLeader),
             Henchmen = warriors.Where(w => !w.IsHero).ToList(),
         };
-        var injuries = new InjuryStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(),
-            new InjuryService(fixture.Warbands, fixture.Library), new PostBattleSequenceService(fixture.Warbands), new FakeConnectedGame());
+        var dialogs = new FakeEndOfGameDialogs();
+        var advances = new AdvanceStepsViewModel(session, AppText.Instance, dialogs, new AdvancementService(fixture.Warbands), fixture.Warbands);
+        var injuries = new InjuryStepsViewModel(session, AppText.Instance, dialogs,
+            new InjuryService(fixture.Warbands, fixture.Library), new PostBattleSequenceService(fixture.Warbands), new FakeConnectedGame())
+        {
+            ApplyProgressionAsync = advances.ApplyProgressionAsync,
+        };
         injuries.Load(warband, rows, new InjuryCatalog(injuryCatalog, _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]), zombie,
             IsUndeadWarband: true, IsPossessedWarband: false), roster);
         foreach (var contributor in injuries.Contributors) session.Register(contributor);
+        advances.Load(warband, rows, new AdvanceCatalog(promotion, new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
+        foreach (var contributor in advances.Contributors) session.Register(contributor);
         decide(rows, injuries);
+        if (advance is not null) await advance(rows, advances, dialogs);
+        advances.SyncPromotedHeroRows();
         // L'or des Blessures (rançon, combat de gladiateur) est posé sur la bande sans la sauvegarder : EndGame
         // (ResultStepsViewModel) la sauvegarde ensuite, comme à Terminer.
         var groupSteps = injuries.SaveSteps
@@ -461,6 +476,57 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         Assert.Equal(result.Opening.Treasury + 50, result.Saved.Treasury);
     });
 
+    /// <summary>Ulrike gagne 6 XP et deux progressions (7 : CC +1, puis une compétence) ; les Guerriers gagnent 2 XP et tirent
+    /// « Ce gars est doué » : Otto, promu, prend une compétence, le reste du groupe gagne F +1. Le promu, créé en base à
+    /// l'enregistrement, n'a dans le brouillon qu'un id provisoire.</summary>
+    [Fact]
+    public Task Advances_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var skills = (await fixture.Library.GetSkillsAsync(Language)).Where(s => s.Category == SkillCategory.Combat).Take(2).ToList();
+        var result = await SaveInjuriesAsync((_, _) => { }, async (rows, advances, dialogs) =>
+        {
+            var ulrike = rows.Single(r => r.Warrior.Name == "Ulrike Brandt");
+            ulrike.ExperienceGainedText = "6";
+            Assert.Equal(2, ulrike.AdvanceRolls.Count);
+            ulrike.AdvanceRolls[0].ManualRoll = "7";
+            ulrike.AdvanceRolls[0].SelectedChoiceLabel = ulrike.AdvanceRolls[0].ChoiceOptions[0];
+            Assert.Equal(CharacteristicField.WeaponSkill, ulrike.AdvanceRolls[0].ResolvedField);
+            ulrike.AdvanceRolls[1].ManualRoll = "4";
+            dialogs.PickedSkills = () => [skills[0]];
+            await advances.PickAdvanceSkillCommand.ExecuteAsync(ulrike.AdvanceRolls[1]);
+
+            var group = rows.Single(r => r.Warrior.Name == "Warriors");
+            group.ExperienceGainedText = "2";
+            var promotion = group.AdvanceRolls.Single();
+            promotion.ManualRoll = "10";
+            promotion.PromotedWarriorName = "Otto";
+            promotion.SelectedPromotionCategoryLabel1 = promotion.SkillCategoryOptions[0];
+            promotion.SelectedPromotionCategoryLabel2 = promotion.SkillCategoryOptions[1];
+            promotion.NestedHeroRoll!.ManualRoll = "4";
+            dialogs.PickedSkills = () => [skills[1]];
+            await advances.PickAdvanceSkillCommand.ExecuteAsync(promotion.NestedHeroRoll);
+            promotion.NestedHenchmanRoll!.ManualRoll = "5";
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "Ulrike Brandt gained 6 XP.",
+            "Ulrike Brandt advanced: WS +1",
+            $"Ulrike Brandt advanced: Skill gained: {skills[0].Name}",
+            "Warriors gained 2 XP.",
+            "Warriors: a group member becomes a Hero (Otto)!",
+            $"Otto advanced: Skill gained: {skills[1].Name}",
+            "Warriors advanced: S +1",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal(result.OpeningOf("Ulrike Brandt").Profile.WeaponSkill + 1, result.SavedOf("Ulrike Brandt").Profile.WeaponSkill);
+        Assert.Equal(1, result.SavedOf("Warriors").HeadCount);
+        var otto = result.Saved.Warriors.Single(w => result.Opening.Warriors.All(o => o.WarriorId != w.WarriorId));
+        Assert.Equal([skills[1].Id], otto.SkillIds);
+        Assert.Equal(result.OpeningOf("Warriors").Experience + 2, otto.Experience);
+    });
+
     [Fact]
     public async Task Differences_ReportWarriorsTheSaveDidNotWrite()
     {
@@ -498,6 +564,27 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             $"Guerrier {id}, équipement {sword.Id} : {swordsInBase + 1} dans le brouillon, {swordsInBase} en base.",
         ];
         Assert.Equal(expected.Order(), WarbandDraftComparison.Differences(finalDraft, saved).Order());
+    }
+
+    /// <summary>Un promu n'a dans le brouillon qu'un id provisoire (-1) : il est comparé au guerrier que la base a en plus,
+    /// et ses écarts sont signalés comme ceux des autres.</summary>
+    [Fact]
+    public async Task Differences_ReportPromotedHeroTheSaveWroteDifferently()
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors"]))!;
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        var hero = (await fixture.Library.GetWarriorArchetypesAsync([warband.WarbandArchetypeId], Language)).First(a => a.IsHero);
+        var created = await fixture.Warbands.RecruitWarriorAsync(warband.Id, hero, "Otto", headCount: 1);
+        var inBase = (await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language)).Warriors.Single(w => w.WarriorId == created.Id);
+        session.Register(new DelegateDraftContributor(DraftStage.AfterExperience,
+            draft => draft.Warriors.Add(inBase with { WarriorId = -1, Experience = inBase.Experience + 3 })));
+        var finalDraft = session.Draft(DraftStage.Final);
+
+        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+
+        var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
+        Assert.Equal([$"Guerrier -1 (créé {created.Id}), XP : {inBase.Experience + 3} dans le brouillon, {inBase.Experience} en base."],
+            WarbandDraftComparison.Differences(finalDraft, saved));
     }
 
     [Fact]

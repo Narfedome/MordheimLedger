@@ -411,7 +411,7 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
 **Fichiers :**
 - Créer : `MordheimLedgerApp.Presentation/EndOfGame/Steps/AdvanceStepsViewModel.cs`
 - Déplacer et adapter : `.Advance.cs`, `.Promotion.cs`, `.ExperiencePrefill.cs`, `.Effects.cs` (partie progression), `AdvanceRollEntry.cs`,
-  `Effects/EffectToggle.cs`, `EffectActionRow.cs`, `EffectTexts.cs`, partie progression d'`Apply.WarriorOutcomes.cs`
+  `EffectActionRow.cs`, `EffectTexts.cs`, partie progression d'`Apply.WarriorOutcomes.cs`
 - Test : `MordheimLedgerApp.Tests/Presentation/AdvanceStepsViewModelTests.cs`
 
 **Interfaces :**
@@ -419,16 +419,16 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
   quitte son groupe d'origine dans le brouillon) ; sa part de la `SaveStep` `WarriorOutcomes`.
 - `IEndOfGameDialogs` gagne : `PickSkillAsync`, `PickSpellsAsync`, `RollSpellAsync(IReadOnlyList<MagicSchool> schools, IReadOnlyCollection<int> knownSpellIds, bool allowDuplicate)` (signatures recopiées des services actuels).
 
-- [ ] **Étape 1 : tests** : `ExperiencePrefill_SurvivalAndWinningLeader` ; `Advance_SkillAlreadyKnown_Excluded` ;
+- [x] **Étape 1 : tests** : `ExperiencePrefill_SurvivalAndWinningLeader` ; `Advance_SkillAlreadyKnown_Excluded` ;
   `Promotion_HeroCapCountsPromotionsThisGame` ; `Promoted_InDraftOnce` (point de revue 3) ; `DuplicateSpell_DifficultyMinusOne`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 14 : vues et égalité
 
 **Fichiers :** `Steps/ExperienceStepView.xaml`, `AdvanceStepView.xaml`, `Effects/*View.xaml` (`xmlns`) ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `Advances_SavedEqualsFinalDraft`** (Héros +1 CC, compétence ; promotion d'un Homme de main) ; `Differences` vide.
-- [ ] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
+- [x] **Étape 1 : test `Advances_SavedEqualsFinalDraft`** (Héros +1 CC, compétence ; promotion d'un Homme de main) ; `Differences` vide.
+- [x] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
 
 ---
 
@@ -445,7 +445,8 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
 
 **Fichiers :**
 - Créer : `MordheimLedgerApp.Presentation/EndOfGame/Steps/ExplorationStepsViewModel.cs`
-- Déplacer et adapter : partie jets et résultats de `.Exploration.cs`, `ExplorationDieEntry.cs`
+- Déplacer et adapter : partie jets et résultats de `.Exploration.cs`, `ExplorationDieEntry.cs`,
+  `Effects/EffectToggle.cs` (servait seulement aux dés d'Exploration, retiré de la tranche 6)
 - Test : `MordheimLedgerApp.Tests/Presentation/ExplorationStepsViewModelTests.cs`
 
 **Interfaces :**

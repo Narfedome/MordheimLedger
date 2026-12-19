@@ -5,8 +5,6 @@
       "**/EndOfGame/**/*.cs",
       "**/Text/*.cs",
       "**/Components/MaterialChoice*.cs",
-      "!**/EndOfGame/Warriors/PromotionContext.cs",
-      "!**/EndOfGame/Warriors/AdvanceRollEntry.cs",
       "!**/EndOfGame/Effects/*.cs"
     ],
     "coverage-analysis": "off",

@@ -1,6 +1,8 @@
 using MordheimLedgerApp.Components;
 using MordheimLedgerApp.Components.Dialogs;
+using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
@@ -10,7 +12,8 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Dialogs de la Fin de partie dans l'appli. L'indicateur de chargement est celui de la page (même instance,
 /// voir l'enregistrement d'EndOfGamePageViewModel dans MauiProgram) : la page lie son voile dessus.</summary>
-public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPickerService equipmentPicker, IDetailDialogService detailDialogs)
+public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPickerService equipmentPicker, IDetailDialogService detailDialogs,
+    ISkillPickerService skillPicker, ISpellPickerService spellPicker, ILibraryReader library)
     : IEndOfGameDialogs
 {
     public Task ShowInfoAsync(string title, string message)
@@ -46,4 +49,16 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
         HiredSwordLoadoutChooser.ChooseAsync(hiredSword, catalogue, currentChoiceIndex, (title, options) =>
             DialogStack.Instance.PushAsync(new ActionSheetDialog(new ActionSheetDialogViewModel(title, options,
                 LocalizationService.Instance["BtnCancel"])), BaseViewModel.CurrentPage));
+
+    public Task<IReadOnlyList<Skill>> PickSkillAsync(int warbandArchetypeId, int? warriorArchetypeId = null,
+        IReadOnlyList<SkillCategory>? allowedCategories = null, IReadOnlyList<int>? extraAllowedSkillIds = null, bool singleSelect = false,
+        Warrior? forWarrior = null, bool forWarriorIsSpellcaster = false, IReadOnlyCollection<int>? excludedSkillIds = null) =>
+        skillPicker.PickSkillAsync(warbandArchetypeId, warriorArchetypeId, allowedCategories, extraAllowedSkillIds, singleSelect,
+            forWarrior, forWarriorIsSpellcaster, excludedSkillIds);
+
+    public Task<IReadOnlyList<Spell>> PickSpellsAsync(IReadOnlyList<int> allowedMagicSchoolIds) => spellPicker.PickSpellsAsync(allowedMagicSchoolIds);
+
+    public Task<Spell?> RollSpellAsync(IReadOnlyList<MagicSchool> schools, IReadOnlyCollection<int> knownSpellIds, bool allowDuplicate) =>
+        DialogStack.Instance.PushAsync(new SpellRollDialog(new SpellRollDialogViewModel(schools.ToList(), library, detailDialogs, knownSpellIds,
+            allowDuplicate)), BaseViewModel.CurrentPage);
 }

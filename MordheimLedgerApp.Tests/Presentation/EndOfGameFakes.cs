@@ -3,6 +3,7 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
@@ -49,6 +50,12 @@ internal sealed class FakeInjuryRoster : IInjuryRoster
     public Warrior? WellSickHero { get; set; }
 
     public Warrior? DevouredHero { get; set; }
+}
+
+/// <summary>Résultat de la partie posé par le test.</summary>
+internal sealed class FakeAdvanceRoster : IAdvanceRoster
+{
+    public bool IsVictory { get; set; }
 }
 
 /// <summary>Partie connectée simulée : le test pose l'état, puis lève <see cref="Changed"/> comme le lobby.</summary>
@@ -175,5 +182,36 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
     {
         ActionSheetTitles.Add(title);
         return Task.FromResult(ActionSheetChoice(options));
+    }
+
+    /// <summary>Compétences choisies dans le sélecteur ; aucune par défaut.</summary>
+    public Func<IReadOnlyList<Skill>> PickedSkills { get; set; } = () => [];
+
+    /// <summary>Compétences exclues demandées à chaque ouverture du sélecteur, dans l'ordre.</summary>
+    public List<IReadOnlyCollection<int>?> ExcludedSkillRequests { get; } = new();
+
+    public Task<IReadOnlyList<Skill>> PickSkillAsync(int warbandArchetypeId, int? warriorArchetypeId = null,
+        IReadOnlyList<SkillCategory>? allowedCategories = null, IReadOnlyList<int>? extraAllowedSkillIds = null, bool singleSelect = false,
+        Warrior? forWarrior = null, bool forWarriorIsSpellcaster = false, IReadOnlyCollection<int>? excludedSkillIds = null)
+    {
+        ExcludedSkillRequests.Add(excludedSkillIds);
+        return Task.FromResult(PickedSkills());
+    }
+
+    /// <summary>Sorts choisis dans le sélecteur ; aucun par défaut.</summary>
+    public Func<IReadOnlyList<Spell>> PickedSpells { get; set; } = () => [];
+
+    public Task<IReadOnlyList<Spell>> PickSpellsAsync(IReadOnlyList<int> allowedMagicSchoolIds) => Task.FromResult(PickedSpells());
+
+    /// <summary>Sort tiré au dé ; null (annulé) par défaut.</summary>
+    public Spell? RolledSpell { get; set; }
+
+    /// <summary>Doublon accepté à chaque tirage demandé, dans l'ordre.</summary>
+    public List<bool> SpellRollAllowDuplicate { get; } = new();
+
+    public Task<Spell?> RollSpellAsync(IReadOnlyList<MagicSchool> schools, IReadOnlyCollection<int> knownSpellIds, bool allowDuplicate)
+    {
+        SpellRollAllowDuplicate.Add(allowDuplicate);
+        return Task.FromResult(RolledSpell);
     }
 }

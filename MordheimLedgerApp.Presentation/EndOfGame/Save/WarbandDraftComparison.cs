@@ -3,8 +3,8 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Save;
 /// <summary>Écarts entre le brouillon final et la bande relue en base après Terminer : le garde-fou qui fait échouer un
 /// test dès que la projection et l'écriture divergent. Compare la trésorerie, la pierre magique, la réserve par objet,
 /// matériau et valeur trouvée (l'écriture fusionne les lignes identiques, les identifiants changent), et chaque guerrier
-/// par son id : statut, XP, effectif, profil, blessures, compétences et sorts (comme ensembles), équipement porté par objet
-/// et matériau.</summary>
+/// par son id (un promu, par son type et son nom) : statut, XP, effectif, profil, blessures, compétences et sorts (comme
+/// ensembles), réduction de difficulté de chaque sort, équipement porté par objet et matériau.</summary>
 public static class WarbandDraftComparison
 {
     public static IReadOnlyList<string> Differences(WarbandDraft final, WarbandSnapshot saved)
@@ -24,14 +24,29 @@ public static class WarbandDraftComparison
             .Select(d => $"Réserve, {d.Name} : {d.Expected} dans le brouillon, {d.Actual} en base."));
 
         var savedWarriors = saved.Warriors.ToDictionary(w => w.WarriorId);
-        foreach (var warrior in final.Warriors)
+        foreach (var warrior in final.Warriors.Where(w => w.WarriorId >= 0))
         {
             if (!savedWarriors.Remove(warrior.WarriorId, out var inBase))
                 differences.Add($"Guerrier {warrior.WarriorId} : dans le brouillon, absent en base.");
             else
                 differences.AddRange(WarriorDifferences(warrior, inBase).Select(d => $"Guerrier {warrior.WarriorId}, {d}"));
         }
-        differences.AddRange(savedWarriors.Keys.Select(id => $"Guerrier {id} : en base, absent du brouillon."));
+
+        // Promus : créés en base à l'enregistrement, ils n'ont dans le brouillon qu'un id provisoire négatif. Appariés aux
+        // guerriers que la base a en plus par type et nom (CreationKey), quel que soit l'ordre des promotions ; deux promus
+        // de même type et même nom, dans l'ordre de création.
+        var created = savedWarriors.Values.OrderBy(w => w.WarriorId).GroupBy(w => w.CreationKey)
+            .ToDictionary(g => g.Key, g => new Queue<WarriorDraft>(g));
+        foreach (var promoted in final.Warriors.Where(w => w.WarriorId < 0).OrderByDescending(w => w.WarriorId))
+        {
+            if (!created.TryGetValue(promoted.CreationKey, out var candidates) || !candidates.TryDequeue(out var inBase))
+                differences.Add($"Guerrier {promoted.WarriorId} : dans le brouillon, absent en base.");
+            else
+                differences.AddRange(WarriorDifferences(promoted, inBase)
+                    .Select(d => $"Guerrier {promoted.WarriorId} (créé {inBase.WarriorId}), {d}"));
+        }
+        differences.AddRange(created.Values.SelectMany(q => q).OrderBy(w => w.WarriorId)
+            .Select(w => $"Guerrier {w.WarriorId} : en base, absent du brouillon."));
         return differences;
     }
 
@@ -44,6 +59,10 @@ public static class WarbandDraftComparison
         foreach (var difference in SetDifferences("blessures", draft.InjuryIds, inBase.InjuryIds)) yield return difference;
         foreach (var difference in SetDifferences("compétences", draft.SkillIds, inBase.SkillIds)) yield return difference;
         foreach (var difference in SetDifferences("sorts", draft.SpellIds, inBase.SpellIds)) yield return difference;
+        foreach (var spellId in draft.SpellDifficultyReductions.Keys.Union(inBase.SpellDifficultyReductions.Keys)
+                     .Where(id => draft.SpellDifficultyReductions.GetValueOrDefault(id) != inBase.SpellDifficultyReductions.GetValueOrDefault(id)))
+            yield return $"sort {spellId}, réduction de difficulté : {draft.SpellDifficultyReductions.GetValueOrDefault(spellId)} dans le "
+                + $"brouillon, {inBase.SpellDifficultyReductions.GetValueOrDefault(spellId)} en base.";
 
         var expected = EquipmentQuantities(draft);
         var actual = EquipmentQuantities(inBase);

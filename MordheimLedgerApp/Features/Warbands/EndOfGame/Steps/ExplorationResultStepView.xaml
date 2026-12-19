@@ -3,11 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.ExplorationResultStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:ExplorationStepsViewModel"
+             BindingContext="{Binding Exploration, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Exploration - résultat. N'apparaît dans le wizard que si le jet précédent a
                  déclenché un résultat (voir EndOfGamePageViewModel.Steps) - jamais plusieurs à la
                  fois. Les objets trouvés vont dans l'inventaire de bande (pas de choix de guerrier ici,
@@ -24,7 +26,7 @@
                         <!-- Branches au choix (Traînard, Prisonniers, Sanctuaire, Cimetière) : celle de la
                              bande pré-cochée, les autres sélectionnables - message ambre sous la liste
                              seulement quand on s'écarte du livre, jamais bloquant (voir
-                             EndOfGamePageViewModel.SelectedWarbandBranch/WarbandBranchWarning). Texte en
+                             ExplorationStepsViewModel.SelectedWarbandBranch/WarbandBranchWarning). Texte en
                              Label FRÈRE du RadioButton, pas en Content : même raison que le choix d'objet
                              plus bas (Content mal rendu sous WinUI) et pour que le texte long s'enroule ;
                              le tap sur le texte coche aussi la branche. -->
@@ -33,13 +35,13 @@
                                              RadioButtonGroup.GroupName="ExplorationWarbandBranch"
                                              RadioButtonGroup.SelectedValue="{Binding SelectedWarbandBranch, Mode=TwoWay}">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="local:EndOfGamePageViewModel+ExplorationBranchOption">
+                                <DataTemplate x:DataType="pres:ExplorationStepsViewModel+ExplorationBranchOption">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
                                         <RadioButton Grid.Column="0" Value="{Binding .}" VerticalOptions="Start"/>
                                         <Label Grid.Column="1" Text="{Binding Text}" VerticalOptions="Center" Padding="0,4">
                                             <Label.GestureRecognizers>
                                                 <TapGestureRecognizer CommandParameter="{Binding .}"
-                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=SelectWarbandBranchCommand}"/>
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type pres:ExplorationStepsViewModel}}, Path=SelectWarbandBranchCommand}"/>
                                             </Label.GestureRecognizers>
                                         </Label>
                                     </Grid>
@@ -57,7 +59,7 @@
                              plutôt qu'un champ vide ambigu. Ne rien changer laisse simplement le sous-jet
                              caché, aucune erreur bloquante. Voir ShowSentHeroPicker/SentHeroOptions. -->
                         <components:SelectFieldView IsVisible="{Binding ShowSentHeroPicker}" Title="{loc:Loc EndOfGameSentHeroPh}"
-                                ItemsSource="{Binding SentHeroOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=local:EndOfGamePageViewModel+SentHeroOption}"
+                                ItemsSource="{Binding SentHeroOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=pres:ExplorationStepsViewModel+SentHeroOption}"
                                 SelectedItem="{Binding SelectedSentHeroOption}"/>
 
                         <!-- Sous-jet D6 départageant les branches à choix exclusif (Groupe A, ex.
@@ -88,7 +90,7 @@
                              (StatTestUseAutoPass). -->
                         <VerticalStackLayout IsVisible="{Binding ShowStatTest}" Spacing="6">
                             <components:SelectFieldView IsVisible="{Binding ShowStatTestHeroPicker}" Title="{loc:Loc EndOfGameStatTestHeroPh}"
-                                    ItemsSource="{Binding StatTestHeroOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=local:EndOfGamePageViewModel+StatTestHeroOption}"
+                                    ItemsSource="{Binding StatTestHeroOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=pres:ExplorationStepsViewModel+StatTestHeroOption}"
                                     SelectedItem="{Binding SelectedStatTestHeroOption}"/>
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasStatTestTesterWarning}">
                                 <Label Grid.Column="0" Text="{x:Static icons:SolidFont.TriangleExclamation}" FontFamily="FontSolid"
@@ -370,7 +372,7 @@
                                  jet physique comme partout ailleurs) entre ses Héros via un steppeur +/-
                                  chacun - forme confirmée par mockup avant implémentation (2026-08-20).
                                  Bloqué tant que DistributedExperienceRemaining n'est pas exactement 0
-                                 (voir ValidateExplorationResultStep). -->
+                                 (voir ExplorationStepsViewModel.CanGoNext). -->
                             <VerticalStackLayout IsVisible="{Binding HasDistributedHeroExperienceGrant}" Spacing="6">
                                 <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
                                     <Entry Grid.Column="0" Text="{Binding DistributedExperienceTotal}" Keyboard="Numeric"
@@ -403,11 +405,11 @@
                                                 <Label Grid.Column="0" Text="{Binding Name}" VerticalOptions="Center"/>
                                                 <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
                                                     <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Minus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=DecrementDistributedExperienceCommand}"
+                                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type pres:ExplorationStepsViewModel}}, Path=DecrementDistributedExperienceCommand}"
                                                                                   CommandParameter="{Binding .}"/>
                                                     <Label Text="{Binding DistributedExplorationExperience}" WidthRequest="24" HorizontalTextAlignment="Center" VerticalOptions="Center"/>
                                                     <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Plus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=IncrementDistributedExperienceCommand}"
+                                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type pres:ExplorationStepsViewModel}}, Path=IncrementDistributedExperienceCommand}"
                                                                                   CommandParameter="{Binding .}"/>
                                                 </HorizontalStackLayout>
                                             </Grid>
@@ -428,7 +430,7 @@
                                  passerait négatif (voir CanAffordEquippedHenchman). -->
                             <VerticalStackLayout IsVisible="{Binding HasOptionalEquippedHenchmanGrant}" Spacing="6">
                                 <components:SelectFieldView Title="{loc:Loc EndOfGameEquippedHenchmanGroupPh}"
-                                        ItemsSource="{Binding EquippedHenchmanGroupOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=local:EndOfGamePageViewModel+EquippedHenchmanGroupOption}"
+                                        ItemsSource="{Binding EquippedHenchmanGroupOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=pres:ExplorationStepsViewModel+EquippedHenchmanGroupOption}"
                                         SelectedItem="{Binding SelectedEquippedHenchmanGroupOption}"/>
                                 <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowEquippedHenchmanTreasury}">
                                     <Label Grid.Column="0" Text="{loc:Loc EndOfGameEquippedHenchmanTreasuryAfterLabel}" VerticalOptions="Center"/>
@@ -443,13 +445,13 @@
                                  wizard, pour rester cohérent avec le reste de l'app. 0 ou 1 chip (voir
                                  FreeHiredSwordChipItems) - contrairement aux pickers ci-dessus, aucune
                                  option "Ne pas recruter" : le livre l'offre sans condition (voir
-                                 ValidateExplorationResultStep, qui exige un choix SEULEMENT si au moins un
+                                 ExplorationStepsViewModel.CanGoNext, qui exige un choix SEULEMENT si au moins un
                                  type est éligible à cette bande - HasEligibleFreeHiredSwords). -->
                             <VerticalStackLayout IsVisible="{Binding HasFreeHiredSwordGrant}" Spacing="6">
                                 <components:ChipListView HeaderText="{loc:Loc EndOfGameHiredSwordRecruitPh}"
                                                           ItemsSource="{Binding FreeHiredSwordChipItems}"
                                                           IconGlyph="{x:Static icons:SolidFont.UserGroup}"
-                                                          Command="{Binding ShowFreeHiredSwordDetailCommand}"
+                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowFreeHiredSwordDetailCommand}"
                                                           AddCommand="{Binding AddFreeHiredSwordCommand}"
                                                           RemoveCommand="{Binding RemoveFreeHiredSwordCommand}"/>
                                 <components:HiredSwordLoadoutView Loadout="{Binding FreeHiredSwordLoadout}"
@@ -470,7 +472,7 @@
                                  complète, même idiome que SentHeroOptions). -->
                             <VerticalStackLayout IsVisible="{Binding HasWeaponBlessingGrant}" Spacing="6">
                                 <components:SelectFieldView Title="{loc:Loc EndOfGameWeaponBlessingPh}"
-                                        ItemsSource="{Binding WeaponBlessingOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=local:EndOfGamePageViewModel+WeaponBlessingOption}"
+                                        ItemsSource="{Binding WeaponBlessingOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=pres:ExplorationStepsViewModel+WeaponBlessingOption}"
                                         SelectedItem="{Binding SelectedWeaponBlessingOption}"/>
                                 <!-- Aperçu du chip une fois béni ("Épée (G, B)") - voir BlessedWeaponPreview,
                                      jamais persisté tel quel, juste pour que le joueur voie le résultat tout
@@ -479,7 +481,7 @@
                                                       IconGlyph="{Binding BlessedWeaponPreview.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                       IconFontFamily="RpgAwesome"
                                                       IsVisible="{Binding BlessedWeaponPreview, Converter={StaticResource IsNotNullConverter}}"
-                                                      Command="{Binding ShowBlessedWeaponDetailCommand}"/>
+                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowBlessedWeaponDetailCommand}"/>
                             </VerticalStackLayout>
 
                             <!-- Sauf indication contraire du livre (ex. Forge : "D3 Hallebardes"), un seul
@@ -495,7 +497,7 @@
                                          pas de tap "pour ouvrir" en plus pour un choix binaire.
                                          RadioButtonGroup.SelectedValue lié directement au nom ANGLAIS du
                                          catalogue (Value de chaque RadioButton), pas un index - voir
-                                         EndOfGamePageViewModel.SelectedExplorationItemName. Chaque
+                                         ExplorationStepsViewModel.SelectedExplorationItemName. Chaque
                                          option affiche le vrai ChipView tapable (icône + popup détail) en
                                          FRÈRE du RadioButton, jamais dans RadioButton.Content : un View
                                          arbitraire en Content ne s'affichait pas côté Windows/WinUI
@@ -511,14 +513,14 @@
                                             <components:ChipView Item="{Binding ExplorationItemChoicePrimaryItem}"
                                                                   IconGlyph="{Binding ExplorationItemChoicePrimaryItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                                   IconFontFamily="RpgAwesome"
-                                                                  Command="{Binding ShowExplorationItemDetailCommand}"/>
+                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                                         </HorizontalStackLayout>
                                         <HorizontalStackLayout Spacing="6">
                                             <RadioButton Value="{Binding ResolvedExplorationOutcome.AlternativeEquipmentItemOfficialId}"/>
                                             <components:ChipView Item="{Binding ExplorationItemChoiceAlternativeItem}"
                                                                   IconGlyph="{Binding ExplorationItemChoiceAlternativeItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                                   IconFontFamily="RpgAwesome"
-                                                                  Command="{Binding ShowExplorationItemDetailCommand}"/>
+                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                                         </HorizontalStackLayout>
                                     </VerticalStackLayout>
                                     <!-- ChipView tapable (icône de catégorie + popup détail), même langage
@@ -534,7 +536,7 @@
                                         <components:ChipView Item="{Binding ResolvedExplorationItem}"
                                                               IconGlyph="{Binding ResolvedExplorationItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding ShowExplorationItemDetailCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                                     </HorizontalStackLayout>
                                 </VerticalStackLayout>
                                 <!-- VerticalOptions="Center" explicite sur les 3 : la colonne 0 grandit
@@ -622,7 +624,7 @@
                             <components:ChipView Grid.Column="0" Item="{Binding ResolvedExplorationSecondaryItem}"
                                                   IconGlyph="{Binding ResolvedExplorationSecondaryItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                   IconFontFamily="RpgAwesome"
-                                                  Command="{Binding ShowExplorationItemDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                             <Label Grid.Column="1" Text="x1" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                         </Grid>
 
@@ -636,7 +638,7 @@
                             <components:ChipView Grid.Column="0" Item="{Binding BonusItem}"
                                                   IconGlyph="{Binding BonusItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                   IconFontFamily="RpgAwesome"
-                                                  Command="{Binding ShowExplorationItemDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                             <Label Grid.Column="1" Text="x1" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                         </Grid>
 
@@ -647,7 +649,7 @@
                             <components:ChipView Grid.Column="0" Item="{Binding BonusStatTestItem}"
                                                   IconGlyph="{Binding BonusStatTestItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                   IconFontFamily="RpgAwesome"
-                                                  Command="{Binding ShowExplorationItemDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                             <Label Grid.Column="1" Text="x1" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                         </Grid>
 
@@ -657,7 +659,7 @@
                             <components:ChipView Grid.Column="0" Item="{Binding ResolvedArtefactItem}"
                                                   IconGlyph="{Binding ResolvedArtefactItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                   IconFontFamily="RpgAwesome"
-                                                  Command="{Binding ShowExplorationItemDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                             <Label Grid.Column="1" Text="x1" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                         </Grid>
 
@@ -669,7 +671,7 @@
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding ResolvedFreeHenchman, Converter={StaticResource IsNotNullConverter}}">
                             <components:ChipView Grid.Column="0" Item="{Binding ResolvedFreeHenchman}"
                                                   IconGlyph="{x:Static icons:SolidFont.UserGroup}"
-                                                  Command="{Binding ShowFreeHenchmanDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowFreeHenchmanDetailCommand}"/>
                             <Label Grid.Column="1" Text="{Binding ExplorationItemQuantity, StringFormat='x{0}'}"
                                    VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"
                                    IsVisible="{Binding ShowExplorationItemQuantityRoll, Converter={StaticResource InverseBoolConverter}}"/>

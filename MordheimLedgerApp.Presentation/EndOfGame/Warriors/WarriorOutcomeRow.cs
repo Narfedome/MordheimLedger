@@ -100,7 +100,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// totalement distinct d'ExperienceGained (l'étape Expérience, plus tôt dans le wizard, pour l'XP de
     /// bataille normale) : deux sources d'XP différentes, jamais mélangées pour éviter qu'un retour en
     /// arrière sur l'étape Expérience affiche une valeur modifiée par une étape plus tardive. Remis à 0 à
-    /// chaque nouveau résultat d'Exploration déclenché (EndOfGamePageViewModel.ResolveExplorationResult),
+    /// chaque nouveau résultat d'Exploration déclenché (ExplorationStepsViewModel.ResolveExplorationResult),
     /// pas seulement quand ce guerrier change.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ExplorationBonusExperience))]

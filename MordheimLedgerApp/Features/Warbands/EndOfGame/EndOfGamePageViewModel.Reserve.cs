@@ -43,7 +43,7 @@ public partial class EndOfGamePageViewModel
 
     private sealed record ReserveMove(ReserveLineKey? Out, int Quantity, ReserveInflow? In);
 
-    /// <summary>Nouvelle session sur cet instantané, et nouveaux groupes Résultat, Blessures et Mercenaires dessus, avec les
+    /// <summary>Nouvelle session sur cet instantané, et nouveaux groupes Résultat, Blessures, Exploration et Mercenaires dessus, avec les
     /// décisions de la page et des groupes comme contributeurs du brouillon, dans l'ordre du livre (ceux du groupe Blessures,
     /// qui portent sur ses lignes de guerriers, sont enregistrés au chargement). Trésorerie : scénario, Blessures et captifs
     /// au stade AfterInjuries, gains et dépenses jusqu'à l'Exploration à AfterExploration, Mercenaires à BeforeSales, recrutement
@@ -71,6 +71,8 @@ public partial class EndOfGamePageViewModel
         if (Mercenaries is not null) Mercenaries.PropertyChanged -= OnMercenariesPropertyChanged;
         Mercenaries = CreateMercenaries(session, connected);
         Mercenaries.IsPersonaRecruitedThisGame = id => RareItemSearchEntries.Any(e => e.IsRecruited && e.SelectedCharacter?.Id == id);
+        if (Exploration is not null) Exploration.PropertyChanged -= OnExplorationPropertyChanged;
+        Exploration = CreateExploration(session);
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(EndOfGameSession.Draft)) NotifyTreasuryChanged();
@@ -78,6 +80,8 @@ public partial class EndOfGamePageViewModel
 
         session.Register(new DelegateDraftContributor(DraftStage.AfterExploration,
             draft => draft.TreasuryInput = WithExplorationTreasury(draft.TreasuryInput)));
+        foreach (var contributor in Exploration.Contributors)
+            session.Register(contributor);
         foreach (var contributor in Mercenaries.Contributors)
             session.Register(contributor);
         session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
@@ -86,11 +90,7 @@ public partial class EndOfGamePageViewModel
                 draft.Reserve.RemoveSource(paymentLine.SourceId!.Value);
         }));
         // Apports à la réserve dans l'ordre des étapes : Exploration, scénario (groupe Résultat), objets rares achetés.
-        session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
-        {
-            foreach (var inflow in PendingExplorationItems())
-                draft.Reserve.Add(inflow, ReserveLineOrigin.Exploration);
-        }));
+        session.Register(Exploration.ReserveItemsContributor);
         foreach (var contributor in Result.Contributors)
             session.Register(contributor);
         session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>

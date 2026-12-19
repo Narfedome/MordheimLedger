@@ -39,10 +39,10 @@ public partial class EndOfGamePageViewModel
 
         // "Add the results together and consult the chart..." (Core.Rules.WyrdstoneShardsTable) - s'applique
         // TOUJOURS, en plus de l'éventuel résultat de doublons/triplets ci-dessous.
-        if (BaselineWyrdstoneShardsFound > 0)
+        if (Exploration.BaselineWyrdstoneShardsFound > 0)
         {
-            shards += BaselineWyrdstoneShardsFound;
-            sentences.Add(string.Format(Loc["HistoryBaselineWyrdstoneSentence"], BaselineWyrdstoneShardsFound));
+            shards += Exploration.BaselineWyrdstoneShardsFound;
+            sentences.Add(string.Format(Loc["HistoryBaselineWyrdstoneSentence"], Exploration.BaselineWyrdstoneShardsFound));
         }
 
         void AddOneItemToHistory(string itemOfficialId, int quantity)
@@ -51,37 +51,37 @@ public partial class EndOfGamePageViewModel
                 sentences.Add(string.Format(Loc["HistoryExplorationItemSentence"], quantity, item.Name));
         }
 
-        if (ResolvedExplorationOutcome is { } outcome)
+        if (Exploration.ResolvedExplorationOutcome is { } outcome)
         {
             if (outcome.Kind == ExplorationOutcomeKind.Gold
-                && int.TryParse(ExplorationGoldAmount, out var foundGold) && foundGold != 0)
+                && int.TryParse(Exploration.ExplorationGoldAmount, out var foundGold) && foundGold != 0)
             {
                 gold += foundGold;
                 sentences.Add(string.Format(Loc["HistoryTreasurySentence"], foundGold));
             }
             else if (outcome.Kind == ExplorationOutcomeKind.Item
-                && ChosenExplorationItemName is { } primaryName
-                && int.TryParse(ExplorationItemQuantity, out var quantity))
+                && Exploration.ChosenExplorationItemName is { } primaryName
+                && int.TryParse(Exploration.ExplorationItemQuantity, out var quantity))
             {
                 AddOneItemToHistory(primaryName, quantity);
             }
-            else if (outcome.TriggersArtefactRoll && ResolvedArtefactItemName is { } artefactName)
+            else if (outcome.TriggersArtefactRoll && Exploration.ResolvedArtefactItemName is { } artefactName)
             {
                 AddOneItemToHistory(artefactName, 1);
             }
             else if (outcome.Kind == ExplorationOutcomeKind.Wyrdstone
-                && int.TryParse(ExplorationWyrdstoneAmount, out var foundShards) && foundShards != 0)
+                && int.TryParse(Exploration.ExplorationWyrdstoneAmount, out var foundShards) && foundShards != 0)
             {
                 shards += foundShards;
                 sentences.Add(string.Format(Loc["HistoryExplorationWyrdstoneSentence"], foundShards));
             }
-            else if (outcome.Kind == ExplorationOutcomeKind.None && outcome.CausesSickness && StatTestSickHero is { } sickHero)
+            else if (outcome.Kind == ExplorationOutcomeKind.None && outcome.CausesSickness && Exploration.StatTestSickHero is { } sickHero)
             {
                 // Puits en échec : le statut Malade est posé plus tard par ApplySicknessLifecycleAsync (après
                 // ApplyWarriorOutcomesAsync, qui écraserait sinon le statut).
                 sentences.Add(string.Format(Loc["HistorySicknessSentence"], sickHero.Name));
             }
-            else if (outcome.Kind == ExplorationOutcomeKind.None && outcome.CausesDeath && PitDevouredHero is { } devouredHero)
+            else if (outcome.Kind == ExplorationOutcomeKind.None && outcome.CausesDeath && Exploration.PitDevouredHero is { } devouredHero)
             {
                 // La Fosse, Héros dévoré : même principe, statut Mort posé plus tard.
                 sentences.Add(string.Format(Loc["HistoryPitDevouredSentence"], devouredHero.Name));
@@ -89,7 +89,7 @@ public partial class EndOfGamePageViewModel
             else if (outcome.Kind == ExplorationOutcomeKind.None && outcome.GrantsNextExplorationBonusDie)
             {
                 grantsBonusDie = true;
-                sentences.Add(string.Format(Loc["HistoryExplorationNoteSentence"], ExplorationNoteText));
+                sentences.Add(string.Format(Loc["HistoryExplorationNoteSentence"], Exploration.ExplorationNoteText));
             }
             else if (outcome.Kind == ExplorationOutcomeKind.None && outcome.GrantsLeaderExperience is { } leaderXp)
             {
@@ -101,15 +101,15 @@ public partial class EndOfGamePageViewModel
                 }
                 else
                 {
-                    sentences.Add(string.Format(Loc["HistoryExplorationNoteSentence"], ExplorationNoteText));
+                    sentences.Add(string.Format(Loc["HistoryExplorationNoteSentence"], Exploration.ExplorationNoteText));
                 }
             }
             else if (outcome.Kind == ExplorationOutcomeKind.None && outcome.GrantsFreeHenchmanArchetypeOfficialId is not null)
             {
                 // Traînard/Prisonniers, Morts-Vivants (Zombies) : quantité fixe ou jet D3 (ExplorationItemQuantity).
-                if (ResolvedFreeHenchman is { } archetype)
+                if (Exploration.ResolvedFreeHenchman is { } archetype)
                 {
-                    var henchmanQuantity = int.TryParse(ExplorationItemQuantity, out var parsedQuantity) ? parsedQuantity : 1;
+                    var henchmanQuantity = int.TryParse(Exploration.ExplorationItemQuantity, out var parsedQuantity) ? parsedQuantity : 1;
                     freeHenchmen = (archetype, henchmanQuantity);
                     sentences.Add(string.Format(Loc["HistoryFreeHenchmanSentence"], henchmanQuantity, archetype.Name));
                 }
@@ -129,7 +129,7 @@ public partial class EndOfGamePageViewModel
             }
             else if (outcome.Kind == ExplorationOutcomeKind.None)
             {
-                sentences.Add(string.Format(Loc["HistoryExplorationNoteSentence"], ExplorationNoteText));
+                sentences.Add(string.Format(Loc["HistoryExplorationNoteSentence"], Exploration.ExplorationNoteText));
             }
 
             // Second objet du même résultat (« ET », jamais un choix) - indépendant du Kind ci-dessus.
@@ -137,20 +137,20 @@ public partial class EndOfGamePageViewModel
                 AddOneItemToHistory(secondaryName, 1);
 
             // Prisonniers, autres bandes : le prisonnier rejoint le groupe choisi, seul son équipement est payé.
-            if (outcome.GrantsOptionalEquippedHenchman && SelectedEquippedHenchmanGroupOption?.Group is { } recruitGroup)
+            if (outcome.GrantsOptionalEquippedHenchman && Exploration.SelectedEquippedHenchmanGroupOption?.Group is { } recruitGroup)
             {
-                var equipmentCost = SelectedEquippedHenchmanGroupOption.EquipmentCost;
+                var equipmentCost = Exploration.SelectedEquippedHenchmanGroupOption.EquipmentCost;
                 equippedHenchman = (recruitGroup.Warrior, equipmentCost);
                 sentences.Add(string.Format(Loc["HistoryEquippedHenchmanSentence"], recruitGroup.ArchetypeName, equipmentCost));
             }
 
             // Sanctuaire, Sœurs de Sigmar/Chasseurs de Sorcières : « Arme bénie » sur l'arme choisie.
-            if (outcome.GrantsWeaponBlessing && SelectedWeaponBlessingOption?.Equipment is { } blessedEquipment
+            if (outcome.GrantsWeaponBlessing && Exploration.SelectedWeaponBlessingOption?.Equipment is { } blessedEquipment
                 && _specialRulesByOfficialId.GetValueOrDefault(OfficialIds.BlessedWeaponRule) is { } blessedRule)
             {
                 weaponBlessing = (blessedEquipment.Id, blessedRule.Id);
                 sentences.Add(string.Format(Loc["HistoryWeaponBlessingSentence"],
-                    SelectedWeaponBlessingOption.Hero!.Name, blessedEquipment.Item.Name));
+                    Exploration.SelectedWeaponBlessingOption.Hero!.Name, blessedEquipment.Item.Name));
             }
 
             // Entrée des Catacombes : acquise une seule fois, pas de phrase redondante ensuite.
@@ -163,18 +163,18 @@ public partial class EndOfGamePageViewModel
             nextGameNote = outcome.NextGameNoteText;
 
             // Une Faveur Rendue : Franc-Tireur offert, garde son nom (ex. « Gladiateur »), solde prépayée.
-            if (outcome.GrantsFreeHiredSword && SelectedFreeHiredSword is { } hiredSword)
+            if (outcome.GrantsFreeHiredSword && Exploration.SelectedFreeHiredSword is { } hiredSword)
             {
                 var localizedEquipment = await _libraryService.GetEquipmentItemsAsync(LocalizationService.Instance.Language);
-                freeHiredSword = (hiredSword, HiredSwordLoadouts.StartingEquipment(hiredSword, FreeHiredSwordLoadout?.ChoiceIndex, localizedEquipment));
+                freeHiredSword = (hiredSword, HiredSwordLoadouts.StartingEquipment(hiredSword, Exploration.FreeHiredSwordLoadout?.ChoiceIndex, localizedEquipment));
                 sentences.Add(string.Format(Loc["HistoryHiredSwordFreeGrantSentence"], hiredSword.Name));
             }
         }
 
         // Trésor Caché/Bande Massacrée : chaque ligne qui a franchi son propre seuil.
-        if (IsIndependentThresholdResult)
+        if (Exploration.IsIndependentThresholdResult)
         {
-            foreach (var entry in IndependentOutcomeEntries.Where(e => e.ShowResult))
+            foreach (var entry in Exploration.IndependentOutcomeEntries.Where(e => e.ShowResult))
             {
                 if (entry.IsGold && int.TryParse(entry.AmountRoll, out var lineGold) && lineGold != 0)
                 {
@@ -198,9 +198,9 @@ public partial class EndOfGamePageViewModel
             }
         }
 
-        if (BonusItemOutcome is { } bonusOutcome && bonusOutcome.EquipmentItemOfficialId is { } bonusItemName)
+        if (Exploration.BonusItemOutcome is { } bonusOutcome && bonusOutcome.EquipmentItemOfficialId is { } bonusItemName)
             AddOneItemToHistory(bonusItemName, 1);
-        if (BonusStatTestOutcome is { } bonusStatOutcome && bonusStatOutcome.EquipmentItemOfficialId is { } bonusStatItemName)
+        if (Exploration.BonusStatTestOutcome is { } bonusStatOutcome && bonusStatOutcome.EquipmentItemOfficialId is { } bonusStatItemName)
             AddOneItemToHistory(bonusStatItemName, 1);
 
         await _services.ExplorationRewards.ApplyAsync(Warband, WarriorRows.Select(r => r.Warrior), new ExplorationRewards

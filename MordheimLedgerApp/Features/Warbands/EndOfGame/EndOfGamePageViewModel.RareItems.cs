@@ -24,7 +24,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// steps. Dramatis Personae never search either (2026-09-03, user feedback) even though Warrior.IsHero
 /// is true for them (same Serious Injury/XP flow as a real Hero) - excluded explicitly at the
 /// RareItemSearchEntries construction site and in HasEligibleHeroesForRareItems below, same limitation
-/// already fixed for SurvivingHeroCount (EndOfGamePageViewModel.Exploration.cs).</summary>
+/// already fixed for SurvivingHeroCount (ExplorationStepsViewModel).</summary>
 public partial class EndOfGamePageViewModel
 {
     /// <summary>[ObservableProperty] plutôt qu'un simple { get; private set; } - même raison que

@@ -37,19 +37,14 @@ public partial class EndOfGamePageViewModel
     /// cette étape existe du tout.</summary>
     public int MaxShardsToSell => _currentWyrdstoneShards + FoundThisGameWyrdstoneShards;
 
-    /// <summary>Combien d'éclats CETTE Fin de Partie vient de trouver, toutes sources confondues : le
-    /// barème universel de chaque jet d'Exploration (BaselineWyrdstoneShardsFound, TOUJOURS déclenché)
-    /// PLUS l'éventuel bonus d'un résultat spécifique qui donne aussi de la pierre magique en propre
-    /// (Puits/Bâtiment Éventré/La Fosse - IsExplorationWyrdstone/ExplorationWyrdstoneAmount, les deux
-    /// s'appliquent l'un ET l'autre, voir ApplyExplorationOutcomeAsync). Sert à la fois au plafond
+    /// <summary>Combien d'éclats CETTE Fin de Partie vient de trouver, toutes sources confondues : ceux de l'Exploration
+    /// (ExplorationStepsViewModel.FoundWyrdstoneShards - barème des dés, TOUJOURS déclenché, pierre localisée par un
+    /// résultat, lignes Trésor Caché/Bande Massacrée) et ceux du scénario. Sert à la fois au plafond
     /// (MaxShardsToSell) et à l'explication affichée à l'étape Vente (retour utilisateur 2026-08-28 :
     /// "voir d'où sortent nos shards" plutôt qu'un nombre nu).</summary>
-    public int FoundThisGameWyrdstoneShards => BaselineWyrdstoneShardsFound +
-        (IsExplorationWyrdstone && int.TryParse(ExplorationWyrdstoneAmount, out var located) ? located : 0)
+    public int FoundThisGameWyrdstoneShards => Exploration.FoundWyrdstoneShards
         // Éclats accordés par le scénario (étape Récompenses du scénario).
-        + Result.ScenarioWyrdstoneShards
-        // Trésor Caché/Bande Massacrée - appliqués à Terminer mais jusque-là ni vendables ni comptés ici.
-        + IndependentOutcomeWyrdstoneShards;
+        + Result.ScenarioWyrdstoneShards;
 
     public bool HasFoundThisGameWyrdstone => FoundThisGameWyrdstoneShards > 0;
 
@@ -109,7 +104,7 @@ public partial class EndOfGamePageViewModel
     /// <summary>Choke point partagé pour tout ce qui dérive de FoundThisGameWyrdstoneShards - appelé
     /// depuis ResolveExplorationResult (un dé d'Exploration change) ET OnExplorationWyrdstoneAmountChanged
     /// (le montant d'un résultat Puits/Bâtiment Éventré/La Fosse est saisi/modifié séparément, après la
-    /// résolution du dé), les deux dans EndOfGamePageViewModel.Exploration.cs.</summary>
+    /// résolution du dé), les deux dans ExplorationStepsViewModel.</summary>
     private void NotifyWyrdstoneFoundThisGameChanged()
     {
         OnPropertyChanged(nameof(FoundThisGameWyrdstoneShards));

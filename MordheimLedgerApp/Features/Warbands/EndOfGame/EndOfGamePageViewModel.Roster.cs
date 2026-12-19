@@ -47,8 +47,8 @@ public partial class EndOfGamePageViewModel
     {
         if (WarriorRows.Count == 0) return;
 
-        var devoured = PitDevouredHero;
-        var sick = StatTestSickHero;
+        var devoured = Exploration.PitDevouredHero;
+        var sick = Exploration.StatTestSickHero;
         var duelLoser = Mercenaries.DuelLoser;
         // Héros promus compris : désignables pour la Fosse et le Puits (voir EndOfGamePageViewModel.Promotion).
         foreach (var row in AllOutcomeRows)
@@ -90,7 +90,7 @@ public partial class EndOfGamePageViewModel
         OnPropertyChanged(nameof(HasExistingHenchmanGroups));
         OnPropertyChanged(nameof(DuelLeaderRow));
         Mercenaries.RefreshRoster();
-        OnPropertyChanged(nameof(BonusStatTestLeader));
+        Exploration.RefreshRoster();
         OnPropertyChanged(nameof(ReallocationCarriers));
         OnPropertyChanged(nameof(DismissibleWarriorRows));
         OnPropertyChanged(nameof(StepLabel));

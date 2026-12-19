@@ -110,7 +110,7 @@ public partial class EndOfGamePageViewModel
     /// Malades cette partie (absents de WarriorRows mais toujours dans la bande). Voir
     /// RosterHeadCountForLimits.</summary>
     private int TotalWarriorCountAfterRecruitment => RosterHeadCountForLimits(_ => true) + RecruitRows.Sum(r => r.Count)
-        + LivingHenchmanTopUps.Sum(t => t.AddCount) + ExplorationJoinedHeadCount;
+        + LivingHenchmanTopUps.Sum(t => t.AddCount) + Exploration.ExplorationJoinedHeadCount;
 
     /// <summary>Figurines déjà dans la bande qui comptent pour MaxWarriors/MaxCount, après les Blessures et
     /// les renvois de cette Fin de Partie : tout le roster vivant (_allActiveWarriorRows, Malades compris),
@@ -129,7 +129,7 @@ public partial class EndOfGamePageViewModel
     /// Retranche DismissCount, même raison que TotalWarriorCountAfterRecruitment.</summary>
     private int ExistingCountForArchetype(int warriorArchetypeId) =>
         RosterHeadCountForLimits(w => w.WarriorArchetypeId == warriorArchetypeId)
-        + ExplorationJoinedCountForArchetype(warriorArchetypeId);
+        + Exploration.ExplorationJoinedCountForArchetype(warriorArchetypeId);
 
     /// <summary>Chip tapable sur chaque ligne de WarriorRecruitListView (Steps/RecruitHeroesCountStepView.
     /// xaml/RecruitHenchmenCountStepView.xaml's DetailCommand) - 2026-09-23, retour utilisateur "plutôt

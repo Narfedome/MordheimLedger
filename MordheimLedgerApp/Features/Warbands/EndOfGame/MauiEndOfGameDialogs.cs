@@ -13,7 +13,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// <summary>Dialogs de la Fin de partie dans l'appli. L'indicateur de chargement est celui de la page (même instance,
 /// voir l'enregistrement d'EndOfGamePageViewModel dans MauiProgram) : la page lie son voile dessus.</summary>
 public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPickerService equipmentPicker, IDetailDialogService detailDialogs,
-    ISkillPickerService skillPicker, ISpellPickerService spellPicker, ILibraryReader library)
+    ISkillPickerService skillPicker, ISpellPickerService spellPicker, ILibraryReader library, IHiredSwordPickerService hiredSwordPicker)
     : IEndOfGameDialogs
 {
     public Task ShowInfoAsync(string title, string message)
@@ -43,12 +43,15 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
 
     public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule) =>
         detailDialogs.ShowEquipmentDetailDialogAsync(item, materialRule);
-
+
     public Task<HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(HiredSword hiredSword, IReadOnlyCollection<EquipmentItem> catalogue,
         int? currentChoiceIndex) =>
         HiredSwordLoadoutChooser.ChooseAsync(hiredSword, catalogue, currentChoiceIndex, (title, options) =>
             DialogStack.Instance.PushAsync(new ActionSheetDialog(new ActionSheetDialogViewModel(title, options,
                 LocalizationService.Instance["BtnCancel"])), BaseViewModel.CurrentPage));
+
+    public Task<HiredSword?> PickHiredSwordAsync(int? warbandArchetypeId, IReadOnlyList<int>? excludedHiredSwordIds) =>
+        hiredSwordPicker.PickHiredSwordAsync(warbandArchetypeId, excludedHiredSwordIds);
 
     public Task<IReadOnlyList<Skill>> PickSkillAsync(int warbandArchetypeId, int? warriorArchetypeId = null,
         IReadOnlyList<SkillCategory>? allowedCategories = null, IReadOnlyList<int>? extraAllowedSkillIds = null, bool singleSelect = false,

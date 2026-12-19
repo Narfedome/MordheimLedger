@@ -11,9 +11,9 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 ///   rares achetés (RarePurchaseGains), chacun avec son origine. Versés dans la réserve par _session.Draft
 ///   (EndOfGamePageViewModel.Reserve.cs), la seule source de vérité de la réserve, créés en base une seule fois à
 ///   Terminer (ReserveSaveStep).
-/// - **Or** : GainedGoldThisGame, ajouté au solde unique du wizard au stade AfterExploration
-///   (TreasuryGainsAfterScenario -> EndOfGameTreasuryRemaining) ; l'or du scénario y est déjà, contribué par
-///   ResultStepsViewModel au stade AfterInjuries.
+/// - **Or** : GainedGoldThisGame ; l'or trouvé est contribué au stade AfterExploration par ExplorationStepsViewModel, la
+///   vente de pierres par la page (WithExplorationTreasury), l'or du scénario par ResultStepsViewModel au stade
+///   AfterInjuries.
 /// - **Pierres magiques** : FoundThisGameWyrdstoneShards (EndOfGamePageViewModel.PostBattle.cs), déjà
 ///   central - Exploration + scénario.
 /// - **XP** : une seule saisie par guerrier, WarriorOutcomeRow.ExperienceGained (étape Expérience -
@@ -22,7 +22,7 @@ public partial class EndOfGamePageViewModel
 {
     /// <summary>Objets gagnés pendant cette partie, dans l'ordre des étapes : Exploration, scénario, objets rares
     /// achetés.</summary>
-    private IEnumerable<ReserveInflow> ReserveGains() => PendingExplorationItems()
+    private IEnumerable<ReserveInflow> ReserveGains() => Exploration.PendingExplorationItems()
         .Concat(Result.ScenarioRewardItems.Select(p => new ReserveInflow(p.Item, p.MaterialRule, 1)))
         .Concat(RarePurchaseGains());
 
@@ -32,28 +32,7 @@ public partial class EndOfGamePageViewModel
         RareItemSearchEntries.Where(e => e.IsPurchased).Select(e => new ReserveInflow(e.SelectedItem!, e.SelectedMaterial, 1));
 
     /// <summary>Or rapporté par cette partie hors scénario et hors Blessures : Exploration (y compris chaque ligne d'un
-    /// Trésor Caché/Bande Massacrée) et vente de pierres magiques. L'or des Blessures (rançons, combats de gladiateur) et des
+    /// Trésor Caché/Bande Massacrée, ExplorationStepsViewModel.FoundGold) et vente de pierres magiques. L'or des Blessures (rançons, combats de gladiateur) et des
     /// prisonniers ennemis est contribué par InjuryStepsViewModel au stade AfterInjuries.</summary>
-    public int GainedGoldThisGame =>
-        (ResolvedExplorationOutcome?.Kind == ExplorationOutcomeKind.Gold && int.TryParse(ExplorationGoldAmount, out var gold) ? gold : 0)
-        + IndependentOutcomeGold
-        + WyrdstoneSaleValue;
-
-    /// <summary>Or des lignes Trésor Caché/Bande Massacrée passées - mêmes conditions qu'
-    /// ApplyExplorationOutcomeAsync. Absent du solde jusqu'au 2026-11-02 (retour utilisateur - la
-    /// trésorerie écrite à Terminer ne correspondait pas à celle affichée).</summary>
-    private int IndependentOutcomeGold => IndependentOutcomeEntries
-        .Where(e => e.ShowResult && e.IsGold)
-        .Sum(e => int.TryParse(e.AmountRoll, out var amount) ? amount : 0);
-
-    /// <summary>Pierres magiques des lignes Trésor Caché/Bande Massacrée passées - même principe
-    /// qu'IndependentOutcomeGold, rejoint FoundThisGameWyrdstoneShards (vendables dans la même séance).</summary>
-    private int IndependentOutcomeWyrdstoneShards => IndependentOutcomeEntries
-        .Where(e => e.ShowResult && e.IsWyrdstone)
-        .Sum(e => int.TryParse(e.AmountRoll, out var amount) ? amount : 0);
-
-    /// <summary>Gains de cette partie hors scénario et hors Blessures, ajoutés au stade AfterExploration à la trésorerie
-    /// d'ouverture, à l'or du scénario et à celui des Blessures - base de EndOfGameTreasuryRemaining, qui retranche ensuite
-    /// toutes les dépenses décidées dans le wizard. Rien n'est écrit avant Terminer.</summary>
-    private int TreasuryGainsAfterScenario => GainedGoldThisGame;
+    public int GainedGoldThisGame => Exploration.FoundGold + WyrdstoneSaleValue;
 }

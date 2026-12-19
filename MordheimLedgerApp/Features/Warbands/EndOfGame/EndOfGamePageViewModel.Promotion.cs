@@ -5,9 +5,9 @@ using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Héros promus pendant cette Fin de partie : leurs lignes sont tenues par le groupe Progression
-/// (<see cref="Presentation.EndOfGame.Steps.AdvanceStepsViewModel"/>). La page, qui tient encore l'Exploration et les
-/// objets rares, leur attache une recherche d'objet rare et les compte comme Héros (un dé d'Exploration de plus, résultats
-/// qui visent « un de vos Héros »). Pas pour l'Arme bénie : elle vise une ligne d'équipement déjà en base, et celui du
+/// (<see cref="Presentation.EndOfGame.Steps.AdvanceStepsViewModel"/>). La page, qui tient encore les objets rares, leur
+/// attache une recherche d'objet rare et prévient le groupe Exploration, qui les compte comme Héros (un dé d'Exploration
+/// de plus, résultats qui visent « un de vos Héros »). Pas pour l'Arme bénie : elle vise une ligne d'équipement déjà en base, et celui du
 /// promu n'est copié qu'à l'enregistrement.</summary>
 public partial class EndOfGamePageViewModel
 {
@@ -21,10 +21,6 @@ public partial class EndOfGamePageViewModel
     /// <summary>Lignes du récapitulatif : chaque guerrier, puis chaque Héros promu (ce que l'Exploration lui apporte).</summary>
     public List<WarriorOutcomeRow> RecapWarriorRows => AllOutcomeRows.ToList();
 
-    /// <summary>Héros encore en vie désignables par un résultat d'Exploration, promus compris.</summary>
-    private List<WarriorOutcomeRow> ExplorationEligibleHeroes =>
-        WarriorRows.Where(r => r.IsHero && !r.IsDeadFromInjuries).Concat(PromotedHeroRows).ToList();
-
     /// <summary>Promotions dont le Héros est déjà constitué (nom et deux listes choisis).</summary>
     private IEnumerable<(AdvanceRollEntry Entry, Warrior Hero)> PromotedHeroes => Advances.PromotedHeroes;
 
@@ -37,10 +33,7 @@ public partial class EndOfGamePageViewModel
     {
         if (!Advances.SyncPromotedHeroRows()) return;
         OnPropertyChanged(nameof(HasEligibleHeroesForRareItems));
-        OnPropertyChanged(nameof(SentHeroOptions));
-        OnPropertyChanged(nameof(StatTestHeroOptions));
-        OnPropertyChanged(nameof(DistributedExperienceEligibleHeroes));
-        OnPropertyChanged(nameof(DistributedExperienceRemaining));
+        Exploration.PromotedHeroesChanged(null);
         OnPropertyChanged(nameof(StepLabel));
         OnPropertyChanged(nameof(IsLastStep));
     }
@@ -63,12 +56,11 @@ public partial class EndOfGamePageViewModel
         }
         row.PropertyChanged -= OnPromotedHeroRowChanged;
         // Un choix d'Exploration qui le désignait retombe sur « aucun » plutôt que de viser un Héros disparu.
-        if (SentHero == row) SelectedSentHeroOption = SentHeroOptions[0];
-        if (StatTestHero == row) SelectedStatTestHeroOption = StatTestHeroOptions[0];
+        Exploration.PromotedHeroesChanged(row);
     }
 
     /// <summary>Même rafraîchissement que l'abonnement aux WarriorRows (InitializeAsync) pour ce qui concerne un Héros
-    /// promu : XP répartie et second passage Progression.</summary>
+    /// promu : second passage Progression.</summary>
     private void OnPromotedHeroRowChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(WarriorOutcomeRow.DistributedExplorationExperience) or nameof(WarriorOutcomeRow.LeaderExplorationExperience))
@@ -76,7 +68,5 @@ public partial class EndOfGamePageViewModel
             OnPropertyChanged(nameof(StepLabel));
             OnPropertyChanged(nameof(IsLastStep));
         }
-        if (e.PropertyName == nameof(WarriorOutcomeRow.DistributedExplorationExperience))
-            OnPropertyChanged(nameof(DistributedExperienceRemaining));
     }
 }

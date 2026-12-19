@@ -18,6 +18,7 @@ using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
@@ -88,27 +89,11 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// conditionnée ne s'applique alors, seule la branche générique.</summary>
     private string _warbandArchetypeOfficialId = string.Empty;
 
-    /// <summary>Nom localisé de chaque bande par id officiel - pour nommer dans WarbandBranchWarning les
-    /// bandes à qui le livre réserve une branche d'Exploration choisie hors restriction.</summary>
-    private IReadOnlyDictionary<string, string> _warbandArchetypeNamesByOfficialId = new Dictionary<string, string>();
-
-    /// <summary>Captured once at dialog construction (see Warband.PendingExplorationBonusDie) - read by
-    /// ExplorationDiceCount, never reassigned mid-wizard: the flag itself is only cleared on the Warband
-    /// once this Fin de Partie is actually saved (WarbandDetailViewModel.EndOfGame).</summary>
-    private bool _pendingExplorationBonusDie;
-
-    /// <summary>Captured once at dialog construction (see Warband.HasCatacombReroll) - permanent, unlike
-    /// _pendingExplorationBonusDie, so it's only ever read to show an informational reminder in the
-    /// Exploration roll step (ShowCatacombRerollReminder), never cleared/consumed.</summary>
-    private bool _hasCatacombReroll;
-
     /// <summary>Snapshot of Warband.WyrdstoneShards at dialog-open time (the wizard never writes to the
     /// real Warband mid-dialog) - drives whether the Wyrdstone Sale step even appears (Steps) and bounds
     /// ShardsToSell. Never live-updated mid-wizard: only WarbandDetailViewModel.EndOfGame writes to the
     /// real Warband, at Save.</summary>
     private int _currentWyrdstoneShards;
-
-    private List<ExplorationResult> _explorationResults = new();
 
     /// <summary>Id officiel -> EquipmentItem dans la langue courante, pour les objets que la table
     /// d'Exploration désigne par id (ExplorationOutcome.EquipmentItemOfficialId et consorts). L'item entier
@@ -176,7 +161,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // doivent exister pour recevoir leurs lignes d'effets (voir EndOfGamePageViewModel.Promotion).
         SyncPromotedHeroRows();
         PrepareEffectsForCurrentStep();
-        if (Current.Kind == StepKind.ExplorationRoll) SyncExplorationDice();
         // Vues d'étape mises en cache (StepViewConverter) : le solde et les pierres magiques dépendent de
         // saisies faites sur d'autres étapes (Blessures, Exploration...) - les relire à chaque changement
         // d'étape plutôt que de compter sur une notification par saisie.
@@ -229,12 +213,12 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// ci-dessous) à zéro, jamais un solde partiel isolé.</summary>
     public int EndOfGameTreasuryRemaining => _session.Draft(DraftStage.Final).Treasury;
 
-    /// <summary>Postes de la page jusqu'à l'Exploration (gains, Homme de main équipé, objets rares), contribués au stade
-    /// AfterExploration : l'or disponible pour « Une Poignée d'Or » (MercenaryStepsViewModel) les compte.</summary>
+    /// <summary>Postes de la page jusqu'à l'Exploration (vente de pierres, objets rares ; l'or trouvé et le prisonnier
+    /// équipé viennent d'ExplorationStepsViewModel), contribués au stade AfterExploration : l'or disponible pour « Une
+    /// Poignée d'Or » (MercenaryStepsViewModel) les compte.</summary>
     private PostBattleTreasuryInput WithExplorationTreasury(PostBattleTreasuryInput input) => input with
     {
-        TreasuryWithGains = input.TreasuryWithGains + TreasuryGainsAfterScenario,
-        EquippedHenchmenCost = SelectedEquippedHenchmanGroupOption?.EquipmentCost ?? 0,
+        TreasuryWithGains = input.TreasuryWithGains + WyrdstoneSaleValue,
         RareItemsCost = RareItemPurchaseTotalCost,
     };
 
@@ -275,8 +259,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         OnPropertyChanged(nameof(RareItemPurchaseRemainingTreasuryDisplay));
         OnPropertyChanged(nameof(IsRareItemPurchaseBlocked));
         OnPropertyChanged(nameof(IsTreasuryBlocked));
-        OnPropertyChanged(nameof(CanAffordEquippedHenchman));
-        OnPropertyChanged(nameof(EquippedHenchmanTreasuryAfter));
+        Exploration.RefreshTreasury();
         OnPropertyChanged(nameof(RecruitmentTreasuryDisplay));
         OnPropertyChanged(nameof(PurchasedReserveItemsCost));
         OnPropertyChanged(nameof(PendingSalesTotal));
@@ -326,7 +309,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             steps.Add(new(StepKind.Experience));
             steps.AddRange(WarriorRows.Where(r => r.HasMilestone).Select(r => new WizardStep(StepKind.Advance, r)));
             steps.Add(new(StepKind.ExplorationRoll));
-            if (TriggeredExplorationResult is not null) steps.Add(new(StepKind.ExplorationResult));
+            if (Exploration.TriggeredExplorationResult is not null) steps.Add(new(StepKind.ExplorationResult));
             // Deuxième passage Progression, placé APRÈS Exploration plutôt qu'inséré à la position
             // "normale" (juste après Expérience, ci-dessus) : Steps est recalculée à chaud (voir la doc de
             // classe) - un guerrier dont HasMilestone ne devient vrai qu'une fois l'XP d'Exploration
@@ -621,8 +604,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // Morts décidées après l'étape Blessure (Fosse, duel) - voir EndOfGamePageViewModel.Roster.cs.
         PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(PitDevouredHero) or nameof(StatTestSickHero) or nameof(MercenaryStepsViewModel.WantsDuel)
-                or nameof(MercenaryStepsViewModel.LostAnyDuel))
+            if (e.PropertyName is nameof(MercenaryStepsViewModel.WantsDuel) or nameof(MercenaryStepsViewModel.LostAnyDuel))
                 SyncPostInjuryDeaths();
         };
     }
@@ -640,6 +622,19 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// ignorées, jamais citées par le contenu officiel.</summary>
     private static Dictionary<string, T> ByOfficialId<T>(IEnumerable<T> items, Func<T, string?> officialId) =>
         items.Where(i => officialId(i) is not null).ToDictionary(i => officialId(i)!);
+
+    /// <summary>Type de guerrier d'une autre bande par id officiel (Zombie offert à une bande qui n'est pas Morts-Vivants),
+    /// cherché dans tout le catalogue à la demande ; null s'il n'existe pas ou si la lecture échoue (erreur signalée).</summary>
+    private async Task<WarriorArchetype?> FindWarriorArchetypeAsync(string officialId, string language)
+    {
+        WarriorArchetype? found = null;
+        await Services.UiErrors.RunAsync(async () =>
+        {
+            var allWarbandIds = (await _libraryService.GetWarbandArchetypesAsync(language)).Select(w => w.Id);
+            found = (await _libraryService.GetWarriorArchetypesAsync(allWarbandIds, language)).FirstOrDefault(a => a.OfficialId == officialId);
+        }, nameof(EndOfGamePageViewModel));
+        return found;
+    }
 
     private async Task InitializeAsync(int warbandId)
     {
@@ -660,7 +655,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 (data.PitFighterProfile, data.PitFighterEquipment, data.DramatisPersonaCatalog, data.DramatisPersonaStartingEquipmentById);
             var (ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows) =
                 (data.OwnedEquipmentItemIds, data.CooldownDramatisPersonaIds, data.AllRows);
-            _warbandArchetypeNamesByOfficialId = data.WarbandArchetypeNamesByOfficialId;
 
             // Même filtre que WarbandDetailViewModel.AllActiveWarriorRows (voir sa doc) : exclut
             // Mort/Retraité, garde Malade (voir _allActiveWarriorRows's own doc). Ordre forcé Chef
@@ -676,10 +670,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
 
             _warbandArchetypeId = Warband.WarbandArchetypeId;
             _warbandArchetypeOfficialId = warbandArchetype.OfficialId ?? string.Empty;
-            _pendingExplorationBonusDie = Warband.PendingExplorationBonusDie;
-            _hasCatacombReroll = Warband.HasCatacombReroll;
             _currentWyrdstoneShards = Warband.WyrdstoneShards;
-            _explorationResults = explorationResults;
             _equipmentItemsByOfficialId = equipmentItemsByOfficialId;
             _warriorArchetypesByOfficialId = warriorArchetypesByOfficialId;
             _specialRulesByOfficialId = specialRulesByOfficialId;
@@ -724,6 +715,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 localizedEquipment), this);
             BuildExistingHenchmanTopUps();
             Result.Load(Warband, new ResultCatalog(localizedEquipment, data.SpecialRules, data.GameItemUses), this);
+            Exploration.Load(Warband, WarriorRows, new ExplorationCatalog(explorationResults, equipmentItemsByOfficialId, specialRulesByOfficialId,
+                warriorArchetypesByOfficialId, data.WarbandArchetypeNamesByOfficialId, _warbandArchetypeOfficialId, localizedEquipment,
+                FindWarriorArchetypeAsync), this);
 
             WireUpChangeNotifications();
 
@@ -873,7 +867,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // trouver des objets rares/personnages spéciaux, c'est que les héros") : IsHero vaut TRUE pour
         // eux (même flux Blessures Graves/XP qu'un vrai Héros), mais ce sont des figurines à part, pas
         // des Héros au sens de cette règle du livre - même limite déjà corrigée pour SurvivingHeroCount
-        // (EndOfGamePageViewModel.Exploration.cs) et connue pour le décompte de tête à la vente de
+        // (ExplorationStepsViewModel.SurvivingHeroCount) et connue pour le décompte de tête à la vente de
         // pierre magique (voir DRAMATIS_PERSONAE_STATUS.md).
         RareItemSearchEntries = new ObservableCollection<RareItemSearchEntry>(
             WarriorRows.Where(r => r.Warrior.IsHero && !r.Warrior.IsDramatisPersona).Select(r => new RareItemSearchEntry(r, Loc, _ownedEquipmentItemIds)));
@@ -909,13 +903,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 // arrière qui l'annule) se répercute sur toutes les étapes suivantes.
                 if (e.PropertyName == nameof(WarriorOutcomeRow.IsDead))
                     OnWarriorDeathStateChanged(row);
-
-                // Répartition d'Expérience entre Héros (Prisonniers, Possédés) : DistributedExperienceRemaining
-                // s'appuie sur la somme des DistributedExplorationExperience de chaque Héros, un objet
-                // différent du ViewModel lui-même - remonte le changement manuellement, même principe que
-                // ExplorationDieEntry ailleurs dans ce fichier.
-                if (e.PropertyName == nameof(WarriorOutcomeRow.DistributedExplorationExperience))
-                    OnPropertyChanged(nameof(DistributedExperienceRemaining));
 
                 // Renvoyer (case à cocher d'un Héros en binding direct TwoWay, jamais une commande) - seul
                 // cet abonnement couvre uniformément la case Héros ET le stepper de groupe (Increment/
@@ -1008,8 +995,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             StepKind.PitFight => Injuries.CanGoNextOnPitFight(CurrentPitFightOutcome),
             StepKind.Captives => Injuries.CanGoNext(StepKind.Captives),
             StepKind.Advance => Advances.CanGoNextOnAdvance(CurrentAdvanceRolls ?? Enumerable.Empty<AdvanceRollEntry>()),
-            StepKind.ExplorationRoll => ValidateExplorationRollStep(),
-            StepKind.ExplorationResult => ValidateExplorationResultStep(),
+            StepKind.ExplorationRoll or StepKind.ExplorationResult => Exploration.CanGoNext(Current.Kind),
             StepKind.AvailableVeterans => ValidateAvailableVeteransStep(),
             StepKind.RareItems => ValidateRareItemsStep(),
             StepKind.RareItemPurchase => ValidateRareItemPurchaseStep(),

@@ -24,12 +24,12 @@
                         </Label>
                         <Label Text="{Binding Result.ResultDisagreementText}" FontSize="12" TextColor="{DynamicResource AppWarning}"
                                IsVisible="{Binding Result.ResultDisagreementText, Converter={StaticResource StringNotEmptyConverter}}"/>
-                        <Label IsVisible="{Binding HasExplorationResult}">
+                        <Label IsVisible="{Binding Exploration.HasExplorationResult}">
                             <Label.FormattedText>
                                 <FormattedString>
                                     <Span Text="{loc:Loc EndOfGameExplorationHeading}"/>
                                     <Span Text=" : "/>
-                                    <Span Text="{Binding TriggeredExplorationResult.Name}"/>
+                                    <Span Text="{Binding Exploration.TriggeredExplorationResult.Name}"/>
                                 </FormattedString>
                             </Label.FormattedText>
                         </Label>

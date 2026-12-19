@@ -23,15 +23,11 @@ public partial class EndOfGamePageViewModel
     /// absents du récap) - mêmes sources que ce qu'ApplyExplorationOutcomeAsync/ReserveSaveStep écrivent
     /// à Terminer : barème des dés + pierre localisée + lignes Trésor Caché/Bande Massacrée, or du résultat
     /// + de ces lignes, objets de PendingExplorationItems. Le scénario a sa propre section.</summary>
-    private int ExplorationLootWyrdstone => BaselineWyrdstoneShardsFound
-        + (IsExplorationWyrdstone && int.TryParse(ExplorationWyrdstoneAmount, out var located) ? located : 0)
-        + IndependentOutcomeWyrdstoneShards;
+    private int ExplorationLootWyrdstone => Exploration.FoundWyrdstoneShards;
 
-    private int ExplorationLootGold =>
-        (ResolvedExplorationOutcome?.Kind == ExplorationOutcomeKind.Gold && int.TryParse(ExplorationGoldAmount, out var gold) ? gold : 0)
-        + IndependentOutcomeGold;
+    private int ExplorationLootGold => Exploration.FoundGold;
 
-    public bool HasExplorationLootRecap => ExplorationLootWyrdstone > 0 || ExplorationLootGold != 0 || PendingExplorationItems().Any();
+    public bool HasExplorationLootRecap => ExplorationLootWyrdstone > 0 || ExplorationLootGold != 0 || Exploration.PendingExplorationItems().Any();
 
     public IEnumerable<string> ExplorationLootRecapLines
     {
@@ -41,7 +37,7 @@ public partial class EndOfGamePageViewModel
                 yield return string.Format(Loc["EndOfGameRecapLootWyrdstoneFormat"], ExplorationLootWyrdstone);
             if (ExplorationLootGold != 0)
                 yield return string.Format(Loc["EndOfGameRecapLootGoldFormat"], ExplorationLootGold);
-            foreach (var found in PendingExplorationItems())
+            foreach (var found in Exploration.PendingExplorationItems())
             {
                 var name = found.MaterialRule?.Abbreviation is { Length: > 0 } abbr ? $"{found.Item.Name} ({abbr})" : found.Item.Name;
                 yield return string.Format(Loc["EndOfGameRecapHenchmanGroupFormat"], name, found.Quantity);
@@ -97,7 +93,7 @@ public partial class EndOfGamePageViewModel
 
     /// <summary>Franc-Tireur offert par l'Exploration (Une Faveur Rendue) - recruté à Terminer par
     /// ApplyExplorationOutcomeAsync, absent du récap et de la Valeur projetée jusqu'à la recette du 2026-11-11.</summary>
-    private HiredSword? FreeHiredSword => ResolvedExplorationOutcome?.GrantsFreeHiredSword == true ? SelectedFreeHiredSword : null;
+    private HiredSword? FreeHiredSword => Exploration.FreeHiredSword;
 
     public IEnumerable<string> HiredSwordsRecapLines
     {
@@ -133,7 +129,7 @@ public partial class EndOfGamePageViewModel
     public IEnumerable<string> EquipmentTradingSoldRecapLines => PendingSales.Select(c => c.SoldLabel);
 
     public bool HasRecruitmentRecap => RecruitedHeroRows.Any() || RecruitedHenchmanRows.Any() || LivingHenchmanTopUps.Any(t => t.AddCount > 0)
-        || ExplorationJoinedHeadCount > 0;
+        || Exploration.ExplorationJoinedHeadCount > 0;
 
     /// <summary>Hommes de main gagnés à l'Exploration (Zombies offerts, prisonnier équipé) - absents du récap
     /// jusqu'au 2026-10-24 alors qu'ApplyExplorationAsync les ajoute bien à l'enregistrement.</summary>
@@ -141,9 +137,9 @@ public partial class EndOfGamePageViewModel
     {
         get
         {
-            if (ExplorationFreeHenchmanCount > 0)
-                yield return string.Format(Loc["EndOfGameRecapExplorationJoinFormat"], ResolvedFreeHenchman!.Name, ExplorationFreeHenchmanCount);
-            if (ExplorationEquippedHenchmanGroup is { } group)
+            if (Exploration.ExplorationFreeHenchmanCount > 0)
+                yield return string.Format(Loc["EndOfGameRecapExplorationJoinFormat"], Exploration.ResolvedFreeHenchman!.Name, Exploration.ExplorationFreeHenchmanCount);
+            if (Exploration.ExplorationEquippedHenchmanGroup is { } group)
                 yield return string.Format(Loc["EndOfGameRecapExplorationJoinFormat"], group.Name, 1);
         }
     }
@@ -203,13 +199,13 @@ public partial class EndOfGamePageViewModel
             // Exploration : un Zombie offert rejoint un groupe existant du même type s'il y en a un (et en prend
             // l'expérience, voir ApplyExplorationAsync), sinon démarre à l'XP de départ de son archétype ; le
             // prisonnier équipé prend celle du groupe qu'il rejoint.
-            if (ExplorationFreeHenchmanCount > 0 && ResolvedFreeHenchman is { } freeHenchman)
+            if (Exploration.ExplorationFreeHenchmanCount > 0 && Exploration.ResolvedFreeHenchman is { } freeHenchman)
             {
                 var joinedGroup = LivingWarriorRows.FirstOrDefault(r => !r.Warrior.IsHero && r.Warrior.WarriorArchetypeId == freeHenchman.Id);
                 var experience = joinedGroup is null ? freeHenchman.StartingExperience : GroupExperienceAfterBattle(joinedGroup);
-                total += WarbandRatingRules.WarriorContribution(freeHenchman.IsLargeCreature, experience, ExplorationFreeHenchmanCount, null);
+                total += WarbandRatingRules.WarriorContribution(freeHenchman.IsLargeCreature, experience, Exploration.ExplorationFreeHenchmanCount, null);
             }
-            if (ExplorationEquippedHenchmanGroup is { } prisonerGroup)
+            if (Exploration.ExplorationEquippedHenchmanGroup is { } prisonerGroup)
                 total += WarbandRatingRules.WarriorContribution(prisonerGroup.Warrior.IsLargeCreature, GroupExperienceAfterBattle(prisonerGroup), 1, null);
             return total;
         }

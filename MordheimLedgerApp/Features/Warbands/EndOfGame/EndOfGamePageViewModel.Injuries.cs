@@ -42,9 +42,9 @@ public partial class EndOfGamePageViewModel : IInjuryRoster
     IReadOnlyList<Warrior> IInjuryRoster.PreviouslySick =>
         _allActiveWarriorRows.Where(r => r.Warrior.Status == WarriorStatus.Sick).Select(r => r.Warrior).ToList();
 
-    Warrior? IInjuryRoster.WellSickHero => StatTestSickHero?.Warrior;
+    Warrior? IInjuryRoster.WellSickHero => Exploration.StatTestSickHero?.Warrior;
 
-    Warrior? IInjuryRoster.DevouredHero => PitDevouredHero?.Warrior;
+    Warrior? IInjuryRoster.DevouredHero => Exploration.PitDevouredHero?.Warrior;
 
     // --- Fiches détaillées (dialogs de l'appli) -----------------------------------------------------------------------
 

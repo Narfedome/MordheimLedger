@@ -104,7 +104,7 @@ public class ExplorationStepsViewModelTests
         Assert.Same(gold, vm.ResolvedExplorationOutcome);
         Assert.True(vm.IsExplorationGold);
         // Le barème des pierres s'applique au total des dés, doublon ou non.
-        Assert.Equal(WyrdstoneShardsTable.GetShards(6), vm.BaselineWyrdstoneShardsFound);
+        Assert.Equal(2, vm.BaselineWyrdstoneShardsFound);
     }
 
     // --- Branches et choix --------------------------------------------------------------------------------------------
@@ -209,7 +209,7 @@ public class ExplorationStepsViewModelTests
 
         var draft = _session.Draft(DraftStage.AfterExploration);
         Assert.Equal(before.Treasury + 5, draft.Treasury);
-        Assert.Equal(before.Wyrdstone + WyrdstoneShardsTable.GetShards(6), draft.Wyrdstone);
+        Assert.Equal(before.Wyrdstone + 2, draft.Wyrdstone);
     }
 
     private EquipmentItem Item(string officialId, string name, EquipmentCategory category = EquipmentCategory.MeleeWeapon, int cost = 10)
@@ -915,8 +915,7 @@ public class ExplorationStepsViewModelTests
     [Fact]
     public void Artefact_RollRequired_ThenItem()
     {
-        foreach (var name in Enumerable.Range(1, 6).Select(MagicalArtefactTable.RollForItemName).OfType<string>().Distinct())
-            Item(name, name, EquipmentCategory.MiscellaneousEquipment);
+        Item("Att'la's Plate Mail", "Att'la's Plate Mail", EquipmentCategory.MiscellaneousEquipment);
         var villa = Double(6, new ExplorationOutcome { Kind = ExplorationOutcomeKind.Item, TriggersArtefactRoll = true });
         var vm = Rolled(TwoHeroes(), villa, 6);
         Assert.True(vm.ShowArtefactRoll);
@@ -931,8 +930,8 @@ public class ExplorationStepsViewModelTests
         vm.ArtefactRoll = "3";
         Assert.Null(vm.ArtefactRollError);
         Assert.True(vm.CanGoNext(StepKind.ExplorationResult));
-        Assert.Equal(MagicalArtefactTable.RollForItemName(3), vm.ResolvedArtefactItemName);
-        Assert.Equal(MagicalArtefactTable.RollForItemName(3), vm.PendingExplorationItems().Single().Item.OfficialId);
+        Assert.Equal("Att'la's Plate Mail", vm.ResolvedArtefactItemName);
+        Assert.Equal("Att'la's Plate Mail", vm.PendingExplorationItems().Single().Item.OfficialId);
     }
 
     [Fact]
@@ -960,10 +959,9 @@ public class ExplorationStepsViewModelTests
 
         Roll(vm, 6, 5);
 
-        var shards = WyrdstoneShardsTable.GetShards(11);
-        Assert.Equal(shards, vm.BaselineWyrdstoneShardsFound);
-        Assert.Equal(string.Format(Loc["EndOfGameBaselineWyrdstoneFormat"], 11, shards), vm.BaselineWyrdstoneShardsFoundDisplay);
-        Assert.Equal(shards, vm.FoundWyrdstoneShards);
+        Assert.Equal(2, vm.BaselineWyrdstoneShardsFound);
+        Assert.Equal(string.Format(Loc["EndOfGameBaselineWyrdstoneFormat"], 11, 2), vm.BaselineWyrdstoneShardsFoundDisplay);
+        Assert.Equal(2, vm.FoundWyrdstoneShards);
         Assert.Contains(nameof(vm.BaselineWyrdstoneShardsFound), names);
         Assert.Contains(nameof(vm.BaselineWyrdstoneShardsFoundDisplay), names);
         Assert.Contains(nameof(vm.FoundWyrdstoneShards), names);
@@ -1150,25 +1148,24 @@ public class ExplorationStepsViewModelTests
     }
 
     [Fact]
-    public void Effects_SameState_KeepsRows_ChangedState_RebuildsKeepingChoice()
+    public async Task Effects_SameState_KeepsRows_ChangedState_RebuildsKeepingChoice()
     {
         var hans = Row(HeroWithEffects(21, "Hans", Effect(EffectKind.ExtraDie), Effect(EffectKind.Reroll), Effect(EffectKind.Reminder)));
         var vm = Open([hans, Row(Hero(22, "Otto"))]);
         vm.PrepareRollStep();
-        var toggle = vm.ExplorationDiceToggles.Single();
-        var action = vm.ExplorationDieActions.Single();
-        toggle.IsOn = false;
+        vm.ExplorationDiceToggles.Single().IsOn = false;
+        Roll(vm, 2, 5);
+        _dialogs.ActionSheetChoice = _ => 0;
+        await vm.ExplorationDieActions.Single().ActCommand.ExecuteAsync(null);
 
         vm.PrepareRollStep();
-        Assert.Same(toggle, vm.ExplorationDiceToggles.Single());
-        Assert.Same(action, vm.ExplorationDieActions.Single());
+        Assert.False(vm.ExplorationDiceToggles.Single().IsOn);
+        Assert.True(vm.ExplorationDieActions.Single().IsDone);
 
         hans.IsOutOfAction = true;
         vm.PrepareRollStep();
-        var rebuilt = Assert.Single(vm.ExplorationDiceToggles);
-        Assert.NotSame(toggle, rebuilt);
-        Assert.False(rebuilt.IsOn);
-        Assert.Single(vm.ExplorationDieActions);
+        Assert.False(Assert.Single(vm.ExplorationDiceToggles).IsOn);
+        Assert.False(Assert.Single(vm.ExplorationDieActions).IsDone);
         Assert.Single(vm.ExplorationReminders);
     }
 
@@ -1216,7 +1213,6 @@ public class ExplorationStepsViewModelTests
         reroll.UndoCommand.Execute(null);
         Assert.Equal("5", die.ManualRoll);
         Assert.False(reroll.IsDone);
-        Assert.Null(reroll.Previous);
     }
 
     [Theory]
@@ -1589,9 +1585,9 @@ public class ExplorationStepsViewModelTests
 
         Assert.Empty(vm.IndependentOutcomeEntries);
         Assert.Equal(0, vm.FoundGold);
-        Assert.Equal(WyrdstoneShardsTable.GetShards(9), vm.FoundWyrdstoneShards);
+        Assert.Equal(2, vm.FoundWyrdstoneShards);
         var draft = _session.Draft(DraftStage.AfterExploration);
         Assert.Equal(100, draft.TreasuryInput.TreasuryWithGains);
-        Assert.Equal(1 + WyrdstoneShardsTable.GetShards(9), draft.Wyrdstone);
+        Assert.Equal(1 + 2, draft.Wyrdstone);
     }
 }

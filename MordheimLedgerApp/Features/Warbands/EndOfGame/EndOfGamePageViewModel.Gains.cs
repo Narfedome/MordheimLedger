@@ -11,7 +11,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 ///   rares achetés (RarePurchaseGains), chacun avec son origine. Versés dans la réserve par _session.Draft
 ///   (EndOfGamePageViewModel.Reserve.cs), la seule source de vérité de la réserve, créés en base une seule fois à
 ///   Terminer (ReserveSaveStep).
-/// - **Or** : GainedGoldThisGame ; l'or trouvé est contribué au stade AfterExploration par ExplorationStepsViewModel, la
+/// - **Or** : l'or trouvé est contribué au stade AfterExploration par ExplorationStepsViewModel, la
 ///   vente de pierres par la page (WithExplorationTreasury), l'or du scénario par ResultStepsViewModel au stade
 ///   AfterInjuries.
 /// - **Pierres magiques** : FoundThisGameWyrdstoneShards (EndOfGamePageViewModel.PostBattle.cs), déjà
@@ -30,9 +30,4 @@ public partial class EndOfGamePageViewModel
     /// n'apparaissent pas dans la réserve").</summary>
     private IEnumerable<ReserveInflow> RarePurchaseGains() =>
         RareItemSearchEntries.Where(e => e.IsPurchased).Select(e => new ReserveInflow(e.SelectedItem!, e.SelectedMaterial, 1));
-
-    /// <summary>Or rapporté par cette partie hors scénario et hors Blessures : Exploration (y compris chaque ligne d'un
-    /// Trésor Caché/Bande Massacrée, ExplorationStepsViewModel.FoundGold) et vente de pierres magiques. L'or des Blessures (rançons, combats de gladiateur) et des
-    /// prisonniers ennemis est contribué par InjuryStepsViewModel au stade AfterInjuries.</summary>
-    public int GainedGoldThisGame => Exploration.FoundGold + WyrdstoneSaleValue;
 }

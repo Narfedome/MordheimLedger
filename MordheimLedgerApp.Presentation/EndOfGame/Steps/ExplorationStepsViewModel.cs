@@ -230,6 +230,9 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
         SelectedSentHeroOption = SentHeroOptions[0];
         ArtefactRoll = string.Empty;
         ArtefactRollError = null;
+        // Lignes d'un Trésor Caché précédent : un jet sans double (ou sans résultat) ne passe pas par
+        // SyncIndependentOutcomeEntries, et leur or et leurs pierres resteraient comptés.
+        IndependentOutcomeEntries.Clear();
         ResetGrants();
         WarbandBranchOptions = new();
         selectedWarbandBranch = null;

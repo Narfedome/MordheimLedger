@@ -1563,4 +1563,35 @@ public class ExplorationStepsViewModelTests
 
         Assert.Equal(Loc["EndOfGameBranchOtherWarbandsWarning"], vm.WarbandBranchWarning);
     }
+
+    [Fact]
+    public void IndependentOutcomes_NewRollWithoutDouble_NoLongerCounted()
+    {
+        var hoard = new ExplorationResult
+        {
+            DiceCount = 2,
+            Value = 4,
+            Name = "Trésor caché",
+            RollsIndependently = true,
+            Outcomes =
+            [
+                new ExplorationOutcome { Kind = ExplorationOutcomeKind.Gold, GoldFormula = "5D6" },
+                new ExplorationOutcome { Kind = ExplorationOutcomeKind.Wyrdstone, GoldFormula = "D3", SubRollMin = 5 },
+            ],
+        };
+        var vm = Rolled(TwoHeroes(), hoard, 4);
+        vm.IndependentOutcomeEntries[0].AmountRoll = "18";
+        vm.IndependentOutcomeEntries[1].CheckRoll = "6";
+        vm.IndependentOutcomeEntries[1].AmountRoll = "2";
+        Assert.Equal(118, _session.Draft(DraftStage.AfterExploration).TreasuryInput.TreasuryWithGains);
+
+        Roll(vm, 4, 5);
+
+        Assert.Empty(vm.IndependentOutcomeEntries);
+        Assert.Equal(0, vm.FoundGold);
+        Assert.Equal(WyrdstoneShardsTable.GetShards(9), vm.FoundWyrdstoneShards);
+        var draft = _session.Draft(DraftStage.AfterExploration);
+        Assert.Equal(100, draft.TreasuryInput.TreasuryWithGains);
+        Assert.Equal(1 + WyrdstoneShardsTable.GetShards(9), draft.Wyrdstone);
+    }
 }

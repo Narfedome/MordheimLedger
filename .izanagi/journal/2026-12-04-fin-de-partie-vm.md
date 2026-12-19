@@ -194,3 +194,5 @@ Revue tranche 6 : mineurs de tâche écartés par les relecteurs : AdvanceWriter
 Revue tranche 6, tour 2 (commits 1a1ca18..3a74419) : les 6 points traités (3 Important, 3 Jugements de l'utilisateur) ; Sécurité 0, Spec 0, Standards 1 Nit corrigé (résumé du test du sort en double).
 Revue tranche 6 : promus appariés par (type de guerrier, nom) plutôt que par groupe d'origine, parce que la base ne garde aucun lien entre un promu et son groupe (CloneAsPromotedHero) ; deux promus de même type et même nom restent appariés par ordre de création.
 Revue tranche 6 : convergée en 2 tours, niveau retenu élevé, 4 constats écartés.
+Tranche 6 : test ciblé : E2E 4/4 verts (1 ignoré, 5 min 23) sur r8test, option udid ajoutée localement puis retirée ; pas d'essai manuel, relecture du diff par l'utilisateur.
+Tranche 6 : fusionnée, 2 tours de revue, niveau élevé

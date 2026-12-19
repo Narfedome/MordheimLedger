@@ -461,7 +461,7 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
 
 **Fichiers :** `Steps/ExplorationRollStepView.xaml`, `ExplorationResultStepView.xaml`.
 
-- [ ] **Étape 1 : rebrancher ; XamlC ; E2E (dés d'Exploration `AutoRollButton`) ; Étape 2 : commiter**
+- [x] **Étape 1 : rebrancher ; XamlC ; E2E (dés d'Exploration `AutoRollButton`) ; Étape 2 : commiter**
 
 ---
 

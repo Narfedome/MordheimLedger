@@ -205,3 +205,5 @@ Tâche 15 : mineur : Jugement — les objets trouvés à l'Exploration sont cont
 Tâche 15 : mineur : réserves — Effects/*.cs reste exclu de Stryker (EffectToggle sert aussi aux objets rares) ; ExplorationStepsViewModel.cs fait 971 lignes ; Stryker 85,30 % avant le correctif 38c1591, pas relancé.
 Tâche 15 : vérifié hors diff : l'XP répartie à un promu est portée par sa ligne (WarriorOutcomeRow) et projetée par AdvanceStepsViewModel, lue à l'écriture par AdvanceWriter ; pas de double projection.
 Tâche 15 : terminée (commits 5ea26e9..38c1591, 3 constats notés)
+Tâche 16 : les deux vues étaient déjà rebranchées par la tâche 15 (le brief disait le contraire) ; seul GainedGoldThisGame, sans lecteur, est retiré de la page.
+Tâche 16 : terminée (commits be26e8c..9619c11, revue nette)

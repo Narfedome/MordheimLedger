@@ -163,7 +163,14 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
 
     public int MaterialRequests { get; private set; }
 
-    public Task ShowInfoAsync(string title, string message) => Task.CompletedTask;
+    /// <summary>Messages d'information affichés, dans l'ordre.</summary>
+    public List<(string Title, string Message)> InfoMessages { get; } = new();
+
+    public Task ShowInfoAsync(string title, string message)
+    {
+        InfoMessages.Add((title, message));
+        return Task.CompletedTask;
+    }
 
     public Task RunWithLoadingAsync(Func<Task> work) => work();
 

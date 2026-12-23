@@ -425,7 +425,7 @@ public partial class EndOfGamePageViewModel
         return LivingHenchmanTopUps.Where(t => t.AddCount > 0).Sum(t => GetTopUpBreakdown(t).Total)
             + HenchmanRecruitRows.Sum(r => r.HenchmanGroupDrafts.Sum(g => g.Count) * r.Cost)
             + HenchmanRecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => g.Equipment.Sum(e => RecruitPickCost(e, served)) * g.Count)
-            + HenchmanRecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => g.Mutations.Sum(m => m.Cost) * g.Count);
+            + HenchmanRecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => MutationPricing.TotalCost(g.Mutations) * g.Count);
     }
 
     /// <summary>Coût de l'équipement acheté pour les Héros recrutés cette session (étape RecruitHeroDetail,
@@ -435,7 +435,7 @@ public partial class EndOfGamePageViewModel
     private int HeroEquipmentTotalCost()
     {
         var served = ServedReservePicks();
-        return HeroRecruitRows.SelectMany(r => r.NameSlots).Sum(s => s.Equipment.Sum(e => RecruitPickCost(e, served)) + s.Mutations.Sum(m => m.Cost));
+        return HeroRecruitRows.SelectMany(r => r.NameSlots).Sum(s => s.Equipment.Sum(e => RecruitPickCost(e, served)) + MutationPricing.TotalCost(s.Mutations));
     }
 
     // --- Équipement : achat pour Héros (WarriorNameSlot, étape RecruitHeroDetail) ET nouveaux groupes
@@ -535,8 +535,7 @@ public partial class EndOfGamePageViewModel
         // list from your warband", confirmée pour Héros ET Hommes de main. RestrictedToWarriorArchetypeIds
         // (row.Archetype.Id) continue de s'appliquer par-dessus, comme avant.
         var items = await _equipmentPicker.PickEquipmentAsync(_recruitableWarbandArchetype.Id, row.Archetype.EquipmentListId, row.Archetype.Id,
-            EndOfGameTreasuryRemaining, perUnitCost, destination.Any(p => p.Item.IsFreeDagger), commonOnly: true, reserveQuantities: reserveQuantities, allowCreate: false,
-            allowQuantity: target is not HenchmanGroupDraft);
+            EndOfGameTreasuryRemaining, perUnitCost, destination.Any(p => p.Item.IsFreeDagger), commonOnly: true, reserveQuantities: reserveQuantities, allowCreate: false);
 
         // Jamais de CHOIX interactif de matériau ici (retour utilisateur 2026-09-21 - même raison que
         // AddReserveEquipment/EquipmentTrading.cs) : Gromril/Ithilmar sont des améliorations RARES
@@ -613,7 +612,7 @@ public partial class EndOfGamePageViewModel
         if (slot is null) return;
 
         var unitCount = slot is HenchmanGroupDraft henchmen ? henchmen.Count : 1;
-        foreach (var mutation in await _mutationPicker.PickMutationsAsync(_warbandArchetypeId, EndOfGameTreasuryRemaining, unitCount))
+        foreach (var mutation in await _mutationPicker.PickMutationsAsync(_warbandArchetypeId, EndOfGameTreasuryRemaining, unitCount, slot.Mutations.ToList()))
             slot.Mutations.Add(mutation);
         NotifyTreasuryChanged();
         if (slot is WarriorNameSlot hero && RecruitHeroDetailError is not null) ValidateRecruitHeroDetailStep(hero);

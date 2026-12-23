@@ -173,6 +173,7 @@ public partial class EndOfGamePageViewModel
         foreach (var topUp in LivingHenchmanTopUps.Where(t => t.AddCount > 0))
         {
             var lines = new List<TopUpEquipmentPlan>();
+            var daggersBought = 0;
             foreach (var equipment in topUp.CurrentEquipment)
             {
                 var neededQty = topUp.AddCount * equipment.Quantity;
@@ -181,10 +182,17 @@ public partial class EndOfGamePageViewModel
                 if (fromStash > 0) pool[key] -= fromStash;
                 var toBuy = neededQty - fromStash;
                 // Dague gratuite (livre des règles - "in addition to his free dagger") : chaque recrue
-                // ajoutée est un modèle NEUF qui n'en porte encore aucune - jamais gratuite avec un
+                // ajoutée est un modèle NEUF qui n'en porte encore aucune - une seule par modèle, comptée sur
+                // toutes les lignes de dagues du groupe (deux dagues = deux lignes), jamais gratuite avec un
                 // matériau (voir EquipmentPricing.IsFreeDaggerEligible).
-                var isFreeDagger = equipment.Item.IsFreeDagger && equipment.MaterialRule is null;
-                var cost = toBuy * EquipmentPricing.CalculateCost(equipment.Item.Cost, equipment.MaterialRule?.CostMultiplier, isFree: isFreeDagger);
+                var copiesToPay = toBuy;
+                if (equipment.Item.IsFreeDagger && equipment.MaterialRule is null)
+                {
+                    copiesToPay = EquipmentPricing.DaggersToPay(daggersBought + toBuy, topUp.AddCount)
+                        - EquipmentPricing.DaggersToPay(daggersBought, topUp.AddCount);
+                    daggersBought += toBuy;
+                }
+                var cost = copiesToPay * EquipmentPricing.CalculateCost(equipment.Item.Cost, equipment.MaterialRule?.CostMultiplier, isFree: false);
                 lines.Add(new TopUpEquipmentPlan(equipment, neededQty, fromStash, toBuy, cost));
             }
             plans[topUp] = lines;

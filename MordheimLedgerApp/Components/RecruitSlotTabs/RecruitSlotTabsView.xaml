@@ -67,7 +67,7 @@
              que le bouton de scission des Hommes de main dans WarbandEditForm. -->
         <Grid Grid.Column="1" VerticalOptions="Center" Margin="0,-11">
             <Grid IsVisible="{Binding Item.IsEquipmentSection}">
-                <components:FaIconButtonView Style="{StaticResource GhostIconButtonStyle}"
+                <components:FaIconButtonView AutomationId="RecruitAddEquipmentButton" Style="{StaticResource GhostIconButtonStyle}"
                                               Icon="{x:Static icons:SolidFont.Plus}"
                                               IconSize="12" ButtonWidthRequest="22" ButtonHeightRequest="22"
                                               IsVisible="{Binding Item.CanUseEquipment}"
@@ -115,7 +115,7 @@
                         <Binding Path="Item.IsMutationsSection"/>
                     </MultiBinding>
                 </Grid.IsVisible>
-                <components:FaIconButtonView Style="{StaticResource GhostIconButtonStyle}"
+                <components:FaIconButtonView AutomationId="RecruitAddMutationButton" Style="{StaticResource GhostIconButtonStyle}"
                                               Icon="{x:Static icons:SolidFont.Plus}"
                                               IconSize="12" ButtonWidthRequest="22" ButtonHeightRequest="22"
                                               Command="{Binding AddMutationCommand}"

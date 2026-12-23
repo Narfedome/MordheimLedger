@@ -1824,22 +1824,22 @@ public class RulesTests
     // --- MagicalArtefactTable ---------------------------------------------------------------------
 
     [Theory]
-    [InlineData(1, "Boots and Rope of Pieter")]
-    [InlineData(2, "The Count of Ventimiglia's Misericordia")]
-    [InlineData(3, "Att'la's Plate Mail")]
-    [InlineData(4, "Bow of Seeking")]
-    [InlineData(5, "Executioner's Hood")]
-    [InlineData(6, "All-seeing Eye of Numas")]
-    public void MagicalArtefactTable_RollForItemName_MatchesRulebookTable(int roll, string expectedName)
+    [InlineData(1, "equipment.boots-and-rope-of-pieter")]
+    [InlineData(2, "equipment.the-count-of-ventimiglia-s-misericordia")]
+    [InlineData(3, "equipment.att-la-s-plate-mail")]
+    [InlineData(4, "equipment.bow-of-seeking")]
+    [InlineData(5, "equipment.executioner-s-hood")]
+    [InlineData(6, "equipment.all-seeing-eye-of-numas")]
+    public void MagicalArtefactTable_RollForItemId_MatchesRulebookTable(int roll, string expectedId)
     {
-        Assert.Equal(expectedName, MagicalArtefactTable.RollForItemName(roll));
+        Assert.Equal(expectedId, MagicalArtefactTable.RollForItemId(roll));
     }
 
     [Fact]
-    public void MagicalArtefactTable_RollForItemName_OutOfRange_ReturnsNull()
+    public void MagicalArtefactTable_RollForItemId_OutOfRange_ReturnsNull()
     {
-        Assert.Null(MagicalArtefactTable.RollForItemName(0));
-        Assert.Null(MagicalArtefactTable.RollForItemName(7));
+        Assert.Null(MagicalArtefactTable.RollForItemId(0));
+        Assert.Null(MagicalArtefactTable.RollForItemId(7));
     }
 
     // --- WyrdstoneSaleTable ---------------------------------------------------------------------

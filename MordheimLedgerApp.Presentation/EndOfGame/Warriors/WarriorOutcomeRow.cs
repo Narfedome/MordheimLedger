@@ -815,6 +815,11 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// est un simple entier, une étape antérieure qui disparaît décalerait l'étape courante).</summary>
     public bool IsDead => IsDeadFromInjuries || IsKilledByExploration || IsKilledInDuel;
 
+    /// <summary>État des guerriers dont dépendent les conditions des effets (hors de combat, tué, renvoyé) : une étape qui a
+    /// déjà construit ses lignes d'effets les reconstruit seulement quand cette signature change.</summary>
+    public static string StateSignature(IEnumerable<WarriorOutcomeRow> rows) =>
+        string.Join(",", rows.Select(r => $"{r.Warrior.Id}:{r.IsOutOfAction}:{r.IsDead}:{r.IsFullyDismissed}"));
+
     /// <summary>Mort décidée à l'étape Blessure seule (jet principal, sous-jets, Capturé, Fosses aux
     /// gladiateurs, figurines d'un groupe) - voir IsDead pour la mort tous motifs confondus.</summary>
     public bool IsDeadFromInjuries => Status == WarriorStatus.Dead

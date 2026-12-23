@@ -587,19 +587,22 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     private string? statTestError;
 
     /// <summary>Caractéristique testée du Héros choisi, affichée à côté du jet.</summary>
-    public int? StatTestStatValue => StatTestHero is null || TriggeredExplorationResult?.StatTestField is not { } statField ? null
-        // « statField », pas « field » : mot-clé contextuel dans un getter de propriété depuis C# 13.
-        : statField switch
-        {
-            ExplorationStatField.Toughness => StatTestHero.Warrior.Toughness,
-            ExplorationStatField.Leadership => StatTestHero.Warrior.Leadership,
-            _ => null
-        };
+    public int? StatTestStatValue => StatValue(StatTestHero, TriggeredExplorationResult?.StatTestField);
 
     public string StatTestFieldLabel => StatFieldLabel(TriggeredExplorationResult?.StatTestField);
 
+    public string StatTestRollPlaceholder => RollNotation(TriggeredExplorationResult?.StatTestField);
+
+    /// <summary>Caractéristique testée d'un guerrier : Endurance ou Commandement, null sans guerrier ou sans test.</summary>
+    private static int? StatValue(WarriorOutcomeRow? tester, ExplorationStatField? statField) => tester is null ? null : statField switch
+    {
+        ExplorationStatField.Toughness => tester.Warrior.Toughness,
+        ExplorationStatField.Leadership => tester.Warrior.Leadership,
+        _ => null
+    };
+
     /// <summary>« 2D6 » pour Commandement, « D6 » sinon - notation des dés, identique en français et en anglais.</summary>
-    public string StatTestRollPlaceholder => TriggeredExplorationResult?.StatTestField == ExplorationStatField.Leadership ? "2D6" : "D6";
+    private static string RollNotation(ExplorationStatField? statField) => statField == ExplorationStatField.Leadership ? "2D6" : "D6";
 
     private string StatFieldLabel(ExplorationStatField? statField) => statField switch
     {
@@ -662,17 +665,11 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     [ObservableProperty]
     private string? bonusStatTestError;
 
-    public int? BonusStatTestStatValue => BonusStatTestLeader is null || TriggeredExplorationResult?.BonusStatTestField is not { } statField ? null
-        : statField switch
-        {
-            ExplorationStatField.Toughness => BonusStatTestLeader.Warrior.Toughness,
-            ExplorationStatField.Leadership => BonusStatTestLeader.Warrior.Leadership,
-            _ => null
-        };
+    public int? BonusStatTestStatValue => StatValue(BonusStatTestLeader, TriggeredExplorationResult?.BonusStatTestField);
 
     public string BonusStatTestFieldLabel => StatFieldLabel(TriggeredExplorationResult?.BonusStatTestField);
 
-    public string BonusStatTestRollPlaceholder => TriggeredExplorationResult?.BonusStatTestField == ExplorationStatField.Leadership ? "2D6" : "D6";
+    public string BonusStatTestRollPlaceholder => RollNotation(TriggeredExplorationResult?.BonusStatTestField);
 
     /// <summary>Résolu en direct, jamais dans ResolvedExplorationOutcome (réservé à la branche Auto) : les deux coexistent.</summary>
     public ExplorationOutcome? BonusStatTestOutcome => TriggeredExplorationResult is not null

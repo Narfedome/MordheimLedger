@@ -38,7 +38,7 @@ public partial class EndOfGamePageViewModel : IHaggleHost
 
     /// <summary>État des guerriers dont dépendent les conditions (hors de combat, tué) : revenir en arrière et le
     /// changer reconstruit les lignes d'une étape déjà vue, sinon elles garderaient l'ancienne condition.</summary>
-    private string SubjectStateSignature => string.Join(",", WarriorRows.Select(r => $"{r.Warrior.Id}:{r.IsOutOfAction}:{r.IsDead}:{r.IsFullyDismissed}"));
+    private string SubjectStateSignature => WarriorOutcomeRow.StateSignature(WarriorRows);
 
     /// <summary>Appelée à chaque changement d'étape : construit les lignes de l'étape qui s'ouvre, une seule
     /// fois (revenir en arrière garde ce que le joueur a coché ou utilisé).</summary>

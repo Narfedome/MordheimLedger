@@ -1398,4 +1398,22 @@ public class WarriorOutcomeRowTests
         Assert.Equal(0, row.FigureDeathCount);
         Assert.True(log.Raised(nameof(WarriorOutcomeRow.FigureDeathCount)));
     }
+
+    // --- Signature d'état des effets ----------------------------------------------------------------------------------
+
+    [Fact]
+    public void StateSignature_SameState_Equal_OutOfActionOrDismissal_Differs()
+    {
+        var hero = Row(Hero());
+        var guards = Row(Henchmen(headCount: 2));
+        var initial = WarriorOutcomeRow.StateSignature([hero, guards]);
+        Assert.Equal(initial, WarriorOutcomeRow.StateSignature([hero, guards]));
+
+        hero.IsOutOfAction = true;
+        var outOfAction = WarriorOutcomeRow.StateSignature([hero, guards]);
+        Assert.NotEqual(initial, outOfAction);
+
+        guards.DismissCount = 2;
+        Assert.NotEqual(outOfAction, WarriorOutcomeRow.StateSignature([hero, guards]));
+    }
 }

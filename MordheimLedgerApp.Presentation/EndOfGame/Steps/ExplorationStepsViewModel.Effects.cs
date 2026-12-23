@@ -29,7 +29,7 @@ public sealed partial class ExplorationStepsViewModel
 
     /// <summary>État dont dépendent les conditions (hors de combat, tué) : revenir en arrière et le changer reconstruit les
     /// lignes, sinon elles garderaient l'ancienne condition.</summary>
-    private string SubjectStateSignature => string.Join(",", _rows.Select(r => $"{r.Warrior.Id}:{r.IsOutOfAction}:{r.IsDead}:{r.IsFullyDismissed}"));
+    private string SubjectStateSignature => WarriorOutcomeRow.StateSignature(_rows);
 
     /// <summary>Dés en plus cochés - avant la première ouverture de l'étape, ce que les objets portés accordent, pour que le
     /// nombre de dés affiché ailleurs ne bouge pas.</summary>

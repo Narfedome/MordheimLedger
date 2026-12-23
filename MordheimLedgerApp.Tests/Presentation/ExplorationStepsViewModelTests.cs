@@ -786,6 +786,7 @@ public class ExplorationStepsViewModelTests
         vm.SelectedStatTestHeroOption = vm.StatTestHeroOptions[1];
         Assert.True(vm.ShowStatTestRoll);
         Assert.Equal("D6", vm.StatTestRollPlaceholder);
+        Assert.Equal(3, vm.StatTestStatValue);
         Assert.Equal(Loc["EndOfGameStatFieldToughness"], vm.StatTestFieldLabel);
         Assert.Equal(string.Empty, vm.StatTestHeroDisplayPrefix);
 
@@ -899,6 +900,19 @@ public class ExplorationStepsViewModelTests
         vm.BonusStatTestRoll = "5";
         Assert.True(vm.HasBonusStatTestOutcome);
         Assert.Same(prize, vm.BonusStatTestItem!.Item);
+    }
+
+    [Fact]
+    public void BonusToughnessTest_LeaderToughness_SingleDie()
+    {
+        var prize = Item("equipment.holy-relic", "Relique", EquipmentCategory.MiscellaneousEquipment);
+        var building = BrokenBuilding(prize);
+        building.BonusStatTestField = ExplorationStatField.Toughness;
+        var vm = Rolled([Row(Hero(21, "Hans", isLeader: true)), Row(Hero(22, "Otto"))], building, 6);
+
+        Assert.Equal("D6", vm.BonusStatTestRollPlaceholder);
+        Assert.Equal(Loc["EndOfGameStatFieldToughness"], vm.BonusStatTestFieldLabel);
+        Assert.Equal(3, vm.BonusStatTestStatValue);
     }
 
     [Fact]

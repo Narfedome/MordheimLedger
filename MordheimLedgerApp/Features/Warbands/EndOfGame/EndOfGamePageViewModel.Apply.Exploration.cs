@@ -65,9 +65,9 @@ public partial class EndOfGamePageViewModel
             {
                 AddOneItemToHistory(primaryId, quantity);
             }
-            else if (outcome.TriggersArtefactRoll && Exploration.ResolvedArtefactItemName is { } artefactName)
+            else if (outcome.TriggersArtefactRoll && Exploration.ResolvedArtefactItemId is { } artefactId)
             {
-                AddOneItemToHistory(artefactName, 1);
+                AddOneItemToHistory(artefactId, 1);
             }
             else if (outcome.Kind == ExplorationOutcomeKind.Wyrdstone
                 && int.TryParse(Exploration.ExplorationWyrdstoneAmount, out var foundShards) && foundShards != 0)
@@ -186,9 +186,9 @@ public partial class EndOfGamePageViewModel
                     shards += lineShards;
                     sentences.Add(string.Format(Loc["HistoryExplorationWyrdstoneSentence"], lineShards));
                 }
-                else if (entry.IsArtefact && entry.ResolvedArtefactItemName is { } artefactName)
+                else if (entry.IsArtefact && entry.ResolvedArtefactItemId is { } artefactId)
                 {
-                    AddOneItemToHistory(artefactName, 1);
+                    AddOneItemToHistory(artefactId, 1);
                 }
                 else if (entry.IsItem && entry.Outcome.EquipmentItemOfficialId is { } itemName
                     && int.TryParse(entry.ItemQuantity, out var quantity))

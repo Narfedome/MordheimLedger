@@ -9,7 +9,7 @@ namespace MordheimLedgerApp.Tests.Presentation;
 public class IndependentOutcomeEntryTests
 {
     private static readonly EquipmentItem Dagger = new() { Id = 1, Name = "Dague", OfficialId = "equipment.dagger" };
-    private static readonly EquipmentItem Boots = new() { Id = 2, Name = "Bottes", OfficialId = "Boots and Rope of Pieter" };
+    private static readonly EquipmentItem Boots = new() { Id = 2, Name = "Bottes", OfficialId = "equipment.boots-and-rope-of-pieter" };
     private static readonly SpecialRule Gromril = new() { Id = 50, Name = "Gromril", OfficialId = "rule.gromril" };
 
     private readonly FakeEndOfGameDialogs _dialogs = new();
@@ -145,7 +145,7 @@ public class IndependentOutcomeEntryTests
     {
         var entry = Entry(new ExplorationOutcome { Kind = ExplorationOutcomeKind.Item, TriggersArtefactRoll = true, ItemQuantityFormula = "1" });
 
-        var before = entry.ResolvedArtefactItemName;
+        var before = entry.ResolvedArtefactItemId;
         entry.ArtefactRoll = "1";
 
         Assert.True(entry.IsArtefact);
@@ -153,7 +153,7 @@ public class IndependentOutcomeEntryTests
         Assert.Equal(string.Empty, entry.ItemQuantity);
         Assert.Null(entry.ResolvedItem);
         Assert.Null(before);
-        Assert.Equal(Boots.OfficialId, entry.ResolvedArtefactItemName);
+        Assert.Equal("equipment.boots-and-rope-of-pieter", entry.ResolvedArtefactItemId);
         Assert.Same(Boots, entry.ResolvedArtefactItem!.Item);
     }
 

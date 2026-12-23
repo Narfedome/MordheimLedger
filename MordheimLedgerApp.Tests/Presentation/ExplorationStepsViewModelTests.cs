@@ -929,7 +929,7 @@ public class ExplorationStepsViewModelTests
     [Fact]
     public void Artefact_RollRequired_ThenItem()
     {
-        Item("Att'la's Plate Mail", "Att'la's Plate Mail", EquipmentCategory.MiscellaneousEquipment);
+        Item("equipment.att-la-s-plate-mail", "Att'la's Plate Mail", EquipmentCategory.MiscellaneousEquipment);
         var villa = Double(6, new ExplorationOutcome { Kind = ExplorationOutcomeKind.Item, TriggersArtefactRoll = true });
         var vm = Rolled(TwoHeroes(), villa, 6);
         Assert.True(vm.ShowArtefactRoll);
@@ -944,8 +944,8 @@ public class ExplorationStepsViewModelTests
         vm.ArtefactRoll = "3";
         Assert.Null(vm.ArtefactRollError);
         Assert.True(vm.CanGoNext(StepKind.ExplorationResult));
-        Assert.Equal("Att'la's Plate Mail", vm.ResolvedArtefactItemName);
-        Assert.Equal("Att'la's Plate Mail", vm.PendingExplorationItems().Single().Item.OfficialId);
+        Assert.Equal("equipment.att-la-s-plate-mail", vm.ResolvedArtefactItemId);
+        Assert.Equal("equipment.att-la-s-plate-mail", vm.PendingExplorationItems().Single().Item.OfficialId);
     }
 
     [Fact]

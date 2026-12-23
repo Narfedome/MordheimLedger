@@ -236,7 +236,8 @@ public partial class EquipmentItemEditDialogViewModel : DialogViewModel<bool>
     private async Task ChangeAfterBattleRule(AfterBattleEditRow row)
     {
         var picked = await _specialRulePicker.PickSpecialRulesAsync();
-        if (picked.FirstOrDefault() is { } rule) row.Rule = rule;
+        // Un seul élément retenu : le dernier coché, donc celui que le « + » du sélecteur vient de créer.
+        if (picked.LastOrDefault() is { } rule) row.Rule = rule;
     }
 
     /// <summary>Profil tel qu'à l'écran, null si l'objet n'est pas à usage unique.</summary>

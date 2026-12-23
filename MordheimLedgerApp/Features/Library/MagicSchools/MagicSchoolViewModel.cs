@@ -83,14 +83,15 @@ public partial class MagicSchoolViewModel : BaseViewModel
             _libraryService, Array.Empty<Spell>());
         if (await ShowFormAsync(new MagicSchoolEditForm(dialogViewModel)) != true) return;
 
+        var tickedIds = SelectedRows.Select(r => r.Item.Id).ToList();
         await LoadData();
 
-        // Sélecteur : le "+" doit se comporter comme si on avait tapé la nouvelle tuile - coché et
-        // ajouté à SelectedRows, sans fermer le picker.
+        // Sélecteur : le « + » s'ajoute au choix en cours, comme si on avait tapé la nouvelle tuile. LoadData a
+        // reconstruit les tuiles : celles déjà cochées le sont de nouveau, puis la nouvelle.
         if (IsSelectorMode)
         {
-            var row = MagicSchools.FirstOrDefault(r => r.Item.Id == newItem.Id);
-            if (row != null) Select(row);
+            foreach (var id in tickedIds.Append(newItem.Id))
+                if (MagicSchools.FirstOrDefault(r => r.Item.Id == id) is { } row) Select(row);
         }
     }
 

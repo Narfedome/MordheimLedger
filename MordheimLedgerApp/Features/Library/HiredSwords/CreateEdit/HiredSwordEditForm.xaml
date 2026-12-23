@@ -31,7 +31,7 @@
                             </FormattedString>
                         </Label.FormattedText>
                     </Label>
-                    <Entry Text="{Binding Item.Name}"/>
+                    <Entry AutomationId="HiredSwordNameEntry" Text="{Binding Item.Name}"/>
                     <Label Text="{Binding NameError}" FontSize="11" TextColor="{StaticResource AppDanger}"
                            IsVisible="{Binding NameError, Converter={StaticResource IsNotNullConverter}}"/>
                 </VerticalStackLayout>

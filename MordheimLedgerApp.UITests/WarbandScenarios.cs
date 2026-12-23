@@ -82,6 +82,86 @@ public class WarbandScenarios
         }
     }
 
+    /// <summary>« + » du sélecteur d'équipement avec un objet déjà coché : l'objet créé s'ajoute au choix, il ne le
+    /// remplace pas.</summary>
+    [E2EFact]
+    public void CreateEquipmentItem_KeepsTheItemsAlreadyTicked()
+    {
+        using var app = new AppSession();
+        try
+        {
+            FinishOnboarding(app, loadSample: false);
+            StartWarband(app, "Bande E2E", "Reiklander");
+            app.WaitFor("RecruitIncrementButton");
+            var plus = app.All("RecruitIncrementButton").ToList();
+            foreach (var index in new[] { 0, 3, 3 }) plus[index].Click(); // Capitaine 60, Guerrier 2 x 25
+            app.Tap("FormPrimaryButton"); // → Équipement
+            app.WaitForText(20, "390");
+
+            app.Tap("RecruitAddEquipmentButton"); // le Capitaine
+            app.WaitForText(20, "Dague", "Dagger");
+            var increment = By.XPath("(//*[contains(@text,'Dagger') or contains(@text,'Dague')]/following::*[contains(@resource-id,'PickerIncrementButton')])[1]");
+            app.Driver.FindElement(increment).Click();
+            app.Driver.FindElement(increment).Click(); // la première gratuite, la seconde 2 CO
+            app.WaitForText(20, "388");
+
+            app.Tap("PickerCreateButton");
+            app.Type("EquipmentNameEntry", "Objet E2E");
+            app.All("FormPrimaryButton").Last().Click();
+            AppSession.Pause(2000);
+            app.WaitForText(20, "388");
+
+            app.Tap("PickerConfirmButton");
+            app.WaitFor("RecruitAddEquipmentButton");
+            app.WaitForText(20, "Objet E2E");
+            app.WaitForText(20, "388");
+        }
+        catch
+        {
+            app.Screenshot(nameof(CreateEquipmentItem_KeepsTheItemsAlreadyTicked));
+            throw;
+        }
+    }
+
+    /// <summary>« + » du sélecteur de Francs-Tireurs pendant la création d'une bande : celui déjà coché et celui qui
+    /// vient d'être créé sont tous les deux engagés.</summary>
+    [E2EFact]
+    public void CreateHiredSword_IsHiredWithTheOnesAlreadyTicked()
+    {
+        using var app = new AppSession();
+        try
+        {
+            FinishOnboarding(app, loadSample: false);
+            StartWarband(app, "Bande E2E", "Reiklander");
+            app.WaitFor("RecruitIncrementButton");
+            var plus = app.All("RecruitIncrementButton").ToList();
+            foreach (var index in new[] { 0, 3, 3 }) plus[index].Click(); // Capitaine 60, Guerrier 2 x 25
+            for (var i = 0; i < 3; i++) // → Équipement, Noms, Francs-Tireurs
+            {
+                app.Tap("FormPrimaryButton");
+                AppSession.Pause(1200);
+            }
+
+            app.WaitFor("HiredSwordChips").FindElements(By.XPath(".//*[@clickable='true']")).Last().Click();
+            app.WaitForText(20, "Gladiat", "Pit Fighter").Click(); // 30 CO
+            app.Tap("PickerCreateButton");
+            app.Type("HiredSwordNameEntry", "Tireur E2E");
+            app.All("FormPrimaryButton").Last().Click();
+            AppSession.Pause(2000);
+
+            app.Tap("PickerConfirmButton");
+            app.WaitFor("HiredSwordChips");
+            app.WaitForText(20, "Tireur E2E");
+            app.WaitForText(20, "Gladiat", "Pit Fighter");
+            app.WaitForText(20, "360");
+        }
+        catch
+        {
+            app.Screenshot(nameof(CreateHiredSword_IsHiredWithTheOnesAlreadyTicked));
+            throw;
+        }
+    }
+
     /// <summary>Support #6 : un groupe de deux Guerriers prend deux dagues par modèle ; la première est gratuite, la
     /// deuxième coûte 2 CO à chacun.</summary>
     [E2EFact]

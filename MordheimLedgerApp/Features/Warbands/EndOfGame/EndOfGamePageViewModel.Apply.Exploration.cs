@@ -60,10 +60,10 @@ public partial class EndOfGamePageViewModel
                 sentences.Add(string.Format(Loc["HistoryTreasurySentence"], foundGold));
             }
             else if (outcome.Kind == ExplorationOutcomeKind.Item
-                && Exploration.ChosenExplorationItemName is { } primaryName
+                && Exploration.ChosenExplorationItemId is { } primaryId
                 && int.TryParse(Exploration.ExplorationItemQuantity, out var quantity))
             {
-                AddOneItemToHistory(primaryName, quantity);
+                AddOneItemToHistory(primaryId, quantity);
             }
             else if (outcome.TriggersArtefactRoll && Exploration.ResolvedArtefactItemName is { } artefactName)
             {

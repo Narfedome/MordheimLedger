@@ -307,7 +307,7 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     [NotifyPropertyChangedFor(nameof(HasExplorationItemChoice))]
     [NotifyPropertyChangedFor(nameof(ExplorationItemChoicePrimaryItem))]
     [NotifyPropertyChangedFor(nameof(ExplorationItemChoiceAlternativeItem))]
-    [NotifyPropertyChangedFor(nameof(ChosenExplorationItemName))]
+    [NotifyPropertyChangedFor(nameof(ChosenExplorationItemId))]
     [NotifyPropertyChangedFor(nameof(BonusItemOutcome))]
     [NotifyPropertyChangedFor(nameof(HasBonusItem))]
     [NotifyPropertyChangedFor(nameof(BonusItem))]
@@ -323,7 +323,7 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     private void ApplyResolvedOutcome(ExplorationOutcome outcome)
     {
         ResolvedExplorationOutcome = outcome;
-        SelectedExplorationItemName = outcome.EquipmentItemOfficialId;
+        SelectedExplorationItemId = outcome.EquipmentItemOfficialId;
         // ItemQuantityFormula sert aussi à la quantité d'Hommes de main offerts (Prisonniers : D3 Zombies), même convention.
         if ((outcome.Kind == ExplorationOutcomeKind.Item || outcome.GrantsFreeHenchmanArchetypeOfficialId is not null)
             && outcome.ItemQuantityFormula is { } itemFormula && !itemFormula.Contains('D', StringComparison.OrdinalIgnoreCase))
@@ -404,7 +404,7 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     /// <summary>L'objet de la branche (choix du joueur compris), avec son matériau et sa valeur trouvée, dans un
     /// WarbandEquipment jamais persisté - même rendu qu'un objet en Gromril dans l'inventaire (« Épée (O) »).</summary>
     public WarbandEquipment? ResolvedExplorationItem =>
-        BuildDisplayItem(ChosenExplorationItemName, ResolvedExplorationOutcome?.MaterialRuleOfficialId, ParsedExplorationItemFoundValue);
+        BuildDisplayItem(ChosenExplorationItemId, ResolvedExplorationOutcome?.MaterialRuleOfficialId, ParsedExplorationItemFoundValue);
 
     /// <summary>Valeur trouvée saisie, null tant qu'elle est vide ou sans objet (ShowExplorationItemFoundValueRoll).</summary>
     private int? ParsedExplorationItemFoundValue =>
@@ -426,11 +426,11 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     /// <summary>Id officiel de l'objet coché (Value de chaque bouton radio) ; l'objet principal par défaut.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResolvedExplorationItem))]
-    private string? selectedExplorationItemName;
+    private string? selectedExplorationItemId;
 
     /// <summary>L'objet réellement retenu, choix du joueur compris.</summary>
-    public string? ChosenExplorationItemName => HasExplorationItemChoice
-        ? SelectedExplorationItemName
+    public string? ChosenExplorationItemId => HasExplorationItemChoice
+        ? SelectedExplorationItemId
         : ResolvedExplorationOutcome?.EquipmentItemOfficialId;
 
     private WarbandEquipment? BuildDisplayItem(string? itemOfficialId, string? materialRuleOfficialId, int? foundValueOverride = null)

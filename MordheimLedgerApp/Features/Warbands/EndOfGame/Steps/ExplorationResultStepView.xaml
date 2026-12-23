@@ -495,9 +495,9 @@
                                          invisible pour toute autre branche Item. 2 RadioButton plutôt
                                          qu'un Picker : les deux options tiennent affichées d'un coup,
                                          pas de tap "pour ouvrir" en plus pour un choix binaire.
-                                         RadioButtonGroup.SelectedValue lié directement au nom ANGLAIS du
+                                         RadioButtonGroup.SelectedValue lié directement à l'id officiel de l'objet du
                                          catalogue (Value de chaque RadioButton), pas un index - voir
-                                         ExplorationStepsViewModel.SelectedExplorationItemName. Chaque
+                                         ExplorationStepsViewModel.SelectedExplorationItemId. Chaque
                                          option affiche le vrai ChipView tapable (icône + popup détail) en
                                          FRÈRE du RadioButton, jamais dans RadioButton.Content : un View
                                          arbitraire en Content ne s'affichait pas côté Windows/WinUI
@@ -507,7 +507,7 @@
                                          dessus, chacun sur sa propre cible. -->
                                     <VerticalStackLayout Spacing="0" IsVisible="{Binding HasExplorationItemChoice}"
                                                           RadioButtonGroup.GroupName="ExplorationItemChoice"
-                                                          RadioButtonGroup.SelectedValue="{Binding SelectedExplorationItemName, Mode=TwoWay}">
+                                                          RadioButtonGroup.SelectedValue="{Binding SelectedExplorationItemId, Mode=TwoWay}">
                                         <HorizontalStackLayout Spacing="6">
                                             <RadioButton Value="{Binding ResolvedExplorationOutcome.EquipmentItemOfficialId}"/>
                                             <components:ChipView Item="{Binding ExplorationItemChoicePrimaryItem}"

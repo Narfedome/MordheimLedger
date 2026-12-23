@@ -982,6 +982,10 @@ public class ExplorationStepsViewModelTests
         Assert.Contains(nameof(vm.SelectedWarbandBranch), names);
         Assert.Contains(nameof(vm.WarbandBranchWarning), names);
         Assert.Contains(nameof(vm.HasWarbandBranchWarning), names);
+
+        Roll(vm, 1, 2);
+        Assert.Equal(1, vm.BaselineWyrdstoneShardsFound);
+        Assert.Equal(string.Format(Loc["EndOfGameBaselineWyrdstoneFormat"], 3, 1), vm.BaselineWyrdstoneShardsFoundDisplay);
     }
 
     [Fact]

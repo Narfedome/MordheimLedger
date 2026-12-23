@@ -54,8 +54,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             // Mode libre : rien n'est débité, pas de budget dans le sélecteur (null le masque).
             var items = await _equipmentPicker.PickEquipmentAsync(Archetype.Id, row.Archetype.EquipmentListId, row.Archetype.Id,
                 IsExistingWarband ? null : RemainingTreasury, perUnitCost,
-                destination.Any(p => p.Item.IsFreeDagger), equipmentListOnly: !IsExistingWarband, unrestricted: IsExistingWarband,
-                allowQuantity: target is not HenchmanGroupDraft);
+                destination.Any(p => p.Item.IsFreeDagger), equipmentListOnly: !IsExistingWarband, unrestricted: IsExistingWarband);
             if (items.Count == 0) return;
 
             // Matériau (corps à corps) et bénédiction (toute arme) - Tout normal / tap à l'extérieur du
@@ -217,7 +216,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             if (Archetype is null) return;
 
             var unitCount = target is HenchmanGroupDraft henchmen ? henchmen.Count : 1;
-            var mutations = await _mutationPicker.PickMutationsAsync(Archetype.Id, RemainingTreasury, unitCount);
+            var mutations = await _mutationPicker.PickMutationsAsync(Archetype.Id, RemainingTreasury, unitCount, destination.ToList());
             foreach (var mutation in mutations)
                 destination.Add(mutation);
             UpdateRecruitability();

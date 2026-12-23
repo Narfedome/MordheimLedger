@@ -44,7 +44,7 @@ public partial class EndOfGamePageViewModel
                 await Roster.RecruitAsync(Warband.Id, new RecruitDraft(row.Archetype, name, 1,
                     slot.Equipment.Select(p => (p.Item, p.MaterialRule)).ToList(), slot.Mutations.ToList()));
                 // Mutations achetées au recrutement (Possédés/Mutants - livre, "+ the cost of mutations").
-                totalCost += row.Cost + slot.Equipment.Sum(p => RecruitPickCost(p, servedReservePicks)) + slot.Mutations.Sum(m => m.Cost);
+                totalCost += row.Cost + slot.Equipment.Sum(p => RecruitPickCost(p, servedReservePicks)) + MutationPricing.TotalCost(slot.Mutations);
 
                 sentences.Add(string.Format(Loc["HistoryRecruitedSentence"], name, row.Archetype.Name));
             }
@@ -139,7 +139,7 @@ public partial class EndOfGamePageViewModel
                 // Équipement enregistré PAR MODÈLE (« Épée x1 » pour un groupe de 3), payé pour chaque modèle.
                 await Roster.RecruitAsync(Warband.Id, new RecruitDraft(row.Archetype, name, group.Count,
                     group.Equipment.Select(p => (p.Item, p.MaterialRule)).ToList(), group.Mutations.ToList()));
-                totalCost += group.Count * (row.Cost + group.Equipment.Sum(p => RecruitPickCost(p, servedReservePicks)) + group.Mutations.Sum(m => m.Cost));
+                totalCost += group.Count * (row.Cost + group.Equipment.Sum(p => RecruitPickCost(p, servedReservePicks)) + MutationPricing.TotalCost(group.Mutations));
 
                 sentences.Add(string.Format(Loc["HistoryRecruitedSentence"], name, row.Archetype.Name));
             }

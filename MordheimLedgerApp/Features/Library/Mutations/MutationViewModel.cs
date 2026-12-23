@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using MordheimLedgerApp.Components;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Library.Mutations.CreateEdit;
 using MordheimLedgerApp.Services;
@@ -67,13 +68,17 @@ public partial class MutationViewModel : BaseViewModel
     /// <summary>Multiplicateur du coût affiché - effectif d'un groupe d'Hommes de main, 1 pour un Héros.</summary>
     public int UnitCount { get; set; } = 1;
 
+    /// <summary>Mutations déjà choisies pour cette recrue : la première est au prix indiqué, les suivantes au double
+    /// (Core.Rules.MutationPricing).</summary>
+    public IReadOnlyList<Mutation> AlreadyChosen { get; set; } = [];
+
     public bool ShowBudget => AvailableGold.HasValue;
 
     public string BudgetDisplay
     {
         get
         {
-            var spent = SelectedRows.Sum(r => r.Item.Cost) * UnitCount;
+            var spent = MutationPricing.AddedCost(AlreadyChosen, SelectedRows.Select(r => r.Item)) * UnitCount;
             return string.Format(Loc["EquipmentPickerBudgetDisplay"], spent, (AvailableGold ?? 0) - spent);
         }
     }

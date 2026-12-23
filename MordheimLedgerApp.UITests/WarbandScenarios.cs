@@ -16,18 +16,7 @@ public class WarbandScenarios
         {
             FinishOnboarding(app, loadSample: false);
 
-            app.Tap("AddWarbandButton");
-            app.Type("WarbandNameEntry", "Bande E2E");
-
-            // « + » de la puce Type de bande : dernier élément tapable de la puce.
-            var typeChip = app.WaitFor("WarbandTypeChip");
-            typeChip.FindElements(By.XPath(".//*[@clickable='true']")).Last().Click();
-            app.WaitForText(20, "Reiklander").Click();
-            app.Tap("PickerConfirmButton");
-            AppSession.Pause();
-
-            app.Tap("FormPrimaryButton"); // → Guerriers
-            AppSession.Pause();
+            StartWarband(app, "Bande E2E", "Reiklander");
             app.WaitFor("RecruitIncrementButton");
             var plus = app.All("RecruitIncrementButton").ToList();
             Assert.True(plus.Count >= 4, "Recrues Reiklander introuvables");
@@ -48,6 +37,198 @@ public class WarbandScenarios
         catch
         {
             app.Screenshot(nameof(CreateWarband_FromAnEmptyInstall));
+            throw;
+        }
+    }
+
+    /// <summary>Support #5 : « + » du sélecteur d'équipement pendant la création d'une bande. Le formulaire s'ouvre
+    /// par-dessus le sélecteur ; Annuler puis Enregistrer rendent chacun la main au sélecteur, et l'objet créé est
+    /// coché, prêt à être ajouté à la recrue.</summary>
+    [E2EFact]
+    public void CreateEquipmentItem_FromThePicker_ReturnsToTheWarband()
+    {
+        using var app = new AppSession();
+        try
+        {
+            FinishOnboarding(app, loadSample: false);
+            StartWarband(app, "Bande E2E", "Reiklander");
+            app.WaitFor("RecruitIncrementButton");
+            var plus = app.All("RecruitIncrementButton").ToList();
+            foreach (var index in new[] { 0, 1, 3 }) plus[index].Click(); // Capitaine, Champion, Guerrier : minimum de 3
+            app.Tap("FormPrimaryButton"); // → Équipement
+            AppSession.Pause(1200);
+
+            app.Tap("RecruitAddEquipmentButton");
+            app.Tap("PickerCreateButton");
+            app.WaitFor("EquipmentNameEntry");
+            app.All("FormSecondaryButton").Last().Click(); // Annuler, rien de saisi : pas de confirmation
+            AppSession.Pause(1500);
+            Assert.False(app.Exists("EquipmentNameEntry"), "Annuler ne ferme pas le formulaire");
+
+            app.Tap("PickerCreateButton");
+            app.Type("EquipmentNameEntry", "Objet E2E");
+            app.All("FormPrimaryButton").Last().Click();
+            AppSession.Pause(2000);
+            Assert.False(app.Exists("EquipmentNameEntry"), "Enregistrer ne ferme pas le formulaire");
+
+            app.Tap("PickerConfirmButton");
+            app.WaitFor("RecruitAddEquipmentButton");
+            app.WaitForText(20, "Objet E2E");
+        }
+        catch
+        {
+            app.Screenshot(nameof(CreateEquipmentItem_FromThePicker_ReturnsToTheWarband));
+            throw;
+        }
+    }
+
+    /// <summary>« + » du sélecteur d'équipement avec un objet déjà coché : l'objet créé s'ajoute au choix, il ne le
+    /// remplace pas.</summary>
+    [E2EFact]
+    public void CreateEquipmentItem_KeepsTheItemsAlreadyTicked()
+    {
+        using var app = new AppSession();
+        try
+        {
+            FinishOnboarding(app, loadSample: false);
+            StartWarband(app, "Bande E2E", "Reiklander");
+            app.WaitFor("RecruitIncrementButton");
+            var plus = app.All("RecruitIncrementButton").ToList();
+            foreach (var index in new[] { 0, 3, 3 }) plus[index].Click(); // Capitaine 60, Guerrier 2 x 25
+            app.Tap("FormPrimaryButton"); // → Équipement
+            app.WaitForText(20, "390");
+
+            app.Tap("RecruitAddEquipmentButton"); // le Capitaine
+            app.WaitForText(20, "Dague", "Dagger");
+            var increment = By.XPath("(//*[contains(@text,'Dagger') or contains(@text,'Dague')]/following::*[contains(@resource-id,'PickerIncrementButton')])[1]");
+            app.Driver.FindElement(increment).Click();
+            app.Driver.FindElement(increment).Click(); // la première gratuite, la seconde 2 CO
+            app.WaitForText(20, "388");
+
+            app.Tap("PickerCreateButton");
+            app.Type("EquipmentNameEntry", "Objet E2E");
+            app.All("FormPrimaryButton").Last().Click();
+            AppSession.Pause(2000);
+            app.WaitForText(20, "388");
+
+            app.Tap("PickerConfirmButton");
+            app.WaitFor("RecruitAddEquipmentButton");
+            app.WaitForText(20, "Objet E2E");
+            app.WaitForText(20, "388");
+        }
+        catch
+        {
+            app.Screenshot(nameof(CreateEquipmentItem_KeepsTheItemsAlreadyTicked));
+            throw;
+        }
+    }
+
+    /// <summary>« + » du sélecteur de Francs-Tireurs pendant la création d'une bande : celui déjà coché et celui qui
+    /// vient d'être créé sont tous les deux engagés.</summary>
+    [E2EFact]
+    public void CreateHiredSword_IsHiredWithTheOnesAlreadyTicked()
+    {
+        using var app = new AppSession();
+        try
+        {
+            FinishOnboarding(app, loadSample: false);
+            StartWarband(app, "Bande E2E", "Reiklander");
+            app.WaitFor("RecruitIncrementButton");
+            var plus = app.All("RecruitIncrementButton").ToList();
+            foreach (var index in new[] { 0, 3, 3 }) plus[index].Click(); // Capitaine 60, Guerrier 2 x 25
+            for (var i = 0; i < 3; i++) // → Équipement, Noms, Francs-Tireurs
+            {
+                app.Tap("FormPrimaryButton");
+                AppSession.Pause(1200);
+            }
+
+            app.WaitFor("HiredSwordChips").FindElements(By.XPath(".//*[@clickable='true']")).Last().Click();
+            app.WaitForText(20, "Gladiat", "Pit Fighter").Click(); // 30 CO
+            app.Tap("PickerCreateButton");
+            app.Type("HiredSwordNameEntry", "Tireur E2E");
+            app.All("FormPrimaryButton").Last().Click();
+            AppSession.Pause(2000);
+
+            app.Tap("PickerConfirmButton");
+            app.WaitFor("HiredSwordChips");
+            app.WaitForText(20, "Tireur E2E");
+            app.WaitForText(20, "Gladiat", "Pit Fighter");
+            app.WaitForText(20, "360");
+        }
+        catch
+        {
+            app.Screenshot(nameof(CreateHiredSword_IsHiredWithTheOnesAlreadyTicked));
+            throw;
+        }
+    }
+
+    /// <summary>Support #6 : un groupe de deux Guerriers prend deux dagues par modèle ; la première est gratuite, la
+    /// deuxième coûte 2 CO à chacun.</summary>
+    [E2EFact]
+    public void HenchmanGroup_CanBuyTwoDaggersPerModel()
+    {
+        using var app = new AppSession();
+        try
+        {
+            FinishOnboarding(app, loadSample: false);
+            StartWarband(app, "Bande E2E", "Reiklander");
+            app.WaitFor("RecruitIncrementButton");
+            var plus = app.All("RecruitIncrementButton").ToList();
+            foreach (var index in new[] { 0, 3, 3 }) plus[index].Click(); // Capitaine 60, Guerrier 2 x 25
+            app.Tap("FormPrimaryButton"); // → Équipement
+            app.WaitForText(20, "390");
+
+            app.All("RecruitAddEquipmentButton").Last().Click(); // le groupe, sous le Capitaine
+            app.WaitForText(20, "Dague", "Dagger");
+            var increment = By.XPath("(//*[contains(@text,'Dagger') or contains(@text,'Dague')]/following::*[contains(@resource-id,'PickerIncrementButton')])[1]");
+            app.Driver.FindElement(increment).Click();
+            app.Driver.FindElement(increment).Click();
+            app.WaitForText(20, "2 × 2");
+            app.Tap("PickerConfirmButton");
+            app.WaitForText(20, "386");
+        }
+        catch
+        {
+            app.Screenshot(nameof(HenchmanGroup_CanBuyTwoDaggersPerModel));
+            throw;
+        }
+    }
+
+    /// <summary>Support #7 : la première mutation d'un Mutant est au prix indiqué, les suivantes au double, y compris
+    /// celles ajoutées en rouvrant le sélecteur.</summary>
+    [E2EFact]
+    public void Mutant_SecondAndLaterMutations_CostDouble()
+    {
+        using var app = new AppSession();
+        try
+        {
+            FinishOnboarding(app, loadSample: false);
+            StartWarband(app, "Culte E2E", "Culte des Poss", "Cult of the Poss");
+            app.WaitFor("RecruitIncrementButton");
+            var plus = app.All("RecruitIncrementButton").ToList();
+            foreach (var index in new[] { 0, 2, 3 }) plus[index].Click(); // Magister 70, Mutant 25, Âme Noire 35
+            app.Tap("FormPrimaryButton"); // → Équipement
+            app.WaitForText(20, "370");
+
+            app.WaitForText(20, "Mutations").Click();
+            app.Tap("RecruitAddMutationButton");
+            app.WaitForText(20, "Pince", "Great Claw").Click(); // 50
+            app.WaitForText(20, "Sabots", "Cloven Hoofs").Click(); // 40, au double : 80
+            app.WaitForText(20, "240");
+            app.Tap("PickerConfirmButton");
+            app.WaitFor("RecruitAddMutationButton");
+            app.WaitForText(20, "240");
+
+            app.Tap("RecruitAddMutationButton");
+            app.WaitForText(20, "Âme démon", "Daemon Soul").Click(); // 20, au double : 40
+            app.WaitForText(20, "200");
+            app.Tap("PickerConfirmButton");
+            app.WaitFor("RecruitAddMutationButton");
+            app.WaitForText(20, "200");
+        }
+        catch
+        {
+            app.Screenshot(nameof(Mutant_SecondAndLaterMutations_CostDouble));
             throw;
         }
     }
@@ -225,6 +406,23 @@ public class WarbandScenarios
         {
             try { roll.Click(); } catch (StaleElementReferenceException) { /* l'étape s'est redessinée */ }
         }
+    }
+
+    /// <summary>Assistant de création : nom et type de bande saisis, arrêté à l'étape Guerriers.</summary>
+    private static void StartWarband(AppSession app, string name, params string[] type)
+    {
+        app.Tap("AddWarbandButton");
+        app.Type("WarbandNameEntry", name);
+
+        // « + » de la puce Type de bande : dernier élément tapable de la puce.
+        var typeChip = app.WaitFor("WarbandTypeChip");
+        typeChip.FindElements(By.XPath(".//*[@clickable='true']")).Last().Click();
+        app.WaitForText(20, type).Click();
+        app.Tap("PickerConfirmButton");
+        AppSession.Pause();
+
+        app.Tap("FormPrimaryButton"); // → Guerriers
+        AppSession.Pause();
     }
 
     private static void FinishOnboarding(AppSession app, bool loadSample)

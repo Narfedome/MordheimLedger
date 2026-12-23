@@ -273,8 +273,8 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             + RecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => g.Equipment.Sum(e => e.Cost) * g.Count)
             + RecruitRows.SelectMany(r => r.NameSlots).Sum(s => s.Equipment.Sum(e => e.Cost))
             // Livre : "+ the cost of mutations" au recrutement.
-            + RecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => g.Mutations.Sum(m => m.Cost) * g.Count)
-            + RecruitRows.SelectMany(r => r.NameSlots).Sum(s => s.Mutations.Sum(m => m.Cost))
+            + RecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => MutationPricing.TotalCost(g.Mutations) * g.Count)
+            + RecruitRows.SelectMany(r => r.NameSlots).Sum(s => MutationPricing.TotalCost(s.Mutations))
             + HiredSwordRows.Where(r => r.IsRecruited).Sum(r => r.Cost);
 
         /// <summary>Trésorerie de départ pour le calcul du "restant" : le trésor de départ de l'archétype (création ;

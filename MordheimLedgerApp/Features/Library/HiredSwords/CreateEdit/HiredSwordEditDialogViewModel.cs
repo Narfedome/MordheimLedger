@@ -204,7 +204,8 @@ public partial class HiredSwordEditDialogViewModel : DialogViewModel<bool>
     private async Task AddMagicSchool()
     {
         var picked = await _magicSchoolPicker.PickMagicSchoolsAsync();
-        if (picked.FirstOrDefault() is not { } school) return;
+        // Un seul élément retenu : le dernier coché, donc celui que le « + » du sélecteur vient de créer.
+        if (picked.LastOrDefault() is not { } school) return;
 
         MagicSchools.Clear();
         MagicSchools.Add(school);

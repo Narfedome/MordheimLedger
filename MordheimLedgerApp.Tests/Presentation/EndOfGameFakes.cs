@@ -1,12 +1,15 @@
 using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Tests.Presentation;
 
@@ -56,6 +59,33 @@ internal sealed class FakeInjuryRoster : IInjuryRoster
 internal sealed class FakeAdvanceRoster : IAdvanceRoster
 {
     public bool IsVictory { get; set; }
+}
+
+/// <summary>Ce que la page tiendrait encore pour l'Exploration, posé par le test.</summary>
+internal sealed class FakeExplorationRoster : IExplorationRoster
+{
+    public bool IsVictory { get; set; }
+
+    public int PromotionCount { get; set; }
+
+    public List<WarriorOutcomeRow> PromotedHeroRows { get; } = new();
+
+    IEnumerable<WarriorOutcomeRow> IExplorationRoster.PromotedHeroRows => PromotedHeroRows;
+
+    public Warrior? SurvivingLeader { get; set; }
+
+    public EffectSubject SubjectFor(WarriorOutcomeRow row) => new(row.Warrior, IsOutOfAction: row.IsOutOfAction, IsDead: row.IsDead);
+
+    public List<HiredSword> EligibleHiredSwords { get; } = new();
+
+    IReadOnlyList<HiredSword> IExplorationRoster.EligibleHiredSwords => EligibleHiredSwords;
+
+    public HiredSword? HiredSwordChosenForHire { get; set; }
+
+    /// <summary>Franc-Tireur offert transmis aux Mercenaires (null = aucun).</summary>
+    public int? FreeHiredSwordId { get; private set; }
+
+    public void FreeHiredSwordChanged(int? hiredSwordId) => FreeHiredSwordId = hiredSwordId;
 }
 
 /// <summary>Partie connectée simulée : le test pose l'état, puis lève <see cref="Changed"/> comme le lobby.</summary>
@@ -133,7 +163,14 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
 
     public int MaterialRequests { get; private set; }
 
-    public Task ShowInfoAsync(string title, string message) => Task.CompletedTask;
+    /// <summary>Messages d'information affichés, dans l'ordre.</summary>
+    public List<(string Title, string Message)> InfoMessages { get; } = new();
+
+    public Task ShowInfoAsync(string title, string message)
+    {
+        InfoMessages.Add((title, message));
+        return Task.CompletedTask;
+    }
 
     public Task RunWithLoadingAsync(Func<Task> work) => work();
 
@@ -182,6 +219,18 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
     {
         ActionSheetTitles.Add(title);
         return Task.FromResult(ActionSheetChoice(options));
+    }
+
+    /// <summary>Franc-Tireur choisi dans le sélecteur ; aucun par défaut.</summary>
+    public HiredSword? PickedHiredSword { get; set; }
+
+    /// <summary>Types exclus demandés à chaque ouverture du sélecteur de Franc-Tireur, dans l'ordre.</summary>
+    public List<IReadOnlyList<int>?> HiredSwordExclusions { get; } = new();
+
+    public Task<HiredSword?> PickHiredSwordAsync(int? warbandArchetypeId, IReadOnlyList<int>? excludedHiredSwordIds)
+    {
+        HiredSwordExclusions.Add(excludedHiredSwordIds);
+        return Task.FromResult(PickedHiredSword);
     }
 
     /// <summary>Compétences choisies dans le sélecteur ; aucune par défaut.</summary>

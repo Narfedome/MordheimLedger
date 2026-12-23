@@ -3,17 +3,17 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 
 /// <summary>"Roll for every item on the list separately" shape (Trésor Caché/Bande Massacrée - see
 /// Core.Rules.ExplorationOutcomeResolver.IsIndependentThresholdResult) - populated once per triggered
-/// résultat (ResolveExplorationResult, EndOfGamePageViewModel.Exploration.cs) rather than resolving
+/// résultat (ResolveExplorationResult, ExplorationStepsViewModel.cs) rather than resolving
 /// to a SINGLE ResolvedExplorationOutcome like every other shape in this wizard : plusieurs lignes
 /// peuvent franchir leur propre seuil à la fois, donc ça a besoin de sa propre liste plutôt que la
 /// plomberie à branche unique (IsExplorationGold/Item/Wyrdstone, ShowExplorationXxxRoll...) utilisée
 /// partout ailleurs. Mockup confirmé avec l'utilisateur (2026-08-24) avant implémentation, calqué sur
 /// les patterns déjà en place (sous-jet, Objet, Artefact) plutôt qu'un nouveau langage visuel.</summary>
-public partial class EndOfGamePageViewModel
+public sealed partial class ExplorationStepsViewModel
 {
     public bool IsIndependentThresholdResult => TriggeredExplorationResult is { } result
         && ExplorationOutcomeResolver.IsIndependentThresholdResult(result);
@@ -33,7 +33,7 @@ public partial class EndOfGamePageViewModel
         // pensé pour une liste à l'écran).
         foreach (var outcome in result.Outcomes.OrderBy(IndependentOutcomeSortOrder))
             IndependentOutcomeEntries.Add(new IndependentOutcomeEntry(outcome, ResolveIndependentOutcomeLabel(outcome),
-                Loc, _dialogs, _equipmentItemsByOfficialId, _specialRulesByOfficialId));
+                Loc, Dialogs, _catalog.EquipmentItemsByOfficialId, _catalog.SpecialRulesByOfficialId));
     }
 
     private static int IndependentOutcomeSortOrder(ExplorationOutcome outcome) => outcome switch
@@ -56,7 +56,7 @@ public partial class EndOfGamePageViewModel
     {
         { TriggersArtefactRoll: true } => Loc["EndOfGameArtefactRowLabel"],
         { Kind: ExplorationOutcomeKind.Item, EquipmentItemOfficialId: { } name } =>
-            _equipmentItemsByOfficialId.GetValueOrDefault(name)?.Name ?? name,
+            _catalog.EquipmentItemsByOfficialId.GetValueOrDefault(name)?.Name ?? name,
         { Kind: ExplorationOutcomeKind.Gold, SubRollMin: null } => Loc["EndOfGameAutoGoldRowLabel"],
         { Kind: ExplorationOutcomeKind.Gold } => Loc["EndOfGameThresholdGoldRowLabel"],
         { Kind: ExplorationOutcomeKind.Wyrdstone } => Loc["EndOfGameWyrdstoneRowLabel"],
@@ -65,24 +65,34 @@ public partial class EndOfGamePageViewModel
 
     /// <summary>Bloque tant qu'un jet de seuil visible n'est pas rempli, puis (une fois le seuil passé,
     /// ou pour la branche Auto) tant que le jet de montant/quantité/artefact qui en découle ne l'est
-    /// pas non plus - même principe que ValidateExplorationResultStep pour la forme à branche unique.</summary>
-    private bool ValidateIndependentOutcomesStep()
+    /// pas non plus - même principe que CanGoNextOnResult pour la forme à branche unique.</summary>
+    private bool CanGoNextOnIndependentOutcomes()
     {
         var valid = true;
         foreach (var entry in IndependentOutcomeEntries)
         {
             if (!entry.IsAuto)
-                valid &= CheckRoll(string.IsNullOrWhiteSpace(entry.CheckRoll), () => entry.CheckRollError = Loc["EndOfGameRollRequired"]);
+                valid &= Require(string.IsNullOrWhiteSpace(entry.CheckRoll), () => entry.CheckRollError = Loc["EndOfGameRollRequired"]);
 
             if (!entry.ShowResult) continue;
 
             if (entry.ShowAmountRoll)
-                valid &= CheckRoll(string.IsNullOrWhiteSpace(entry.AmountRoll), () => entry.AmountRollError = Loc["EndOfGameRollRequired"]);
+                valid &= Require(string.IsNullOrWhiteSpace(entry.AmountRoll), () => entry.AmountRollError = Loc["EndOfGameRollRequired"]);
             if (entry.ShowItemQuantityRoll)
-                valid &= CheckRoll(string.IsNullOrWhiteSpace(entry.ItemQuantity), () => entry.ItemQuantityError = Loc["EndOfGameRollRequired"]);
+                valid &= Require(string.IsNullOrWhiteSpace(entry.ItemQuantity), () => entry.ItemQuantityError = Loc["EndOfGameRollRequired"]);
             if (entry.IsArtefact)
-                valid &= CheckRoll(string.IsNullOrWhiteSpace(entry.ArtefactRoll), () => entry.ArtefactRollError = Loc["EndOfGameRollRequired"]);
+                valid &= Require(string.IsNullOrWhiteSpace(entry.ArtefactRoll), () => entry.ArtefactRollError = Loc["EndOfGameRollRequired"]);
         }
         return valid;
     }
+
+    /// <summary>Or des lignes Trésor Caché/Bande Massacrée passées - mêmes conditions que l'écriture à Terminer.</summary>
+    public int IndependentOutcomeGold => IndependentOutcomeEntries
+        .Where(e => e.ShowResult && e.IsGold)
+        .Sum(e => int.TryParse(e.AmountRoll, out var amount) ? amount : 0);
+
+    /// <summary>Pierres magiques des lignes Trésor Caché/Bande Massacrée passées, vendables dans la même séance.</summary>
+    public int IndependentOutcomeWyrdstoneShards => IndependentOutcomeEntries
+        .Where(e => e.ShowResult && e.IsWyrdstone)
+        .Sum(e => int.TryParse(e.AmountRoll, out var amount) ? amount : 0);
 }

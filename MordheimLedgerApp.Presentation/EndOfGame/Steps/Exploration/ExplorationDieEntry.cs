@@ -1,8 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 
-/// <summary>One D6 of the Exploration roll (see EndOfGamePageViewModel.ExplorationDice/
+/// <summary>One D6 of the Exploration roll (see ExplorationStepsViewModel.ExplorationDice/
 /// SyncExplorationDice) - as many entries as ExplorationDiceCount computes, each independently
 /// filled by hand or by AutoRollExplorationDie. Value is null while empty/invalid (1-6 only), same
 /// "string Entry, not int" idiom as every other roll field in this wizard.</summary>

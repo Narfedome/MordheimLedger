@@ -453,15 +453,15 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
 - Produit : `ExplorationStepsViewModel : StepsViewModel` — contributeurs `AfterExploration` (or, pierres, objets trouvés
   dans la réserve, XP répartie aux Héros) ; `IEndOfGameDialogs` gagne `PickHiredSwordAsync` (déjà là), `PickEquipmentAsync` (déjà là).
 
-- [ ] **Étape 1 : tests** : `DiceCount_HeroesAndPromoted` ; `Doubles_ResolvedResult` ; `Branch_OtherThanWarband_ShowsWarning_NotBlocking` ;
+- [x] **Étape 1 : tests** : `DiceCount_HeroesAndPromoted` ; `Doubles_ResolvedResult` ; `Branch_OtherThanWarband_ShowsWarning_NotBlocking` ;
   `HeroOnlyChoices_RestrictedToHeroes` ; `ExplorationXp_ReachesDraftAfterExploration`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 16 : vues
 
 **Fichiers :** `Steps/ExplorationRollStepView.xaml`, `ExplorationResultStepView.xaml`.
 
-- [ ] **Étape 1 : rebrancher ; XamlC ; E2E (dés d'Exploration `AutoRollButton`) ; Étape 2 : commiter**
+- [x] **Étape 1 : rebrancher ; XamlC ; E2E (dés d'Exploration `AutoRollButton`) ; Étape 2 : commiter**
 
 ---
 

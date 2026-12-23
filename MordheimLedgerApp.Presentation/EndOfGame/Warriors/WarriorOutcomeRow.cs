@@ -100,7 +100,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// totalement distinct d'ExperienceGained (l'étape Expérience, plus tôt dans le wizard, pour l'XP de
     /// bataille normale) : deux sources d'XP différentes, jamais mélangées pour éviter qu'un retour en
     /// arrière sur l'étape Expérience affiche une valeur modifiée par une étape plus tardive. Remis à 0 à
-    /// chaque nouveau résultat d'Exploration déclenché (EndOfGamePageViewModel.ResolveExplorationResult),
+    /// chaque nouveau résultat d'Exploration déclenché (ExplorationStepsViewModel.ResolveExplorationResult),
     /// pas seulement quand ce guerrier change.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ExplorationBonusExperience))]
@@ -814,6 +814,11 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// IsDeadBeforeDuel) plutôt que IsDead : sa présence dans Steps ne doit pas changer après coup (StepIndex
     /// est un simple entier, une étape antérieure qui disparaît décalerait l'étape courante).</summary>
     public bool IsDead => IsDeadFromInjuries || IsKilledByExploration || IsKilledInDuel;
+
+    /// <summary>État des guerriers dont dépendent les conditions des effets (hors de combat, tué, renvoyé) : une étape qui a
+    /// déjà construit ses lignes d'effets les reconstruit seulement quand cette signature change.</summary>
+    public static string StateSignature(IEnumerable<WarriorOutcomeRow> rows) =>
+        string.Join(",", rows.Select(r => $"{r.Warrior.Id}:{r.IsOutOfAction}:{r.IsDead}:{r.IsFullyDismissed}"));
 
     /// <summary>Mort décidée à l'étape Blessure seule (jet principal, sous-jets, Capturé, Fosses aux
     /// gladiateurs, figurines d'un groupe) - voir IsDead pour la mort tous motifs confondus.</summary>

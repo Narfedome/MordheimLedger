@@ -18,7 +18,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// - Objets rares : bonus au jet (Débrouillard, gemmes...) pré-cochés + modificateur libre, par Héros.
 /// - Marchandage : une réduction par Héros qui l'a, à placer sur n'importe quel achat (objet rare trouvé,
 ///   Achat pour la réserve, équipement d'une recrue) ; la déplacer la retire de l'achat précédent.
-/// - Exploration : dés supplémentaires pré-cochés, relance / ajustement d'un dé, rappels.
+/// - Exploration : dans ExplorationStepsViewModel (Presentation), préparée ici à l'entrée de l'étape.
 /// - Blessure grave : relance du jet (Increvable).</summary>
 public partial class EndOfGamePageViewModel : IHaggleHost
 {
@@ -38,10 +38,7 @@ public partial class EndOfGamePageViewModel : IHaggleHost
 
     /// <summary>État des guerriers dont dépendent les conditions (hors de combat, tué) : revenir en arrière et le
     /// changer reconstruit les lignes d'une étape déjà vue, sinon elles garderaient l'ancienne condition.</summary>
-    private string SubjectStateSignature => string.Join(",", WarriorRows.Select(r => $"{r.Warrior.Id}:{r.IsOutOfAction}:{r.IsDead}:{r.IsFullyDismissed}"));
-
-    private static string ExtraDieText(int count, Services.LocalizationService loc) =>
-        count == 1 ? loc["EffectExtraDieOne"] : string.Format(loc["EffectExtraDieMany"], count);
+    private string SubjectStateSignature => WarriorOutcomeRow.StateSignature(WarriorRows);
 
     /// <summary>Appelée à chaque changement d'étape : construit les lignes de l'étape qui s'ouvre, une seule
     /// fois (revenir en arrière garde ce que le joueur a coché ou utilisé).</summary>
@@ -53,7 +50,7 @@ public partial class EndOfGamePageViewModel : IHaggleHost
                 PrepareInjuryEffects(row);
                 break;
             case StepKind.ExplorationRoll:
-                PrepareExplorationEffects();
+                Exploration.PrepareRollStep();
                 break;
             case StepKind.RareItems:
                 foreach (var entry in RareItemSearchEntries)
@@ -153,123 +150,6 @@ public partial class EndOfGamePageViewModel : IHaggleHost
     private static void UndoInjuryReroll(WarriorOutcomeRow row, EffectActionRow action)
     {
         if (action.Previous is string previous) row.ManualRoll = previous;
-        action.Previous = null;
-        action.IsDone = false;
-    }
-
-    // --- Exploration : dés supplémentaires, relance / ajustement d'un dé, rappels ------------------------
-
-    public ObservableCollection<EffectToggle> ExplorationDiceToggles { get; } = new();
-    public ObservableCollection<EffectActionRow> ExplorationDieActions { get; } = new();
-    public ObservableCollection<EffectReminder> ExplorationReminders { get; } = new();
-
-    public bool HasExplorationDiceToggles => ExplorationDiceToggles.Count > 0;
-    public bool HasExplorationDieActions => ExplorationDieActions.Count > 0;
-    public bool HasExplorationReminders => ExplorationReminders.Count > 0;
-
-    private bool _explorationEffectsPrepared;
-    private string? _explorationEffectsSignature;
-
-    /// <summary>Dés en plus cochés par le joueur - avant la première ouverture de l'étape, ce que les objets
-    /// portés accordent (même calcul qu'avant les effets, pour que le nombre de dés affiché ailleurs ne bouge pas).</summary>
-    private int ExplorationBonusDice => _explorationEffectsPrepared
-        ? ExplorationDiceToggles.Where(t => t.IsOn).Sum(t => t.Amount)
-        : ExplorationDiceBonus.EffectiveBonusDice(WarriorRows.Where(r => !r.IsOutOfAction).Select(r => r.Warrior));
-
-    private void PrepareExplorationEffects()
-    {
-        var signature = SubjectStateSignature;
-        if (_explorationEffectsPrepared && signature == _explorationEffectsSignature) return;
-        _explorationEffectsPrepared = true;
-        _explorationEffectsSignature = signature;
-        // Reconstruction : un bonus déjà vu garde la case que le joueur lui avait laissée, sauf si sa condition a
-        // changé entre-temps (porteur mis hors de combat...) - la case reprend alors l'état par défaut.
-        var previousOn = ExplorationDiceToggles.ToDictionary(t => t.Effect.Key, t => (t.IsOn, t.Effect.ConditionMet));
-        ExplorationDiceToggles.Clear();
-        ExplorationDieActions.Clear();
-        ExplorationReminders.Clear();
-
-        var effects = RuleEffectResolver.For(EffectMoment.ExplorationRoll, LivingRows.Select(SubjectFor));
-        foreach (var effect in effects.Where(e => e.Effect.Kind == EffectKind.ExtraDie))
-        {
-            var count = EffectValues.ParseCount(effect.Effect.Value);
-            var toggle = new EffectToggle(effect, count, ExtraDieText(count, Loc), Loc);
-            if (previousOn.TryGetValue(effect.Key, out var was) && was.ConditionMet == effect.ConditionMet) toggle.IsOn = was.IsOn;
-            toggle.Changed += () =>
-            {
-                OnPropertyChanged(nameof(ExplorationDiceCount));
-                SyncExplorationDice();
-            };
-            ExplorationDiceToggles.Add(toggle);
-        }
-        foreach (var effect in effects.Where(e => e.Effect.Kind == EffectKind.Reroll))
-            ExplorationDieActions.Add(new EffectActionRow(effect, Loc["EffectRerollDieDescription"], Loc["EffectRerollAction"],
-                Loc["EffectUndo"], Loc, RerollExplorationDieAsync, UndoExplorationDie));
-        foreach (var effect in effects.Where(e => e.Effect.Kind == EffectKind.AdjustDie))
-            ExplorationDieActions.Add(new EffectActionRow(effect,
-                string.Format(Loc["EffectAdjustDieDescription"], EffectValues.ParseCount(effect.Effect.Value)), Loc["EffectAdjustAction"],
-                Loc["EffectUndo"], Loc, AdjustExplorationDieAsync, UndoExplorationDie));
-        foreach (var effect in effects.Where(EffectTexts.IsReminder))
-            ExplorationReminders.Add(EffectReminder.From(effect, Loc));
-
-        OnPropertyChanged(nameof(HasExplorationDiceToggles));
-        OnPropertyChanged(nameof(HasExplorationDieActions));
-        OnPropertyChanged(nameof(HasExplorationReminders));
-        OnPropertyChanged(nameof(ExplorationDiceCount));
-        SyncExplorationDice();
-    }
-
-    private sealed record DieChange(ExplorationDieEntry Die, string PreviousRoll);
-
-    private async Task<bool> RequireRolledDiceAsync(EffectActionRow action)
-    {
-        if (ExplorationDice.Count > 0 && ExplorationDice.All(d => d.Value is not null)) return true;
-        await ShowInfoAsync(action.Title, Loc["EffectRollDiceFirst"]);
-        return false;
-    }
-
-    private async Task RerollExplorationDieAsync(EffectActionRow action)
-    {
-        if (!await RequireRolledDiceAsync(action)) return;
-        var dice = ExplorationDice.ToList();
-        var index = await ShowActionSheetIndexAsync(Loc["EffectPickDieTitle"],
-            dice.Select(d => string.Format(Loc["EffectDieOption"], d.Index, d.Value)).ToArray());
-        if (index < 0 || index >= dice.Count) return;
-
-        var die = dice[index];
-        var previous = die.ManualRoll;
-        die.ManualRoll = Random.Shared.Next(1, 7).ToString();
-        ApplyDieChange(action, die, previous);
-    }
-
-    private async Task AdjustExplorationDieAsync(EffectActionRow action)
-    {
-        if (!await RequireRolledDiceAsync(action)) return;
-        var amount = EffectValues.ParseCount(action.Effect.Effect.Value);
-        var options = ExplorationDice
-            .SelectMany(d => new[] { -amount, amount }.Select(delta => (Die: d, Value: EffectValues.AdjustDie(d.Value!.Value, delta))))
-            .Where(o => o.Value != o.Die.Value)
-            .ToList();
-        var index = await ShowActionSheetIndexAsync(Loc["EffectPickDieTitle"],
-            options.Select(o => string.Format(Loc["EffectDieChangeFormat"], o.Die.Index, o.Die.Value, o.Value)).ToArray());
-        if (index < 0 || index >= options.Count) return;
-
-        var (die, value) = options[index];
-        var previous = die.ManualRoll;
-        die.ManualRoll = value.ToString();
-        ApplyDieChange(action, die, previous);
-    }
-
-    private void ApplyDieChange(EffectActionRow action, ExplorationDieEntry die, string previous)
-    {
-        action.Previous = new DieChange(die, previous);
-        action.DoneText = string.Format(Loc["EffectDieChangeFormat"], die.Index, previous, die.ManualRoll);
-        action.IsDone = true;
-    }
-
-    private static void UndoExplorationDie(EffectActionRow action)
-    {
-        if (action.Previous is DieChange change) change.Die.ManualRoll = change.PreviousRoll;
         action.Previous = null;
         action.IsDone = false;
     }

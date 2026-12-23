@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
+             xmlns:peffects="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Effects;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
@@ -159,7 +160,7 @@
                                                        IsVisible="{Binding HasBonusToggles}"/>
                                                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding BonusToggles}">
                                                     <BindableLayout.ItemTemplate>
-                                                        <DataTemplate x:DataType="effects:EffectToggle">
+                                                        <DataTemplate x:DataType="peffects:EffectToggle">
                                                             <effects:EffectToggleView/>
                                                         </DataTemplate>
                                                     </BindableLayout.ItemTemplate>

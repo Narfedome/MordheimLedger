@@ -184,7 +184,8 @@ namespace MordheimLedgerApp
                 var loading = sp.GetRequiredService<LoadingService>();
                 var dialogs = new MauiEndOfGameDialogs(loading, sp.GetRequiredService<IEquipmentPickerService>(),
                     sp.GetRequiredService<IDetailDialogService>(), sp.GetRequiredService<ISkillPickerService>(),
-                    sp.GetRequiredService<ISpellPickerService>(), sp.GetRequiredService<ILibraryReader>());
+                    sp.GetRequiredService<ISpellPickerService>(), sp.GetRequiredService<ILibraryReader>(),
+                    sp.GetRequiredService<IHiredSwordPickerService>());
                 return ActivatorUtilities.CreateInstance<EndOfGamePageViewModel>(sp, loading, dialogs);
             });
             builder.Services.AddTransient<EndOfGamePage>();

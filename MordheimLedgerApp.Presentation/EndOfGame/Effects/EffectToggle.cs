@@ -1,9 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Presentation.EndOfGame.Effects;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame.Effects;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Effects;
 
 /// <summary>Un bonus permanent détecté (maquette « Recherche d'objet rare », « Jet d'Exploration ») : pré-coché
 /// quand sa condition est remplie, décochable, jamais caché - une condition non remplie le laisse décoché avec
@@ -25,7 +24,7 @@ public partial class EffectToggle : ObservableObject
 
     partial void OnIsOnChanged(bool value) => Changed?.Invoke();
 
-    public EffectToggle(ActiveEffect effect, int amount, string valueText, LocalizationService loc)
+    public EffectToggle(ActiveEffect effect, int amount, string valueText, ILocalizer loc)
     {
         Effect = effect;
         Amount = amount;

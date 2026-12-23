@@ -31,6 +31,10 @@ public interface IEndOfGameDialogs
     Task<HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(HiredSword hiredSword, IReadOnlyCollection<EquipmentItem> catalogue,
         int? currentChoiceIndex);
 
+    /// <summary>Sélecteur d'un Franc-Tireur (voir IHiredSwordPickerService de l'appli) : tout le catalogue si
+    /// <paramref name="warbandArchetypeId"/> est null, sans les types exclus ; null si le joueur n'a rien choisi.</summary>
+    Task<HiredSword?> PickHiredSwordAsync(int? warbandArchetypeId, IReadOnlyList<int>? excludedHiredSwordIds);
+
     /// <summary>Sélecteur de compétences (voir ISkillPickerService de l'appli) ; liste vide si le joueur n'a rien choisi.</summary>
     Task<IReadOnlyList<Skill>> PickSkillAsync(int warbandArchetypeId, int? warriorArchetypeId = null,
         IReadOnlyList<SkillCategory>? allowedCategories = null, IReadOnlyList<int>? extraAllowedSkillIds = null, bool singleSelect = false,

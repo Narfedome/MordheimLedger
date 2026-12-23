@@ -4,11 +4,14 @@
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
              xmlns:peffects="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Effects;assembly=MordheimLedgerApp.Presentation"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
+             xmlns:exploration="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.ExplorationRollStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:ExplorationStepsViewModel"
+             BindingContext="{Binding Exploration, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Exploration - jet (livre, chapitre "Revenus"). Nombre de dés calculé
                  automatiquement (1D6 par Héros survivant + 1D6 si victoire, plafonné à 6 - voir
                  Core.Rules.ExplorationChart), le joueur saisit ou tire chaque dé. La résolution du
@@ -44,7 +47,7 @@
                              changent le nombre de dés suggéré ci-dessus. -->
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding ExplorationDiceToggles}">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="effects:EffectToggle">
+                                <DataTemplate x:DataType="peffects:EffectToggle">
                                     <effects:EffectToggleView/>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
@@ -57,7 +60,7 @@
 
                         <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding ExplorationDice}">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="local:ExplorationDieEntry">
+                                <DataTemplate x:DataType="exploration:ExplorationDieEntry">
                                     <VerticalStackLayout Spacing="4" Margin="0,0,10,10">
                                         <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="6">
                                             <Entry AutomationId="ExplorationDieEntry" Grid.Column="0" Text="{Binding ManualRoll}" Keyboard="Numeric"
@@ -67,7 +70,7 @@
                                                 </Entry.Behaviors>
                                             </Entry>
                                             <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollExplorationDieCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type pres:ExplorationStepsViewModel}}, Path=AutoRollExplorationDieCommand}"
                                                                           CommandParameter="{Binding .}"
                                                                           Tooltip="{loc:Loc EndOfGameRoll}"/>
                                         </Grid>

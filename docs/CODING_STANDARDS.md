@@ -15,6 +15,7 @@ Cherche d'abord ces défaillances. Ce sont elles qui coûtent cher une fois livr
 ## Tests
 
 - **Comportement réel.** Chaque test affirme un résultat observable. Un test qui ne fait que s'exécuter sans affirmer n'en est pas un.
+- **Valeurs attendues en dur.** Une valeur attendue s'écrit en dur, tirée du livre ou calculée à la main. Elle n'est jamais recalculée par le code, la table ou la règle testés : un test qui appelle `WyrdstoneShardsTable.GetShards` pour son attendu passe même quand le barème est faux.
 
 ## Code
 

@@ -28,6 +28,21 @@ public sealed class DialogStack
     /// appelant, ce qu'il fait déjà (WarbandDetailViewModel.ShowInventory).</summary>
     public bool IsClosingReadOnlyDialog { get; private set; }
 
+    /// <summary>Dépile une page modale sans que celle d'en dessous recharge (voir IsClosingReadOnlyDialog) : aussi
+    /// pour un formulaire ouvert par-dessus un sélecteur (FormNavigator).</summary>
+    public async Task PopWithoutReloadAsync(Func<Task> pop)
+    {
+        IsClosingReadOnlyDialog = true;
+        try
+        {
+            await pop();
+        }
+        finally
+        {
+            IsClosingReadOnlyDialog = false;
+        }
+    }
+
     /// <summary>Pousse le contenu donné comme sa propre DialogPage modale. Le résultat se résout quand
     /// CE dialog précis se ferme (Save/Cancel/tap sur le fond) - la Page se dépile alors, révélant
     /// exactement ce qu'il y avait en dessous (page normale ou dialog parent), géré par la pile modale
@@ -88,15 +103,9 @@ public sealed class DialogStack
         if (window is not null) window.ModalPopped -= OnModalPopped;
         if (!poppedNatively)
         {
-            IsClosingReadOnlyDialog = viewModel is ReadOnlyDialogViewModel;
-            try
-            {
-                await DialogNavigationGate.RunAsync(() => currentPage.Navigation.PopModalAsync(animated: false), $"DialogStack.Pop({dialogName})");
-            }
-            finally
-            {
-                IsClosingReadOnlyDialog = false;
-            }
+            Task Pop() => DialogNavigationGate.RunAsync(() => currentPage.Navigation.PopModalAsync(animated: false), $"DialogStack.Pop({dialogName})");
+            if (viewModel is ReadOnlyDialogViewModel) await PopWithoutReloadAsync(Pop);
+            else await Pop();
         }
         return result;
     }

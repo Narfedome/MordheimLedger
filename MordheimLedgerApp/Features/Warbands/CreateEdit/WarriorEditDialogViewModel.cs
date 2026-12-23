@@ -270,7 +270,7 @@ public partial class WarriorEditDialogViewModel : DialogViewModel<bool>
         // Correction : rien n'est débité, donc pas de budget dans le sélecteur (availableGold null le masque).
         var items = await _equipmentPicker.PickEquipmentAsync(_warband.WarbandArchetypeId, Item.EquipmentListId, Item.WarriorArchetypeId, availableGold: null,
             unitCount: 1,
-            alreadyHasFreeDagger: Equipment.Any(e => e.Item.IsFreeDagger), allowQuantity: Item.IsHero, forWarrior: CurrentWarriorForRules());
+            alreadyHasFreeDagger: Equipment.Any(e => e.Item.IsFreeDagger), forWarrior: CurrentWarriorForRules());
 
         // Même dialog que la création libre du wizard (MaterialPickerDialogViewModel) : matériau exclusif
         // (corps à corps) + bénédiction cumulable (toute arme), un seul écran. Tout normal / tap à

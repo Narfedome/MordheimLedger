@@ -146,14 +146,15 @@ public partial class DramatisPersonaViewModel : BaseViewModel
         if (await ShowFormAsync(new DramatisPersonaEditForm(dialogViewModel)) != true) return;
 
         await _libraryService.SaveDramatisPersonaAsync(newItem, LocalizationService.Instance.Language);
+        var tickedIds = SelectedRows.Select(r => r.Item.Id).ToList();
         await LoadData();
 
-        // Sélecteur : le "+" doit se comporter comme si on avait tapé la nouvelle tuile - coché et
-        // ajouté à SelectedRows/SelectedRow, sans fermer le picker.
+        // Sélecteur : le « + » s'ajoute au choix en cours, comme si on avait tapé la nouvelle tuile. LoadData a
+        // reconstruit les tuiles : celles déjà cochées le sont de nouveau, puis la nouvelle.
         if (IsSelectorMode)
         {
-            var row = DramatisPersonaRows.FirstOrDefault(r => r.Item.Id == newItem.Id);
-            if (row != null) Select(row);
+            foreach (var id in tickedIds.Append(newItem.Id))
+                if (DramatisPersonaRows.FirstOrDefault(r => r.Item.Id == id) is { } row) Select(row);
         }
     }
 

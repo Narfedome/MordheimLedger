@@ -126,14 +126,15 @@ public partial class HiredSwordViewModel : BaseViewModel
         if (await ShowFormAsync(new HiredSwordEditForm(dialogViewModel)) != true) return;
 
         await _libraryService.SaveHiredSwordAsync(newItem, LocalizationService.Instance.Language);
+        var tickedIds = SelectedRows.Select(r => r.Item.Id).ToList();
         await LoadData();
 
-        // Sélecteur : le "+" doit se comporter comme si on avait tapé la nouvelle tuile - coché et
-        // ajouté à SelectedRows, sans fermer le picker.
+        // Sélecteur : le « + » s'ajoute au choix en cours, comme si on avait tapé la nouvelle tuile. LoadData a
+        // reconstruit les tuiles : celles déjà cochées le sont de nouveau, puis la nouvelle.
         if (IsSelectorMode)
         {
-            var row = HiredSwordRows.FirstOrDefault(r => r.Item.Id == newItem.Id);
-            if (row != null) Select(row);
+            foreach (var id in tickedIds.Append(newItem.Id))
+                if (HiredSwordRows.FirstOrDefault(r => r.Item.Id == id) is { } row) Select(row);
         }
     }
 

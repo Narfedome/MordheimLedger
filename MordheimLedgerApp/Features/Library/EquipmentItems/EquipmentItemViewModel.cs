@@ -539,6 +539,23 @@ public partial class EquipmentItemViewModel : BaseViewModel
         ApplyFilter();
     }
 
+    /// <summary>ApplyFilter reconstruit les tuiles : reporte sur les nouvelles la quantité de celles déjà cochées. Un
+    /// objet peut avoir plusieurs tuiles (marché, réserve, matériau) : chacune retrouve la sienne.</summary>
+    private void RestoreTicked(List<EquipmentItemRow> ticked)
+    {
+        foreach (var old in ticked)
+        {
+            var row = EquipmentItemGroups.AllRows.FirstOrDefault(r => r.Item.Id == old.Item.Id
+                && r.IsReserveRow == old.IsReserveRow && r.MaterialRule?.Id == old.MaterialRule?.Id);
+            if (row is null) continue;
+            row.Quantity = old.Quantity;
+            row.IsSelected = true;
+            SelectedRows.Add(row);
+        }
+        OnPropertyChanged(nameof(HasSelectedRows));
+        OnPropertyChanged(nameof(BudgetDisplay));
+    }
+
     [RelayCommand]
     private async Task Create()
     {
@@ -549,12 +566,14 @@ public partial class EquipmentItemViewModel : BaseViewModel
         await _libraryService.SaveEquipmentItemAsync(newItem, LocalizationService.Instance.Language);
         _allItems.Add(newItem);
         if (IsSelectorMode) _createdHere.Add(newItem.Id);
+        var ticked = SelectedRows.ToList();
         ApplyFilter();
 
-        // Sélecteur : le "+" doit se comporter comme si on avait tapé la nouvelle tuile - coché et
-        // ajouté à SelectedRows, sans fermer le picker.
+        // Sélecteur : le « + » s'ajoute au choix en cours, comme si on avait tapé la nouvelle tuile.
         if (IsSelectorMode)
         {
+            RestoreTicked(ticked);
+
             // AllRows : la nouvelle tuile peut être dans une page pas encore chargée (PagedGroupCollection).
             var row = EquipmentItemGroups.AllRows.FirstOrDefault(r => r.Item.Id == newItem.Id);
             if (row != null)

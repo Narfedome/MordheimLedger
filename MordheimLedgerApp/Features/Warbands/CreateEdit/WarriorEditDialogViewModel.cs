@@ -424,7 +424,7 @@ public partial class WarriorEditDialogViewModel : DialogViewModel<bool>
         var animals = await _equipmentPicker.PickEquipmentAsync(_warband.WarbandArchetypeId, lockedCategory: EquipmentCategory.Animal);
         if (animals.Count > 0)
         {
-            Item.Animal = animals[0];
+            Item.Animal = animals[^1]; // le dernier coché, donc celui que le « + » du sélecteur vient de créer
             // Item lui-même (Warrior) n'implémente pas INotifyPropertyChanged - Animal est modifié en
             // place sur la même instance, donc les liaisons "Item.Animal.Name" ne se rafraîchiraient pas
             // sans ce signal explicite sur la propriété racine.

@@ -207,3 +207,9 @@ Tâche 15 : vérifié hors diff : l'XP répartie à un promu est portée par sa 
 Tâche 15 : terminée (commits 5ea26e9..38c1591, 3 constats notés)
 Tâche 16 : les deux vues étaient déjà rebranchées par la tâche 15 (le brief disait le contraire) ; seul GainedGoldThisGame, sans lecteur, est retiré de la page.
 Tâche 16 : terminée (commits be26e8c..9619c11, revue nette)
+Revue tranche 7, tour 1 : Sécurité 0 constat ; Spec 0 Important, 1 Jugement (objets trouvés à BeforeSales, déjà tranché à la tâche 15) ; Standards 2 Important (attendus recalculés par Core, assertions sur des détails d'implémentation), 1 Nit, 2 Jugement.
+Revue tranche 7 : Jugements tranchés par l'utilisateur, à faire maintenant : factoriser SubjectStateSignature et le choix de caractéristique des tests ; renommer les trois propriétés …ItemName en …ItemId ; ajouter à docs/CODING_STANDARDS.md la règle des attendus en dur (classe revenue aux tranches 6 et 7).
+Revue tranche 7 : Nit laissé : ExplorationStepsViewModel traite l'absence de Load de deux façons (Roster lève, _roster?. ignore), pas une ligne.
+Revue tranche 7, tour 1 : corrections 0ad9714..09168ec ; ResolvedArtefactItemName non renommé, il porte un nom anglais et non un id.
+Revue tranche 7, tour 2 : les 2 Important du tour 1 traités ; Sécurité 0, Standards 1 Nit et 1 Préexistant, Spec 1 Important, tous sur le même défaut : l'artefact magique (Villa d'un Noble, Trésor Caché) est cherché par nom anglais dans un catalogue par id officiel, jamais trouvé, déjà sur master.
+Décision (utilisateur) : le défaut des artefacts se corrige par une PR vers master, avec un test sur le vrai catalogue, puis master est reporté dans le jalon. La contrainte « aucune règle Core modifiée » ne couvre pas ce correctif.

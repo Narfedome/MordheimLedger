@@ -123,7 +123,7 @@ public partial class IndependentOutcomeEntry : ObservableObject
     // --- Artefact Magique (Villa d'un Noble, table dédiée réutilisée telle quelle) ---------------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ResolvedArtefactItemName))]
+    [NotifyPropertyChangedFor(nameof(ResolvedArtefactItemId))]
     [NotifyPropertyChangedFor(nameof(ResolvedArtefactItem))]
     private string artefactRoll = string.Empty;
 
@@ -132,10 +132,10 @@ public partial class IndependentOutcomeEntry : ObservableObject
 
     partial void OnArtefactRollChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ArtefactRollError = null; }
 
-    public string? ResolvedArtefactItemName => IsArtefact && int.TryParse(ArtefactRoll, out var roll)
-        ? MagicalArtefactTable.RollForItemName(roll) : null;
+    public string? ResolvedArtefactItemId => IsArtefact && int.TryParse(ArtefactRoll, out var roll)
+        ? MagicalArtefactTable.RollForItemId(roll) : null;
 
-    public WarbandEquipment? ResolvedArtefactItem => BuildDisplayItem(ResolvedArtefactItemName, null);
+    public WarbandEquipment? ResolvedArtefactItem => BuildDisplayItem(ResolvedArtefactItemId, null);
 
     [RelayCommand]
     private void AutoRollArtefact() => ArtefactRoll = ExplorationChart.RollDie().ToString();

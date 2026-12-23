@@ -213,3 +213,5 @@ Revue tranche 7 : Nit laissé : ExplorationStepsViewModel traite l'absence de Lo
 Revue tranche 7, tour 1 : corrections 0ad9714..09168ec ; ResolvedArtefactItemName non renommé, il porte un nom anglais et non un id.
 Revue tranche 7, tour 2 : les 2 Important du tour 1 traités ; Sécurité 0, Standards 1 Nit et 1 Préexistant, Spec 1 Important, tous sur le même défaut : l'artefact magique (Villa d'un Noble, Trésor Caché) est cherché par nom anglais dans un catalogue par id officiel, jamais trouvé, déjà sur master.
 Décision (utilisateur) : le défaut des artefacts se corrige par une PR vers master, avec un test sur le vrai catalogue, puis master est reporté dans le jalon. La contrainte « aucune règle Core modifiée » ne couvre pas ce correctif.
+Correctif artefacts : PR #125 fusionnée dans master, reportée dans la tranche 7 par fusion ; les tests d'Exploration emploient les vrais ids officiels.
+Revue tranche 7 : convergée en 2 tours, niveau eleve (l'Important du tour 2 est réglé par la PR #125). E2E 4/4 après corrections et fusion de master (1 ignoré).

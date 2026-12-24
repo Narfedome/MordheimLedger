@@ -15,14 +15,18 @@ public sealed partial class RecruitmentStepsViewModel
     [
         new(SaveStepName.AvailableVeterans, SaveAvailableVeteransAsync),
         new(SaveStepName.Dismissals, SaveDismissalsAsync),
+        new(SaveStepName.LeaderSuccession, SaveLeaderSuccessionAsync),
         new(SaveStepName.Recruitment, SaveHeroesAsync),
         new(SaveStepName.HenchmanRecruitment, SaveHenchmenAsync),
+        new(SaveStepName.RehiredLeader, SaveRehiredLeaderAsync),
+        new(SaveStepName.ArchiveWarband, SaveArchiveAsync),
     ];
 
     /// <summary>À figer avant la première écriture : elles changent l'Expérience des groupes et l'équipement des renvoyés, dont le
-    /// coût des recrues dépend.</summary>
+    /// coût des recrues dépend, et donnent un chef à la bande.</summary>
     public RecruitmentDecisions CurrentDecisions() => new(
-        PlanTopUps().Select(plan => new HenchmanTopUpDecision(plan.Key, BreakdownOf(plan.Key, plan.Value).Total)).ToList(), ServedReservePicks());
+        PlanTopUps().Select(plan => new HenchmanTopUpDecision(plan.Key, BreakdownOf(plan.Key, plan.Value).Total)).ToList(), ServedReservePicks(),
+        ArchivesWarband);
 
     /// <summary>Le jet ne sert qu'à cette séquence (livre p. 144) : il n'en reste qu'une phrase d'Historique.</summary>
     private Task SaveAvailableVeteransAsync(SaveContext context)
@@ -42,6 +46,37 @@ public sealed partial class RecruitmentStepsViewModel
                 ? string.Format(Loc["HistoryWarriorPartlyDismissedSentence"], row.Name, row.EffectiveDismissCount, row.SurvivingHeadCount)
                 : string.Format(Loc["HistoryWarriorDismissedSentence"], row.Name));
         }
+    }
+
+    /// <summary>Après les promotions (un promu a alors son Id) et toutes les morts de la partie.</summary>
+    private async Task SaveLeaderSuccessionAsync(SaveContext context)
+    {
+        if (NewLeader is not { } leader || leader.Id == 0) return;
+
+        var learnsMagic = LearnsMagic(leader);
+        await _leaderSuccession.ApplySuccessionAsync(_roster.ActiveWarriors.Where(w => w.IsLeader).ToList(), leader, learnsMagic,
+            alreadySpellcaster: !learnsMagic);
+        context.Sentences.Add(string.Format(Loc["HistoryNewLeaderSentence"], leader.Name));
+    }
+
+    /// <summary>Un chef recruté pendant cette Fin de partie (Vampire racheté) reprend la tête à son successeur. Relu en base, une fois
+    /// les recrues créées.</summary>
+    private async Task SaveRehiredLeaderAsync(SaveContext context)
+    {
+        if (!RecruitedHeroRows.Any(r => r.Archetype.IsLeader)) return;
+
+        var warriors = await _warbands.GetWarriorsAsync(Warband.Id, context.Language);
+        if (LeaderSuccessionRules.RehiredLeaderToKeep(warriors, LeaderTypes.Select(a => a.Id).ToHashSet()) is not { } rehired) return;
+        await _leaderSuccession.ApplyRehiredLeaderAsync(warriors.Where(w => w.IsLeader).ToList(), rehired);
+        context.Sentences.Add(string.Format(Loc["HistoryNewLeaderSentence"], rehired.Name));
+    }
+
+    private async Task SaveArchiveAsync(SaveContext context)
+    {
+        if (!context.Recruitment.ArchivesWarband) return;
+
+        await _leaderSuccession.ArchiveAsync(Warband, DateTime.Now);
+        context.Sentences.Add(Loc["HistoryWarbandArchivedSentence"]);
     }
 
     private async Task SaveHeroesAsync(SaveContext context)

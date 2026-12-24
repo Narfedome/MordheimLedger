@@ -131,6 +131,16 @@ internal sealed class FakeRecruitmentRoster : IRecruitmentRoster
     public int JoinedHeadCount => Joined.Values.Sum();
 
     public int JoinedCountFor(int warriorArchetypeId) => Joined.GetValueOrDefault(warriorArchetypeId);
+
+    public string RoleNameOf(Warrior warrior) => "Type";
+
+    public Warrior? SurvivingLeader { get; set; }
+
+    public Warrior? LeaderDeadThisGame { get; set; }
+
+    public List<WarriorOutcomeRow> PromotedHeroRows { get; } = new();
+
+    IEnumerable<WarriorOutcomeRow> IRecruitmentRoster.PromotedHeroRows => PromotedHeroRows;
 }
 
 /// <summary>Partie connectée simulée : le test pose l'état, puis lève <see cref="Changed"/> comme le lobby.</summary>

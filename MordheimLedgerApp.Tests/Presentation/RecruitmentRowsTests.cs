@@ -14,7 +14,10 @@ public class RecruitmentRowsTests
     private static readonly EquipmentItem Sword = new() { Id = 1, Name = "Épée" };
 
     private static LeaderCandidateRow Candidate(bool isPromotedThisGame = false, bool isDesignatedSuccessor = false) =>
-        new(new Warrior { Name = "Karl", Leadership = 8 }, "Champion", isPromotedThisGame, isDesignatedSuccessor, AppText.Instance);
+        new(new Warrior { Name = "Karl" }, "Champion", isPromotedThisGame, isDesignatedSuccessor, AppText.Instance)
+        {
+            Leadership = 8,
+        };
 
     private static ExistingHenchmanTopUp TopUp(int? maxCount)
     {

@@ -25,7 +25,8 @@ public partial class RecruitmentStepsViewModelTests
 
     [Fact]
     public void SaveSteps_InTheBookOrder() => Assert.Equal(
-        [SaveStepName.AvailableVeterans, SaveStepName.Dismissals, SaveStepName.Recruitment, SaveStepName.HenchmanRecruitment],
+        [SaveStepName.AvailableVeterans, SaveStepName.Dismissals, SaveStepName.LeaderSuccession, SaveStepName.Recruitment,
+            SaveStepName.HenchmanRecruitment, SaveStepName.RehiredLeader, SaveStepName.ArchiveWarband],
         Open().SaveSteps.Select(s => s.Name));
 
     [Theory]

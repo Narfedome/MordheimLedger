@@ -13,7 +13,7 @@ using MordheimLedgerApp.Presentation.Warbands.Recruits;
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 
 /// <summary>Groupe Recrutement de la Fin de partie : vétérans disponibles (StepKind.AvailableVeterans), renvois
-/// (StepKind.DismissWarriors), Héros recrutés (StepKind.RecruitHeroesCount, puis une étape RecruitHeroDetail par Héros), renfort
+/// (StepKind.DismissWarriors), nouveau chef (StepKind.LeaderSuccession), Héros recrutés (StepKind.RecruitHeroesCount, puis une étape RecruitHeroDetail par Héros), renfort
 /// des groupes de la bande (StepKind.RecruitVeteranTopUp) et nouveaux groupes d'Hommes de main (StepKind.RecruitHenchmenCount,
 /// RecruitHenchmenEquipment, RecruitHenchmenNames).
 ///
@@ -22,16 +22,21 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITradingRecruits
 {
     private readonly IRosterChangeService _rosterChanges;
+    private readonly ILeaderSuccessionService _leaderSuccession;
+    private readonly IWarbandService _warbands;
     private Warband? _warband;
     private IReadOnlyList<WarriorOutcomeRow> _rows = [];
     private RecruitmentCatalog _catalog = RecruitmentCatalog.Empty;
     private IRecruitmentRoster _roster = EmptyRoster.Instance;
     private Func<WarriorNameSlot, IReadOnlyList<EquipmentPick>> _recruitedWith = slot => slot.Equipment;
 
-    public RecruitmentStepsViewModel(EndOfGameSession session, ILocalizer loc, IEndOfGameDialogs dialogs, IRosterChangeService rosterChanges)
+    public RecruitmentStepsViewModel(EndOfGameSession session, ILocalizer loc, IEndOfGameDialogs dialogs, IRosterChangeService rosterChanges,
+        ILeaderSuccessionService leaderSuccession, IWarbandService warbands)
         : base(session, loc, dialogs)
     {
         _rosterChanges = rosterChanges;
+        _leaderSuccession = leaderSuccession;
+        _warbands = warbands;
     }
 
     /// <summary>Pose la bande, le catalogue et les guerriers engagés ; construit les lignes de recrutement et de renfort. Une seule
@@ -169,11 +174,13 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
 
     // --- Relectures ---------------------------------------------------------------------------------------------------
 
-    /// <summary>Le brouillon a changé : ce qui dépend du solde se relit.</summary>
+    /// <summary>Le brouillon ou l'étape a changé : ce qui dépend du solde se relit, comme les messages sur le chef, qui dépendent des
+    /// morts.</summary>
     public void RefreshTreasury()
     {
         OnPropertyChanged(nameof(IsTreasuryBlocked));
         OnPropertyChanged(nameof(RecruitmentTreasuryDisplay));
+        RefreshLeaderRecruitment();
     }
 
     /// <summary>Qui est encore dans la bande a pu changer : relu aussi à chaque changement d'étape.</summary>
@@ -192,6 +199,7 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
         OnPropertyChanged(nameof(RecruitedHeroRows));
         OnPropertyChanged(nameof(RecruitedHenchmanRows));
         OnPropertyChanged(nameof(RecruitmentRosterCountDisplay));
+        RefreshLeaderRecruitment();
         foreach (var row in RecruitRows)
         {
             row.ExternalHeadCount = ExistingCountForArchetype(row.Archetype.Id);
@@ -212,5 +220,13 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
         public int JoinedHeadCount => 0;
 
         public int JoinedCountFor(int warriorArchetypeId) => 0;
+
+        public string RoleNameOf(Warrior warrior) => string.Empty;
+
+        public Warrior? SurvivingLeader => null;
+
+        public Warrior? LeaderDeadThisGame => null;
+
+        public IEnumerable<WarriorOutcomeRow> PromotedHeroRows => [];
     }
 }

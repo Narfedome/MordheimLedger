@@ -364,7 +364,7 @@ public partial class EndOfGameSaveTests
     /// réserve.</summary>
     private sealed record FullGame(EndOfGameSession Session, IReadOnlyList<WarriorOutcomeRow> Rows, InjuryStepsViewModel Injuries,
         AdvanceStepsViewModel Advances, ExplorationStepsViewModel Exploration, MercenaryStepsViewModel Mercenaries, TradingStepsViewModel Trading,
-        ResultStepsViewModel Result, RecruitmentStepsViewModel Recruitment)
+        ResultStepsViewModel Result, RecruitmentStepsViewModel Recruitment, FakeRecruitmentRoster RecruitmentRoster)
     {
         public WarriorOutcomeRow Row(string name) => Rows.Single(r => r.Warrior.Name == name);
     }
@@ -403,7 +403,8 @@ public partial class EndOfGameSaveTests
         var exploration = new ExplorationStepsViewModel(session, AppText.Instance, _tradingDialogs, new ExplorationRewardService(fixture.Warbands), sequence);
         var trading = new TradingStepsViewModel(session, AppText.Instance, _tradingDialogs, new PostBattleTradingService(fixture.Warbands),
             new SpellLearningService(fixture.Warbands), new RosterChangeService(fixture.Warbands));
-        var recruitment = new RecruitmentStepsViewModel(session, AppText.Instance, _tradingDialogs, new RosterChangeService(fixture.Warbands));
+        var recruitment = new RecruitmentStepsViewModel(session, AppText.Instance, _tradingDialogs, new RosterChangeService(fixture.Warbands),
+            new LeaderSuccessionService(fixture.Warbands), fixture.Warbands);
 
         IDraftContributor[] pageOrder =
         [
@@ -422,7 +423,7 @@ public partial class EndOfGameSaveTests
         advances.Load(warband, rows, new AdvanceCatalog(promotion, new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
         foreach (var contributor in advances.Contributors) session.Register(contributor);
         mercenaries.Load(warband, MercenaryCatalog.Empty, new FakeMercenaryRoster(warriors.ToList()));
-        var recruitmentRoster = new FakeRecruitmentRoster();
+        var recruitmentRoster = new FakeRecruitmentRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) };
         recruitmentRoster.ActiveWarriors.AddRange(warriors);
         recruitment.Load(warband, rows, new RecruitmentCatalog((await fixture.Library.GetWarbandArchetypeAsync(warband.WarbandArchetypeId, Language))!,
             archetypes), recruitmentRoster, trading.RecruitedWith);
@@ -435,7 +436,7 @@ public partial class EndOfGameSaveTests
             SampleWarband.WarbandOfficialId, equipment, (_, _) => Task.FromResult<WarriorArchetype?>(null)),
             new FakeExplorationRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) });
         trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, equipment, []), new FakeTradingRoster(), recruitment);
-        return new FullGame(session, rows, injuries, advances, exploration, mercenaries, trading, result, recruitment);
+        return new FullGame(session, rows, injuries, advances, exploration, mercenaries, trading, result, recruitment, recruitmentRoster);
     }
 
     private async Task<TradingSaved> FinishAsync(FullGame game)

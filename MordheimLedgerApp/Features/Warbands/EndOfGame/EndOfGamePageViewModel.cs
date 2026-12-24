@@ -160,10 +160,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         Exploration.RefreshTreasury();
         Recruitment.RefreshTreasury();
         if (CurrentStepKind == StepKind.Experience) Advances.ApplyExperiencePrefill();
-        if (CurrentStepKind == StepKind.LeaderSuccession) BuildLeaderCandidates();
+        if (CurrentStepKind == StepKind.LeaderSuccession) Recruitment.BuildLeaderCandidates();
         if (CurrentStepKind == StepKind.TomeOfMagic) _ = Services.UiErrors.RunAsync(Trading.BuildTomeEntriesAsync, nameof(Trading.BuildTomeEntriesAsync));
         if (CurrentStepKind == StepKind.SingleUse) Result.BuildAfterBattleRolls();
-        if (CurrentStepKind == StepKind.RecruitHeroesCount) NotifyLeaderRecruitmentChanged();
     }
 
     /// <summary>ExplorationResult ne s'ajoute que si un résultat a effectivement été déclenché par le
@@ -262,7 +261,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             steps.Add(new(StepKind.EquipmentTrading));
             // Recrutement (livre, étape 8), groupe Recrutement : l'effectif des Héros, puis une étape par Héros recruté.
             // Nouveau chef (1.6) : juste avant le recrutement, une fois toutes les morts de la partie connues.
-            if (NeedsLeaderSuccession) steps.Add(new(StepKind.LeaderSuccession));
+            if (Recruitment.NeedsLeaderSuccession) steps.Add(new(StepKind.LeaderSuccession));
             steps.Add(new(StepKind.RecruitHeroesCount));
             steps.AddRange(Recruitment.RecruitedHeroes
                 .Select(slot => new WizardStep(StepKind.RecruitHeroDetail, RecruitHeroSlot: slot)));
@@ -907,18 +906,17 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // ramène le nombre de renvoyés.
             Recruitment.SaveSteps.Single(s => s.Name == SaveStepName.Dismissals),
             Trading.SaveSteps.Single(s => s.Name == SaveStepName.EquipmentTrading),
-            new(SaveStepName.LeaderSuccession, c => ApplyLeaderSuccessionAsync(c.Sentences)),
-            .. Recruitment.SaveSteps.Where(s => s.Name is SaveStepName.Recruitment or SaveStepName.HenchmanRecruitment),
+            .. Recruitment.SaveSteps.Where(s => s.Name is SaveStepName.LeaderSuccession or SaveStepName.Recruitment or SaveStepName.HenchmanRecruitment),
             Trading.SaveSteps.Single(s => s.Name == SaveStepName.HaggleSavings),
             // Doit rester APRÈS WarriorOutcomes, qui resynchronise Warrior.Status depuis l'étape Blessure (bug du 2026-08-18).
             Injuries.SaveSteps.Single(s => s.Name == SaveStepName.SicknessLifecycle),
             // Réallouer l'équipement : côté Héros seulement (la Réserve est couverte par l'étape Reserve).
             Trading.SaveSteps.Single(s => s.Name == SaveStepName.EquipmentReallocation),
             ReserveSaveStep.Create(_services.Trading, _session.Opening),
-            new(SaveStepName.RehiredLeader, c => ApplyRehiredLeaderAsync(c.Language, c.Sentences)),
+            Recruitment.SaveSteps.Single(s => s.Name == SaveStepName.RehiredLeader),
             // Objets à usage unique (en dernier sur les guerriers), puis fin de la partie.
             .. Result.SaveSteps.Where(s => s.Name is SaveStepName.SingleUse or SaveStepName.EndGame),
-            new(SaveStepName.ArchiveWarband, c => ArchiveWarbandIfChosenAsync(c.Sentences)),
+            Recruitment.SaveSteps.Single(s => s.Name == SaveStepName.ArchiveWarband),
             new(SaveStepName.History, c => _warbandService.AddHistoryEntryAsync(warband.Id, Core.Rules.HistoryText.Join(c.Sentences))),
         ];
         await new EndOfGameSave(steps).ApplyAsync(context);

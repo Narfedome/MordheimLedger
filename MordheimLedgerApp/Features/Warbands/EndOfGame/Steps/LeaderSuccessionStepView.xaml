@@ -2,12 +2,14 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              xmlns:recruitment="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.LeaderSuccessionStepView"
-             x:DataType="local:EndOfGamePageViewModel">
-    <!-- Étape : Nouveau chef (1.6, livre p. 117 + errata) - voir EndOfGamePageViewModel.LeaderSuccession. Tous les
+             x:DataType="pres:RecruitmentStepsViewModel"
+             BindingContext="{Binding Recruitment, x:DataType=local:EndOfGamePageViewModel}">
+    <!-- Étape : Nouveau chef (1.6, livre p. 117 + errata) - voir RecruitmentStepsViewModel.LeaderSuccession. Tous les
          Héros, celui que désigne le livre pré-coché ; un autre choix n'est jamais bloqué (message ambre). -->
     <VerticalStackLayout Spacing="12">
         <VerticalStackLayout Spacing="2">
@@ -56,7 +58,7 @@
                                 <Button AutomationId="LeaderCandidateButton" BackgroundColor="Transparent" BorderWidth="0" CornerRadius="8" Padding="0"
                                         SemanticProperties.Description="{Binding Name}"
                                         SemanticProperties.Hint="{Binding SubtitleText}"
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=SelectLeaderCandidateCommand}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type pres:RecruitmentStepsViewModel}}, Path=SelectLeaderCandidateCommand}"
                                         CommandParameter="{Binding .}"/>
                             </Grid>
                         </DataTemplate>

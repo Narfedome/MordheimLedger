@@ -11,8 +11,8 @@
              BindingContext="{Binding Mercenaries, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Francs-Tireurs - solde des Francs-Tireurs déjà engagés (Picker Payer/Renvoyer,
                  même idiome que le Picker de sort de Prisonniers ci-dessus) ET recrutement optionnel d'un
-                 nouveau (Picker + nom, gratuit ou payant selon CanAffordNewHiredSword/
-                 EndOfGameTreasuryRemaining) - voir EndOfGamePageViewModel.HiredSwords.cs. Entièrement
+                 nouveau (Picker + nom, gratuit ou payant selon CanAffordNewHiredSword et le
+                 solde du brouillon) - voir MercenaryStepsViewModel. Entièrement
                  absente si aucun Franc-Tireur n'est concerné (HasAnyHiredSwordRelevance, voir Steps dans
                  le ViewModel). -->
             <VerticalStackLayout Spacing="12">

@@ -47,7 +47,12 @@ public partial class RecruitmentStepsViewModelTests
     private readonly FakeEndOfGameDialogs _dialogs = new();
     private readonly IRosterChangeService _rosterChanges;
     private readonly CallRecorder<IRosterChangeService> _rosterCalls;
+    private readonly ILeaderSuccessionService _leaderSuccession;
+    private readonly CallRecorder<ILeaderSuccessionService> _leaderCalls;
+    private readonly IWarbandService _warbands;
+    private readonly CallRecorder<IWarbandService> _warbandCalls;
     private readonly WarbandArchetype _warbandArchetype = new() { Id = 3, Name = "Mercenaires", MaxWarriors = 15 };
+    private readonly List<WarriorArchetype> _otherTypes = new();
     private int? _spearmanMaxCount;
     private Func<WarriorNameSlot, IReadOnlyList<EquipmentPick>> _recruitedWith = slot => slot.Equipment;
     private EndOfGameSession _session = null!;
@@ -56,6 +61,8 @@ public partial class RecruitmentStepsViewModelTests
     {
         _rows = [_karl, _spearmen];
         (_rosterChanges, _rosterCalls) = CallRecorder<IRosterChangeService>.Create();
+        (_leaderSuccession, _leaderCalls) = CallRecorder<ILeaderSuccessionService>.Create();
+        (_warbands, _warbandCalls) = CallRecorder<IWarbandService>.Create();
     }
 
     private static WarriorOutcomeRow Row(Warrior warrior) => new(AppText.Instance, warrior, "Type", warrior.GainsExperience);
@@ -66,8 +73,8 @@ public partial class RecruitmentStepsViewModelTests
     private RecruitmentStepsViewModel Open(int treasury = 200, params ReserveLine[] reserve)
     {
         _roster.ActiveWarriors.AddRange(_rows.Select(r => r.Warrior));
-        _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, treasury, 0, reserve));
-        var vm = new RecruitmentStepsViewModel(_session, AppText.Instance, _dialogs, _rosterChanges);
+        _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, treasury, 0, reserve) { Warriors = _roster.ActiveWarriors.Select(WarriorDraft.From).ToList() });
+        var vm = new RecruitmentStepsViewModel(_session, AppText.Instance, _dialogs, _rosterChanges, _leaderSuccession, _warbands);
         foreach (var row in _rows) row.RegisterIn(_session);
         _session.Register(vm.DismissalContributor);
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
@@ -81,7 +88,7 @@ public partial class RecruitmentStepsViewModelTests
             EquipmentListId = Spearman.EquipmentListId,
             MaxCount = _spearmanMaxCount,
         };
-        vm.Load(_warband, _rows, new RecruitmentCatalog(_warbandArchetype, [Champion, Mutant, spearman]), _roster, slot => _recruitedWith(slot));
+        vm.Load(_warband, _rows, new RecruitmentCatalog(_warbandArchetype, [Champion, Mutant, spearman, .. _otherTypes]), _roster, slot => _recruitedWith(slot));
         return vm;
     }
 

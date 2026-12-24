@@ -50,4 +50,28 @@ public partial class EndOfGameSaveTests
         Assert.Equal((2, 3), (result.Warriors.Single(w => w.Name == "Swordsman").HeadCount, result.Warriors.Single(w => w.Name == "Warriors").HeadCount));
         Assert.Equal(["Axe"], CarriedBy(result, "Swordsman"));
     });
+
+    /// <summary>Gunther meurt ; Ulrike et Klaus finissent à égalité de Commandement grâce à la progression de Klaus, et ses 3 XP de la
+    /// partie, moins que ceux d'Ulrike, ne lui donnent pas la tête : elle est à Ulrike, une fois enregistrée.</summary>
+    [Fact]
+    public Task LeaderDead_SuccessorSaved() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync();
+        var gunther = OutOfAction(game.Rows, "Gunther Hassel", "11");
+        (game.RecruitmentRoster.SurvivingLeader, game.RecruitmentRoster.LeaderDeadThisGame) = (null, gunther.Warrior);
+        var klaus = game.Row("Klaus");
+        klaus.ExperienceGainedText = "3";
+        var advance = klaus.AdvanceRolls.First();
+        advance.ManualRoll = "8";
+        advance.ManualSubRoll = "6";
+        game.Recruitment.BuildLeaderCandidates();
+
+        Assert.Equal([("Ulrike Brandt", 7, 8), ("Klaus", 7, 3)], game.Recruitment.LeaderCandidates.Select(c => (c.Name, c.Leadership, c.Experience)));
+
+        var result = await FinishAsync(game);
+
+        Assert.Equal(["Ulrike Brandt"], result.Warriors.Where(w => w.IsLeader).Select(w => w.Name));
+        Assert.Equal("Ulrike Brandt takes command of the warband.", result.Sentences.Last());
+        Assert.Equal((7, 3), (result.Warriors.Single(w => w.Name == "Klaus").Leadership, result.Warriors.Single(w => w.Name == "Klaus").Experience));
+    });
 }

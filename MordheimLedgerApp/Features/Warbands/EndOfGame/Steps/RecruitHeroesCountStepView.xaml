@@ -22,13 +22,13 @@
                                                             DecrementCommand="{Binding Recruitment.DecrementRecruitCommand}"
                                                             DetailCommand="{Binding Recruitment.ShowWarriorDetailCommand}"/>
                         <!-- Recruter un nouveau chef (1.6) : le livre l'interdit - message ambre, jamais un blocage. -->
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasLeaderRecruitmentNotice}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding Recruitment.HasLeaderRecruitmentNotice}">
                             <Label Grid.Column="0" Text="{x:Static icons:SolidFont.TriangleExclamation}" FontFamily="FontSolid" FontSize="12"
                                    TextColor="{DynamicResource AppWarning}" VerticalOptions="Start" Margin="0,2,0,0"/>
-                            <Label Grid.Column="1" Text="{Binding LeaderRecruitmentNoticeText}" FontSize="13" TextColor="{DynamicResource AppWarning}"/>
+                            <Label Grid.Column="1" Text="{Binding Recruitment.LeaderRecruitmentNoticeText}" FontSize="13" TextColor="{DynamicResource AppWarning}"/>
                         </Grid>
-                        <Label Text="{Binding LeaderRehireInfoText}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"
-                               IsVisible="{Binding HasLeaderRehireInfo}"/>
+                        <Label Text="{Binding Recruitment.LeaderRehireInfoText}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"
+                               IsVisible="{Binding Recruitment.HasLeaderRehireInfo}"/>
                     </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>

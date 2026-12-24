@@ -226,10 +226,10 @@ public partial class EndOfGamePageViewModel
             }
             foreach (var row in WarriorRows.Where(IsDepartingWanderer))
                 lines.Add(string.Format(Loc[row.Warrior.IsHostileThisBattle ? "HistoryDramatisPersonaCorruptedSentence" : "HistoryDramatisPersonaDepartedSentence"], row.Name));
-            if (NeedsLeaderSuccession && SelectedLeaderCandidate is { } leader)
+            if (Recruitment.NewLeader is { } leader)
                 lines.Add(string.Format(Loc["HistoryNewLeaderSentence"], leader.Name));
-            if (HasLeaderRehireInfo) lines.Add(LeaderRehireInfoText);
-            if (NeedsLeaderSuccession && ArchiveWarbandAtFinish)
+            if (Recruitment.HasLeaderRehireInfo) lines.Add(Recruitment.LeaderRehireInfoText);
+            if (Recruitment.ArchivesWarband)
                 lines.Add(Loc["HistoryWarbandArchivedSentence"]);
             lines.AddRange(Result.TakenItemLines.Select(line => string.Format(Loc["EndOfGameRecapItemConsumedFormat"], line)));
             lines.AddRange(Result.AfterBattleConsequenceLines());

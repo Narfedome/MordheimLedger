@@ -23,7 +23,9 @@ public partial class LeaderCandidateRow : ObservableObject
     public string RoleName { get; }
     public bool IsPromotedThisGame { get; }
     public bool IsDesignatedSuccessor { get; }
-    public int Leadership => Warrior.Leadership;
+
+    /// <summary>Commandement à la fin de cette partie, progressions comprises.</summary>
+    public required int Leadership { get; init; }
 
     /// <summary>XP à la fin de cette partie (celle de la bataille comprise) - c'est elle qui départage.</summary>
     [ObservableProperty]

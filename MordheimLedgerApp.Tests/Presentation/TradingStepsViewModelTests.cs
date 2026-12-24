@@ -749,4 +749,51 @@ public partial class TradingStepsViewModelTests
         Assert.Equal(("", false, false), (entry.CharacterResultDisplay, entry.HasCharacterResult, entry.IsCharacterFound));
         Assert.True(entry.HasEngagementCost);
     }
+
+    /// <summary>Une seule Ombre cramoisie pour deux Johann : la seconde carte montre l'or qu'elle coûte et ne propose plus
+    /// l'objet ; dès que la première y renonce, il lui revient.</summary>
+    [Fact]
+    public async Task PersonaPayment_SameItemPromisedTwice_CardsMatchTheBalance()
+    {
+        var vm = Open(100, 0, ShadeInReserve());
+        foreach (var entry in vm.RareItemSearchEntries) Meet(entry, Johann).WantsToPayWithAlternativeItem = true;
+        var (first, second) = (vm.RareItemSearchEntries[0], vm.RareItemSearchEntries[1]);
+
+        Assert.Equal(("Gratuit", "Gratuit", true), (first.HireCostDisplay, first.EngagementCostDisplay, first.HasAlternativePaymentOption));
+        Assert.Equal(("70 CO", "70 CO"), (second.HireCostDisplay, second.EngagementCostDisplay));
+        Assert.Equal((false, false, ""), (second.HasAlternativePaymentOption, second.IsPayingWithAlternativeItem, second.AlternativePaymentItemLabel));
+        Assert.Equal(30, _session.Draft(DraftStage.Final).Treasury);
+
+        var log = new PropertyChangedLog(second);
+        first.WantsToPayWithAlternativeItem = false;
+
+        string[] shown = [nameof(second.HasAlternativePaymentOption), nameof(second.AlternativePaymentItemLabel), nameof(second.IsPayingWithAlternativeItem),
+            nameof(second.HireCostDisplay), nameof(second.EngagementCostDisplay)];
+        Assert.All(shown, name => Assert.True(log.Raised(name), name));
+        Assert.Equal(("70 CO", false), (first.EngagementCostDisplay, first.HasAlternativePaymentOption));
+        Assert.Equal(("Gratuit", true), (second.EngagementCostDisplay, second.HasAlternativePaymentOption));
+        Assert.Equal(30, _session.Draft(DraftStage.Final).Treasury);
+        Assert.Equal(["Karl retrouve Johann, qui rejoint la bande contre 70 CO.", "Otto retrouve Johann, qui rejoint la bande contre Ombre cramoisie."],
+            (await SaveAsync(vm, SaveStepName.RareItemSearch)).Sentences);
+    }
+
+    /// <summary>La première carte renonce au personnage, ou sa recherche disparaît (promotion annulée) : l'objet revient à
+    /// l'autre.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PersonaPayment_FirstCardGone_ItemGoesToTheOther(bool searchRemoved)
+    {
+        var vm = Open(100, 0, ShadeInReserve());
+        foreach (var entry in vm.RareItemSearchEntries) Meet(entry, Johann).WantsToPayWithAlternativeItem = true;
+        var second = vm.RareItemSearchEntries[1];
+        var log = new PropertyChangedLog(second);
+
+        if (searchRemoved) vm.RemoveSearch(_karl);
+        else vm.RareItemSearchEntries[0].WantsToRecruit = false;
+
+        Assert.True(log.Raised(nameof(second.EngagementCostDisplay)));
+        Assert.Equal("Gratuit", second.EngagementCostDisplay);
+        Assert.Equal(100, _session.Draft(DraftStage.Final).Treasury);
+    }
 }

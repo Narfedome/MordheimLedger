@@ -72,11 +72,12 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
         Session.NotifyDecisionsChanged();
     }
 
-    /// <summary>Un achat qui porte déjà la réduction d'un autre Héros n'est pas proposé.</summary>
+    /// <summary>Un achat qui porte déjà la réduction d'un autre Héros n'est pas proposé ; celle d'un Héros mort ne compte
+    /// pas.</summary>
     private void AddHaggleRow(ObservableCollection<HaggleRow> into, HaggleUsage usage, Func<IReadOnlyList<PurchaseSpot>> spots)
     {
         var row = new HaggleRow(usage, this,
-            () => spots().Where(spot => !_haggleLedger.IsTakenByOther(spot.Id, usage.Effect.Key)).ToList(), Loc);
+            () => spots().Where(spot => !_haggleUsages.Any(other => other != usage && _haggleLedger.UsedAt(other.Effect.Key) == spot.Id)).ToList(), Loc);
         into.Add(row);
         _haggleRows.Add(row);
     }
@@ -128,6 +129,8 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
             if (index < 0 || index >= candidates.Count) return;
             spot = candidates[index];
         }
+        // Celle d'un Héros mort y est encore, pour le cas où il reviendrait : l'achat garde la dernière placée.
+        _haggleLedger.ReleaseLocation(spot.Id);
         _haggleLedger.Use(usage.Effect.Key, spot.Id);
         Session.NotifyDecisionsChanged();
     }

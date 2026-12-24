@@ -1,10 +1,12 @@
 using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Presentation.Text;
@@ -17,8 +19,10 @@ public partial class EndOfGameSaveTests
 {
     /// <summary>Enregistre les décisions du groupe Commerce de la bande d'exemple (son chef cherche), avec
     /// 500 CO et 1 pierre. <paramref name="prepare"/> la complète avant l'ouverture. Les Héros tirent leurs
-    /// sorts en Magie Mineure si <paramref name="casters"/>.</summary>
-    private async Task<TradingSaved> SaveTradingAsync(Func<TradingStepsViewModel, Task> decide, Func<Warband, Task>? prepare = null, bool casters = true)
+    /// sorts en Magie Mineure si <paramref name="casters"/>. <paramref name="advanceLeader"/> pose l'XP et les progressions du
+    /// chef, écrites par WarriorOutcomes avant le Commerce.</summary>
+    private async Task<TradingSaved> SaveTradingAsync(Func<TradingStepsViewModel, Task> decide, Func<Warband, Task>? prepare = null, bool casters = true,
+        Action<WarriorOutcomeRow>? advanceLeader = null)
     {
         var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
         warband.Treasury = 500;
@@ -37,6 +41,10 @@ public partial class EndOfGameSaveTests
         var postBattleTrading = new PostBattleTradingService(fixture.Warbands);
         var trading = new TradingStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(), postBattleTrading,
             new SpellLearningService(fixture.Warbands));
+        var advances = new AdvanceStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(), new AdvancementService(fixture.Warbands), fixture.Warbands);
+        advances.Load(warband, rows, new AdvanceCatalog(new PromotionContext(6, []), new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
+        foreach (var contributor in rows.SelectMany(r => r.Contributors).Concat(advances.Contributors)) session.Register(contributor);
+        advanceLeader?.Invoke(rows.Single(r => r.Warrior.IsLeader));
         foreach (var contributor in trading.Contributors.Concat(trading.ReserveContributors)) session.Register(contributor);
         trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, await fixture.Library.GetEquipmentItemsAsync(Language), [])
         {
@@ -48,6 +56,11 @@ public partial class EndOfGameSaveTests
 
         // La réduction de Marchandage est enregistrée avec la bande, par l'étape EndGame du groupe Résultat.
         var steps = AllSteps([.. trading.SaveSteps, ReserveSaveStep.Create(postBattleTrading, session.Opening),
+            new SaveStep(SaveStepName.WarriorOutcomes, async c =>
+            {
+                foreach (var row in rows)
+                    if (await advances.ApplyProgressionAsync(row, c)) await fixture.Warbands.SaveWarriorAsync(row.Warrior);
+            }),
             new SaveStep(SaveStepName.EndGame, _ => fixture.Warbands.SaveWarbandAsync(warband))]);
         var context = new SaveContext
         {
@@ -212,4 +225,32 @@ public partial class EndOfGameSaveTests
         trading.SelectTomeUserCommand.Execute(tome.Users.Single(u => u.Warrior.IsLeader));
         tome.Roll = "1";
     }
+
+    /// <summary>Le chef (Initiative 4) cherche Johann sur un 4 : introuvable. Le +1 en Initiative de cette Fin de partie est écrit
+    /// avant les recherches et ne change pas ce résultat.</summary>
+    [Fact]
+    public Task Trading_InitiativeRaisedThisGame_SearchStaysFailed() => InEnglishAsync(async () =>
+    {
+        TradingStepsViewModel? opened = null;
+        var result = await SaveTradingAsync(async trading =>
+        {
+            opened = trading;
+            (await MeetAsync(trading, "persona.johann-the-knife")).CharacterRoll = "4";
+            Assert.False(LeaderSearch(trading).IsFound);
+        }, advanceLeader: leader =>
+        {
+            leader.ExperienceGainedText = "4";
+            var advance = leader.AdvanceRolls.Single();
+            advance.ManualRoll = "8";
+            advance.ManualSubRoll = "1";
+        });
+
+        Assert.Equal(5, result.Leader.Initiative);
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.DoesNotContain(result.Warriors, w => w.IsDramatisPersona);
+        Assert.Equal(500, result.Saved.Treasury);
+        Assert.DoesNotContain(result.Sentences, s => s.Contains("Johann"));
+        // « Une Poignée d'Or » relit les engagements après cette écriture.
+        Assert.False(LeaderSearch(opened!).IsRecruited);
+    });
 }

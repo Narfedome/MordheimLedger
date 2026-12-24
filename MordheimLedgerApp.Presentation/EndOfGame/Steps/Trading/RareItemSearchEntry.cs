@@ -17,15 +17,15 @@ public partial class RareItemSearchEntry : ObservableObject
 {
     private readonly ILocalizer _loc;
 
-    /// <summary>Objets de la réserve à l'ouverture de la Fin de partie : un paiement en objet n'est proposé que si la bande
-    /// possède l'objet.</summary>
-    private readonly IReadOnlyCollection<int> _ownedEquipmentItemIds;
+    /// <summary>La réserve a encore l'objet que le personnage accepte, sans compter ceux promis par d'autres cartes.</summary>
+    private readonly Func<RareItemSearchEntry, bool> _isPaymentItemLeft;
 
-    public RareItemSearchEntry(WarriorOutcomeRow hero, ILocalizer loc, IReadOnlyCollection<int> ownedEquipmentItemIds)
+    public RareItemSearchEntry(WarriorOutcomeRow hero, ILocalizer loc, Func<RareItemSearchEntry, bool> isPaymentItemLeft)
     {
         Hero = hero;
         _loc = loc;
-        _ownedEquipmentItemIds = ownedEquipmentItemIds;
+        _isPaymentItemLeft = isPaymentItemLeft;
+        CharacterInitiative = hero.Warrior.Initiative;
     }
 
     public WarriorOutcomeRow Hero { get; }
@@ -301,7 +301,9 @@ public partial class RareItemSearchEntry : ObservableObject
 
     partial void OnCharacterRollChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) CharacterRollError = null; }
 
-    public int CharacterInitiative => Hero.Warrior.Initiative;
+    /// <summary>L'Initiative à l'ouverture : une progression ou une Blessure de cette Fin de partie, écrite avant les
+    /// recherches, ne change pas leur résultat.</summary>
+    public int CharacterInitiative { get; }
 
     public string CharacterInitiativeDisplay => string.Format(_loc["EndOfGameRareItemCharacterInitiativeFormat"], CharacterInitiative);
 
@@ -352,10 +354,11 @@ public partial class RareItemSearchEntry : ObservableObject
 
     public string EngagementCostDisplay => HasWyrdstoneCost ? _loc["EndOfGameCharacterWyrdstoneCostValue"] : HireCostDisplay;
 
-    /// <summary>Le personnage accepte un objet à la place de l'or (Johann, l'Ombre cramoisie) et la bande en a un.</summary>
-    public bool HasAlternativePaymentOption => HasHireCost
-        && SelectedCharacter!.AlternativePaymentItemId is { } itemId
-        && _ownedEquipmentItemIds.Contains(itemId);
+    /// <summary>Le personnage accepte un objet à la place de l'or (Johann, l'Ombre cramoisie), et la bande en a un qui n'est
+    /// pas promis à un autre.</summary>
+    public bool HasAlternativePaymentOption => AcceptsAlternativePayment && _isPaymentItemLeft(this);
+
+    public bool AcceptsAlternativePayment => HasHireCost && SelectedCharacter!.AlternativePaymentItemId is not null;
 
     public string AlternativePaymentItemLabel => HasAlternativePaymentOption
         ? string.Format(_loc["EndOfGameCharacterAlternativePaymentFormat"], SelectedCharacter!.AlternativePaymentItem!.Name)
@@ -368,4 +371,14 @@ public partial class RareItemSearchEntry : ObservableObject
     private bool wantsToPayWithAlternativeItem;
 
     public bool IsPayingWithAlternativeItem => HasAlternativePaymentOption && WantsToPayWithAlternativeItem;
+
+    /// <summary>Une autre carte a pu prendre l'objet, ou le rendre.</summary>
+    public void NotifyPaymentChanged()
+    {
+        OnPropertyChanged(nameof(HasAlternativePaymentOption));
+        OnPropertyChanged(nameof(AlternativePaymentItemLabel));
+        OnPropertyChanged(nameof(IsPayingWithAlternativeItem));
+        OnPropertyChanged(nameof(HireCostDisplay));
+        OnPropertyChanged(nameof(EngagementCostDisplay));
+    }
 }

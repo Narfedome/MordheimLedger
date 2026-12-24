@@ -81,6 +81,7 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
     public void RefreshTreasury()
     {
         RefreshHaggleRows();
+        foreach (var entry in RareItemSearchEntries) entry.NotifyPaymentChanged();
         OnPropertyChanged(nameof(RareItemPurchaseRemainingTreasury));
         OnPropertyChanged(nameof(RareItemPurchaseRemainingTreasuryDisplay));
         OnPropertyChanged(nameof(IsRareItemPurchaseBlocked));

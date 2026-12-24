@@ -31,7 +31,7 @@ public sealed partial class TradingStepsViewModel
     /// <summary>Un Héros promu fait sa recherche, comme les autres.</summary>
     public void AddSearch(WarriorOutcomeRow hero)
     {
-        var search = new RareItemSearchEntry(hero, Loc, Session.Opening.Reserve.Select(l => l.Item.Id).ToHashSet());
+        var search = new RareItemSearchEntry(hero, Loc, IsPaymentItemLeft);
         search.PropertyChanged += OnSearchChanged;
         RareItemSearchEntries.Add(search);
     }
@@ -42,6 +42,7 @@ public sealed partial class TradingStepsViewModel
         if (RareItemSearchEntries.FirstOrDefault(s => s.Hero == hero) is not { } search) return;
         search.PropertyChanged -= OnSearchChanged;
         RareItemSearchEntries.Remove(search);
+        if (search.IsFound) PurchasesChanged();
     }
 
     private void OnSearchChanged(object? sender, PropertyChangedEventArgs e)
@@ -227,12 +228,18 @@ public sealed partial class TradingStepsViewModel
     private Dictionary<RareItemSearchEntry, ReserveLine> AlternativePaymentLines()
     {
         var result = new Dictionary<RareItemSearchEntry, ReserveLine>();
-        foreach (var entry in RareItemSearchEntries.Where(e => e.IsRecruited && e.IsPayingWithAlternativeItem))
-        {
-            var line = Session.Opening.Reserve.FirstOrDefault(l => l.Item.Id == entry.SelectedCharacter!.AlternativePaymentItemId
-                && !result.ContainsValue(l));
-            if (line is not null) result[entry] = line;
-        }
+        foreach (var entry in RareItemSearchEntries.Where(e => e is { IsRecruited: true, AcceptsAlternativePayment: true, WantsToPayWithAlternativeItem: true }))
+            if (PaymentLineLeftFor(entry, result) is { } line)
+                result[entry] = line;
         return result;
+    }
+
+    private ReserveLine? PaymentLineLeftFor(RareItemSearchEntry entry, Dictionary<RareItemSearchEntry, ReserveLine> promised) =>
+        Session.Opening.Reserve.FirstOrDefault(l => l.Item.Id == entry.SelectedCharacter!.AlternativePaymentItemId && !promised.ContainsValue(l));
+
+    private bool IsPaymentItemLeft(RareItemSearchEntry entry)
+    {
+        var promised = AlternativePaymentLines();
+        return promised.ContainsKey(entry) || PaymentLineLeftFor(entry, promised) is not null;
     }
 }

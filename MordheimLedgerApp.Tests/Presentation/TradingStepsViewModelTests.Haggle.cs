@@ -386,4 +386,30 @@ public partial class TradingStepsViewModelTests
 
         Assert.Equal("Épée : 10 CO, lancez la réduction", vm.ReserveHaggleRows.Single().Subtitle);
     }
+
+    /// <summary>Karl meurt après avoir placé sa réduction sur l'arc : Otto peut y mettre la sienne. Karl revenu, l'arc garde la
+    /// dernière placée ; la sienne est libre, avec son jet.</summary>
+    [Fact]
+    public void Haggle_HeroDies_PurchaseFreeForTheOthers()
+    {
+        _otto.Warrior.Skills.Add(Haggle());
+        var vm = OpenWithHaggle(100);
+        var bow = Find(vm.RareItemSearchEntries[1], Bow);
+        vm.PrepareHaggle();
+        Use(bow.HaggleRows[0], "7");
+
+        _karl.IsKilledByExploration = true;
+        vm.PrepareHaggle();
+        var otto = bow.HaggleRows.Single();
+        Assert.True(otto.CanUseHere);
+        Use(otto, "5");
+        Assert.Equal(70, _session.Draft(DraftStage.Final).Treasury);
+
+        _karl.IsKilledByExploration = false;
+        vm.PrepareHaggle();
+
+        Assert.Equal(70, _session.Draft(DraftStage.Final).Treasury);
+        Assert.Equal("Arc elfique : 35 → 30 CO", bow.HaggleRows[1].Subtitle);
+        Assert.Equal((false, false, false, "7"), (bow.HaggleRows[0].IsUsedHere, bow.HaggleRows[0].IsUsedElsewhere, bow.HaggleRows[0].CanUseHere, bow.HaggleRows[0].Usage.Roll));
+    }
 }

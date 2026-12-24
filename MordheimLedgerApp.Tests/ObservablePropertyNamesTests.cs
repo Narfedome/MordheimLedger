@@ -48,7 +48,7 @@ public class ObservablePropertyNamesTests
                 if (m.Groups["type"] is { Success: true, Value: var name })
                 {
                     if (!types.TryGetValue(name, out opening)) types[name] = opening = new DeclaredType();
-                    var bases = Regex.Replace(m.Groups["header"].Value, @"\([^()]*\)|\bwhere\b[\s\S]*", " ").Split(':', 2);
+                    var bases = Regex.Replace(m.Groups["header"].Value, @"\([^()]*\)|<(?>[^<>]|(?<nested><)|(?<-nested>>))*>|\bwhere\b[\s\S]*", " ").Split(':', 2);
                     if (bases.Length == 2) opening.Ancestors.UnionWith(Regex.Matches(bases[1], @"\w+").Select(b => b.Value));
                 }
                 else if (m.Groups["open"].Success)

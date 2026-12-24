@@ -113,6 +113,19 @@ public partial class TradingStepsViewModelTests
         Assert.Equal([60, 61], loaded);
     }
 
+    /// <summary>On n'achète rien pour un Franc-Tireur ni pour un Dramatis Persona.</summary>
+    [Fact]
+    public void Purchase_HiredSwordAndDramatisPersona_NotCarriers()
+    {
+        _rows.Add(Row(new Warrior { Id = 4, Name = "Ogre", HiredSwordId = 20 }));
+        _rows.Add(Row(new Warrior { Id = 5, Name = "Johann", IsHero = true, DramatisPersonaId = 30 }));
+        var vm = Open(100);
+
+        Buy(vm);
+
+        Assert.Equal(["Karl", "Otto", "Lanciers"], _dialogs.PurchaseRequests[0].Carriers.Select(c => c.Warrior.Name));
+    }
+
     [Fact]
     public void Purchase_Detail_ShowsTheItem()
     {
@@ -305,6 +318,18 @@ public partial class TradingStepsViewModelTests
 
         Assert.Empty(Offered(vm));
         Assert.Equal([("Vente", "Aucun objet à vendre.")], _dialogs.InfoMessages);
+    }
+
+    /// <summary>Ni l'équipement d'un Franc-Tireur ni celui d'un Dramatis Persona ne se vend ; le reste de la bande, si.</summary>
+    [Fact]
+    public void Sale_HiredSwordAndDramatisPersona_NotOffered()
+    {
+        _rows.Add(Row(new Warrior { Id = 4, Name = "Ogre", HiredSwordId = 20 }));
+        _rows.Add(Row(new Warrior { Id = 5, Name = "Johann", IsHero = true, DramatisPersonaId = 30 }));
+        foreach (var row in _rows) Carry(row, 70 + row.Warrior.Id, Sword, 2);
+        var vm = Open(100);
+
+        Assert.Equal([("Karl", "Épée", 2), ("Otto", "Épée", 2), ("Lanciers", "Épée", 2)], Offered(vm));
     }
 
     [Fact]

@@ -67,12 +67,14 @@ public partial class TradingStepsViewModelTests
         Assert.True(vm.HasEligibleReallocationCarriers);
     }
 
-    /// <summary>Un Dramatis Persona n'utilise que son propre équipement : il ne donne ni ne reçoit.</summary>
+    /// <summary>Un Franc-Tireur ou un Dramatis Persona n'utilise que son propre équipement : il ne donne ni ne reçoit.</summary>
     [Fact]
-    public void Reallocation_DramatisPersona_NeverACarrier()
+    public void Reallocation_HiredSwordAndDramatisPersona_NeverCarriers()
     {
         _rows.Add(Row(new Warrior { Id = 4, Name = "Johann", IsHero = true, DramatisPersonaId = 30 }));
+        _rows.Add(Row(new Warrior { Id = 5, Name = "Ogre", HiredSwordId = 20 }));
         Carry(_rows[3], 74, Bow);
+        Carry(_rows[4], 75, Bow);
         var vm = OpenReallocation(Reserve(Sword));
         IReadOnlyList<string>? destinations = null;
         _dialogs.ActionSheetChoice = names =>

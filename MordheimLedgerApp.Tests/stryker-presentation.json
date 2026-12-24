@@ -8,6 +8,7 @@
       "**/Components/MaterialChoice*.cs",
       "!**/EndOfGame/Effects/*.cs"
     ],
+    "since": { "enabled": false, "ignore-changes-in": [ "**/stryker-*.json" ] },
     "coverage-analysis": "off",
     "test-case-filter": "FullyQualifiedName~Tests.Presentation|FullyQualifiedName~EndOfGameSaveTests",
     "reporters": [ "html", "json", "progress" ],

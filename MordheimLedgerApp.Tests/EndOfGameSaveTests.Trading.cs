@@ -369,7 +369,8 @@ public partial class EndOfGameSaveTests
         public WarriorOutcomeRow Row(string name) => Rows.Single(r => r.Warrior.Name == name);
     }
 
-    private async Task<FullGame> OpenFullGameAsync(string? actingLeaderTypeOfficialId = null)
+    /// <param name="prepare">Ce que le test ajoute à la bande enregistrée avant de l'ouvrir.</param>
+    private async Task<FullGame> OpenFullGameAsync(string? actingLeaderTypeOfficialId = null, Func<IReadOnlyList<Warrior>, Task>? prepare = null)
     {
         var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
         warband.Treasury = 500;
@@ -385,6 +386,7 @@ public partial class EndOfGameSaveTests
             (await fixture.Library.GetSkillsAsync(Language)).Single(s => s.OfficialId == "skill.academic.haggle"));
         await fixture.Warbands.AddWarriorEquipmentAsync(captain.Id, await ItemAsync("equipment.bow"), 3);
         await fixture.Warbands.AddWarbandEquipmentAsync(warband.Id, await ItemAsync("equipment.sword"), 4);
+        if (prepare is not null) await prepare(await fixture.Warbands.GetWarriorsAsync(warband.Id, Language));
 
         var equipment = await fixture.Library.GetEquipmentItemsAsync(Language);
         var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);

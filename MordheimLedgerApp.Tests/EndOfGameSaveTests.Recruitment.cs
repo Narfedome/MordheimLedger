@@ -253,6 +253,34 @@ public partial class EndOfGameSaveTests
         Assert.Equal((status, sickGames), (saved.Status, saved.SickGamesRemaining));
     });
 
+    /// <summary>Trois Guerriers dont un, Otto, devient Héros : il en reste deux à renvoyer, qui rendent chacun leur hache, leur dague et
+    /// leur bouclier. Otto garde les siens.</summary>
+    [Fact]
+    public Task DismissalAfterAPromotion_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var skill = (await fixture.Library.GetSkillsAsync(Language)).First(s => s.Category == SkillCategory.Combat);
+        var game = await OpenFullGameAsync(prepare: warriors =>
+        {
+            var group = warriors.Single(w => w.Name == "Warriors");
+            group.HeadCount = 3;
+            return fixture.Warbands.SaveWarriorAsync(group);
+        });
+        await PromoteAsync(game.Rows, game.Advances, _tradingDialogs, "Warriors", "Otto", skill);
+        var row = game.Row("Warriors");
+        for (var i = 0; i < 3; i++) game.Recruitment.IncrementDismissCommand.Execute(row);
+        Assert.Equal((2, "0/2"), (row.DismissCount, row.DismissLabel));
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal([("Axe", 2), ("Dagger", 2), ("Shield", 2), ("Sword", 4)],
+            result.Saved.Reserve.GroupBy(l => l.Item.Name).Select(g => (g.Key, g.Sum(l => l.Quantity))).Order());
+        Assert.Equal((WarriorStatus.Retired, WarriorStatus.Active),
+            (result.Warriors.Single(w => w.Name == "Warriors").Status, result.Warriors.Single(w => w.Name == "Otto").Status));
+        Assert.Equal(["Axe", "Dagger", "Shield"], CarriedBy(result, "Otto"));
+        Assert.Equal("Warriors was dismissed, their equipment joins the stash.", result.Sentences.Last());
+    });
+
     /// <summary>Gunther meurt ; Otto, sorti des Guerriers sur « Ce gars est doué », est choisi à la place du Héros du livre.</summary>
     [Fact]
     public Task PromotedLeader_SavedEqualsFinalDraft() => InEnglishAsync(async () =>

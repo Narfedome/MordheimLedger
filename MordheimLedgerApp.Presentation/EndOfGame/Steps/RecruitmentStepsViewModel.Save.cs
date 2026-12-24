@@ -40,10 +40,9 @@ public sealed partial class RecruitmentStepsViewModel
     {
         foreach (var row in _rows.Where(r => r.EffectiveDismissCount > 0))
         {
-            // Le service ramène le nombre à l'effectif réel : une promotion vient peut-être d'en retirer une figurine.
             if (!await _rosterChanges.DismissAsync(row.Warrior, row.EffectiveDismissCount)) continue;
-            context.Sentences.Add(row.EffectiveDismissCount < row.SurvivingHeadCount
-                ? string.Format(Loc["HistoryWarriorPartlyDismissedSentence"], row.Name, row.EffectiveDismissCount, row.SurvivingHeadCount)
+            context.Sentences.Add(row.EffectiveDismissCount < row.DismissibleHeadCount
+                ? string.Format(Loc["HistoryWarriorPartlyDismissedSentence"], row.Name, row.EffectiveDismissCount, row.DismissibleHeadCount)
                 : string.Format(Loc["HistoryWarriorDismissedSentence"], row.Name));
         }
     }

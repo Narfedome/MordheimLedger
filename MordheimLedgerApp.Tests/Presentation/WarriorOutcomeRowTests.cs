@@ -960,6 +960,44 @@ public class WarriorOutcomeRowTests
         Assert.Equal(("0/2", true, 2), (row.DismissLabel, row.IsFullyDismissed, row.EffectiveDismissCount));
     }
 
+    /// <summary>Le promu n'est plus du groupe ; la promotion retirée, il y revient.</summary>
+    [Fact]
+    public void Dismiss_Henchmen_WithoutTheirPromotedFigure()
+    {
+        var row = Row(Henchmen(headCount: 3, experience: 1));
+        row.DismissCount = 3;
+        row.ExperienceGainedText = "1";
+        var log = new PropertyChangedLog(row);
+
+        Promote(row.AdvanceRolls.Single());
+
+        Assert.Equal(("0/2", true, 2, 3), (row.DismissLabel, row.IsFullyDismissed, row.EffectiveDismissCount, row.SurvivingHeadCount));
+        string[] shown = [nameof(row.DismissLabel), nameof(row.EffectiveDismissCount), nameof(row.IsFullyDismissed), nameof(row.CanBeDismissed)];
+        Assert.All(shown, name => Assert.True(log.Raised(name), name));
+
+        row.ExperienceGainedText = "";
+        Assert.Equal(("0/3", 3), (row.DismissLabel, row.EffectiveDismissCount));
+    }
+
+    /// <summary>Le dernier du groupe est devenu Héros : personne à renvoyer.</summary>
+    [Fact]
+    public void Dismiss_OnlyFigurePromoted_NotProposed()
+    {
+        var row = Row(Henchmen(headCount: 1, experience: 1));
+        row.LeaderExplorationExperience = 1;
+
+        Promote(row.ExplorationAdvanceRolls.Single());
+
+        Assert.False(row.CanBeDismissed);
+    }
+
+    private static void Promote(AdvanceRollEntry advance)
+    {
+        advance.ManualRoll = "10";
+        advance.SelectedPromotionCategoryLabel1 = advance.SkillCategoryOptions[0];
+        advance.SelectedPromotionCategoryLabel2 = advance.SkillCategoryOptions[1];
+    }
+
     [Fact]
     public void Dismiss_DeadWarrior_NothingToDismiss()
     {

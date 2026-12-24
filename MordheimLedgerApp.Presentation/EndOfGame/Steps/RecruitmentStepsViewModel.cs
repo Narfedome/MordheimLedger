@@ -62,7 +62,7 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
 
     private void OnWarriorChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // Annoncé à chaque renvoi (DismissCount) et à chaque mort.
+        // Annoncé à chaque renvoi (DismissCount), à chaque mort et à chaque promotion.
         if (e.PropertyName == nameof(WarriorOutcomeRow.EffectiveDismissCount)) OnDeparturesChanged();
     }
 
@@ -110,7 +110,8 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
     private int TotalHeadCount => RosterHeadCount(_ => true) + RecruitRows.Sum(r => r.Count) + LivingHenchmanTopUps.Sum(t => t.AddCount)
         + _roster.JoinedHeadCount;
 
-    /// <summary>Figurines déjà dans la bande, malades comprises, sans les morts de la bataille ni les renvoyés. Francs-Tireurs et
+    /// <summary>Figurines déjà dans la bande, malades comprises, sans les morts de la bataille ni les renvoyés. Un promu de la
+    /// partie, qui n'a pas encore son guerrier, est compté avec son groupe. Francs-Tireurs et
     /// Dramatis Personae ne comptent pas dans les maximums du livre.</summary>
     private int RosterHeadCount(Func<Warrior, bool> filter) => _roster.ActiveWarriors
         .Where(w => !w.IsHiredSword && !w.IsDramatisPersona && filter(w))

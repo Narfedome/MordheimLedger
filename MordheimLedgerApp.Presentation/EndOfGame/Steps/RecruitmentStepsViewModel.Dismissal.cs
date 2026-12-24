@@ -14,7 +14,7 @@ public sealed partial class RecruitmentStepsViewModel
     public IEnumerable<WarriorOutcomeRow> DismissibleWarriorRows => _rows.Where(r => r.CanBeDismissed);
 
     [RelayCommand]
-    private void IncrementDismiss(WarriorOutcomeRow row) => row.DismissCount = Math.Min(row.SurvivingHeadCount, row.DismissCount + 1);
+    private void IncrementDismiss(WarriorOutcomeRow row) => row.DismissCount = Math.Min(row.DismissibleHeadCount, row.DismissCount + 1);
 
     [RelayCommand]
     private void DecrementDismiss(WarriorOutcomeRow row) => row.DismissCount = Math.Max(0, row.DismissCount - 1);

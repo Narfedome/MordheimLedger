@@ -114,10 +114,10 @@ public partial class EndOfGamePageViewModel
 
     /// <summary>Héros ou figurine seule : le nom ; groupe entier : « tout le groupe (3) » ; sinon « 2 sur 3 ».</summary>
     private string DismissedRecapLine(WarriorOutcomeRow r) =>
-        r.IsHero || r.SurvivingHeadCount <= 1 ? r.Name
-        : r.EffectiveDismissCount >= r.SurvivingHeadCount
-            ? string.Format(Loc["EndOfGameRecapDismissedWholeGroupFormat"], r.Name, r.SurvivingHeadCount)
-            : string.Format(Loc["EndOfGameRecapDismissedPartOfGroupFormat"], r.Name, r.EffectiveDismissCount, r.SurvivingHeadCount);
+        r.IsHero || r.DismissibleHeadCount <= 1 ? r.Name
+        : r.EffectiveDismissCount >= r.DismissibleHeadCount
+            ? string.Format(Loc["EndOfGameRecapDismissedWholeGroupFormat"], r.Name, r.DismissibleHeadCount)
+            : string.Format(Loc["EndOfGameRecapDismissedPartOfGroupFormat"], r.Name, r.EffectiveDismissCount, r.DismissibleHeadCount);
 
     public bool HasEquipmentTradingRecap => Trading.PurchasedReserveItems.Count > 0 || Trading.PendingSales.Count > 0;
 

@@ -186,16 +186,16 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// incrémenter. Le "-" (IncrementDismissCommand) réduit donc ce nombre affiché, le "+"
     /// (DecrementDismissCommand) l'augmente (annule un renvoi) - DismissCount lui-même reste inchangé
     /// (toujours "combien de figurines renvoyées"), seul l'affichage/les boutons sont inversés.</summary>
-    public string DismissLabel => $"{SurvivingHeadCount - EffectiveDismissCount}/{SurvivingHeadCount}";
+    public string DismissLabel => $"{DismissibleHeadCount - EffectiveDismissCount}/{DismissibleHeadCount}";
 
     /// <summary>True quand TOUTES les figurines restantes sont renvoyées - déclenche WarriorStatus.
     /// Retired à Terminer plutôt qu'une simple réduction de HeadCount (voir IRosterChangeService.DismissAsync).</summary>
-    public bool IsFullyDismissed => EffectiveDismissCount > 0 && EffectiveDismissCount >= SurvivingHeadCount;
+    public bool IsFullyDismissed => EffectiveDismissCount > 0 && EffectiveDismissCount >= DismissibleHeadCount;
 
     /// <summary>Éligible à l'étape Renvoyer - jamais un Franc-Tireur/Dramatis Persona (déjà leur propre
     /// mécanisme Payer/Renvoyer, HiredSwordUpkeepEntry/DramatisPersonaUpkeepEntry), jamais un guerrier
-    /// déjà mort ce tour (rien à renvoyer).</summary>
-    public bool CanBeDismissed => !IsDead && !Warrior.IsHiredSword && !Warrior.IsDramatisPersona;
+    /// déjà mort ce tour ni un groupe dont la dernière figurine est devenue Héros (rien à renvoyer).</summary>
+    public bool CanBeDismissed => DismissibleHeadCount > 0 && !Warrior.IsHiredSword && !Warrior.IsDramatisPersona;
 
     /// <summary>OutOfActionCount change (case cochée/décochée pour un Héros, stepper +/- pour un groupe
     /// d'Hommes de main) : ce guerrier n'a plus d'étape Blessure dans le wizard si la valeur retombe à 0
@@ -885,14 +885,22 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     public int FigureDeathCount => FigureInjuryRolls.Count(f => f.IsDeath);
 
     /// <summary>Effectif encore vivant après les Blessures de cette bataille - base de tout ce qui compte
-    /// les figurines au-delà de l'étape Blessure (renvoi, recrutement, Valeur de Bande), sauf la vente de
-    /// pierre magique, qui précède le duel (ExplorationStepsViewModel.SaleWarriorCount). HeadCount, lui, reste
+    /// les figurines au-delà de l'étape Blessure (recrutement, Valeur de Bande), promu de la partie compris, sauf la vente
+    /// de pierre magique, qui précède le duel (ExplorationStepsViewModel.SaleWarriorCount). HeadCount, lui, reste
     /// l'effectif d'AVANT la bataille (celui qui a pu être mis hors de combat).</summary>
     public int SurvivingHeadCount => IsDead ? 0 : HeadCount - FigureDeathCount;
 
-    /// <summary>DismissCount ramené à l'effectif survivant - un renvoi saisi puis rendu caduc par un retour
+    /// <summary>Figurines du groupe devenues Héros pendant cette Fin de partie, comme le brouillon et l'écriture.</summary>
+    private int PromotedFigureCount => AdvanceRolls.Concat(ExplorationAdvanceRolls).Count(a => a.IsConstitutedPromotion);
+
+    private int _announcedPromotedFigureCount;
+
+    /// <summary>Figurines qu'on peut renvoyer : un promu n'est plus du groupe.</summary>
+    public int DismissibleHeadCount => Math.Max(0, SurvivingHeadCount - PromotedFigureCount);
+
+    /// <summary>DismissCount ramené aux figurines à renvoyer - un renvoi saisi puis rendu caduc par un retour
     /// à l'étape Blessure (le guerrier meurt finalement) ne renvoie ni figurine ni équipement fantôme.</summary>
-    public int EffectiveDismissCount => Math.Min(DismissCount, SurvivingHeadCount);
+    public int EffectiveDismissCount => Math.Min(DismissCount, DismissibleHeadCount);
 
     /// <summary>Figurines qui restent dans la bande à Terminer, renvoyés déduits. Un groupe a perdu ses morts et son promu, et gagné
     /// ceux que l'Exploration ou les captifs lui amènent : il peut survivre par eux seuls. <paramref name="draft"/> est lu entre
@@ -914,14 +922,20 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
         OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(LosesAllEquipment));
         OnPropertyChanged(nameof(ShowsInExperienceStep));
-        OnPropertyChanged(nameof(CanBeDismissed));
         OnPropertyChanged(nameof(FigureDeathCount));
         OnPropertyChanged(nameof(SurvivingHeadCount));
+        NotifyDismissalChanged();
+        OnPropertyChanged(nameof(HasMilestone));
+        OnPropertyChanged(nameof(HasExplorationMilestone));
+    }
+
+    private void NotifyDismissalChanged()
+    {
+        OnPropertyChanged(nameof(CanBeDismissed));
+        OnPropertyChanged(nameof(DismissibleHeadCount));
         OnPropertyChanged(nameof(EffectiveDismissCount));
         OnPropertyChanged(nameof(DismissLabel));
         OnPropertyChanged(nameof(IsFullyDismissed));
-        OnPropertyChanged(nameof(HasMilestone));
-        OnPropertyChanged(nameof(HasExplorationMilestone));
     }
 
     /// <summary>XP accordée par un résultat "Survie Miraculeuse contre Toute Attente" (66, Héros
@@ -1175,11 +1189,27 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
                 // Nouveau chef qui apprend la magie : sort au choix à sa toute première progression (1.6).
                 OffersSuccessorSpell = Warrior.HasPendingSuccessorSpell && Warrior.IsHero && AdvanceRolls.Count == 0
             };
-            entry.PropertyChanged += (_, _) => OnPropertyChanged(nameof(SummaryText));
+            entry.PropertyChanged += (_, _) => OnAdvanceChanged();
             AdvanceRolls.Add(entry);
         }
         while (AdvanceRolls.Count > MilestoneCount)
             AdvanceRolls.RemoveAt(AdvanceRolls.Count - 1);
+        NotifyPromotionsChanged();
+    }
+
+    private void OnAdvanceChanged()
+    {
+        OnPropertyChanged(nameof(SummaryText));
+        NotifyPromotionsChanged();
+    }
+
+    /// <summary>Une promotion constituée ou retirée change le nombre de figurines à renvoyer ; les autres saisies d'une progression n'y
+    /// touchent pas.</summary>
+    private void NotifyPromotionsChanged()
+    {
+        if (PromotedFigureCount == _announcedPromotedFigureCount) return;
+        _announcedPromotedFigureCount = PromotedFigureCount;
+        NotifyDismissalChanged();
     }
 
     /// <summary>Même principe que SyncAdvanceRolls, pour ExplorationAdvanceRolls/ExplorationMilestoneCount
@@ -1193,10 +1223,11 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
             {
                 OffersSuccessorSpell = Warrior.HasPendingSuccessorSpell && Warrior.IsHero && AdvanceRolls.Count == 0 && ExplorationAdvanceRolls.Count == 0
             };
-            entry.PropertyChanged += (_, _) => OnPropertyChanged(nameof(SummaryText));
+            entry.PropertyChanged += (_, _) => OnAdvanceChanged();
             ExplorationAdvanceRolls.Add(entry);
         }
         while (ExplorationAdvanceRolls.Count > ExplorationMilestoneCount)
             ExplorationAdvanceRolls.RemoveAt(ExplorationAdvanceRolls.Count - 1);
+        NotifyPromotionsChanged();
     }
 }

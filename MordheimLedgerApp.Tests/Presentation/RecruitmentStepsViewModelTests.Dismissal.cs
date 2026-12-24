@@ -1,5 +1,7 @@
 using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Save;
 
 namespace MordheimLedgerApp.Tests.Presentation;
 
@@ -125,6 +127,31 @@ public partial class RecruitmentStepsViewModelTests
         for (var i = 0; i < dismissed; i++) vm.IncrementDismissCommand.Execute(_spearmen);
 
         Assert.Equal(canBeReinforced, vm.HasExistingHenchmanGroups);
+    }
+
+    /// <summary>Un des trois Lanciers est devenu Héros : il en reste deux à renvoyer, et le promu garde sa place dans la bande.</summary>
+    [Fact]
+    public async Task Dismissed_GroupWithAPromotedFigure()
+    {
+        _rosterCalls.Returns(nameof(IRosterChangeService.DismissAsync), true);
+        _spearmen.Warrior.Experience = 1;
+        var vm = Open();
+        _spearmen.ExperienceGainedText = "1";
+        var promotion = _spearmen.AdvanceRolls.Single();
+        promotion.ManualRoll = "10";
+        promotion.SelectedPromotionCategoryLabel1 = promotion.SkillCategoryOptions[0];
+        promotion.SelectedPromotionCategoryLabel2 = promotion.SkillCategoryOptions[1];
+
+        vm.IncrementDismissCommand.Execute(_spearmen);
+        Assert.Equal(["Lances : 1 figurine(s) sur 2 renvoyée(s), leur équipement rejoint la réserve."], (await SaveAsync(vm, SaveStepName.Dismissals)).Sentences);
+
+        for (var i = 0; i < 2; i++) vm.IncrementDismissCommand.Execute(_spearmen);
+
+        Assert.Equal((2, "0/2"), (_spearmen.DismissCount, _spearmen.DismissLabel));
+        Assert.Equal(["Épée x2", "Dague x2"], vm.RecoveredDismissedEquipmentChips.Select(c => c.Name));
+        // Karl et le promu.
+        Assert.Equal("2/15", vm.RecruitmentRosterCountDisplay);
+        Assert.Equal(["Lances a été renvoyé, son équipement rejoint la réserve."], (await SaveAsync(vm, SaveStepName.Dismissals)).Sentences);
     }
 
     /// <summary>Francs-Tireurs et Dramatis Personae ont leur propre renvoi, un mort n'en a plus.</summary>

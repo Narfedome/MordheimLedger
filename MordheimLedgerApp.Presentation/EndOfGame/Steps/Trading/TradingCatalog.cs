@@ -15,9 +15,6 @@ public sealed record TradingCatalog(int WarbandArchetypeId, IReadOnlyList<Equipm
     /// <summary>Objets d'une liste d'équipement.</summary>
     public Func<int, Task<IReadOnlySet<int>>> GetListItemIdsAsync { get; init; } = _ => Task.FromResult<IReadOnlySet<int>>(new HashSet<int>());
 
-    /// <summary>Objets de toutes les listes de la bande, pour la recherche d'objet rare.</summary>
-    public Func<Task<HashSet<int>>> GetEquipmentListItemIdsAsync { get; init; } = () => Task.FromResult(new HashSet<int>());
-
     public Func<Task<IReadOnlyList<Spell>>> GetSpellsAsync { get; init; } = () => Task.FromResult<IReadOnlyList<Spell>>([]);
 
     public Func<Task<IReadOnlyList<MagicSchool>>> GetMagicSchoolsAsync { get; init; } = () => Task.FromResult<IReadOnlyList<MagicSchool>>([]);

@@ -51,19 +51,9 @@ public partial class EndOfGamePageViewModel : ITradingRoster
     {
         EquipmentListIdsByArchetypeId = _warriorArchetypesByOfficialId.Values.ToDictionary(a => a.Id, a => a.EquipmentListId),
         GetListItemIdsAsync = async listId => await _libraryService.GetEquipmentListItemIdsAsync(listId),
-        GetEquipmentListItemIdsAsync = GetWarbandEquipmentListItemIdsAsync,
         GetSpellsAsync = async () => await _libraryService.GetSpellsAsync(LocalizationService.Instance.Language),
         GetMagicSchoolsAsync = async () => await _libraryService.GetMagicSchoolsAsync(LocalizationService.Instance.Language),
     };
-
-    /// <summary>Objets des listes d'équipement de tous les types de guerriers de la bande, Héros qui cherche ou non.</summary>
-    private async Task<HashSet<int>> GetWarbandEquipmentListItemIdsAsync()
-    {
-        var itemIds = new HashSet<int>();
-        foreach (var listId in _warriorArchetypesByOfficialId.Values.Select(a => a.EquipmentListId).OfType<int>().Distinct())
-            itemIds.UnionWith(await _libraryService.GetEquipmentListItemIdsAsync(listId));
-        return itemIds;
-    }
 
     // --- ITradingRoster (provisoire, jusqu'à l'extraction du reste de l'assistant) ------------------------------------
 

@@ -557,12 +557,22 @@ public partial class TradingStepsViewModelTests
         Assert.Equal(-12, entry.FreeModifier);
     }
 
-    /// <summary>Le sélecteur propose les objets des listes de la bande et affiche le solde ; le matériau de la tuile est
+    /// <summary>Le sélecteur propose les objets des listes des types de guerriers de la bande et affiche le solde ; le matériau de la tuile est
     /// gardé.</summary>
     [Fact]
     public async Task SelectRareItem_KeepsTheTileMaterial()
     {
-        _catalog = _catalog with { GetEquipmentListItemIdsAsync = () => Task.FromResult(new HashSet<int> { 1, 2 }) };
+        _karl.Warrior.EquipmentListId = 62;
+        _catalog = _catalog with
+        {
+            EquipmentListIdsByArchetypeId = new Dictionary<int, int?> { [40] = 60, [41] = null, [42] = 61, [43] = 60 },
+            GetListItemIdsAsync = id => Task.FromResult<IReadOnlySet<int>>(id switch
+            {
+                60 => new HashSet<int> { 1, 2 },
+                61 => new HashSet<int> { 2, 3 },
+                _ => new HashSet<int> { 4 },
+            }),
+        };
         var vm = Open(treasury: 80);
         var entry = vm.RareItemSearchEntries[0];
 
@@ -575,7 +585,7 @@ public partial class TradingStepsViewModelTests
         Assert.Equal((Sword, Gromril), (entry.SelectedItem, entry.SelectedMaterial));
         var request = _dialogs.RareEquipmentRequests[0];
         Assert.Equal((1, 80), (request.WarbandArchetypeId, request.AvailableGold));
-        Assert.Equal([1, 2], request.AllowedItemIds.Order());
+        Assert.Equal([1, 2, 3], request.AllowedItemIds.Order());
         Assert.Equal([Sword], _dialogs.ShownDetails);
     }
 

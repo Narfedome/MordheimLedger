@@ -92,8 +92,11 @@ public sealed partial class TradingStepsViewModel
     [RelayCommand]
     private async Task SelectRareItem(RareItemSearchEntry entry)
     {
-        var picked = await Dialogs.PickRareEquipmentAsync(_catalog.WarbandArchetypeId, await _catalog.GetEquipmentListItemIdsAsync(),
-            RemainingTreasury);
+        var listItemIds = new HashSet<int>();
+        foreach (var listId in _catalog.EquipmentListIdsByArchetypeId.Values.OfType<int>().Distinct())
+            listItemIds.UnionWith(await _catalog.GetListItemIdsAsync(listId));
+
+        var picked = await Dialogs.PickRareEquipmentAsync(_catalog.WarbandArchetypeId, listItemIds, RemainingTreasury);
         if (picked is not { } result) return;
 
         // L'objet d'abord : le changer efface le matériau.

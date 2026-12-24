@@ -84,7 +84,7 @@ public partial class BeforeBattleItemEntry : ObservableObject
         WithoutEffect = withoutEffect;
         this.isChecked = isChecked || isLocked;
         if (item?.SingleUse is { } profile)
-            foreach (var modifier in profile.StatModifiers.Where(m => m.DiceSides is > 0))
+            foreach (var modifier in profile.StatModifiers.Where(m => SingleUseRules.BonusDie(m) is not null))
                 DiceModifiers.Add(new DiceModifierEntry(modifier, () => { OnPropertyChanged(nameof(ProfileText)); OnPropertyChanged(nameof(HasProfile)); }));
         if (weapons is not null) WeaponOptions.AddRange(weapons);
         selectedWeapon = WeaponOptions.FirstOrDefault();

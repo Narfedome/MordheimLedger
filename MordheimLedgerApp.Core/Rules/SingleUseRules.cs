@@ -25,16 +25,23 @@ public static class SingleUseRules
     public static bool IsPoisonable(EquipmentItem weapon) =>
         weapon.Category is EquipmentCategory.MeleeWeapon or EquipmentCategory.MissileWeapon;
 
+    /// <summary>Faces du dé d'un bonus (1D3 → 3), null = bonus fixe, ou dé hors bornes (ReceivedBounds).</summary>
+    public static int? BonusDie(GameStatModifier modifier) =>
+        modifier.DiceSides is { } sides && ReceivedBounds.IsDieSides(sides) ? sides : null;
+
     /// <summary>Bonus de la partie, dés lancés (rollDie(faces) → 1..faces). Un bonus nul n'est pas gardé.</summary>
     public static IReadOnlyList<RolledStatModifier> RollStatModifiers(SingleUseProfile profile, Func<int, int> rollDie) =>
         profile.StatModifiers
-            .Select(m => new RolledStatModifier(m.Field, m.Value + (m.DiceSides is { } sides and > 0 ? rollDie(sides) : 0)))
+            .Select(m => new RolledStatModifier(m.Field, ReceivedBounds.Amount(m.Value) + (BonusDie(m) is { } sides ? rollDie(sides) : 0)))
             .Where(m => m.Value != 0)
             .ToList();
 
-    /// <summary>Faces des dés de la table de conséquences (2D6 → (2, 6)), null = pas de jet après la bataille.</summary>
+    /// <summary>Faces des dés de la table de conséquences (2D6 → (2, 6)), null = pas de jet après la bataille, ou dés
+    /// hors bornes (ReceivedBounds).</summary>
     public static (int Count, int Sides)? AfterBattleDice(SingleUseProfile profile) =>
-        profile.AfterBattle.Count > 0 && profile.AfterBattleDiceCount is { } count and > 0 && profile.AfterBattleDiceSides is { } sides and > 0
+        profile.AfterBattle.Count > 0
+        && profile.AfterBattleDiceCount is { } count && ReceivedBounds.IsDiceCount(count)
+        && profile.AfterBattleDiceSides is { } sides && ReceivedBounds.IsDieSides(sides)
             ? (count, sides)
             : null;
 
@@ -55,7 +62,7 @@ public static class SingleUseRules
 
     /// <summary>Ligne impossible à obtenir avec ces dés (2D6 : 2 à 12) ou à l'envers (De > À) - message ambre.</summary>
     public static bool IsOutsideDice(AfterBattleOutcome outcome, int diceCount, int diceSides) =>
-        outcome.Min > outcome.Max || outcome.Min < diceCount || outcome.Max > diceCount * diceSides;
+        outcome.Min > outcome.Max || outcome.Min < diceCount || outcome.Max > (long)diceCount * diceSides;
 
     /// <summary>Objet qui peut être perdu parce que son porteur a été mis hors de combat (Habits de soie, si c'est le chef).</summary>
     public static bool IsAtRiskAfterOutOfAction(EquipmentItem item, bool carrierIsLeader) =>
@@ -65,7 +72,7 @@ public static class SingleUseRules
     public static bool IsLostAfterOutOfAction(EquipmentItem item, int roll) =>
         item.LostAfterOutOfActionOn is { } upTo && roll >= 1 && roll <= upTo;
 
-    /// <summary>Valeur d'une caractéristique pour la partie : profil + bonus de la partie.</summary>
+    /// <summary>Valeur d'une caractéristique pour la partie : profil + bonus de la partie, sans déborder d'un int.</summary>
     public static int GameValue(int baseValue, CharacteristicField field, IEnumerable<RolledStatModifier> modifiers) =>
-        baseValue + modifiers.Where(m => m.Field == field).Sum(m => m.Value);
+        (int)Math.Clamp(baseValue + modifiers.Where(m => m.Field == field).Sum(m => (long)m.Value), int.MinValue, int.MaxValue);
 }

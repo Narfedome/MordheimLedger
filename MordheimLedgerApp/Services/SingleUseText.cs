@@ -14,9 +14,10 @@ public static class SingleUseText
     /// <summary>« I +1D3 », « M +1 », « E −1 +1D6 ».</summary>
     public static string Modifier(GameStatModifier m)
     {
+        var die = SingleUseRules.BonusDie(m);
         var bits = new List<string>();
-        if (m.Value != 0 || m.DiceSides is not > 0) bits.Add($"{m.Value:+0;-0;+0}");
-        if (m.DiceSides is > 0) bits.Add($"+1D{m.DiceSides}");
+        if (m.Value != 0 || die is null) bits.Add($"{m.Value:+0;-0;+0}");
+        if (die is not null) bits.Add($"+1D{die}");
         return $"{Stat(m.Field)} {string.Join(" ", bits)}";
     }
 

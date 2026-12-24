@@ -7,7 +7,7 @@ public static class EffectValues
 {
     /// <summary>Bien au-delà du compteur du Codex (EffectHandling.NumericRange) : n'écarte qu'une valeur
     /// aberrante reçue par fichier ou QR, dont la somme avec d'autres déborderait d'un int.</summary>
-    private const int MaxAmount = 100;
+    internal const int MaxAmount = 100;
 
     /// <summary>"+2" / "-1" / "2" -> entier signé ; 0 si vide, illisible ou aberrant (MaxAmount).</summary>
     public static int ParseAmount(string? value) =>
@@ -39,10 +39,10 @@ public static class EffectValues
     }
 
     /// <summary>Prix après réduction, jamais sous le plancher (Marchandage : 1 CO) - ni au-dessus du prix
-    /// d'origine si celui-ci était déjà sous le plancher.</summary>
+    /// d'origine si celui-ci était déjà sous le plancher. Un plancher négatif vaut 0 : un achat ne rapporte pas d'or.</summary>
     public static int ApplyDiscount(int price, int discount, int? minimumPrice)
     {
-        var floor = minimumPrice ?? 0;
+        var floor = Math.Max(0, minimumPrice ?? 0);
         if (price <= floor) return price;
         return Math.Max(floor, price - Math.Max(0, discount));
     }

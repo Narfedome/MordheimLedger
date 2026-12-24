@@ -75,23 +75,33 @@ public sealed partial class TradingStepsViewModel
 
     /// <summary>Ce qui reste à vendre, relu à chaque ouverture du sélecteur : la réserve de cette étape (trouvailles, objets du
     /// scénario et équipement des renvoyés compris, achats exclus), puis l'équipement porté. Un renvoyé a déjà rendu le
-    /// sien à la réserve ; celui d'un mort ou d'un dépouillé est perdu. Un groupe ne vend que celui des figurines
-    /// encore là : ni les morts de la bataille, ni les renvoyés, ni le promu, parti avec le sien.</summary>
+    /// sien à la réserve ; celui d'un mort ou d'un dépouillé est perdu. Un groupe vend celui de toutes ses figurines
+    /// encore là (<see cref="ModelsLeft"/>).</summary>
     private IEnumerable<SellableEquipmentCandidate> SellableCandidates()
     {
         foreach (var line in Session.Draft(DraftStage.AfterSales).Reserve.Lines
                      .Where(l => l.Origin is not (ReserveLineOrigin.Purchase or ReserveLineOrigin.RarePurchase)))
             yield return new SellableEquipmentCandidate(line, Loc);
 
-        var headCounts = Session.Draft(DraftStage.AfterExperience).Warriors.ToDictionary(w => w.WarriorId, w => w.HeadCount);
-        foreach (var row in _rows.Where(r => !r.IsFullyDismissed && !r.IsDead && !r.LosesAllEquipment))
+        var draft = Session.Draft(DraftStage.AfterExploration);
+        foreach (var row in _rows.Where(r => !r.LosesAllEquipment))
         {
-            var modelsLeft = headCounts[row.Warrior.Id] - row.EffectiveDismissCount;
+            var modelsLeft = ModelsLeft(row, draft);
             if (modelsLeft <= 0) continue;
             foreach (var equipment in row.Warrior.Equipment)
                 if (equipment.Quantity - SoldQuantity(equipment) is > 0 and var left)
                     yield return new SellableEquipmentCandidate(equipment, row.Warrior.Name, left, modelsLeft, Loc);
         }
+    }
+
+    /// <summary>Figurines qui porteront l'équipement de cette ligne à Terminer. Un groupe a perdu ses morts et son promu, et gagné
+    /// ceux que l'Exploration ou les captifs lui amènent : il peut survivre par eux seuls. Le brouillon ne retire pas les
+    /// renvoyés de l'effectif.</summary>
+    private static int ModelsLeft(WarriorOutcomeRow row, WarbandDraft afterExploration)
+    {
+        if (row.Warrior.IsHero) return row.IsDead || row.IsFullyDismissed ? 0 : 1;
+        var group = afterExploration.Warriors.Single(w => w.WarriorId == row.Warrior.Id);
+        return group.Status == WarriorStatus.Dead ? 0 : group.HeadCount - row.EffectiveDismissCount;
     }
 
     /// <summary>Exemplaires (par modèle) de cette ligne portée déjà vendus.</summary>
@@ -121,9 +131,12 @@ public sealed partial class TradingStepsViewModel
     }
 
     /// <summary>Guerriers encore là. Un Dramatis Persona n'utilise que son propre équipement.</summary>
-    private List<EquipmentCarrier> RosterCarriers() =>
-        _rows.Where(r => !r.IsDead && !r.IsFullyDismissed && !r.Warrior.IsDramatisPersona)
+    private List<EquipmentCarrier> RosterCarriers()
+    {
+        var draft = Session.Draft(DraftStage.AfterExploration);
+        return _rows.Where(r => ModelsLeft(r, draft) > 0 && !r.Warrior.IsDramatisPersona)
             .Select(r => new EquipmentCarrier(r.Warrior, EquipmentListItemIdsFor(r.Warrior))).ToList();
+    }
 
     // --- Brouillon ---------------------------------------------------------------------------------------------------
 

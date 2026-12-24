@@ -238,6 +238,44 @@ public partial class TradingStepsViewModelTests
         Assert.Equal(("Épée × 2", 10), (vm.PendingSales[0].SoldLabel, vm.PendingSales[0].SellPrice));
     }
 
+    /// <summary>L'Exploration ajoute des figurines aux Lanciers (prisonnier équipé, captif devenu Zombie).</summary>
+    private void JoinSpearmen(int count) => _session.Register(new DelegateDraftContributor(DraftStage.AfterExploration,
+        draft => draft.UpdateWarrior(Spearmen.Warrior.Id, w => w with { HeadCount = w.HeadCount + count })));
+
+    /// <summary>Quatre figurines, un mort, un prisonnier équipé : quatre épées partent, quatre sont payées.</summary>
+    [Fact]
+    public void Sale_HenchmanGroup_CountsThePrisonerWhoJoined()
+    {
+        SetSpearmenCount(4);
+        Carry(Spearmen, 73, Sword);
+        var vm = Open(100);
+        Spearmen.OutOfActionCount = 1;
+        Spearmen.FigureInjuryRolls[0].ManualRoll = "1";
+        JoinSpearmen(1);
+
+        Sell(vm, "Épée", 1);
+
+        Assert.Equal(("Épée × 4", 20), (vm.PendingSales[0].SoldLabel, vm.PendingSales[0].SellPrice));
+    }
+
+    /// <summary>Tous les anciens renvoyés : le groupe survit avec son prisonnier, qui peut porter et vendre.</summary>
+    [Fact]
+    public void Sale_HenchmanGroup_OnlyThePrisonerLeft()
+    {
+        SetSpearmenCount(2);
+        Carry(Spearmen, 73, Sword);
+        var vm = Open(100);
+        Spearmen.DismissCount = 2;
+        JoinSpearmen(1);
+
+        Buy(vm);
+        Sell(vm, "Épée", 1);
+
+        Assert.Equal(["Karl", "Otto", "Lanciers"], _dialogs.PurchaseRequests[0].Carriers.Select(c => c.Warrior.Name));
+        Assert.Equal(["Épée"], vm.PendingSales.Select(s => s.SoldLabel));
+        Assert.Equal(5, vm.PendingSalesTotal);
+    }
+
     /// <summary>Un mort et un renvoyé dans un groupe de deux : plus personne pour vendre, le reste de la bande si.</summary>
     [Fact]
     public void Sale_HenchmanGroup_NobodyLeft_NotOffered()

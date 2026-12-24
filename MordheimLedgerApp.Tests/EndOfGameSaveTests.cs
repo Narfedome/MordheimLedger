@@ -12,6 +12,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Presentation.Text;
 using MordheimLedgerApp.Tests.Presentation;
@@ -765,11 +766,12 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
     /// groupes de 2) : dice est le jet d'Exploration, lu dans la table officielle, decide pose les choix de l'étape Résultat et
     /// de la vente. prepare complète la bande avant l'ouverture, warbandOfficialId fait passer la bande pour une autre
     /// (branches réservées). decideCaptives pose les décisions sur les captifs ; henchmen, les groupes qu'un captif tué peut
-    /// rejoindre, par défaut ceux de la page : sans les groupes anéantis dans la bataille. L'enregistrement passe par les
-    /// étapes des deux groupes et par la réserve.</summary>
+    /// rejoindre, par défaut ceux de la page : sans les groupes anéantis dans la bataille. trade achète et vend. L'enregistrement passe par les
+    /// étapes des trois groupes et par la réserve.</summary>
     private async Task<ExplorationSaved> SaveExplorationAsync(int[] dice, Action<ExplorationStepsViewModel, IReadOnlyList<WarriorOutcomeRow>> decide,
         Func<Warband, Task>? prepare = null, string warbandOfficialId = "warband.reiklanders", FakeExplorationRoster? roster = null,
-        Action<InjuryStepsViewModel>? decideCaptives = null, Func<IReadOnlyList<WarriorOutcomeRow>, IEnumerable<Warrior>>? henchmen = null)
+        Action<InjuryStepsViewModel>? decideCaptives = null, Func<IReadOnlyList<WarriorOutcomeRow>, IEnumerable<Warrior>>? henchmen = null,
+        Action<TradingStepsViewModel>? trade = null)
     {
         var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
         if (prepare is not null) await prepare(warband);
@@ -798,15 +800,21 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
             });
         foreach (var contributor in exploration.Contributors.Append(exploration.ReserveItemsContributor).Concat(injuries.Contributors))
             session.Register(contributor);
+        var postBattleTrading = new PostBattleTradingService(fixture.Warbands);
+        var trading = new TradingStepsViewModel(session, AppText.Instance, _tradingDialogs, postBattleTrading,
+            new SpellLearningService(fixture.Warbands), new RosterChangeService(fixture.Warbands));
+        foreach (var contributor in trading.EquipmentContributors) session.Register(contributor);
+        trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, equipment, []), new FakeTradingRoster());
         exploration.PrepareRollStep();
         while (exploration.ExplorationDice.Count < dice.Length) exploration.IncrementExplorationDiceCommand.Execute(null);
         for (var i = 0; i < dice.Length; i++) exploration.ExplorationDice[i].ManualRoll = dice[i].ToString();
 
         decide(exploration, rows);
         decideCaptives?.Invoke(injuries);
+        trade?.Invoke(trading);
 
-        var steps = AllSteps([.. exploration.SaveSteps, .. injuries.SaveSteps,
-            ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)]);
+        var steps = AllSteps([.. exploration.SaveSteps, .. injuries.SaveSteps, .. trading.SaveSteps,
+            ReserveSaveStep.Create(postBattleTrading, session.Opening)]);
         var finalDraft = session.Draft(DraftStage.Final);
         var context = new SaveContext { Language = Language, FinalDraft = finalDraft };
 
@@ -1022,6 +1030,33 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
         Assert.Equal(history, result.Sentences);
         Assert.Equal(3, result.Warriors.Single(w => w.Name == "Warriors").HeadCount);
         Assert.Equal(result.Opening.Treasury + 8 - 12, result.Saved.Treasury);
+    });
+
+    /// <summary>Quatre Guerriers dont un meurt, un prisonnier équipé les rejoint (12 CO, 8 CO d'escorte) : les quatre haches
+    /// vendues ensuite sont payées 2 CO chacune.</summary>
+    [Fact]
+    public Task EquippedPrisoner_ThenGroupSale_EveryAxePaid() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([3, 3, 3], (exploration, rows) =>
+        {
+            var group = rows.Single(r => r.Warrior.Name == "Warriors");
+            group.OutOfActionCount = 1;
+            group.FigureInjuryRolls[0].ManualRoll = "1";
+            exploration.ExplorationGoldAmount = "8";
+            exploration.SelectedEquippedHenchmanGroupOption = exploration.EquippedHenchmanGroupOptions.Single(o => o.Group == group);
+        }, async warband =>
+        {
+            var group = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.Name == "Warriors");
+            group.HeadCount = 4;
+            await fixture.Warbands.SaveWarriorAsync(group);
+        }, trade: trading => Sell(trading, "Warriors", "Axe", 1));
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal("Axe × 4 sold for 8 gc.", result.Sentences[^1]);
+        Assert.Equal(result.Opening.Treasury + 8 - 12 + 8, result.Saved.Treasury);
+        var saved = result.Warriors.Single(w => w.Name == "Warriors");
+        Assert.Equal(4, saved.HeadCount);
+        Assert.Equal(["Dagger", "Shield"], saved.Equipment.Select(e => e.NameDisplay).Order());
     });
 
     /// <summary>Une Faveur Rendue (6, 6, 6) : l'Ogre rejoint la bande gratuitement, avec le lot choisi (deux Épées), sa solde

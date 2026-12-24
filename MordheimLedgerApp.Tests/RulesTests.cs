@@ -1875,6 +1875,17 @@ public class RulesTests
         Assert.Equal(2, RareItemSearchBonus.EffectiveBonus(warrior));
     }
 
+    /// <summary>Un bonus aberrant (fichier ou QR reçu) est ignoré au lieu de faire déborder la somme.</summary>
+    [Fact]
+    public void RareItemSearchBonus_AberrantValues_AreIgnored()
+    {
+        EquipmentItem Gem(int bonus) => new() { GrantsRareItemSearchBonus = bonus };
+        Assert.Equal(1, RareItemSearchBonus.EffectiveBonus(WarriorWith([], Gem(int.MaxValue), Gem(int.MaxValue), Gem(1))));
+        Assert.Equal(1, RareItemSearchBonus.EffectiveBonus(WarriorWith([], Gem(int.MinValue), Gem(int.MinValue), Gem(1))));
+        Assert.Equal(100, RareItemSearchBonus.EffectiveBonus(WarriorWith([], Gem(100), Gem(101))));
+        Assert.Equal(-100, RareItemSearchBonus.EffectiveBonus(WarriorWith([], Gem(-100), Gem(-101))));
+    }
+
     // --- ExplorationDiceBonus --------------------------------------------------------------------
 
     [Fact]
@@ -1899,6 +1910,15 @@ public class RulesTests
         var bearer = WarriorWith([], eye);
         var other = WarriorWith([], new EquipmentItem { Id = 2 });
         Assert.Equal(1, ExplorationDiceBonus.EffectiveBonusDice([bearer, other]));
+    }
+
+    [Fact]
+    public void ExplorationDiceBonus_AberrantValues_AreIgnored()
+    {
+        EquipmentItem Eye(int dice) => new() { GrantsBonusExplorationDice = dice };
+        Assert.Equal(1, ExplorationDiceBonus.EffectiveBonusDice(
+            [WarriorWith([], Eye(int.MaxValue), Eye(1)), WarriorWith([], Eye(int.MaxValue))]));
+        Assert.Equal(1, ExplorationDiceBonus.EffectiveBonusDice([WarriorWith([], Eye(int.MinValue), Eye(int.MinValue), Eye(1))]));
     }
 
     // --- MagicalArtefactTable ---------------------------------------------------------------------
@@ -2217,6 +2237,32 @@ public class RulesTests
         Assert.False(ledger.IsTakenByOther("pick:2", "haggle:ulrike"));
     }
 
+    /// <summary>Le même objet sur deux lignes, ou une compétence reçue en double : chaque exemplaire a sa propre
+    /// clé (les étapes indexent leurs lignes dessus), la même d'un appel à l'autre.</summary>
+    [Fact]
+    public void Resolver_SameSourceTwice_KeepsBothWithDistinctStableKeys()
+    {
+        var gem = new EquipmentItem { Id = 4, GrantsRareItemSearchBonus = 1 };
+        var streetwise = new Skill { Id = 9, Effects = [new SkillEffect { Moment = EffectMoment.RareItemSearch, Kind = EffectKind.Modifier, Value = "+2" }] };
+        var warrior = WarriorWith([], gem, gem);
+        warrior.Skills.Add(new WarriorSkill { Item = streetwise });
+        warrior.Skills.Add(new WarriorSkill { Item = streetwise });
+        List<string> Keys() => RuleEffectResolver.For(EffectMoment.RareItemSearch, new EffectSubject(warrior)).Select(e => e.Key).ToList();
+
+        var keys = Keys();
+
+        Assert.Equal(4, keys.Count);
+        Assert.Equal(4, keys.Distinct().Count());
+        Assert.Equal(keys, Keys());
+    }
+
+    [Theory]
+    [InlineData(int.MaxValue)]
+    [InlineData(int.MinValue)]
+    public void Resolver_AberrantItemBonus_IsNotOffered(int bonus) =>
+        Assert.Empty(RuleEffectResolver.EquipmentEffects(
+            new EquipmentItem { GrantsRareItemSearchBonus = bonus, GrantsBonusExplorationDice = bonus }));
+
     // --- EffectValues -------------------------------------------------------------------------------
 
     [Theory]
@@ -2225,6 +2271,9 @@ public class RulesTests
     [InlineData(1, 6, 1, 1)]
     [InlineData(0, 6, 1, 0)]
     [InlineData(10, 3, null, 7)]
+    [InlineData(5, 10, -500, 0)] // plancher négatif reçu : jamais de prix négatif, qui créditerait de l'or
+    [InlineData(5, 3, int.MinValue, 2)]
+    [InlineData(5, int.MaxValue, 1, 1)]
     public void ApplyDiscount_NeverGoesBelowTheFloor(int price, int discount, int? minimum, int expected) =>
         Assert.Equal(expected, EffectValues.ApplyDiscount(price, discount, minimum));
 
@@ -2840,6 +2889,57 @@ public class RulesTests
         noDice.AfterBattleDiceCount = 0;
         Assert.Null(SingleUseRules.AfterBattleDice(noDice));
     }
+
+    /// <summary>Des dés démesurés (fichier ou QR reçu) sont refusés comme une table illisible : le bouton dé
+    /// bouclerait deux milliards de fois, ou Random.Next lèverait.</summary>
+    [Theory]
+    [InlineData(100, 100, true)]
+    [InlineData(101, 6, false)]
+    [InlineData(2, 101, false)]
+    [InlineData(int.MaxValue, 6, false)]
+    [InlineData(2, int.MaxValue, false)]
+    public void SingleUse_AfterBattleDice_RefusesAberrantDice(int count, int sides, bool accepted)
+    {
+        var profile = CrimsonShade();
+        profile.AfterBattleDiceCount = count;
+        profile.AfterBattleDiceSides = sides;
+        Assert.Equal(accepted ? (count, sides) : null, SingleUseRules.AfterBattleDice(profile));
+    }
+
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(101, false)]
+    [InlineData(int.MaxValue, false)]
+    [InlineData(-3, false)]
+    public void SingleUse_AberrantBonusDie_IsNotRolled(int sides, bool rolled)
+    {
+        var asked = new List<int>();
+        var profile = new SingleUseProfile { StatModifiers = { new GameStatModifier { Field = CharacteristicField.Strength, Value = 1, DiceSides = sides } } };
+
+        var modifiers = SingleUseRules.RollStatModifiers(profile, s => { asked.Add(s); return 2; });
+
+        Assert.Equal(rolled ? [sides] : [], asked);
+        Assert.Equal([new RolledStatModifier(CharacteristicField.Strength, rolled ? 3 : 1)], modifiers);
+    }
+
+    [Fact]
+    public void SingleUse_AberrantFixedBonus_IsIgnored() =>
+        Assert.Empty(SingleUseRules.RollStatModifiers(
+            new SingleUseProfile { StatModifiers = { new GameStatModifier { Field = CharacteristicField.Strength, Value = int.MaxValue } } }, _ => 1));
+
+    /// <summary>Somme affichée sur la carte du guerrier : bornée, jamais d'exception.</summary>
+    [Theory]
+    [InlineData(int.MaxValue)]
+    [InlineData(int.MinValue)]
+    public void SingleUse_GameValue_NeverOverflows(int bonus)
+    {
+        var modifier = new RolledStatModifier(CharacteristicField.Strength, bonus);
+        Assert.Equal(bonus, SingleUseRules.GameValue(3, CharacteristicField.Strength, [modifier, modifier]));
+    }
+
+    [Fact]
+    public void SingleUse_RangeOutsideDice_DoesNotOverflow() =>
+        Assert.False(SingleUseRules.IsOutsideDice(Range(1_000_000_000, 1_000_000_001), 1_000_000_000, 3));
 
     [Theory]
     [InlineData(null, new int[0])]

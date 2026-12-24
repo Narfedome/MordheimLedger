@@ -31,6 +31,8 @@ public partial class AfterBattleRollEntry : ObservableObject
 {
     private readonly Func<AfterBattleOutcome, string?> _ruleName;
 
+    /// <summary>GameItemUse.Id : un guerrier peut avoir pris deux fois le même objet.</summary>
+    public int UseId { get; }
     public Warrior Warrior { get; }
     public EquipmentItem Item { get; }
     public int DiceCount { get; }
@@ -44,8 +46,9 @@ public partial class AfterBattleRollEntry : ObservableObject
     [NotifyPropertyChangedFor(nameof(Outcome), nameof(ResultText), nameof(HasResult))]
     private string roll = string.Empty;
 
-    public AfterBattleRollEntry(Warrior warrior, EquipmentItem item, int diceCount, int diceSides, Func<AfterBattleOutcome, string?> ruleName)
+    public AfterBattleRollEntry(int useId, Warrior warrior, EquipmentItem item, int diceCount, int diceSides, Func<AfterBattleOutcome, string?> ruleName)
     {
+        UseId = useId;
         Warrior = warrior;
         Item = item;
         DiceCount = diceCount;

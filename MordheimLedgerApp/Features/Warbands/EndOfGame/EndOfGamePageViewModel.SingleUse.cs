@@ -75,15 +75,15 @@ public partial class EndOfGamePageViewModel
     {
         var catalog = _localizedEquipmentCatalog.ToDictionary(i => i.Id);
         var warriors = _allActiveWarriorRows.Select(r => r.Warrior).Where(w => !IsDeadThisBattle(w)).ToDictionary(w => w.Id);
-        var previous = AfterBattleRolls.ToDictionary(e => (e.Warrior.Id, e.Item.Id), e => e.Roll);
+        var previous = AfterBattleRolls.ToDictionary(e => e.UseId, e => e.Roll);
         AfterBattleRolls.Clear();
         foreach (var use in _gameItemUses.Where(u => !u.WithoutEffect))
         {
             if (use.WarriorId is not { } warriorId || !warriors.TryGetValue(warriorId, out var warrior)) continue;
             if (!catalog.TryGetValue(use.EquipmentItemId, out var item) || item.SingleUse is null) continue;
             if (SingleUseRules.AfterBattleDice(item.SingleUse) is not { } dice) continue;
-            var entry = new AfterBattleRollEntry(warrior, item, dice.Count, dice.Sides, RuleName);
-            if (previous.TryGetValue((warrior.Id, item.Id), out var roll)) entry.Roll = roll;
+            var entry = new AfterBattleRollEntry(use.Id, warrior, item, dice.Count, dice.Sides, RuleName);
+            if (previous.TryGetValue(use.Id, out var roll)) entry.Roll = roll;
             AfterBattleRolls.Add(entry);
         }
         OnPropertyChanged(nameof(HasAfterBattleRolls));

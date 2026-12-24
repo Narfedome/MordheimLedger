@@ -251,3 +251,6 @@ Tâche 18b : mineur : bénédiction perdue par la réserve ou une recrue ; objet
 Tâche 18b : mineur : un vétéran paie l'équipement que son groupe vient de vendre (préexistant, tranche 10).
 Tâche 18b : tour de correction 1/3 (1 traité, 0 ouvert, commits 9b478a1..187c4b9)
 Tâche 18b : terminée (commits 6a0f898..187c4b9, revue nette)
+Tâche 19 : mineur (Jugement) : HasBonus, BonusDisplay et HasHaggleRows (RareItemSearchEntry) ne sont lus que par des tests ; retirés avec les corrections de la revue de tranche.
+Tâche 19 : mineur (Jugement) : StepLabel de la page notifié sans lecteur, dans plusieurs partials. Décision : reporté à la tranche 11, qui défait la page, parce qu'il ne gêne rien. Si c'est faux : une propriété morte de plus pendant deux tranches.
+Tâche 19 : terminée (commits 187c4b9..965bf0d, 2 constats notés)

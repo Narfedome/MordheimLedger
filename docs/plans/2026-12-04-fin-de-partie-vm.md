@@ -525,8 +525,8 @@ revenant), Réallouer (annulé en revenant), Grimoire, Marchandage, comme avant.
 **Fichiers :** `Steps/RareItemsStepView.xaml`, `RareItemPurchaseStepView.xaml`, `EquipmentTradingStepView.xaml`,
 `EquipmentReallocationStepView.xaml`, `TomeOfMagicStepView.xaml`, `SellEquipmentSelectorPage.xaml` ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `Trading_SavedEqualsFinalDraft`** (achat d'un objet rare marchandé, vente, Réallouer d'un Héros vers la réserve) ; `Differences` vide.
-- [ ] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
+- [x] **Étape 1 : test `Trading_SavedEqualsFinalDraft`** (achat d'un objet rare marchandé, vente, Réallouer d'un Héros vers la réserve) ; `Differences` vide.
+- [x] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
 
 ---
 

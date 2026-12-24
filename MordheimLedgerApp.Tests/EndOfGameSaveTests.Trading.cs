@@ -531,8 +531,7 @@ public partial class EndOfGameSaveTests
         ];
         Assert.Equal(history, result.Sentences);
         Assert.Equal((504, 2), (result.Saved.Treasury, result.Saved.Wyrdstone));
-        Assert.Equal([("Bow", 2), ("Lucky Charm", 1), ("Sword", 1)],
-            result.Saved.Reserve.GroupBy(l => l.Item.Name).Select(g => (g.Key, g.Sum(l => l.Quantity))).Order());
+        Assert.Equal([("Bow", 2), ("Lucky Charm", 1), ("Sword", 1)], ReserveOf(result));
         Assert.Equal(["Bow", "Dagger", "Light Armour", "Sword"], CarriedBy(result, "Gunther Hassel"));
         Assert.Equal(["Dagger", "Double-handed weapon", "Sword"], CarriedBy(result, "Ulrike Brandt"));
         // Perdu pour la bande, mais gardé sur la fiche du mort (Mentions honorables).

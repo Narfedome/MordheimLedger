@@ -38,7 +38,7 @@ public partial class EndOfGameSaveTests
         // Renfort 25 + 5 + 5 (sa dague vient de Klaus), Champion 35 + 5, Bretteurs 2 × (35 + 5).
         Assert.Equal((345, 345), (result.FinalDraft.Treasury, result.Saved.Treasury));
         Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
-        Assert.Equal([("Spear", 1), ("Sword", 3)], result.Saved.Reserve.GroupBy(l => l.Item.Name).Select(g => (g.Key, g.Sum(l => l.Quantity))).Order());
+        Assert.Equal([("Spear", 1), ("Sword", 3)], ReserveOf(result));
         string[] history =
         [
             "Veterans available today to reinforce Henchman groups: 9 XP (doesn't carry over).",
@@ -273,8 +273,7 @@ public partial class EndOfGameSaveTests
         var result = await FinishAsync(game);
 
         Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
-        Assert.Equal([("Axe", 2), ("Dagger", 2), ("Shield", 2), ("Sword", 4)],
-            result.Saved.Reserve.GroupBy(l => l.Item.Name).Select(g => (g.Key, g.Sum(l => l.Quantity))).Order());
+        Assert.Equal([("Axe", 2), ("Dagger", 2), ("Shield", 2), ("Sword", 4)], ReserveOf(result));
         Assert.Equal((WarriorStatus.Retired, WarriorStatus.Active),
             (result.Warriors.Single(w => w.Name == "Warriors").Status, result.Warriors.Single(w => w.Name == "Otto").Status));
         Assert.Equal(["Axe", "Dagger", "Shield"], CarriedBy(result, "Otto"));

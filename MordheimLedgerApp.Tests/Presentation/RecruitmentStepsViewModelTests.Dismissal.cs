@@ -158,10 +158,7 @@ public partial class RecruitmentStepsViewModelTests
         _spearmen.Warrior.Experience = 1;
         var vm = Open();
         _spearmen.ExperienceGainedText = "1";
-        var promotion = _spearmen.AdvanceRolls.Single();
-        promotion.ManualRoll = "10";
-        promotion.SelectedPromotionCategoryLabel1 = promotion.SkillCategoryOptions[0];
-        promotion.SelectedPromotionCategoryLabel2 = promotion.SkillCategoryOptions[1];
+        WarriorOutcomeRowTests.Promote(_spearmen.AdvanceRolls.Single());
 
         vm.IncrementDismissCommand.Execute(_spearmen);
         Assert.Equal(["Lances : 1 figurine(s) sur 2 renvoyée(s), leur équipement rejoint la réserve."], (await SaveAsync(vm, SaveStepName.Dismissals)).Sentences);

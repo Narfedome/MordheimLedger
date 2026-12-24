@@ -991,7 +991,7 @@ public class WarriorOutcomeRowTests
         Assert.False(row.CanBeDismissed);
     }
 
-    private static void Promote(AdvanceRollEntry advance)
+    internal static void Promote(AdvanceRollEntry advance)
     {
         advance.ManualRoll = "10";
         advance.SelectedPromotionCategoryLabel1 = advance.SkillCategoryOptions[0];

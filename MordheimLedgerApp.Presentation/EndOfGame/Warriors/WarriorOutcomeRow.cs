@@ -164,8 +164,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// during the post-battle sequence... transfer the warrior's weapons and gear to your stash and then
     /// dismiss him") - toujours 0 ou 1 pour un Héros, jusqu'à HeadCount pour un groupe d'Hommes de main
     /// (renvoi partiel supporté, même mécanique que le stepper de Recrutement des vétérans). Son
-    /// équipement rejoint la réserve à Terminer (voir WarbandDetailViewModel.EndOfGame.
-    /// ApplyDismissalsAsync), jamais perdu.</summary>
+    /// équipement rejoint la réserve à Terminer (voir RecruitmentStepsViewModel.
+    /// Dismissal), jamais perdu.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDismissed))]
     [NotifyPropertyChangedFor(nameof(DismissLabel))]
@@ -189,7 +189,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     public string DismissLabel => $"{SurvivingHeadCount - EffectiveDismissCount}/{SurvivingHeadCount}";
 
     /// <summary>True quand TOUTES les figurines restantes sont renvoyées - déclenche WarriorStatus.
-    /// Retired à Terminer plutôt qu'une simple réduction de HeadCount (voir ApplyDismissalsAsync).</summary>
+    /// Retired à Terminer plutôt qu'une simple réduction de HeadCount (voir IRosterChangeService.DismissAsync).</summary>
     public bool IsFullyDismissed => EffectiveDismissCount > 0 && EffectiveDismissCount >= SurvivingHeadCount;
 
     /// <summary>Éligible à l'étape Renvoyer - jamais un Franc-Tireur/Dramatis Persona (déjà leur propre

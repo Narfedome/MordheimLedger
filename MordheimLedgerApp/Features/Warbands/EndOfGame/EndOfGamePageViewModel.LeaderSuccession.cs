@@ -27,7 +27,7 @@ public partial class EndOfGamePageViewModel
     private bool archiveWarbandAtFinish;
 
     private IReadOnlyDictionary<int, WarriorArchetype> WarriorArchetypesById =>
-        RecruitRows.Select(r => r.Archetype).DistinctBy(a => a.Id).ToDictionary(a => a.Id);
+        Recruitment.RecruitRows.Select(r => r.Archetype).DistinctBy(a => a.Id).ToDictionary(a => a.Id);
 
     private WarriorArchetype? ArchetypeOf(Warrior warrior) =>
         warrior.WarriorArchetypeId is { } id ? WarriorArchetypesById.GetValueOrDefault(id) : null;
@@ -37,12 +37,12 @@ public partial class EndOfGamePageViewModel
 
     /// <summary>L'étape s'affiche si la bande a un type Chef mais plus de chef vivant après cette partie.</summary>
     private bool NeedsLeaderSuccession => LeaderSuccessionRules.NeedsSuccession(
-        warbandHasLeaderType: RecruitRows.Any(r => r.Archetype.IsLeader),
+        warbandHasLeaderType: Recruitment.RecruitRows.Any(r => r.Archetype.IsLeader),
         hasSurvivingLeader: SurvivingLeader is not null,
         leaderDiedThisGame: LeaderDeadThisBattle is not null,
         rosterHadLeader: _allActiveWarriorRows.Any(r => r.Warrior.IsLeader));
 
-    private bool RequiresDesignatedSuccessor => RecruitRows.Any(r => r.Archetype.IsDesignatedSuccessor);
+    private bool RequiresDesignatedSuccessor => Recruitment.RecruitRows.Any(r => r.Archetype.IsDesignatedSuccessor);
 
     /// <summary>Reconstruit les candidats et la proposition à chaque arrivée sur l'étape (une mort ou une promotion a pu
     /// changer entre-temps) ; le choix du joueur est gardé tant que son Héros est toujours candidat.</summary>
@@ -174,7 +174,7 @@ public partial class EndOfGamePageViewModel
     public string LeaderCollapseText => _leaderProposal?.Kind switch
     {
         SuccessionKind.NoDesignatedSuccessor => string.Format(Loc["LeaderSuccessionCollapseFormat"],
-            RecruitRows.Select(r => r.Archetype).FirstOrDefault(a => a.IsDesignatedSuccessor)?.Name ?? string.Empty),
+            Recruitment.RecruitRows.Select(r => r.Archetype).FirstOrDefault(a => a.IsDesignatedSuccessor)?.Name ?? string.Empty),
         SuccessionKind.NoCandidate => Loc["LeaderSuccessionNoCandidate"],
         _ => string.Empty
     };
@@ -199,7 +199,7 @@ public partial class EndOfGamePageViewModel
             var gains = new List<string> { Loc["LeaderRuleName"] };
             if (SuccessorLearnsMagicFor(chosen.Warrior))
             {
-                gains.AddRange(_recruitableWarbandArchetype.MagicSchools.Select(s => s.Name));
+                gains.AddRange(Recruitment.WarbandArchetype.MagicSchools.Select(s => s.Name));
                 return string.Format(Loc["LeaderSuccessionGainsMagicFormat"], chosen.Name, string.Join(", ", gains));
             }
             return string.Format(Loc["LeaderSuccessionGainsFormat"], chosen.Name, string.Join(", ", gains));
@@ -210,7 +210,7 @@ public partial class EndOfGamePageViewModel
     {
         get
         {
-            var leaderType = RecruitRows.Select(r => r.Archetype).FirstOrDefault(a => a.IsLeader);
+            var leaderType = Recruitment.RecruitRows.Select(r => r.Archetype).FirstOrDefault(a => a.IsLeader);
             if (leaderType is null) return string.Empty;
             return leaderType.CanBeRehiredAfterDeath
                 ? string.Format(Loc["LeaderSuccessionRehireNoteFormat"], leaderType.Name)
@@ -219,7 +219,7 @@ public partial class EndOfGamePageViewModel
     }
 
     private bool SuccessorLearnsMagicFor(Warrior warrior) => LeaderSuccessionRules.SuccessorLearnsMagic(
-        _recruitableWarbandArchetype.SuccessorLearnsMagic, _recruitableWarbandArchetype.MagicSchools.Count > 0,
+        Recruitment.WarbandArchetype.SuccessorLearnsMagic, Recruitment.WarbandArchetype.MagicSchools.Count > 0,
         ArchetypeOf(warrior)?.IsSpellcaster == true, warrior.CastsAsSuccessor);
 
     /// <summary>Message ambre de l'étape Recrutement des Héros quand un type Chef est recruté : le livre l'interdit,
@@ -228,7 +228,7 @@ public partial class EndOfGamePageViewModel
     {
         get
         {
-            var row = RecruitedHeroRows.FirstOrDefault(r => r.Archetype.IsLeader);
+            var row = Recruitment.RecruitedHeroRows.FirstOrDefault(r => r.Archetype.IsLeader);
             if (row is null) return string.Empty;
             return LeaderSuccessionRules.RecruitmentNotice(true, row.Archetype.CanBeRehiredAfterDeath, LeaderDeadThisBattle is not null) switch
             {
@@ -246,7 +246,7 @@ public partial class EndOfGamePageViewModel
     {
         get
         {
-            var row = RecruitedHeroRows.FirstOrDefault(r => r.Archetype.IsLeader && r.Archetype.CanBeRehiredAfterDeath);
+            var row = Recruitment.RecruitedHeroRows.FirstOrDefault(r => r.Archetype.IsLeader && r.Archetype.CanBeRehiredAfterDeath);
             if (row is null || LeaderDeadThisBattle is not null) return string.Empty;
             var acting = SurvivingLeader?.Warrior.Name;
             return acting is null ? string.Empty : string.Format(Loc["RecruitLeaderReplacesActingFormat"], row.Archetype.Name, acting);
@@ -283,9 +283,9 @@ public partial class EndOfGamePageViewModel
     /// place perd la règle Chef. Relu en base, une fois toutes les autres écritures faites.</summary>
     private async Task ApplyRehiredLeaderAsync(string language, List<string> sentences)
     {
-        if (Warband is null || !RecruitedHeroRows.Any(r => r.Archetype.IsLeader)) return;
+        if (Warband is null || !Recruitment.RecruitedHeroRows.Any(r => r.Archetype.IsLeader)) return;
         var warriors = await _warbandService.GetWarriorsAsync(Warband.Id, language);
-        var leaderArchetypeIds = RecruitRows.Select(r => r.Archetype).Where(a => a.IsLeader).Select(a => a.Id).ToHashSet();
+        var leaderArchetypeIds = Recruitment.RecruitRows.Select(r => r.Archetype).Where(a => a.IsLeader).Select(a => a.Id).ToHashSet();
         if (LeaderSuccessionRules.RehiredLeaderToKeep(warriors, leaderArchetypeIds) is not { } newest) return;
         await LeaderSuccession.ApplyRehiredLeaderAsync(warriors.Where(w => w.IsLeader).ToList(), newest);
         sentences.Add(string.Format(Loc["HistoryNewLeaderSentence"], newest.Name));

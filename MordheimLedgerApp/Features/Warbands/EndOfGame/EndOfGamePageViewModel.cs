@@ -6,7 +6,6 @@ using MordheimLedgerApp.Components.Dialogs;
 using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
-using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 
@@ -18,6 +17,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Presentation.Warbands.Recruits;
@@ -59,12 +59,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
 {
     private readonly PostBattleServices _services;
     private readonly IEndOfGameDialogs _dialogs;
-    private readonly IMutationPickerService _mutationPicker;
     private readonly IDetailDialogService _detailDialogs;
     private readonly ILibraryReader _libraryService;
     private readonly IWarbandService _warbandService;
-    private readonly IEquipmentPickerService _equipmentPicker;
-    private int _warbandArchetypeId;
 
     /// <summary>OfficialId de l'archétype de la bande qui joue (ex. "warband.skaven-of-clan-eshin") - une
     /// branche d'Exploration "conditionnée par la bande" (Core.Rules.ExplorationOutcomeResolver.
@@ -149,62 +146,19 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// Fosses dans la même Fin de Partie, une par occurrence de 65). Voir CurrentPitFightOutcome.</summary>
     private sealed record WizardStep(StepKind Kind, WarriorOutcomeRow? Warrior = null, bool IsExplorationAdvance = false, InjurySubRollEntry? SubRoll = null, WarriorNameSlot? RecruitHeroSlot = null);
 
-    // --- Trésorerie : UNE seule source de vérité pour tout le wizard (2026-09-03, retour utilisateur -
-    // "on n'utilise pas le même solde de trésorerie à la corruption et à l'achat d'objet rare... on doit
-    // avoir un seul solde de trésorerie qu'on ajuste au fur et à mesure des étapes") ------------------
-    //
-    // Avant ce correctif, chaque étape calculait sa PROPRE version partielle du solde restant
-    // (RemainingTreasury/HiredSwordTreasuryAfter/DramatisPersonaeBaselineTreasury/
-    // EquippedHenchmanTreasuryAfter), chacune ne tenant compte QUE de ce qui avait déjà été décidé dans
-    // SA PROPRE branche - payer 200 CO de corruption à l'étape Prisonniers (tôt dans le wizard) ne
-    // faisait pas baisser le solde affiché ensuite à l'étape Achat d'Objets rares (bien plus tard).
-    // Puisque l'addition/soustraction ne dépend pas de l'ORDRE des étapes (juste de CE QUI a été décidé,
-    // n'importe où dans ce même wizard), EndOfGameTreasuryRemaining additionne tout net en une seule
-    // fois - chaque poste redevient indépendant des autres, aucun besoin de connaître l'ordre réel des
-    // étapes pour rester juste.
+    // --- Trésorerie ------------------------------------------------------------------------------------
+    // Un seul solde pour tout le wizard : celui du brouillon final (règle : Core.Rules.PostBattleTreasury), auquel chaque
+    // groupe contribue ses postes.
 
-    /// <summary>Solde de trésorerie PROJETÉ pour cette Fin de Partie - part de la trésorerie de la bande
-    /// AVANT cette partie (_currentTreasury), additionne ce que CETTE partie a rapporté (or
-    /// d'Exploration, vente de pierres magiques), puis retranche TOUT ce qui a déjà été décidé n'importe
-    /// où dans ce même wizard : équipement d'un groupe d'Hommes de main (Exploration), Objets rares
-    /// achetés + personnages recrutés à frais en or, engagement d'un nouveau Franc-Tireur + soldes des
-    /// Francs-Tireurs déjà engagés, soldes de Dramatis Personae en or (Johann/Veskit/Marianna),
-    /// corruption/rétention de Marquand &amp; Ulli. Volontairement absent : les frais en pierre magique
-    /// (Nicodemus, RareItemPurchaseTotalWyrdstoneCost) - devise séparée, ne dispute jamais ce solde en
-    /// or. Unique consommateur direct des propriétés "Afford"/"Unaffordable" de chaque étape (voir leurs
-    /// propres docs) - chacune compare ce solde APRÈS sa propre dépense (déjà incluse dans la somme
-    /// ci-dessous) à zéro, jamais un solde partiel isolé.</summary>
-    public int EndOfGameTreasuryRemaining => _session.Draft(DraftStage.Final).Treasury;
-
-    /// <summary>Postes de la page après les Mercenaires (recrutement), contribués au stade
-    /// Final. Les postes des Mercenaires (soldes, engagement, « Une Poignée d'Or ») viennent de MercenaryStepsViewModel,
-    /// les objets rares, l'Achat/Vente et le Marchandage de TradingStepsViewModel.
-    /// Règle : Core.Rules.PostBattleTreasury (testée dans RulesTests).</summary>
-    private PostBattleTreasuryInput WithRecruitmentTreasury(PostBattleTreasuryInput input) => input with
-    {
-        HeroRecruitsCost = HeroRecruitRows.Sum(r => r.Count * r.Cost),
-        HeroEquipmentCost = HeroEquipmentTotalCost(),
-        HenchmanRecruitmentCost = HenchmanRecruitmentTotalCost(),
-    };
-
-    /// <summary>Solde négatif : bandeau « Suivant bloqué » des étapes de la page (Héros recruté, équipement des
-    /// Hommes de main, Vétérans). TradingStepsViewModel a le sien, pour les objets rares et Achat/Vente.</summary>
-    public bool IsTreasuryBlocked => EndOfGameTreasuryRemaining < 0;
-
-    /// <summary>Notifie tout ce qui dépend de EndOfGameTreasuryRemaining - un seul point d'entrée plutôt
-    /// qu'une longue liste de [NotifyPropertyChangedFor] dupliquée sur chaque propriété/collection qui
-    /// influence ce solde, pour réduire le risque d'en oublier une (voir le bug IsPairDuelStep du
-    /// 2026-09-03, causé par exactement ce genre de liste manuelle incomplète). Appelée depuis chaque
-    /// point du wizard qui modifie un poste de dépense.</summary>
+    /// <summary>Relit tout ce qui dépend du solde, dans la page comme dans les groupes.</summary>
     private void NotifyTreasuryChanged()
     {
         // Les lignes Marchandage dépendent des achats (prix, achat retiré) autant que du solde.
         Trading.RefreshTreasury();
         // Règlement « Une Poignée d'Or » (or, saisie, duel) : dépend du solde et de la réserve.
         Mercenaries.RefreshTreasury();
-        OnPropertyChanged(nameof(IsTreasuryBlocked));
         Exploration.RefreshTreasury();
-        OnPropertyChanged(nameof(RecruitmentTreasuryDisplay));
+        Recruitment.RefreshTreasury();
         if (CurrentStepKind == StepKind.Experience) Advances.ApplyExperiencePrefill();
         if (CurrentStepKind == StepKind.LeaderSuccession) BuildLeaderCandidates();
         if (CurrentStepKind == StepKind.TomeOfMagic) _ = Services.UiErrors.RunAsync(Trading.BuildTomeEntriesAsync, nameof(Trading.BuildTomeEntriesAsync));
@@ -302,34 +256,15 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // possible désormais que Corruption/Rétention partagent la même étape juste au-dessus (avant
             // le 2026-09-04, il fallait DEUX points d'ancrage distincts selon le cas).
             if (Mercenaries.WantsDuel) steps.Add(new(StepKind.PairDuel));
-            // Recrutement (livre, étape 8 - "Hire New Recruits & Buy Common Items" - "this is done in any
-            // order and may be done several times") : refondu en étapes séquentielles dédiées (2026-09-21,
-            // retour utilisateur - "on manque d'homogénéité... je pense que pour que ce soit plus simple, on
-            // va reprendre le système qu'on a dans WarbandEditDialog... écran par écran, step by step") après
-            // qu'une première version à 2 onglets librement navigables (Guerriers/Équipement, une seule
-            // carte pour Héros ET Hommes de main) se soit révélée confuse à l'usage. Voir
-            // EndOfGamePageViewModel.Recruitment.cs pour le détail de chaque étape. Achat/Vente
-            // d'équipement (juste avant, inchangée) remplit/vide la réserve de toute la bande ; ce qui suit
-            // source ses achats en priorité depuis cette réserve plutôt que d'acheter systématiquement au
-            // plein tarif - voir _session.Draft (EndOfGamePageViewModel.Reserve.cs).
-            // Renvoyer (livre des règles - "Disbanding a Warband" + FAQ officielle citée par
-            // l'utilisateur 2026-09-22 - "you are allowed to dismiss any warrior at any time during the
-            // post-battle sequence... transfer the warrior's weapons and gear to your stash and then
-            // dismiss him") : toujours présente juste avant Achat/Vente, jamais conditionnelle (le joueur
-            // peut ne renvoyer personne) - pour que l'équipement récupéré puisse ensuite être vendu OU
-            // réutilisé gratuitement pour équiper une nouvelle recrue (Recrutement, plus loin dans ce même
-            // wizard). Voir EndOfGamePageViewModel.Dismissal.cs.
+            // Renvoyer (FAQ : « you are allowed to dismiss any warrior at any time during the post-battle sequence ») : toujours
+            // présente, juste avant Achat/Vente pour que l'équipement récupéré puisse être vendu ou équiper une recrue.
             steps.Add(new(StepKind.DismissWarriors));
             steps.Add(new(StepKind.EquipmentTrading));
-            // Héros : effectif (steppers, toujours présente) puis UNE étape PAR héros réellement recruté
-            // (dynamique, même principe que Blessure/Progression - un guerrier par étape plutôt qu'une
-            // liste) combinant nom ET achat d'équipement pour CE héros précis - "ce qui permet d'assigner
-            // directement les items au personnage" (retour utilisateur), plutôt que les nommer tous ensemble
-            // dans une étape Noms commune à la fin comme la version précédente.
+            // Recrutement (livre, étape 8), groupe Recrutement : l'effectif des Héros, puis une étape par Héros recruté.
             // Nouveau chef (1.6) : juste avant le recrutement, une fois toutes les morts de la partie connues.
             if (NeedsLeaderSuccession) steps.Add(new(StepKind.LeaderSuccession));
             steps.Add(new(StepKind.RecruitHeroesCount));
-            steps.AddRange(RecruitedHeroRows.SelectMany(r => r.NameSlots)
+            steps.AddRange(Recruitment.RecruitedHeroes
                 .Select(slot => new WizardStep(StepKind.RecruitHeroDetail, RecruitHeroSlot: slot)));
             // Hommes de main : top-up des groupes déjà existants (budget vétérans, équipement automatique)
             // dans sa PROPRE étape - absente s'il n'y a aucun groupe existant à renforcer, même principe que
@@ -337,9 +272,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // (Effectif toujours présente - "may be done several times" - puis Équipement/Noms, absentes
             // toutes les deux si rien n'a été recruté) reprenant tel quel le contenu qui vivait avant dans
             // l'onglet Guerriers/Équipement de l'ancienne étape Recrutement fusionnée.
-            if (HasExistingHenchmanGroups) steps.Add(new(StepKind.RecruitVeteranTopUp));
+            if (Recruitment.HasExistingHenchmanGroups) steps.Add(new(StepKind.RecruitVeteranTopUp));
             steps.Add(new(StepKind.RecruitHenchmenCount));
-            if (RecruitedHenchmanRows.Any())
+            if (Recruitment.RecruitedHenchmanRows.Any())
             {
                 steps.Add(new(StepKind.RecruitHenchmenEquipment));
                 steps.Add(new(StepKind.RecruitHenchmenNames));
@@ -389,7 +324,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             var slot = CurrentRecruitHeroSlot;
             if (slot is null) return string.Empty;
 
-            var slots = RecruitedHeroRows.SelectMany(r => r.NameSlots).ToList();
+            var slots = Recruitment.RecruitedHeroes.ToList();
             var index = slots.IndexOf(slot);
             return index < 0 ? string.Empty : string.Format(Loc["EndOfGameRecruitHeroProgressLabel"], index + 1, slots.Count);
         }
@@ -519,8 +454,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private readonly LobbySession _lobby;
 
     public EndOfGamePageViewModel(IDetailDialogService detailDialogs, ILibraryReader libraryService,
-        IEquipmentPickerService equipmentPicker,
-        IWarbandService warbandService, IMutationPickerService mutationPicker,
+        IWarbandService warbandService,
         LobbySession lobby, PostBattleServices services, IEndOfGameDialogs dialogs, LoadingService loading)
     {
         _lobby = lobby;
@@ -530,9 +464,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         _services = services;
         _detailDialogs = detailDialogs;
         _libraryService = libraryService;
-        _equipmentPicker = equipmentPicker;
         _warbandService = warbandService;
-        _mutationPicker = mutationPicker;
         _session = StartSession(new WarbandSnapshot(0, 0, 0, new List<ReserveLine>()));
 
         // Résultat par défaut posé avant la première liaison : voir le constructeur de ResultStepsViewModel.
@@ -603,13 +535,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 .ToList();
             var activeWarriorRows = _allActiveWarriorRows.Where(r => r.Warrior.Status == WarriorStatus.Active).ToList();
 
-            _warbandArchetypeId = Warband.WarbandArchetypeId;
             _warbandArchetypeOfficialId = warbandArchetype.OfficialId ?? string.Empty;
             _warriorArchetypesByOfficialId = warriorArchetypesByOfficialId;
             _session = StartSession(data.Opening);
-            _recruitableWarbandArchetype = warbandArchetype;
-            foreach (var archetype in localizedWarriorArchetypes)
-                RecruitRows.Add(new WarriorRecruitRow(archetype, Loc));
 
             // Snapshot pour AdvanceRollEntry.CanPromote (promotion Homme de main -> Héros, jet 10-12) -
             // voir sa doc pour les limites acceptées (ne suit pas les promotions résolues plus tôt dans
@@ -633,21 +561,17 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             foreach (var contributor in Advances.Contributors)
                 _session.Register(contributor);
 
-            // Effectif déjà recruté de chaque type, poussé sur CountDisplay (voir WarriorRecruitRow.
-            // ExternalHeadCount) - doit suivre WarriorRows (ExistingCountForArchetype s'appuie dessus), pas
-            // avant.
-            foreach (var row in RecruitRows)
-                row.ExternalHeadCount = ExistingCountForArchetype(row.Archetype.Id);
-
             Mercenaries.Load(Warband, new MercenaryCatalog(localizedHiredSwords, dramatisPersonaCatalog,
                 specialRulesByOfficialId.GetValueOrDefault(OfficialIds.FistfulOfCrownsRule)?.Id, dramatisPersonaStartingEquipmentById,
                 localizedEquipment), this);
-            BuildExistingHenchmanTopUps();
+            // Avant WireUpChangeNotifications : une mort annule le renfort de son groupe avant que la page se relise.
+            Recruitment.Load(Warband, WarriorRows, new RecruitmentCatalog(warbandArchetype, localizedWarriorArchetypes), this,
+                slot => Trading.RecruitedWith(slot));
             Result.Load(Warband, new ResultCatalog(localizedEquipment, data.SpecialRules, data.GameItemUses), this);
             Exploration.Load(Warband, WarriorRows, new ExplorationCatalog(explorationResults, equipmentItemsByOfficialId, specialRulesByOfficialId,
                 warriorArchetypesByOfficialId, data.WarbandArchetypeNamesByOfficialId, _warbandArchetypeOfficialId, localizedEquipment,
                 FindWarriorArchetypeAsync), this);
-            Trading.Load(Warband, WarriorRows, TradingCatalogOf(data), this);
+            Trading.Load(Warband, WarriorRows, TradingCatalogOf(data), this, Recruitment);
 
             WireUpChangeNotifications();
 
@@ -687,9 +611,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         var skillIdsByOfficialId = ByOfficialId(await _libraryService.GetSkillsAsync(language), s => s.OfficialId)
             .ToDictionary(kv => kv.Key, kv => kv.Value.Id);
 
-        // Étape "Recrutement" (livre, étape 8) - MaxWarriors pour RecruitmentRules.CanRecruit, voir
-        // EndOfGamePageViewModel.Recruitment.cs. Null impossible en pratique (l'archétype de CETTE
-        // bande, résolu depuis warband.WarbandArchetypeId).
         var warbandArchetype = (await _libraryService.GetWarbandArchetypeAsync(warband.WarbandArchetypeId, language))!;
         var bandWideSpecialRules = warbandArchetype.SpecialRules ?? new List<SpecialRule>();
         var bandMagicSchools = warbandArchetype.MagicSchools ?? new List<MagicSchool>();
@@ -810,21 +731,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 // Roster d'après-bataille (EndOfGamePageViewModel.Roster.cs) : une mort (ou un retour en
                 // arrière qui l'annule) se répercute sur toutes les étapes suivantes.
                 if (e.PropertyName == nameof(WarriorOutcomeRow.IsDead))
-                    OnWarriorDeathStateChanged(row);
-
-                // Renvoyer (case à cocher d'un Héros en binding direct TwoWay, jamais une commande) - seul
-                // cet abonnement couvre uniformément la case Héros ET le stepper de groupe (Increment/
-                // DecrementDismiss, qui rafraîchissent déjà l'éligibilité de Recrutement elles-mêmes) pour
-                // rafraîchir le récap "Équipement récupéré" et l'éligibilité de Recrutement dans le cas
-                // Héros.
-                // EffectiveDismissCount (et pas seulement DismissCount) : une mort survenue après coup annule
-                // aussi un renvoi déjà saisi - même rafraîchissement.
-                if (e.PropertyName is nameof(WarriorOutcomeRow.DismissCount) or nameof(WarriorOutcomeRow.EffectiveDismissCount))
-                {
-                    OnPropertyChanged(nameof(RecoveredDismissedEquipmentChips));
-                    UpdateRecruitRowsEligibility();
-                    RefreshHenchmanTopUpBreakdowns();
-                }
+                    OnWarriorDeathStateChanged();
             };
         }
     }
@@ -833,7 +740,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private async Task Next()
     {
         if (!ValidateCurrentStep()) return;
-        await ShowWeaponLimitWarningIfNeededAsync();
+        await Recruitment.WarnOfWeaponLimitsAsync(Current.Kind, CurrentRecruitHeroSlot);
         if (StepIndex < Steps.Count - 1) await ChangeStepAsync(StepIndex + 1);
         if (Current.Kind == StepKind.EquipmentReallocation) Trading.BeginReallocation();
     }
@@ -858,37 +765,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         }
     }
 
-    /// <summary>Avertissement non-bloquant (2 armes de corps à corps / 2 armes de tir différentes max par
-    /// guerrier, livre des règles - voir WeaponLimits) - déclenché au clic sur Suivant plutôt
-    /// qu'immédiatement après la fermeture du picker d'équipement (retour utilisateur 2026-09-21 - "on a
-    /// plus rien qui s'affiche lorsqu'on valide quelque chose") : un dialog ouvert juste après le picker
-    /// (une page plein écran poussée modalement, EquipmentItemSelectorPage) se prenait dans la même course
-    /// de navigation modale que la page en train de se dépiler. Au clic sur Suivant, aucune transition
-    /// modale n'est plus en cours - le dialog s'affiche normalement. Ne bloque jamais Next() (toujours
-    /// appelé APRÈS ValidateCurrentStep, qui seul peut empêcher d'avancer) - juste informatif, comme
-    /// c'était déjà le cas avant.</summary>
-    private async Task ShowWeaponLimitWarningIfNeededAsync()
-    {
-        switch (Current.Kind)
-        {
-            case StepKind.RecruitHeroDetail when CurrentRecruitHeroSlot is { } slot:
-                await WarnIfExceedsWeaponLimits(slot.Equipment, slot.Name.Length > 0 ? slot.Name : slot.ArchetypeLabel);
-                break;
-            case StepKind.RecruitHenchmenEquipment:
-                // Plusieurs groupes possibles sur cette étape (contrairement à RecruitHeroDetail, une
-                // étape par héros) - un avertissement par groupe fautif, l'un après l'autre.
-                foreach (var group in RecruitedHenchmanRows.SelectMany(r => r.HenchmanGroupDrafts))
-                    await WarnIfExceedsWeaponLimits(group.Equipment, group.Name);
-                break;
-        }
-    }
-
-    private async Task WarnIfExceedsWeaponLimits(IEnumerable<EquipmentPick> equipment, string targetLabel)
-    {
-        if (!WeaponLimits.ExceedsLimits(equipment.Select(p => p.Item))) return;
-        await ShowInfoAsync(Loc["WarbandsWeaponLimitWarningTitle"], string.Format(Loc["WarbandsWeaponLimitWarningMessage"], targetLabel));
-    }
-
     /// <summary>Bloque le passage à l'étape suivante tant qu'un jet visible de l'étape courante est vide
     /// ou invalide - seules les étapes Blessure et Progression ont des jets à valider (Résultat/Hors de
     /// combat/Expérience/Trésor n'en ont pas). Pose RollError/MultipleInjuryCountError sur chaque jet
@@ -904,26 +780,18 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             StepKind.Captives => Injuries.CanGoNext(StepKind.Captives),
             StepKind.Advance => Advances.CanGoNextOnAdvance(CurrentAdvanceRolls ?? Enumerable.Empty<AdvanceRollEntry>()),
             StepKind.ExplorationRoll or StepKind.ExplorationResult => Exploration.CanGoNext(Current.Kind),
-            StepKind.AvailableVeterans => ValidateAvailableVeteransStep(),
             StepKind.RareItems or StepKind.RareItemPurchase or StepKind.EquipmentTrading => Trading.CanGoNext(Current.Kind),
             StepKind.HiredSwords or StepKind.DramatisPersonae or StepKind.PairEngagement or StepKind.PairDuel => Mercenaries.CanGoNext(Current.Kind),
-            StepKind.RecruitHeroDetail => ValidateRecruitHeroDetailStep(CurrentRecruitHeroSlot!),
-            StepKind.RecruitVeteranTopUp => !IsTreasuryBlocked,
-            StepKind.RecruitHenchmenEquipment => !IsTreasuryBlocked,
-            StepKind.RecruitHenchmenNames => ValidateRecruitHenchmenNamesStep(),
+            StepKind.RecruitHeroDetail => Recruitment.CanGoNextOnHeroDetail(CurrentRecruitHeroSlot!),
+            StepKind.AvailableVeterans or StepKind.RecruitVeteranTopUp or StepKind.RecruitHenchmenEquipment or StepKind.RecruitHenchmenNames =>
+                Recruitment.CanGoNext(Current.Kind),
             _ => true
         };
     }
 
-    private static bool CheckRoll(bool isMissing, Action setError)
-    {
-        if (isMissing) setError();
-        return !isMissing;
-    }
-
     /// <summary>Quitter Achat/Vente ou Réallouer à reculons annule leurs ventes et déplacements, qui visent une ligne précise
     /// de la réserve (TradingStepsViewModel). Le Recrutement n'est jamais effacé : ce qu'une recrue prend dans la réserve est
-    /// recalculé à chaque lecture (ConsumeRecruitment).</summary>
+    /// recalculé à chaque lecture (RecruitmentStepsViewModel).</summary>
     [RelayCommand]
     private async Task Back()
     {
@@ -938,7 +806,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// wizard (Renvoyer/Vétérans/Hors de combat/Blessure/Progression/Expérience) - 2026-09-23, retour
     /// utilisateur "plutôt que d'avoir un label ou une chip non interagissable, ça serait top de pouvoir
     /// cliquer sur une chip qui nous révèle le détail du personnage". Distinct de
-    /// EndOfGamePageViewModel.Recruitment.cs's ShowWarriorDetail (archétype candidat, pas encore un vrai
+    /// RecruitmentStepsViewModel.ShowWarriorDetail (archétype candidat, pas encore un vrai
     /// Warrior) - voir WarriorRecapDialogViewModel's own doc pour la distinction complète.</summary>
     [RelayCommand]
     private Task ShowWarriorRecap(WarriorOutcomeRow row) =>
@@ -1011,16 +879,15 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // guerriers (équipement, effectif, XP) dont ces deux calculs dépendent. La réserve n'est écrite en
         // base qu'une fois, presque à la fin (étape Reserve) - aucune étape avant elle ne touche plus
         // WarbandEquipment, d'où la fin des contraintes d'ordre liées à la réserve.
-        // Réductions de Marchandage figées de même : les étapes modifient les achats dont elles dépendent.
+        // Réductions de Marchandage et coût des recrues figés de même : les étapes modifient ce dont ils dépendent.
         var context = new SaveContext
         {
             Language = LocalizationService.Instance.Language,
             FinalDraft = _session.Draft(DraftStage.Final),
             HaggleSavings = Trading.CurrentHaggleSavings(),
+            Recruitment = Recruitment.CurrentDecisions(),
         };
         context.Sentences.Add(Result.ResultHistorySentence());
-        var topUpPlans = PlanTopUps().ToDictionary(kv => kv.Key, kv => (Plan: kv.Value, Breakdown: GetTopUpBreakdown(kv.Key)));
-        var servedReservePicks = ServedReservePicks();
 
         // L'ordre est celui d'EndOfGameSaveOrder.Names (EndOfGameSave le vérifie) ; les contraintes qui en dépendent
         // sont notées à chaque étape.
@@ -1032,22 +899,16 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // et captifs.
             .. Injuries.SaveSteps.Where(s => s.Name is SaveStepName.WarriorOutcomes or SaveStepName.CapturedEnemies),
             Exploration.SaveSteps.Single(s => s.Name == SaveStepName.WyrdstoneSale),
-            new(SaveStepName.AvailableVeterans, c =>
-            {
-                ApplyAvailableVeterans(c.Sentences);
-                return Task.CompletedTask;
-            }),
+            Recruitment.SaveSteps.Single(s => s.Name == SaveStepName.AvailableVeterans),
             .. Trading.SaveSteps.Where(s => s.Name is SaveStepName.RareItemSearch or SaveStepName.TomeOfMagic),
             // Délais de re-recherche, départs des Vagabonds, soldes, « Une Poignée d'Or », Francs-Tireurs.
             .. Mercenaries.SaveSteps,
-            // Doit rester APRÈS WarriorOutcomes : les morts de CETTE bataille réduisent déjà
-            // Warrior.HeadCount avant qu'on reclampe DismissCount contre l'effectif RÉEL
-            // (voir ApplyDismissalsAsync's own doc).
-            new(SaveStepName.Dismissals, c => ApplyDismissalsAsync(c.Sentences)),
+            // Doit rester APRÈS WarriorOutcomes : les morts de cette bataille réduisent déjà l'effectif réel, auquel le service
+            // ramène le nombre de renvoyés.
+            Recruitment.SaveSteps.Single(s => s.Name == SaveStepName.Dismissals),
             Trading.SaveSteps.Single(s => s.Name == SaveStepName.EquipmentTrading),
             new(SaveStepName.LeaderSuccession, c => ApplyLeaderSuccessionAsync(c.Sentences)),
-            new(SaveStepName.Recruitment, c => ApplyRecruitmentAsync(servedReservePicks, c.Sentences)),
-            new(SaveStepName.HenchmanRecruitment, c => ApplyHenchmanRecruitmentAsync(topUpPlans, servedReservePicks, c.Sentences)),
+            .. Recruitment.SaveSteps.Where(s => s.Name is SaveStepName.Recruitment or SaveStepName.HenchmanRecruitment),
             Trading.SaveSteps.Single(s => s.Name == SaveStepName.HaggleSavings),
             // Doit rester APRÈS WarriorOutcomes, qui resynchronise Warrior.Status depuis l'étape Blessure (bug du 2026-08-18).
             Injuries.SaveSteps.Single(s => s.Name == SaveStepName.SicknessLifecycle),

@@ -6,7 +6,6 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Services;
-using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -63,14 +62,6 @@ public partial class EndOfGamePageViewModel : ITradingRoster
     IReadOnlyList<TradingWarrior> ITradingRoster.LivingWarriors => _allActiveWarriorRows
         .Where(r => r.Warrior.Status != WarriorStatus.Dead && !IsDeadThisBattle(r.Warrior))
         .Select(r => new TradingWarrior(r.Warrior, r.RoleName, r.MagicSchools.ToList())).ToList();
-
-    IReadOnlyList<WarriorNameSlot> ITradingRoster.RecruitedHeroes => RecruitedHeroRows.SelectMany(r => r.NameSlots).ToList();
-
-    IEnumerable<EquipmentPick> ITradingRoster.RecruitPurchases =>
-        HeroRecruitRows.SelectMany(r => r.NameSlots).SelectMany(Trading.RecruitedWith)
-            .Concat(HenchmanRecruitRows.SelectMany(r => r.HenchmanGroupDrafts).SelectMany(g => g.Equipment));
-
-    int ITradingRoster.RecruitPurchaseCost(EquipmentPick pick) => RecruitPicks.Cost(pick, ServedReservePicks());
 
     EffectSubject ITradingRoster.SubjectFor(WarriorOutcomeRow row) => SubjectFor(row);
 }

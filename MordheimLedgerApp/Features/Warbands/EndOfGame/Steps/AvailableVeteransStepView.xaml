@@ -5,12 +5,11 @@
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.AvailableVeteransStepView"
-             x:DataType="local:EndOfGamePageViewModel">
-            <!-- Étape : Disponibilité des Vétérans (livre, étape 5) - simple jet 2D6 saisi/tapé, jamais
-                 dépensé dans ce wizard (étape 8 "Engager de nouvelles recrues", pas encore construite) -
-                 juste enregistré sur Warband.AvailableVeteranExperience, affiché en attendant sur
-                 WarbandDetailPage. Toujours présente (aucune condition, voir Steps). -->
+             x:DataType="pres:RecruitmentStepsViewModel"
+             BindingContext="{Binding Recruitment, x:DataType=local:EndOfGamePageViewModel}">
+            <!-- Vétérans disponibles (livre, étape 5) : jet de 2D6, dépensé à l'étape du renfort. Toujours présente. -->
             <VerticalStackLayout Spacing="12">
                 <Label Text="{loc:Loc EndOfGameAvailableVeteransHeading}" FontAttributes="Bold"/>
                 <Border Style="{StaticResource SectionCardBorderStyle}">

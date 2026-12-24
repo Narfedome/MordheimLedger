@@ -33,11 +33,11 @@ public sealed partial class TradingStepsViewModel
     [
         ReallocationCarrier.ForReserve(Loc["EndOfGameEquipmentTradingStashSource"], Session.Draft(DraftStage.Final).Reserve.Lines),
         .. _rows.Where(IsReallocationHero).Select(row => WithOutOfListWarning(ReallocationCarrier.ForHero(row, carrier => ItemsOf(row, carrier)))),
-        .. _roster.RecruitedHeroes.Select(recruit => WithOutOfListWarning(ReallocationCarrier.ForRecruit(recruit))),
+        .. _recruits.RecruitedHeroes.Select(recruit => WithOutOfListWarning(ReallocationCarrier.ForRecruit(recruit))),
     ];
 
     /// <summary>L'étape n'existe qu'avec un Héros ou une recrue.</summary>
-    public bool HasEligibleReallocationCarriers => _rows.Any(IsReallocationHero) || _roster.RecruitedHeroes.Count > 0;
+    public bool HasEligibleReallocationCarriers => _rows.Any(IsReallocationHero) || _recruits.RecruitedHeroes.Count > 0;
 
     /// <summary>Un Dramatis Persona n'utilise que son propre équipement : ni donneur ni receveur.</summary>
     private static bool IsReallocationHero(WarriorOutcomeRow row) =>
@@ -66,7 +66,7 @@ public sealed partial class TradingStepsViewModel
     {
         _heroesBefore = _rows.Where(r => r.IsHero)
             .Select(r => (r, r.Warrior.Equipment.Select(line => (line, line.Quantity)).ToList())).ToList();
-        _recruitsBefore = _roster.RecruitedHeroes.Select(r => (r, r.Equipment.ToList())).ToList();
+        _recruitsBefore = _recruits.RecruitedHeroes.Select(r => (r, r.Equipment.ToList())).ToList();
         _moves.Clear();
     }
 

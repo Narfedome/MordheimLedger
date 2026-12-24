@@ -41,7 +41,7 @@ public partial class TradingStepsViewModelTests
         var vm = OpenWithHaggle(100);
         Find(vm.RareItemSearchEntries[0], Bow);
         Buy(vm, Sword);
-        _roster.RecruitPurchases[new EquipmentPick(Shade, null)] = 35;
+        _recruits.RecruitPurchases[new EquipmentPick(Shade, null)] = 35;
         vm.PrepareHaggle();
 
         var rare = Use(vm.RareItemSearchEntries[0].HaggleRows.Single(), "7");
@@ -220,13 +220,13 @@ public partial class TradingStepsViewModelTests
     public void Haggle_NothingToDiscount_RowsHidden()
     {
         var vm = OpenWithHaggle(100);
-        _roster.RecruitPurchases[new EquipmentPick(Sword, null)] = 0;
+        _recruits.RecruitPurchases[new EquipmentPick(Sword, null)] = 0;
         vm.PrepareHaggle();
         Assert.Equal((false, false), (vm.HasReserveHaggleRows, vm.HasRecruitHaggleRows));
         var log = new PropertyChangedLog(vm);
 
         Buy(vm, Sword);
-        _roster.RecruitPurchases[new EquipmentPick(Shade, null)] = 35;
+        _recruits.RecruitPurchases[new EquipmentPick(Shade, null)] = 35;
         vm.RefreshTreasury();
 
         Assert.Equal((true, true), (vm.HasReserveHaggleRows, vm.HasRecruitHaggleRows));
@@ -330,7 +330,7 @@ public partial class TradingStepsViewModelTests
         var vm = OpenWithHaggle(100);
         var entry = Find(vm.RareItemSearchEntries[0], Bow);
         Buy(vm, Sword);
-        _roster.RecruitPurchases[new EquipmentPick(Shade, null)] = 35;
+        _recruits.RecruitPurchases[new EquipmentPick(Shade, null)] = 35;
         vm.PrepareHaggle();
         var left = entry.HaggleRows.Single();
         Assert.False(left.HasWarning);

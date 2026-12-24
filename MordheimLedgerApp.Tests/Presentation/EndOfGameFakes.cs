@@ -8,6 +8,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
@@ -99,18 +100,37 @@ internal sealed class FakeTradingRoster : ITradingRoster
 
     IReadOnlyList<TradingWarrior> ITradingRoster.LivingWarriors => LivingWarriors;
 
+    public EffectSubject SubjectFor(WarriorOutcomeRow row) => new(row.Warrior, IsOutOfAction: row.IsOutOfAction, IsDead: row.IsDead);
+}
+
+/// <summary>Recrues du groupe Recrutement, posées par le test.</summary>
+internal sealed class FakeTradingRecruits : ITradingRecruits
+{
     public List<WarriorNameSlot> RecruitedHeroes { get; } = new();
 
-    IReadOnlyList<WarriorNameSlot> ITradingRoster.RecruitedHeroes => RecruitedHeroes;
+    IReadOnlyList<WarriorNameSlot> ITradingRecruits.RecruitedHeroes => RecruitedHeroes;
 
     /// <summary>Équipement des recrues et son prix actuel ; 0 : servi par la réserve.</summary>
     public Dictionary<EquipmentPick, int> RecruitPurchases { get; } = new();
 
-    IEnumerable<EquipmentPick> ITradingRoster.RecruitPurchases => RecruitPurchases.Keys;
+    IEnumerable<EquipmentPick> ITradingRecruits.RecruitPurchases => RecruitPurchases.Keys;
 
     public int RecruitPurchaseCost(EquipmentPick pick) => RecruitPurchases[pick];
+}
 
-    public EffectSubject SubjectFor(WarriorOutcomeRow row) => new(row.Warrior, IsOutOfAction: row.IsOutOfAction, IsDead: row.IsDead);
+/// <summary>Bande que la page tiendrait encore pour le Recrutement, posée par le test.</summary>
+internal sealed class FakeRecruitmentRoster : IRecruitmentRoster
+{
+    public List<Warrior> ActiveWarriors { get; } = new();
+
+    IReadOnlyList<Warrior> IRecruitmentRoster.ActiveWarriors => ActiveWarriors;
+
+    /// <summary>Figurines gagnées à l'Exploration, par type.</summary>
+    public Dictionary<int, int> Joined { get; } = new();
+
+    public int JoinedHeadCount => Joined.Values.Sum();
+
+    public int JoinedCountFor(int warriorArchetypeId) => Joined.GetValueOrDefault(warriorArchetypeId);
 }
 
 /// <summary>Partie connectée simulée : le test pose l'état, puis lève <see cref="Changed"/> comme le lobby.</summary>
@@ -217,6 +237,47 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
     {
         PurchaseRequests.Add((warbandArchetypeId, availableGold, commonOnly, allowCreate, alreadyHasFreeDagger, carriers));
         return Task.FromResult(PickedEquipment());
+    }
+
+    /// <summary>Sélecteurs d'équipement d'une recrue ouverts, dans l'ordre ; le choix est <see cref="PickedEquipment"/>.</summary>
+    public List<(int WarbandArchetypeId, int? EquipmentListId, int WarriorArchetypeId, int AvailableGold, int UnitCount, bool AlreadyHasFreeDagger,
+        IReadOnlyDictionary<int, (int Quantity, SpecialRule? MaterialRule)> ReserveQuantities)> RecruitEquipmentRequests
+    { get; } = new();
+
+    public Task<IReadOnlyList<EquipmentItem>> PickRecruitEquipmentAsync(int warbandArchetypeId, int? equipmentListId, int warriorArchetypeId,
+        int availableGold, int unitCount, bool alreadyHasFreeDagger, IReadOnlyDictionary<int, (int Quantity, SpecialRule? MaterialRule)> reserveQuantities)
+    {
+        RecruitEquipmentRequests.Add((warbandArchetypeId, equipmentListId, warriorArchetypeId, availableGold, unitCount, alreadyHasFreeDagger, reserveQuantities));
+        return Task.FromResult(PickedEquipment());
+    }
+
+    /// <summary>Mutations choisies dans le sélecteur ; aucune par défaut.</summary>
+    public IReadOnlyList<Mutation> PickedMutations { get; set; } = [];
+
+    public List<(int WarbandArchetypeId, int AvailableGold, int UnitCount, IReadOnlyCollection<Mutation> Owned)> MutationRequests { get; } = new();
+
+    public Task<IReadOnlyList<Mutation>> PickMutationsAsync(int warbandArchetypeId, int availableGold, int unitCount, IReadOnlyList<Mutation> owned)
+    {
+        MutationRequests.Add((warbandArchetypeId, availableGold, unitCount, owned));
+        return Task.FromResult(PickedMutations);
+    }
+
+    /// <summary>Fiches de mutation ouvertes, dans l'ordre.</summary>
+    public List<Mutation> ShownMutations { get; } = new();
+
+    public Task ShowMutationDetailAsync(Mutation mutation)
+    {
+        ShownMutations.Add(mutation);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Fiches de type de guerrier ouvertes, dans l'ordre.</summary>
+    public List<int> ShownWarriorArchetypes { get; } = new();
+
+    public Task ShowWarriorArchetypeDetailAsync(int warriorArchetypeId)
+    {
+        ShownWarriorArchetypes.Add(warriorArchetypeId);
+        return Task.CompletedTask;
     }
 
     /// <summary>Lignes proposées à chaque ouverture du sélecteur de vente, dans l'ordre.</summary>

@@ -60,7 +60,7 @@ public partial class MutationViewModel : BaseViewModel
     public int? AllowedWarbandArchetypeId { get; set; }
 
     /// <summary>Posé par MutationPickerService quand un budget s'applique (recrutement d'un Possédé/Mutant -
-    /// WarbandEditDialogViewModel.AddMutation, EndOfGamePageViewModel.AddRecruitMutation) : affiche
+    /// WarbandEditDialogViewModel.AddMutation, RecruitmentStepsViewModel.AddRecruitMutation) : affiche
     /// dépensé/restant en direct comme le sélecteur d'équipement (EquipmentItemViewModel.BudgetDisplay). Null
     /// (Codex, fiche guerrier) masque l'affichage.</summary>
     public int? AvailableGold { get; set; }

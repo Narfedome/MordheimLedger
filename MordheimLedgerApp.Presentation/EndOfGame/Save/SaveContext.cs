@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Save;
@@ -14,6 +15,10 @@ public sealed class SaveContext
     /// <summary>Économies du Marchandage, figées comme le brouillon : les écritures modifient les achats dont elles
     /// dépendent.</summary>
     public IReadOnlyList<HaggleSaving> HaggleSavings { get; init; } = [];
+
+    /// <summary>Coût des renforts et choix servis par la réserve, figés eux aussi : les écritures changent l'Expérience des groupes et
+    /// l'équipement des renvoyés.</summary>
+    public RecruitmentDecisions Recruitment { get; init; } = RecruitmentDecisions.Empty;
 
     public List<string> Sentences { get; } = new();
 }

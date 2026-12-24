@@ -17,7 +17,7 @@ public partial class TradingStepsViewModelTests
     {
         var recruit = new WarriorNameSlot(new WarriorRecruitRow(Champion, AppText.Instance), isExistingWarband: false) { Name = name };
         foreach (var pick in picks) recruit.Equipment.Add(pick);
-        _roster.RecruitedHeroes.Add(recruit);
+        _recruits.RecruitedHeroes.Add(recruit);
         return recruit;
     }
 

@@ -152,7 +152,7 @@
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
                         <components:ChipListView HeaderText="{loc:Loc EndOfGameDismissRecoveredEquipmentHeading}"
-                                                  ItemsSource="{Binding RecoveredDismissedEquipmentChips}"
+                                                  ItemsSource="{Binding Recruitment.RecoveredDismissedEquipmentChips}"
                                                   IconGlyph="{x:Static icons:SolidFont.BoxOpen}"
                                                   HeaderFontSize="12" HeaderTextColor="{DynamicResource AppTextMuted}"/>
                     </VerticalStackLayout>

@@ -18,24 +18,24 @@
                     <Label Grid.Column="0" Text="{loc:Loc EndOfGameRecruitHeroDetailHeading}" FontAttributes="Bold"/>
                     <Label Grid.Column="1" Text="{Binding RecruitHeroProgressLabel}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                 </Grid>
-                <Label Text="{Binding RecruitmentTreasuryDisplay}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                <Label Text="{Binding Recruitment.RecruitmentTreasuryDisplay}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                 <Label Text="{loc:Loc EndOfGameTreasuryBlockedMessage}" TextColor="{StaticResource AppDanger}" FontSize="12"
-                       IsVisible="{Binding IsTreasuryBlocked}"/>
+                       IsVisible="{Binding Recruitment.IsTreasuryBlocked}"/>
                 <Border Style="{StaticResource SectionCardBorderStyle}">
                     <VerticalStackLayout Spacing="8">
                         <Entry Text="{Binding CurrentRecruitHeroSlot.Name}" Placeholder="{Binding CurrentRecruitHeroSlot.ArchetypeLabel}" FontSize="13"/>
                         <components:RecruitSlotTabsView Item="{Binding CurrentRecruitHeroSlot}"
                               IsVisible="{Binding CurrentRecruitHeroSlot.ShowTabsView}"
-                              AddEquipmentCommand="{Binding AddRecruitEquipmentCommand}"
-                              RemoveEquipmentCommand="{Binding RemoveRecruitEquipmentCommand}"
-                              ShowEquipmentDetailCommand="{Binding ShowRecruitEquipmentDetailCommand}"
-                              AddMutationCommand="{Binding AddRecruitMutationCommand}"
-                              RemoveMutationCommand="{Binding RemoveRecruitMutationCommand}"
-                              ShowMutationDetailCommand="{Binding ShowRecruitMutationDetailCommand}"/>
+                              AddEquipmentCommand="{Binding Recruitment.AddRecruitEquipmentCommand}"
+                              RemoveEquipmentCommand="{Binding Recruitment.RemoveRecruitEquipmentCommand}"
+                              ShowEquipmentDetailCommand="{Binding Recruitment.ShowRecruitEquipmentDetailCommand}"
+                              AddMutationCommand="{Binding Recruitment.AddRecruitMutationCommand}"
+                              RemoveMutationCommand="{Binding Recruitment.RemoveRecruitMutationCommand}"
+                              ShowMutationDetailCommand="{Binding Recruitment.ShowRecruitMutationDetailCommand}"/>
                     </VerticalStackLayout>
                 </Border>
-                <Label Text="{Binding RecruitHeroDetailError}" FontSize="11" TextColor="{StaticResource AppDanger}"
-                       IsVisible="{Binding RecruitHeroDetailError, Converter={StaticResource IsNotNullConverter}}"/>
+                <Label Text="{Binding Recruitment.RecruitHeroDetailError}" FontSize="11" TextColor="{StaticResource AppDanger}"
+                       IsVisible="{Binding Recruitment.RecruitHeroDetailError, Converter={StaticResource IsNotNullConverter}}"/>
                 <!-- Marchandage sur l'équipement acheté pour une recrue (pas celui pris dans la réserve). -->
                 <VerticalStackLayout Spacing="6" IsVisible="{Binding Trading.HasRecruitHaggleRows}" BindableLayout.ItemsSource="{Binding Trading.RecruitHaggleRows}">
                     <BindableLayout.ItemTemplate>

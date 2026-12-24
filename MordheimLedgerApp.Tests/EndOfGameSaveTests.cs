@@ -804,7 +804,7 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
         var trading = new TradingStepsViewModel(session, AppText.Instance, _tradingDialogs, postBattleTrading,
             new SpellLearningService(fixture.Warbands), new RosterChangeService(fixture.Warbands));
         foreach (var contributor in trading.EquipmentContributors) session.Register(contributor);
-        trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, equipment, []), new FakeTradingRoster());
+        trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, equipment, []), new FakeTradingRoster(), new FakeTradingRecruits());
         exploration.PrepareRollStep();
         while (exploration.ExplorationDice.Count < dice.Length) exploration.IncrementExplorationDiceCommand.Execute(null);
         for (var i = 0; i < dice.Length; i++) exploration.ExplorationDice[i].ManualRoll = dice[i].ToString();

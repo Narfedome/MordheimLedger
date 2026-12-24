@@ -1,0 +1,53 @@
+using MordheimLedgerApp.Presentation.EndOfGame.Save;
+
+namespace MordheimLedgerApp.Tests;
+
+/// <summary>Groupe Recrutement.</summary>
+public partial class EndOfGameSaveTests
+{
+    /// <summary>Klaus est renvoyé : sa dague équipe le renfort des Guerriers, sa lance reste en réserve. Un Champion prend une épée dans la réserve et achète une
+    /// hache ; deux Bretteurs achètent la leur. Trésorerie et réserve enregistrées sont celles du brouillon ; les guerriers du
+    /// brouillon n'ont pas encore les recrues.</summary>
+    [Fact]
+    public Task Recruitment_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync();
+        var recruitment = game.Recruitment;
+        var (sword, axe) = (await ItemAsync("equipment.sword"), await ItemAsync("equipment.axe"));
+        recruitment.VeteranExperienceRoll = "9";
+        game.Row("Klaus").IsDismissed = true;
+        recruitment.IncrementHenchmanTopUpCommand.Execute(recruitment.ExistingHenchmanTopUps.Single(t => t.Name == "Warriors"));
+
+        var champion = recruitment.HeroRecruitRows.Single(r => r.Name == "Champion");
+        recruitment.IncrementRecruitCommand.Execute(champion);
+        var hero = champion.NameSlots.Single();
+        hero.Name = "Otto";
+        _tradingDialogs.PickedEquipment = () => [sword, axe];
+        recruitment.AddRecruitEquipmentCommand.Execute(hero);
+
+        var swordsman = recruitment.HenchmanRecruitRows.Single(r => r.Name == "Swordsman");
+        recruitment.IncrementHenchmanGroupCommand.Execute(swordsman);
+        recruitment.IncrementHenchmanGroupCommand.Execute(swordsman);
+        _tradingDialogs.PickedEquipment = () => [axe];
+        recruitment.AddRecruitEquipmentCommand.Execute(swordsman.HenchmanGroupDrafts.Single());
+
+        var result = await FinishAsync(game);
+
+        // Renfort 25 + 5 + 5 (sa dague vient de Klaus), Champion 35 + 5, Bretteurs 2 × (35 + 5).
+        Assert.Equal((345, 345), (result.FinalDraft.Treasury, result.Saved.Treasury));
+        Assert.DoesNotContain(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved), d => !d.StartsWith("Guerrier"));
+        Assert.Equal([("Spear", 1), ("Sword", 3)], result.Saved.Reserve.GroupBy(l => l.Item.Name).Select(g => (g.Key, g.Sum(l => l.Quantity))).Order());
+        string[] history =
+        [
+            "Veterans available today to reinforce Henchman groups: 9 XP (doesn't carry over).",
+            "Klaus was dismissed, their equipment joins the stash.",
+            "Otto the Champion joins the warband (recruitment).",
+            "1 new recruit(s) added to the Warriors group.",
+            "Swordsman the Swordsman joins the warband (recruitment).",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal(["Axe", "Sword"], CarriedBy(result, "Otto"));
+        Assert.Equal((2, 3), (result.Warriors.Single(w => w.Name == "Swordsman").HeadCount, result.Warriors.Single(w => w.Name == "Warriors").HeadCount));
+        Assert.Equal(["Axe"], CarriedBy(result, "Swordsman"));
+    });
+}

@@ -62,8 +62,8 @@ public partial class EndOfGamePageViewModel
     }
 
     /// <summary>Toujours affiché (le jet a lieu à chaque Fin de Partie, que la bande recrute ou non des
-    /// vétérans - voir EndOfGamePageViewModel.Recruitment.cs's RemainingVeteranBudget's own doc).</summary>
-    public string AvailableVeteransRecapDisplay => string.Format(Loc["EndOfGameRecapVeteransFormat"], VeteranExperienceRoll);
+    /// vétérans - voir RecruitmentStepsViewModel.RemainingVeteranBudget).</summary>
+    public string AvailableVeteransRecapDisplay => string.Format(Loc["EndOfGameRecapVeteransFormat"], Recruitment.VeteranExperienceRoll);
 
     public bool HasRareItemsRecap => Trading.RareItemsWithResults.Count > 0;
 
@@ -125,7 +125,7 @@ public partial class EndOfGamePageViewModel
 
     public IEnumerable<string> EquipmentTradingSoldRecapLines => Trading.PendingSales.Select(c => c.SoldLabel);
 
-    public bool HasRecruitmentRecap => RecruitedHeroRows.Any() || RecruitedHenchmanRows.Any() || LivingHenchmanTopUps.Any(t => t.AddCount > 0)
+    public bool HasRecruitmentRecap => Recruitment.RecruitedHeroRows.Any() || Recruitment.RecruitedHenchmanRows.Any() || Recruitment.LivingHenchmanTopUps.Any(t => t.AddCount > 0)
         || Exploration.ExplorationJoinedHeadCount > 0;
 
     /// <summary>Hommes de main gagnés à l'Exploration (Zombies offerts, prisonnier équipé) - absents du récap
@@ -141,12 +141,12 @@ public partial class EndOfGamePageViewModel
         }
     }
 
-    public IEnumerable<string> RecruitedHeroesRecapLines => RecruitedHeroRows.SelectMany(r => r.NameSlots).Select(s => s.DisplayLabel);
+    public IEnumerable<string> RecruitedHeroesRecapLines => Recruitment.RecruitedHeroes.Select(s => s.DisplayLabel);
 
-    public IEnumerable<string> RecruitedHenchmenRecapLines => RecruitedHenchmanRows.SelectMany(r => r.HenchmanGroupDrafts)
+    public IEnumerable<string> RecruitedHenchmenRecapLines => Recruitment.RecruitedHenchmanRows.SelectMany(r => r.HenchmanGroupDrafts)
         .Select(g => string.Format(Loc["EndOfGameRecapHenchmanGroupFormat"], g.Name, g.Count));
 
-    public IEnumerable<string> VeteranTopUpsRecapLines => LivingHenchmanTopUps.Where(t => t.AddCount > 0)
+    public IEnumerable<string> VeteranTopUpsRecapLines => Recruitment.LivingHenchmanTopUps.Where(t => t.AddCount > 0)
         .Select(t => string.Format(Loc["EndOfGameRecapVeteranTopUpFormat"], t.Name, t.AddCount));
 
     /// <summary>Aperçu de la Valeur de Bande APRÈS cette Fin de Partie (livre, étape 10 - "Update your
@@ -181,11 +181,11 @@ public partial class EndOfGamePageViewModel
                 total += promoted.IsDead
                     ? -WarbandRatingRules.WarriorContribution(promoted.Warrior.IsLargeCreature, promoted.Warrior.Experience + promoted.ExperienceGained, 1, null)
                     : promoted.ExplorationBonusExperience;
-            foreach (var topUp in LivingHenchmanTopUps.Where(t => t.AddCount > 0))
+            foreach (var topUp in Recruitment.LivingHenchmanTopUps.Where(t => t.AddCount > 0))
                 total += WarbandRatingRules.WarriorContribution(false, topUp.GroupExperience, topUp.AddCount, null);
-            foreach (var slot in RecruitedHeroRows.SelectMany(r => r.NameSlots))
+            foreach (var slot in Recruitment.RecruitedHeroes)
                 total += WarbandRatingRules.WarriorContribution(slot.Row.Archetype.IsLargeCreature, slot.Row.Archetype.StartingExperience, 1, null);
-            foreach (var group in RecruitedHenchmanRows.SelectMany(r => r.HenchmanGroupDrafts))
+            foreach (var group in Recruitment.RecruitedHenchmanRows.SelectMany(r => r.HenchmanGroupDrafts))
                 total += WarbandRatingRules.WarriorContribution(group.Row.Archetype.IsLargeCreature, group.Row.Archetype.StartingExperience, group.Count, null);
             if (Mercenaries.SelectedNewHiredSword is { } hiredSword)
                 total += WarbandRatingRules.WarriorContribution(false, 0, 1, hiredSword.BaseRating);

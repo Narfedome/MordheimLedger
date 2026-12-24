@@ -1,0 +1,107 @@
+using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Presentation.EndOfGame;
+
+namespace MordheimLedgerApp.Tests.Presentation;
+
+/// <summary>Étape Renvoyer.</summary>
+public partial class RecruitmentStepsViewModelTests
+{
+    /// <summary>Karl et deux des trois Lanciers rendent leurs épées, celle en Gromril à part ; une valeur trouvée suit l'objet.</summary>
+    [Fact]
+    public void Dismissed_EquipmentToReserve()
+    {
+        _karl.Warrior.Equipment =
+        [
+            new WarriorEquipment { Id = 11, Item = Sword, Quantity = 1 },
+            new WarriorEquipment { Id = 12, Item = Sword, MaterialRule = Gromril, Quantity = 1, FoundValueOverride = 25 },
+        ];
+        var vm = Open();
+        var log = new PropertyChangedLog(vm);
+
+        _karl.IsDismissed = true;
+        vm.IncrementDismissCommand.Execute(_spearmen);
+        vm.IncrementDismissCommand.Execute(_spearmen);
+
+        Assert.Equal(["Épée x3", "Épée (G)", "Dague x2"], vm.RecoveredDismissedEquipmentChips.Select(c => c.Name));
+        Assert.True(log.Raised(nameof(vm.RecoveredDismissedEquipmentChips)));
+        var reserve = _session.Draft(DraftStage.BeforeSales).Reserve.Lines;
+        Assert.Equal([("Épée", 3, (int?)null), ("Épée", 1, 25), ("Dague", 2, null)], reserve.Select(l => (l.Item.Name, l.Quantity, l.FoundValueOverride)));
+        Assert.All(reserve, l => Assert.Equal(ReserveLineOrigin.Dismissal, l.Origin));
+        // Leur place se libère.
+        Assert.Equal("1/15", vm.RecruitmentRosterCountDisplay);
+        Assert.Equal("0/2", RowOf(vm, Champion).CountDisplay);
+        Assert.Equal("1/∞", vm.ExistingHenchmanTopUps.Single().CountDisplay);
+    }
+
+    [Fact]
+    public void Dismiss_StaysWithinTheSurvivors()
+    {
+        var vm = Open();
+        KillSpearmen(1);
+
+        for (var i = 0; i < 4; i++) vm.IncrementDismissCommand.Execute(_spearmen);
+        Assert.Equal((2, "0/2"), (_spearmen.DismissCount, _spearmen.DismissLabel));
+
+        for (var i = 0; i < 3; i++) vm.DecrementDismissCommand.Execute(_spearmen);
+        Assert.Equal((0, "2/2"), (_spearmen.DismissCount, _spearmen.DismissLabel));
+    }
+
+    /// <summary>Dépouillé (36) : il n'a plus rien à rendre.</summary>
+    [Fact]
+    public void Dismissed_RobbedHero_GivesNothingBack()
+    {
+        _karl.Warrior.Equipment = [new WarriorEquipment { Id = 11, Item = Sword, Quantity = 1 }];
+        var vm = Open();
+        _karl.IsOutOfAction = true;
+        _karl.ManualRoll = "36";
+
+        _karl.IsDismissed = true;
+
+        Assert.Empty(vm.RecoveredDismissedEquipmentChips);
+        Assert.Empty(_session.Draft(DraftStage.BeforeSales).Reserve.Lines);
+    }
+
+    /// <summary>L'épée d'un renvoyé équipe la recrue du groupe.</summary>
+    [Fact]
+    public void Dismissed_Equipment_ServesTheTopUps()
+    {
+        _karl.Warrior.Equipment = [new WarriorEquipment { Id = 11, Item = Sword, Quantity = 1 }];
+        var vm = Open();
+        vm.VeteranExperienceRoll = "12";
+        var topUp = vm.ExistingHenchmanTopUps.Single();
+        vm.IncrementHenchmanTopUpCommand.Execute(topUp);
+        Assert.Equal(39, topUp.Breakdown.Total);
+        var treasuryRefreshes = 0;
+        _session.PropertyChanged += (_, _) => treasuryRefreshes++;
+
+        _karl.IsDismissed = true;
+
+        Assert.Equal((29, 1), (topUp.Breakdown.Total, topUp.Breakdown.StashItemsUsed));
+        Assert.True(treasuryRefreshes > 0);
+    }
+
+    /// <summary>Francs-Tireurs et Dramatis Personae ont leur propre renvoi, un mort n'en a plus.</summary>
+    [Fact]
+    public void DismissibleWarriors_WithoutHiredSwordsNorTheDead()
+    {
+        _rows.Add(Row(new Warrior { Id = 8, Name = "Ogre", IsHero = true, HiredSwordId = 4 }));
+        var vm = Open();
+        Assert.Equal([_karl, _spearmen], vm.DismissibleWarriorRows);
+
+        _karl.IsKilledInDuel = true;
+
+        Assert.Equal([_spearmen], vm.DismissibleWarriorRows);
+    }
+
+    [Fact]
+    public void ShowDismissedEquipmentDetail_OpensTheItem()
+    {
+        _karl.Warrior.Equipment = [new WarriorEquipment { Id = 11, Item = Sword, Quantity = 1 }];
+        var vm = Open();
+        _karl.IsDismissed = true;
+
+        vm.ShowDismissedEquipmentDetailCommand.Execute(vm.RecoveredDismissedEquipmentChips.Single());
+
+        Assert.Equal([Sword], _dialogs.ShownDetails);
+    }
+}

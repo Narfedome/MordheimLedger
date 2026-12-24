@@ -7,8 +7,10 @@
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:models="clr-namespace:MordheimLedgerApp.Core.Models;assembly=MordheimLedgerApp.Core"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RecruitVeteranTopUpStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:RecruitmentStepsViewModel"
+             BindingContext="{Binding Recruitment, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Recrutement des vétérans - groupes d'Hommes de main déjà existants (budget
                  vétérans, équipement TOUJOURS AUTOMATIQUE, livre des règles) - absente s'il n'y en a
                  aucun (HasExistingHenchmanGroups gate déjà l'étape elle-même). -->
@@ -35,14 +37,14 @@
                                             <components:FaIconButtonView Style="{StaticResource GhostIconButtonStyle}"
                                                                           Icon="{x:Static icons:SolidFont.Minus}"
                                                                           IconSize="11" ButtonWidthRequest="26" ButtonHeightRequest="26"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=DecrementHenchmanTopUpCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type pres:RecruitmentStepsViewModel}}, Path=DecrementHenchmanTopUpCommand}"
                                                                           CommandParameter="{Binding .}"/>
                                             <Label Text="{Binding CountDisplay}" FontSize="12" WidthRequest="38"
                                                    HorizontalTextAlignment="Center" VerticalOptions="Center"/>
                                             <components:FaIconButtonView Style="{StaticResource GhostIconButtonStyle}"
                                                                           Icon="{x:Static icons:SolidFont.Plus}"
                                                                           IconSize="11" ButtonWidthRequest="26" ButtonHeightRequest="26"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=IncrementHenchmanTopUpCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type pres:RecruitmentStepsViewModel}}, Path=IncrementHenchmanTopUpCommand}"
                                                                           CommandParameter="{Binding .}"/>
                                         </HorizontalStackLayout>
                                     </Grid>

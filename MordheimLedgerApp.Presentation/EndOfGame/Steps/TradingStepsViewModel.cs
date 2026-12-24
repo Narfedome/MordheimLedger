@@ -27,6 +27,7 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
     private IReadOnlyList<WarriorOutcomeRow> _rows = [];
     private TradingCatalog _catalog = TradingCatalog.Empty;
     private ITradingRoster _roster = EmptyRoster.Instance;
+    private ITradingRecruits _recruits = EmptyRoster.Instance;
 
     public TradingStepsViewModel(EndOfGameSession session, ILocalizer loc, IEndOfGameDialogs dialogs, IPostBattleTradingService trading,
         ISpellLearningService spells, IRosterChangeService rosterChanges)
@@ -39,12 +40,14 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
 
     /// <summary>Pose la bande, le catalogue et les guerriers engagés ; construit une recherche par Héros. Une seule fois, à
     /// l'ouverture.</summary>
-    public void Load(Warband warband, IReadOnlyList<WarriorOutcomeRow> rows, TradingCatalog catalog, ITradingRoster roster)
+    public void Load(Warband warband, IReadOnlyList<WarriorOutcomeRow> rows, TradingCatalog catalog, ITradingRoster roster,
+        ITradingRecruits recruits)
     {
         _warband = warband;
         _rows = rows;
         _catalog = catalog;
         _roster = roster;
+        _recruits = recruits;
         LoadRareItemSearches();
     }
 
@@ -122,7 +125,7 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
     }
 
     /// <summary>Avant <see cref="Load"/> : personne.</summary>
-    private sealed class EmptyRoster : ITradingRoster
+    private sealed class EmptyRoster : ITradingRoster, ITradingRecruits
     {
         public static readonly EmptyRoster Instance = new();
 

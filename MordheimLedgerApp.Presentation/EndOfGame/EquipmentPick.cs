@@ -45,9 +45,9 @@ public class EquipmentPick
     /// WarriorNameSlot's in-memory Equipment list.</summary>
     public bool IsFree { get; set; }
 
-    /// <summary>Set true by the caller (EndOfGamePageViewModel.Recruitment.AddRecruitEquipment) when
+    /// <summary>Set true by the caller (RecruitmentStepsViewModel.AddRecruitEquipment) when
     /// this pick was already sitting in the band's réserve (unassigned WarbandEquipment, from before this
-    /// same session - see BuildAvailableReservePool) rather than bought fresh - 2026-09-05, retour
+    /// same session - see RecruitmentStepsViewModel.FindInReserve) rather than bought fresh - 2026-09-05, retour
     /// utilisateur "assignation des équipements de la stash" plutôt qu'un achat systématique au picker.
     /// Distinct from IsFree (dague gratuite, une règle différente) même si les deux ramènent Cost à 0 -
     /// gardés séparés pour ne pas mélanger deux raisons différentes d'être gratuit.</summary>

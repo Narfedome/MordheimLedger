@@ -25,6 +25,22 @@ public interface IEndOfGameDialogs
     Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, int availableGold, bool commonOnly, bool allowCreate,
         bool alreadyHasFreeDagger, IReadOnlyList<EquipmentCarrier> carriers);
 
+    /// <summary>Sélecteur d'équipement d'une recrue : objets communs de la liste d'équipement de son type, sans création ; liste vide si
+    /// le joueur n'a rien choisi. <paramref name="availableGold"/> est affiché, le prix compte <paramref name="unitCount"/>
+    /// figurines ; <paramref name="reserveQuantities"/> donne, par objet, les exemplaires de la réserve et leur matériau.</summary>
+    Task<IReadOnlyList<EquipmentItem>> PickRecruitEquipmentAsync(int warbandArchetypeId, int? equipmentListId, int warriorArchetypeId,
+        int availableGold, int unitCount, bool alreadyHasFreeDagger, IReadOnlyDictionary<int, (int Quantity, SpecialRule? MaterialRule)> reserveQuantities);
+
+    /// <summary>Sélecteur de mutations d'une recrue ; liste vide si le joueur n'a rien choisi. Le prix affiché compte
+    /// <paramref name="unitCount"/> figurines et celles qu'elle a déjà (<paramref name="owned"/>).</summary>
+    Task<IReadOnlyList<Mutation>> PickMutationsAsync(int warbandArchetypeId, int availableGold, int unitCount, IReadOnlyList<Mutation> owned);
+
+    /// <summary>Fiche d'une mutation en lecture seule.</summary>
+    Task ShowMutationDetailAsync(Mutation mutation);
+
+    /// <summary>Fiche d'un type de guerrier en lecture seule, relue en entier dans le Codex.</summary>
+    Task ShowWarriorArchetypeDetailAsync(int warriorArchetypeId);
+
     /// <summary>Saisie d'une valeur ; null si le joueur annule.</summary>
     Task<string?> ShowPromptAsync(string title, string message, string initialValue);
 

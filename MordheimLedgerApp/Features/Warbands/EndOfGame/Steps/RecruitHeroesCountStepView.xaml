@@ -7,27 +7,20 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RecruitHeroesCountStepView"
              x:DataType="local:EndOfGamePageViewModel">
-            <!-- Recrutement (livre, étape 8 - "Hire New Recruits & Buy Common Items" - "this is done in
-                 any order and may be done several times") : refondu en étapes séquentielles dédiées
-                 (2026-09-21, retour utilisateur - "on manque d'homogénéité... on reprend le système qu'on
-                 a dans WarbandEditDialog... écran par écran, step by step"), après qu'une première version
-                 à 2 onglets librement navigables (Guerriers/Équipement, une seule carte pour Héros ET
-                 Hommes de main) se soit révélée confuse - voir EndOfGamePageViewModel.Recruitment.cs. -->
-
             <!-- Étape : Héros - effectif (steppers seuls, toujours présente). -->
             <VerticalStackLayout Spacing="12">
                 <Grid ColumnDefinitions="*,Auto">
                     <Label Grid.Column="0" Text="{loc:Loc EndOfGameRecruitmentHeading}" FontAttributes="Bold"/>
-                    <Label Grid.Column="1" Text="{Binding RecruitmentTreasuryDisplay}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                    <Label Grid.Column="1" Text="{Binding Recruitment.RecruitmentTreasuryDisplay}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                 </Grid>
                 <Border Style="{StaticResource SectionCardBorderStyle}">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="{Binding RecruitmentRosterCountDisplay}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
-                        <components:WarriorRecruitListView ItemsSource="{Binding HeroRecruitRows}"
+                        <Label Text="{Binding Recruitment.RecruitmentRosterCountDisplay}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                        <components:WarriorRecruitListView ItemsSource="{Binding Recruitment.HeroRecruitRows}"
                                                             HeaderText="{loc:Loc EndOfGameRecruitmentHeroesHeading}"
-                                                            IncrementCommand="{Binding IncrementRecruitCommand}"
-                                                            DecrementCommand="{Binding DecrementRecruitCommand}"
-                                                            DetailCommand="{Binding ShowWarriorDetailCommand}"/>
+                                                            IncrementCommand="{Binding Recruitment.IncrementRecruitCommand}"
+                                                            DecrementCommand="{Binding Recruitment.DecrementRecruitCommand}"
+                                                            DetailCommand="{Binding Recruitment.ShowWarriorDetailCommand}"/>
                         <!-- Recruter un nouveau chef (1.6) : le livre l'interdit - message ambre, jamais un blocage. -->
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasLeaderRecruitmentNotice}">
                             <Label Grid.Column="0" Text="{x:Static icons:SolidFont.TriangleExclamation}" FontFamily="FontSolid" FontSize="12"

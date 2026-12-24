@@ -234,3 +234,8 @@ Revue tranche 8, tour 2 (commits 6dcee31..8f3b7b1) : les trois points traités ;
 Revue tranche 8 : convergée en 2 tours, niveau eleve.
 Tranche 8 : E2E rejoués sur le code corrigé, 9 réussis, 1 ignoré ; diff relu par l'utilisateur.
 Tranche 8 : fusionnée, 2 tours de revue, niveau eleve
+Tranche 9, contrôles : tâches 18 et 19 partagent TradingStepsViewModel et les six vues ; 18 déplace, donc doit déjà rebrancher les vues pour compiler, 19 garde l'égalité brouillon/base, XamlC et l'E2E : concordant avec cette répartition.
+Tâche 18 : ses tests concordent avec le code demandé, sauf `RecruitPickFromReserve_NoLongerCovered_BecomesPaid`, qui porte sur ConsumeRecruitment/RecruitPickCost, code de Recrutement (tranche 10).
+Décision : la tâche 18 est coupée en 18a (objets rares, personnages spéciaux, Grimoire, Marchandage) et 18b (Achat/Vente, Réallouer), parce que 1 700 lignes déplacées d'un coup se relisent mal. Si c'est faux : une revue de tâche en plus.
+Décision : le Recrutement reste dans la page (PlanTopUps, ConsumeRecruitment, picks des recrues) ; le Commerce le lit par une interface provisoire ITradingRoster, et les recrues de Réallouer par une petite interface de Presentation que WarriorNameSlot implémente, parce que la tranche 10 les déplace. RecruitPickCost passe en règle pure dans Presentation pour porter le test du plan. Si c'est faux : une interface à retirer en tranche 10.
+Décision : le brouillon projette aussi ce que le Commerce écrit sur les guerriers (sort du Grimoire, équipement vendu ou déplacé, Dramatis Personae recrutés) et la pierre versée à Nicodemus, sous la même condition qu'en tranche 8 (aucun effet visible), parce que le garde-fou compare la bande entière. Si c'est faux : quelques lignes de projection en trop.

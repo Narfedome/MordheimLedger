@@ -389,7 +389,7 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
 
     /// <summary>Or gagné ou payé par ce jet tel que Terminer l'appliquera (ApplyWarriorOutcomesAsync) :
     /// rançon d'un Capturé, ou combat de gladiateur gagné (+50) / perdu puis racheté sur la relance. Repris
-    /// dans le solde du wizard (EndOfGameTreasuryRemaining) pour qu'il affiche ce que Terminer écrira.</summary>
+    /// dans le solde du brouillon (WarbandDraft.Treasury) pour qu'il affiche ce que Terminer écrira.</summary>
     public int TreasuryDelta
     {
         get

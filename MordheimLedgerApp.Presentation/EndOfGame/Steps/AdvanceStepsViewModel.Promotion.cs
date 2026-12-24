@@ -33,6 +33,10 @@ public sealed partial class AdvanceStepsViewModel
     public WarriorOutcomeRow? PromotedHeroRowFor(AdvanceRollEntry entry, Warrior promoted) =>
         _promotedHeroRows.TryGetValue(entry, out var row) && row.Warrior == promoted ? row : null;
 
+    /// <summary>Id provisoire, dans le brouillon, du promu de cette ligne (voir PromotedDraftId).</summary>
+    public int PromotedDraftIdOf(WarriorOutcomeRow promotedRow) =>
+        PromotedDraftId(_promotedHeroRows.Single(kv => ReferenceEquals(kv.Value, promotedRow)).Key);
+
     /// <summary>Ligne d'un Héros promu créée : la page y attache sa recherche d'objet rare.</summary>
     public event Action<WarriorOutcomeRow>? PromotedHeroRowAdded;
 

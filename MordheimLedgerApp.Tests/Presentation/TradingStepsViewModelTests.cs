@@ -25,6 +25,7 @@ public partial class TradingStepsViewModelTests
     private readonly WarriorOutcomeRow _otto = Row(new Warrior { Id = 2, Name = "Otto", IsHero = true, Initiative = 3 });
     private readonly List<WarriorOutcomeRow> _rows;
     private readonly FakeTradingRoster _roster = new();
+    private readonly FakeTradingRecruits _recruits = new();
     private readonly FakeEndOfGameDialogs _dialogs = new();
     private readonly IPostBattleTradingService _trading;
     private readonly CallRecorder<IPostBattleTradingService> _tradingCalls;
@@ -58,7 +59,7 @@ public partial class TradingStepsViewModelTests
         foreach (var contributor in vm.EquipmentContributors) _session.Register(contributor);
         // Comme la page : une décision relit ce qui dépend du solde.
         _session.PropertyChanged += (_, _) => vm.RefreshTreasury();
-        vm.Load(_warband, _rows, _catalog, _roster);
+        vm.Load(_warband, _rows, _catalog, _roster, _recruits);
         return vm;
     }
 

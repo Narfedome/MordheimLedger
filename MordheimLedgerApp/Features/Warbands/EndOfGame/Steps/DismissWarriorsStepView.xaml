@@ -6,14 +6,12 @@
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.DismissWarriorsStepView"
-             x:DataType="local:EndOfGamePageViewModel">
-            <!-- Étape : Renvoyer (livre des règles - "Disbanding a Warband" + FAQ officielle citée par
-                 l'utilisateur 2026-09-22 - le joueur peut renvoyer n'importe quel guerrier à tout moment
-                 de la séquence post-bataille, son équipement rejoignant la réserve) - juste AVANT
-                 Achat/Vente, toujours présente. Case à cocher pour un Héros, stepper -/+ pour un groupe
-                 d'Hommes de main (renvoi partiel), même structure que l'étape "Hors de combat" plus haut.
-                 Voir EndOfGamePageViewModel.Dismissal.cs. -->
+             x:DataType="pres:RecruitmentStepsViewModel"
+             BindingContext="{Binding Recruitment, x:DataType=local:EndOfGamePageViewModel}">
+            <!-- Renvoyer, juste avant Achat/Vente, toujours présente : case à cocher pour un Héros, stepper -/+ pour un groupe
+                 d'Hommes de main. Voir RecruitmentStepsViewModel.Dismissal. -->
             <VerticalStackLayout Spacing="8">
                 <Label Text="{loc:Loc EndOfGameDismissHeading}" FontAttributes="Bold"/>
                 <Label Text="{loc:Loc EndOfGameDismissHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
@@ -38,11 +36,11 @@
                                              le "+" annule un renvoi (DecrementDismiss), voir DismissLabel's
                                              own doc. -->
                                         <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Minus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=IncrementDismissCommand}"
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type pres:RecruitmentStepsViewModel}}, Path=IncrementDismissCommand}"
                                                                       CommandParameter="{Binding .}"/>
                                         <Label Text="{Binding DismissLabel}" WidthRequest="36" HorizontalTextAlignment="Center" VerticalOptions="Center"/>
                                         <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Plus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=DecrementDismissCommand}"
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type pres:RecruitmentStepsViewModel}}, Path=DecrementDismissCommand}"
                                                                       CommandParameter="{Binding .}"/>
                                     </HorizontalStackLayout>
                                 </Grid>

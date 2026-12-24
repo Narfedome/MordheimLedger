@@ -1,18 +1,21 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 
-/// <summary>Un Héros qui peut prendre la tête de la bande, à l'étape « Nouveau chef » (1.6). Voir
-/// EndOfGamePageViewModel.LeaderSuccession.</summary>
+/// <summary>Un Héros qui peut prendre la tête de la bande, à l'étape « Nouveau chef ».</summary>
 public partial class LeaderCandidateRow : ObservableObject
 {
-    public LeaderCandidateRow(Warrior warrior, string roleName, bool isPromotedThisGame, bool isDesignatedSuccessor)
+    private readonly ILocalizer _loc;
+
+    public LeaderCandidateRow(Warrior warrior, string roleName, bool isPromotedThisGame, bool isDesignatedSuccessor, ILocalizer loc)
     {
         Warrior = warrior;
         RoleName = roleName;
         IsPromotedThisGame = isPromotedThisGame;
         IsDesignatedSuccessor = isDesignatedSuccessor;
+        _loc = loc;
     }
 
     public Warrior Warrior { get; }
@@ -20,7 +23,9 @@ public partial class LeaderCandidateRow : ObservableObject
     public string RoleName { get; }
     public bool IsPromotedThisGame { get; }
     public bool IsDesignatedSuccessor { get; }
-    public int Leadership => Warrior.Leadership;
+
+    /// <summary>Commandement à la fin de cette partie, progressions comprises.</summary>
+    public required int Leadership { get; init; }
 
     /// <summary>XP à la fin de cette partie (celle de la bataille comprise) - c'est elle qui départage.</summary>
     [ObservableProperty]
@@ -41,9 +46,9 @@ public partial class LeaderCandidateRow : ObservableObject
 
     public bool HasTieRoll => !string.IsNullOrEmpty(TieRoll);
 
-    public string LeadershipText => string.Format(Services.LocalizationService.Instance["LeaderCandidateLeadershipFormat"], Leadership);
+    public string LeadershipText => string.Format(_loc["LeaderCandidateLeadershipFormat"], Leadership);
 
-    public string ExperienceText => string.Format(Services.LocalizationService.Instance["LeaderCandidateExperienceFormat"], Experience);
+    public string ExperienceText => string.Format(_loc["LeaderCandidateExperienceFormat"], Experience);
 
     partial void OnExperienceChanged(int value) => OnPropertyChanged(nameof(ExperienceText));
 
@@ -51,11 +56,10 @@ public partial class LeaderCandidateRow : ObservableObject
     {
         get
         {
-            var loc = Services.LocalizationService.Instance;
             var parts = new List<string> { RoleName };
-            if (IsPromotedThisGame) parts.Add(loc["LeaderCandidatePromoted"]);
-            if (IsDesignatedSuccessor) parts.Add(loc["LeaderCandidateDesignated"]);
-            else if (IsProposed) parts.Add(loc["LeaderCandidateProposed"]);
+            if (IsPromotedThisGame) parts.Add(_loc["LeaderCandidatePromoted"]);
+            if (IsDesignatedSuccessor) parts.Add(_loc["LeaderCandidateDesignated"]);
+            else if (IsProposed) parts.Add(_loc["LeaderCandidateProposed"]);
             return string.Join(" · ", parts);
         }
     }

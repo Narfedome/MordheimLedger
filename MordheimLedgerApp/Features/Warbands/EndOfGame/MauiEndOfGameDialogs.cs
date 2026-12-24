@@ -16,7 +16,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// voir l'enregistrement d'EndOfGamePageViewModel dans MauiProgram) : la page lie son voile dessus.</summary>
 public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPickerService equipmentPicker, IDetailDialogService detailDialogs,
     ISkillPickerService skillPicker, ISpellPickerService spellPicker, ILibraryReader library, IHiredSwordPickerService hiredSwordPicker,
-    IDramatisPersonaPickerService dramatisPersonaPicker, ISellEquipmentPickerService sellEquipmentPicker)
+    IDramatisPersonaPickerService dramatisPersonaPicker, ISellEquipmentPickerService sellEquipmentPicker, IMutationPickerService mutationPicker)
     : IEndOfGameDialogs
 {
     public Task ShowInfoAsync(string title, string message)
@@ -37,6 +37,26 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
         bool alreadyHasFreeDagger, IReadOnlyList<EquipmentCarrier> carriers) =>
         equipmentPicker.PickEquipmentAsync(warbandArchetypeId, availableGold: availableGold, commonOnly: commonOnly, allowCreate: allowCreate,
             alreadyHasFreeDagger: alreadyHasFreeDagger, carriers: carriers);
+
+    public Task<IReadOnlyList<EquipmentItem>> PickRecruitEquipmentAsync(int warbandArchetypeId, int? equipmentListId, int warriorArchetypeId,
+        int availableGold, int unitCount, bool alreadyHasFreeDagger, IReadOnlyDictionary<int, (int Quantity, SpecialRule? MaterialRule)> reserveQuantities) =>
+        equipmentPicker.PickEquipmentAsync(warbandArchetypeId, equipmentListId, warriorArchetypeId, availableGold, unitCount, alreadyHasFreeDagger,
+            commonOnly: true, reserveQuantities: reserveQuantities, allowCreate: false);
+
+    public Task<IReadOnlyList<Mutation>> PickMutationsAsync(int warbandArchetypeId, int availableGold, int unitCount, IReadOnlyList<Mutation> owned) =>
+        mutationPicker.PickMutationsAsync(warbandArchetypeId, availableGold, unitCount, owned);
+
+    public Task ShowMutationDetailAsync(Mutation mutation) => detailDialogs.ShowMutationDetailDialogAsync(mutation);
+
+    /// <summary>Les lignes de recrutement n'ont que le résumé du type : relu en entier. Sans listes d'équipement chargées, la fiche
+    /// n'en nomme aucune.</summary>
+    public async Task ShowWarriorArchetypeDetailAsync(int warriorArchetypeId)
+    {
+        var language = LocalizationService.Instance.Language;
+        WarriorArchetype? archetype = null;
+        await loading.RunAsync(async () => archetype = await Task.Run(() => library.GetWarriorArchetypeAsync(warriorArchetypeId, language)));
+        if (archetype is not null) await detailDialogs.ShowWarriorArchetypeDetailDialogAsync(archetype, Array.Empty<NamedRef>());
+    }
 
     public Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IReadOnlyList<SellableEquipmentCandidate> candidates) =>
         sellEquipmentPicker.PickSaleAsync(candidates);

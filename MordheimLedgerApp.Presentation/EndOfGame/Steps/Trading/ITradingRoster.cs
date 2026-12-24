@@ -12,15 +12,6 @@ public interface ITradingRoster
     /// <summary>Guerriers encore vivants, malades compris : ceux qui peuvent lire un Grimoire.</summary>
     IReadOnlyList<TradingWarrior> LivingWarriors { get; }
 
-    /// <summary>Héros recrutés pendant cette Fin de partie, dans l'ordre affiché.</summary>
-    IReadOnlyList<IRecruitedHero> RecruitedHeroes { get; }
-
-    /// <summary>Équipement choisi pour les recrues, Héros puis groupes d'Hommes de main.</summary>
-    IEnumerable<EquipmentPick> RecruitPurchases { get; }
-
-    /// <summary>Prix actuel d'un équipement de recrue : 0 s'il est servi par la réserve.</summary>
-    int RecruitPurchaseCost(EquipmentPick pick);
-
     /// <summary>Un guerrier tel que Core le voit pour ses effets (RuleEffectResolver).</summary>
     EffectSubject SubjectFor(WarriorOutcomeRow row);
 }

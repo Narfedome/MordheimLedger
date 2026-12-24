@@ -222,6 +222,27 @@ public class AdvanceStepsViewModelTests
         Assert.Equal(["Gardes", "Otto"], vm.AllOutcomeRows.Select(r => r.Name));
     }
 
+    /// <summary>Deux groupes du même type donnent chacun un promu du même nom : la ligne de chacun mène à son guerrier du
+    /// brouillon.</summary>
+    [Fact]
+    public void PromotedNamesakes_EachRowFindsItsDraft()
+    {
+        var rows = new[] { Row(Henchmen(id: 22, experience: 1)), Row(Henchmen(id: 23, experience: 4)) };
+        var vm = Open(rows);
+        foreach (var row in rows)
+        {
+            var entry = RollPromotion(row);
+            Promote(entry, "Otto");
+            entry.NestedHeroRoll!.ManualRoll = "5";
+            entry.NestedHenchmanRoll!.ManualRoll = "5";
+        }
+        vm.SyncPromotedHeroRows();
+
+        var draft = _session.Draft(DraftStage.AfterExperience);
+
+        Assert.Equal([2, 5], vm.PromotedHeroRows.Select(r => draft.Warriors.Single(w => w.WarriorId == vm.PromotedDraftIdOf(r)).Experience));
+    }
+
     // --- Sorts ------------------------------------------------------------------------------------------------------
 
     private static readonly MagicSchool Lore = new() { Id = 9, Name = "Magie Mineure" };

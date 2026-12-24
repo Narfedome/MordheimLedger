@@ -4,8 +4,10 @@
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RecruitHenchmenCountStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:RecruitmentStepsViewModel"
+             BindingContext="{Binding Recruitment, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Nouveau groupe d'Hommes de main - effectif (steppers seuls, toujours présente -
                  livre des règles "may be done several times"). -->
             <VerticalStackLayout Spacing="12">

@@ -186,7 +186,7 @@ namespace MordheimLedgerApp
                     sp.GetRequiredService<IDetailDialogService>(), sp.GetRequiredService<ISkillPickerService>(),
                     sp.GetRequiredService<ISpellPickerService>(), sp.GetRequiredService<ILibraryReader>(),
                     sp.GetRequiredService<IHiredSwordPickerService>(), sp.GetRequiredService<IDramatisPersonaPickerService>(),
-                    sp.GetRequiredService<ISellEquipmentPickerService>());
+                    sp.GetRequiredService<ISellEquipmentPickerService>(), sp.GetRequiredService<IMutationPickerService>());
                 return ActivatorUtilities.CreateInstance<EndOfGamePageViewModel>(sp, loading, dialogs);
             });
             builder.Services.AddTransient<EndOfGamePage>();

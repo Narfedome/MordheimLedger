@@ -494,6 +494,24 @@ public partial class InjuryStepsViewModelTests
         Assert.Equal(string.Format(Loc["HistoryCapturedEnemySacrificedSentence"], leader.Name), context.Sentences[1]);
     }
 
+    /// <summary>Le chef malade du Puits, puis tué en duel, reste mort.</summary>
+    [Fact]
+    public async Task Sickness_LeaderKilledInDuel_StaysDead()
+    {
+        var well = Hero();
+        var row = Row(well);
+        _roster.WellSickHero = well;
+        var vm = Open([row]);
+        _session.Register(new DelegateDraftContributor(DraftStage.AfterExploration, draft => draft.UpdateWarrior(well.Id, w => w with { Status = WarriorStatus.Dead })));
+        row.IsKilledInDuel = true;
+        var context = new SaveContext { Language = "fr", FinalDraft = _session.Draft(DraftStage.Final) };
+
+        await vm.SaveSteps.Single(s => s.Name == SaveStepName.SicknessLifecycle).RunAsync(context);
+
+        Assert.Equal(WarriorStatus.Dead, context.FinalDraft.Warriors.Single(w => w.WarriorId == well.Id).Status);
+        Assert.Null(_sequenceCalls.CallsTo(nameof(IPostBattleSequenceService.ApplySicknessAsync)).Single()[1]);
+    }
+
     [Fact]
     public async Task SicknessLifecycle_PassesTheRosterWarriors()
     {

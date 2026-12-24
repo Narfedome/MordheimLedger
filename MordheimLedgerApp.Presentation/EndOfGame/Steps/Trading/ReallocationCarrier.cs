@@ -1,5 +1,6 @@
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
@@ -9,7 +10,7 @@ public sealed class ReallocationCarrier
 {
     public string Name { get; }
     public WarriorOutcomeRow? Hero { get; }
-    public IRecruitedHero? Recruit { get; }
+    public WarriorNameSlot? Recruit { get; }
     public bool IsReserve => Hero is null && Recruit is null;
 
     public IReadOnlyList<ReallocatableItem> Items { get; }
@@ -21,7 +22,7 @@ public sealed class ReallocationCarrier
     /// <summary>Un Grimoire vient d'arriver chez ce guerrier : il n'a plus d'effet (TomeOfMagicRules), message ambre.</summary>
     public bool HasSpentTomeWarning => !IsReserve && Items.Any(i => i.HeroLine is not { Id: > 0 } && TomeOfMagicRules.IsSpentTome(i.Item.OfficialId));
 
-    private ReallocationCarrier(string name, WarriorOutcomeRow? hero, IRecruitedHero? recruit, Func<ReallocationCarrier, IEnumerable<ReallocatableItem>> items)
+    private ReallocationCarrier(string name, WarriorOutcomeRow? hero, WarriorNameSlot? recruit, Func<ReallocationCarrier, IEnumerable<ReallocatableItem>> items)
     {
         Name = name;
         Hero = hero;
@@ -35,8 +36,8 @@ public sealed class ReallocationCarrier
     public static ReallocationCarrier ForHero(WarriorOutcomeRow row, Func<ReallocationCarrier, IEnumerable<ReallocatableItem>> items) =>
         new(row.Name, row, null, items);
 
-    public static ReallocationCarrier ForRecruit(IRecruitedHero recruit) =>
-        new(string.IsNullOrWhiteSpace(recruit.RecruitName) ? recruit.RecruitTypeLabel : recruit.RecruitName, null, recruit,
+    public static ReallocationCarrier ForRecruit(WarriorNameSlot recruit) =>
+        new(string.IsNullOrWhiteSpace(recruit.Name) ? recruit.ArchetypeLabel : recruit.Name, null, recruit,
             carrier => recruit.Equipment.Select(p => new ReallocatableItem(carrier, p)));
 
     public bool IsSameCarrierAs(ReallocationCarrier other) => ReferenceEquals(Hero, other.Hero) && ReferenceEquals(Recruit, other.Recruit);

@@ -34,7 +34,7 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
 
     /// <summary>Sans achat à réduire, les lignes n'auraient aucun bouton : elles ne sont pas affichées.</summary>
     public bool HasReserveHaggleRows => ReserveHaggleRows.Count > 0 && SpotsFor(PurchasedReserveItems).Count > 0;
-    public bool HasRecruitHaggleRows => RecruitHaggleRows.Count > 0 && SpotsFor(_roster.RecruitPurchases).Count > 0;
+    public bool HasRecruitHaggleRows => RecruitHaggleRows.Count > 0 && SpotsFor(_recruits.RecruitPurchases).Count > 0;
 
     /// <summary>Étape d'achat ouverte : construit les lignes. Elles ne sont reconstruites que si l'état des guerriers ou les
     /// recherches ont changé entre-temps ; chaque réduction garde alors son jet et son achat.</summary>
@@ -65,7 +65,7 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
             foreach (var entry in RareItemSearchEntries)
                 AddHaggleRow(entry.HaggleRows, usage, () => SpotsFor([entry]));
             AddHaggleRow(ReserveHaggleRows, usage, () => SpotsFor(PurchasedReserveItems));
-            AddHaggleRow(RecruitHaggleRows, usage, () => SpotsFor(_roster.RecruitPurchases));
+            AddHaggleRow(RecruitHaggleRows, usage, () => SpotsFor(_recruits.RecruitPurchases));
         }
 
         Session.NotifyDecisionsChanged();
@@ -99,7 +99,7 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
             new PurchaseSpot(SpotIdOf(entry), Loc["HaggleStepRareItems"], entry.SelectedItemDisplayName!, entry.EffectiveCost!.Value),
         EquipmentPick pick when PurchasedReserveItems.Contains(pick) =>
             pick.Cost > 0 ? new PurchaseSpot(SpotIdOf(pick), Loc["HaggleStepTrading"], pick.Name, pick.Cost) : null,
-        EquipmentPick pick when _roster.RecruitPurchases.Contains(pick) && _roster.RecruitPurchaseCost(pick) is > 0 and var cost =>
+        EquipmentPick pick when _recruits.RecruitPurchases.Contains(pick) && _recruits.RecruitPurchaseCost(pick) is > 0 and var cost =>
             new PurchaseSpot(SpotIdOf(pick), Loc["HaggleStepRecruitment"], pick.Name, cost),
         _ => null,
     };

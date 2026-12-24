@@ -3,7 +3,7 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Save;
 /// <summary>Écarts entre le brouillon final et la bande relue en base après Terminer : le garde-fou qui fait échouer un
 /// test dès que la projection et l'écriture divergent. Compare la trésorerie, la pierre magique, la réserve par objet,
 /// matériau et valeur trouvée (l'écriture fusionne les lignes identiques, les identifiants changent), et chaque guerrier
-/// par son id (un guerrier créé pendant la Fin de partie, par son type et son nom) : statut, XP, effectif, profil, blessures, compétences et sorts (comme
+/// par son id (un guerrier créé pendant la Fin de partie, par son type et son nom) : statut, XP, effectif, chef, profil, blessures, compétences et sorts (comme
 /// ensembles), réduction de difficulté de chaque sort, équipement porté par objet et matériau.</summary>
 public static class WarbandDraftComparison
 {
@@ -32,7 +32,7 @@ public static class WarbandDraftComparison
                 differences.AddRange(WarriorDifferences(warrior, inBase).Select(d => $"Guerrier {warrior.WarriorId}, {d}"));
         }
 
-        // Promus, guerriers gagnés à l'Exploration et captifs devenus Zombies : créés en base à l'enregistrement, ils n'ont
+        // Promus, recrues, guerriers gagnés à l'Exploration et captifs devenus Zombies : créés en base à l'enregistrement, ils n'ont
         // dans le brouillon qu'un id provisoire négatif. Appariés aux guerriers que la base a en plus par type et nom
         // (CreationKey), quel que soit l'ordre des promotions ; deux guerriers de même type et même nom, dans l'ordre de création (CreatedWarriorDraftIds).
         var created = savedWarriors.Values.OrderBy(w => w.WarriorId).GroupBy(w => w.CreationKey)
@@ -55,6 +55,7 @@ public static class WarbandDraftComparison
         if (draft.Status != inBase.Status) yield return $"statut : {draft.Status} dans le brouillon, {inBase.Status} en base.";
         if (draft.Experience != inBase.Experience) yield return $"XP : {draft.Experience} dans le brouillon, {inBase.Experience} en base.";
         if (draft.HeadCount != inBase.HeadCount) yield return $"effectif : {draft.HeadCount} dans le brouillon, {inBase.HeadCount} en base.";
+        if (draft.IsLeader != inBase.IsLeader) yield return $"chef : {YesNo(draft.IsLeader)} dans le brouillon, {YesNo(inBase.IsLeader)} en base.";
         if (draft.Profile != inBase.Profile) yield return $"profil : {draft.Profile} dans le brouillon, {inBase.Profile} en base.";
         foreach (var difference in SetDifferences("blessures", draft.InjuryIds, inBase.InjuryIds)) yield return difference;
         foreach (var difference in SetDifferences("compétences", draft.SkillIds, inBase.SkillIds)) yield return difference;
@@ -72,6 +73,8 @@ public static class WarbandDraftComparison
             yield return $"équipement {item} : {expected.GetValueOrDefault(key)} dans le brouillon, {actual.GetValueOrDefault(key)} en base.";
         }
     }
+
+    private static string YesNo(bool value) => value ? "oui" : "non";
 
     private static IEnumerable<string> SetDifferences(string label, IEnumerable<int> draft, IEnumerable<int> inBase)
     {

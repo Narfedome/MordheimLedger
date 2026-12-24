@@ -555,17 +555,17 @@ prioritaire, prix × effectif), renforts de groupes existants, comme avant.
   les picks servis figés.
 - `IEndOfGameDialogs` gagne : `PickMutationsAsync`, `PickEquipmentAsync` (surcharge liste d'équipement), `ShowWeaponLimitWarningAsync`.
 
-- [ ] **Étape 1 : tests** : `TopUp_ReserveFirst_ThenBought` ; `NewHenchmanGroup_EquipmentQuantityPerModel` (régression « Épée x3 ») ;
+- [x] **Étape 1 : tests** : `TopUp_ReserveFirst_ThenBought` ; `NewHenchmanGroup_EquipmentQuantityPerModel` (régression « Épée x3 ») ;
   `LeaderDead_SuccessionStep_PrecheckedByLeadershipThenXp` ; `NoSuccessor_ArchiveChoice` ; `Dismissed_EquipmentToReserve`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 21 : vues et égalité
 
 **Fichiers :** `Steps/AvailableVeteransStepView.xaml`, `DismissWarriorsStepView.xaml`, `LeaderSuccessionStepView.xaml`,
 `Recruit*StepView.xaml` (6) ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `Recruitment_SavedEqualsFinalDraft`** (un Héros recruté équipé depuis la réserve, un groupe renforcé, un renvoi) ; `Differences` vide.
-- [ ] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
+- [x] **Étape 1 : test `Recruitment_SavedEqualsFinalDraft`** (un Héros recruté équipé depuis la réserve, un groupe renforcé, un renvoi) ; `Differences` vide.
+- [x] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
 
 ---
 

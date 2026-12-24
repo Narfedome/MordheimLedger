@@ -5,6 +5,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Presentation.Text;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 
@@ -26,6 +27,7 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
     private IReadOnlyList<WarriorOutcomeRow> _rows = [];
     private TradingCatalog _catalog = TradingCatalog.Empty;
     private ITradingRoster _roster = EmptyRoster.Instance;
+    private ITradingRecruits _recruits = EmptyRoster.Instance;
 
     public TradingStepsViewModel(EndOfGameSession session, ILocalizer loc, IEndOfGameDialogs dialogs, IPostBattleTradingService trading,
         ISpellLearningService spells, IRosterChangeService rosterChanges)
@@ -38,12 +40,14 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
 
     /// <summary>Pose la bande, le catalogue et les guerriers engagés ; construit une recherche par Héros. Une seule fois, à
     /// l'ouverture.</summary>
-    public void Load(Warband warband, IReadOnlyList<WarriorOutcomeRow> rows, TradingCatalog catalog, ITradingRoster roster)
+    public void Load(Warband warband, IReadOnlyList<WarriorOutcomeRow> rows, TradingCatalog catalog, ITradingRoster roster,
+        ITradingRecruits recruits)
     {
         _warband = warband;
         _rows = rows;
         _catalog = catalog;
         _roster = roster;
+        _recruits = recruits;
         LoadRareItemSearches();
     }
 
@@ -84,9 +88,9 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
     [
         new(SaveStepName.RareItemSearch, c => ApplyRareItemSearchAsync(c.Sentences)),
         new(SaveStepName.TomeOfMagic, c => ApplyTomeOfMagicAsync(c.Sentences)),
-        new(SaveStepName.EquipmentTrading, c => ApplyEquipmentTradingAsync(c.Sentences)),
+        new(SaveStepName.EquipmentTrading, ApplyEquipmentTradingAsync),
         new(SaveStepName.HaggleSavings, ApplyHaggleSavingsAsync),
-        new(SaveStepName.EquipmentReallocation, c => ApplyEquipmentReallocationAsync(c.Sentences)),
+        new(SaveStepName.EquipmentReallocation, ApplyEquipmentReallocationAsync),
     ];
 
     public override bool CanGoNext(StepKind kind) => kind switch
@@ -121,7 +125,7 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
     }
 
     /// <summary>Avant <see cref="Load"/> : personne.</summary>
-    private sealed class EmptyRoster : ITradingRoster
+    private sealed class EmptyRoster : ITradingRoster, ITradingRecruits
     {
         public static readonly EmptyRoster Instance = new();
 
@@ -129,7 +133,7 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
 
         public IReadOnlyList<TradingWarrior> LivingWarriors => [];
 
-        public IReadOnlyList<IRecruitedHero> RecruitedHeroes => [];
+        public IReadOnlyList<WarriorNameSlot> RecruitedHeroes => [];
 
         public IEnumerable<EquipmentPick> RecruitPurchases => [];
 

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Rules;
+using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
@@ -74,8 +75,8 @@ public sealed partial class TradingStepsViewModel
 
     /// <summary>Ce qui reste à vendre, relu à chaque ouverture du sélecteur : la réserve de cette étape (trouvailles, objets du
     /// scénario et équipement des renvoyés compris, achats exclus), puis l'équipement porté. Un renvoyé a déjà rendu le
-    /// sien à la réserve ; celui d'un mort ou d'un dépouillé est perdu. Un groupe vend celui de toutes ses figurines
-    /// encore là (<see cref="ModelsLeft"/>). Un Franc-Tireur ou un Dramatis Persona garde le sien.</summary>
+    /// sien à la réserve ; celui d'un mort ou d'un dépouillé est perdu, un objet consommé pendant la partie aussi. Un groupe
+    /// vend celui de toutes ses figurines encore là (<see cref="WarriorOutcomeRow.ModelsLeft"/>). Un Franc-Tireur ou un Dramatis Persona garde le sien.</summary>
     private IEnumerable<SellableEquipmentCandidate> SellableCandidates()
     {
         foreach (var line in Session.Draft(DraftStage.AfterSales).Reserve.Lines
@@ -85,22 +86,12 @@ public sealed partial class TradingStepsViewModel
         var draft = Session.Draft(DraftStage.AfterExploration);
         foreach (var row in _rows.Where(r => !r.LosesAllEquipment && !EquipmentEligibility.HasOnlyOwnEquipment(r.Warrior)))
         {
-            var modelsLeft = ModelsLeft(row, draft);
+            var modelsLeft = row.ModelsLeft(draft);
             if (modelsLeft <= 0) continue;
             foreach (var equipment in row.Warrior.Equipment)
-                if (equipment.Quantity - SoldQuantity(equipment) is > 0 and var left)
+                if (draft.CopiesLeft(equipment) - SoldQuantity(equipment) is > 0 and var left)
                     yield return new SellableEquipmentCandidate(equipment, row.Warrior.Name, left, modelsLeft, Loc);
         }
-    }
-
-    /// <summary>Figurines qui porteront l'équipement de cette ligne à Terminer. Un groupe a perdu ses morts et son promu, et gagné
-    /// ceux que l'Exploration ou les captifs lui amènent : il peut survivre par eux seuls. Le brouillon ne retire pas les
-    /// renvoyés de l'effectif.</summary>
-    private static int ModelsLeft(WarriorOutcomeRow row, WarbandDraft afterExploration)
-    {
-        if (row.Warrior.IsHero) return row.IsDead || row.IsFullyDismissed ? 0 : 1;
-        var group = afterExploration.Warriors.Single(w => w.WarriorId == row.Warrior.Id);
-        return group.Status == WarriorStatus.Dead ? 0 : group.HeadCount - row.EffectiveDismissCount;
     }
 
     /// <summary>Exemplaires (par modèle) de cette ligne portée déjà vendus.</summary>
@@ -133,7 +124,7 @@ public sealed partial class TradingStepsViewModel
     private List<EquipmentCarrier> RosterCarriers()
     {
         var draft = Session.Draft(DraftStage.AfterExploration);
-        return _rows.Where(r => ModelsLeft(r, draft) > 0 && !EquipmentEligibility.HasOnlyOwnEquipment(r.Warrior))
+        return _rows.Where(r => r.ModelsLeft(draft) > 0 && !EquipmentEligibility.HasOnlyOwnEquipment(r.Warrior))
             .Select(r => new EquipmentCarrier(r.Warrior, EquipmentListItemIdsFor(r.Warrior))).ToList();
     }
 
@@ -159,14 +150,17 @@ public sealed partial class TradingStepsViewModel
 
     /// <summary>Or des achats et des ventes, équipement porté vendu ; ce que la réserve gagne ou perd est écrit avec elle
     /// (ReserveSaveStep).</summary>
-    private async Task ApplyEquipmentTradingAsync(List<string> sentences)
+    private async Task ApplyEquipmentTradingAsync(SaveContext context)
     {
+        var sentences = context.Sentences;
         foreach (var pick in PurchasedReserveItems)
             sentences.Add(string.Format(Loc["HistoryEquipmentPurchasedSentence"], pick.Name));
 
         // Une seule écriture par ligne portée : le service la recrée au reliquat, deux ventes de la même le recréeraient deux fois.
+        // Le reliquat est une nouvelle ligne, que la consommation, écrite ensuite, ne retrouvera pas : elle s'y déduit ici.
         foreach (var line in PendingSales.Where(s => s.CarriedItem is not null).GroupBy(s => s.CarriedItem!.Id))
-            await _rosterChanges.SellCarriedAsync(line.First().CarriedItem!, line.Sum(s => s.SelectedQuantity));
+            await _rosterChanges.SellCarriedAsync(line.First().CarriedItem!,
+                line.Sum(s => s.SelectedQuantity) + context.FinalDraft.ConsumedCopies.GetValueOrDefault(line.Key));
         foreach (var sale in PendingSales)
             sentences.Add(string.Format(Loc["HistoryEquipmentSoldSentence"], sale.SoldLabel, sale.SellPrice));
 

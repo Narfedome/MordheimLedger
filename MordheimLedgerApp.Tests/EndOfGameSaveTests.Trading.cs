@@ -9,6 +9,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
@@ -55,7 +56,7 @@ public partial class EndOfGameSaveTests
         {
             GetSpellsAsync = async () => await fixture.Library.GetSpellsAsync(Language),
             GetMagicSchoolsAsync = () => Task.FromResult<IReadOnlyList<MagicSchool>>(schools),
-        }, roster);
+        }, roster, new FakeTradingRecruits());
 
         await decide(trading);
 
@@ -360,30 +361,38 @@ public partial class EndOfGameSaveTests
 
     /// <summary>Tous les groupes extraits sur une même session, enregistrés dans l'ordre de la page (EndOfGamePageViewModel.StartSession
     /// puis InitializeAsync) : la bande d'exemple avec 500 CO, dont le chef a Marchandage et trois arcs, et quatre épées en
-    /// réserve.</summary>
+    /// réserve. Avec <c>actingLeaderTypeOfficialId</c>, ce chef est un successeur de ce type.</summary>
     private sealed record FullGame(EndOfGameSession Session, IReadOnlyList<WarriorOutcomeRow> Rows, InjuryStepsViewModel Injuries,
         AdvanceStepsViewModel Advances, ExplorationStepsViewModel Exploration, MercenaryStepsViewModel Mercenaries, TradingStepsViewModel Trading,
-        ResultStepsViewModel Result)
+        ResultStepsViewModel Result, RecruitmentStepsViewModel Recruitment, FakeRecruitmentRoster RecruitmentRoster, FakeInjuryRoster InjuryRoster,
+        FakeResultRoster ResultRoster)
     {
         public WarriorOutcomeRow Row(string name) => Rows.Single(r => r.Warrior.Name == name);
     }
 
-    private async Task<FullGame> OpenFullGameAsync()
+    /// <param name="prepare">Ce que le test ajoute à la bande enregistrée avant de l'ouvrir.</param>
+    private async Task<FullGame> OpenFullGameAsync(string? actingLeaderTypeOfficialId = null, Func<IReadOnlyList<Warrior>, Task>? prepare = null)
     {
         var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
         warband.Treasury = 500;
         await fixture.Warbands.SaveWarbandAsync(warband);
         var captain = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.IsLeader);
+        var archetypes = await fixture.Library.GetWarriorArchetypesAsync([warband.WarbandArchetypeId], Language);
+        if (actingLeaderTypeOfficialId is not null)
+        {
+            captain.WarriorArchetypeId = archetypes.Single(a => a.OfficialId == actingLeaderTypeOfficialId).Id;
+            await fixture.Warbands.SaveWarriorAsync(captain);
+        }
         await fixture.Warbands.AddWarriorSkillAsync(captain.Id,
             (await fixture.Library.GetSkillsAsync(Language)).Single(s => s.OfficialId == "skill.academic.haggle"));
         await fixture.Warbands.AddWarriorEquipmentAsync(captain.Id, await ItemAsync("equipment.bow"), 3);
         await fixture.Warbands.AddWarbandEquipmentAsync(warband.Id, await ItemAsync("equipment.sword"), 4);
+        if (prepare is not null) await prepare(await fixture.Warbands.GetWarriorsAsync(warband.Id, Language));
 
         var equipment = await fixture.Library.GetEquipmentItemsAsync(Language);
-        var archetypes = await fixture.Library.GetWarriorArchetypesAsync([warband.WarbandArchetypeId], Language);
         var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
         var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
-        var promotion = new PromotionContext(warriors.Count(w => w.IsHero), [SkillCategory.Combat]);
+        var promotion = new PromotionContext(warriors.Count(w => w.IsHero), [SkillCategory.Combat, SkillCategory.Shooting]);
         var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, promotion: promotion,
             injuryCatalog: injuryCatalog)).ToList();
 
@@ -402,33 +411,37 @@ public partial class EndOfGameSaveTests
         var exploration = new ExplorationStepsViewModel(session, AppText.Instance, _tradingDialogs, new ExplorationRewardService(fixture.Warbands), sequence);
         var trading = new TradingStepsViewModel(session, AppText.Instance, _tradingDialogs, new PostBattleTradingService(fixture.Warbands),
             new SpellLearningService(fixture.Warbands), new RosterChangeService(fixture.Warbands));
+        var recruitment = new RecruitmentStepsViewModel(session, AppText.Instance, _tradingDialogs, new RosterChangeService(fixture.Warbands),
+            new LeaderSuccessionService(fixture.Warbands), fixture.Warbands);
 
         IDraftContributor[] pageOrder =
         [
             .. exploration.Contributors, .. mercenaries.Contributors, .. trading.Contributors, exploration.ReserveItemsContributor,
-            .. result.Contributors, .. trading.ReserveContributors, .. trading.EquipmentContributors,
+            .. result.Contributors, .. trading.ReserveContributors, recruitment.DismissalContributor, .. trading.EquipmentContributors,
+            .. recruitment.Contributors,
         ];
         foreach (var contributor in pageOrder) session.Register(contributor);
+        var injuryRoster = new FakeInjuryRoster { SurvivingLeader = warriors.Single(w => w.IsLeader), Henchmen = warriors.Where(w => !w.IsHero) };
         injuries.Load(warband, rows, new InjuryCatalog(injuryCatalog, _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]), null,
-            IsUndeadWarband: false, IsPossessedWarband: false), new FakeInjuryRoster
-            {
-                SurvivingLeader = warriors.Single(w => w.IsLeader),
-                Henchmen = warriors.Where(w => !w.IsHero),
-            });
+            IsUndeadWarband: false, IsPossessedWarband: false), injuryRoster);
         foreach (var contributor in injuries.Contributors) session.Register(contributor);
         advances.Load(warband, rows, new AdvanceCatalog(promotion, new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
         foreach (var contributor in advances.Contributors) session.Register(contributor);
         mercenaries.Load(warband, MercenaryCatalog.Empty, new FakeMercenaryRoster(warriors.ToList()));
+        var recruitmentRoster = new FakeRecruitmentRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) };
+        recruitmentRoster.ActiveWarriors.AddRange(warriors);
+        recruitment.Load(warband, rows, new RecruitmentCatalog((await fixture.Library.GetWarbandArchetypeAsync(warband.WarbandArchetypeId, Language))!,
+            archetypes), recruitmentRoster, trading.RecruitedWith);
         var resultRoster = new FakeResultRoster();
         resultRoster.Warriors.AddRange(warriors);
-        result.Load(warband, new ResultCatalog(equipment, [], []), resultRoster);
+        result.Load(warband, new ResultCatalog(equipment, [], await fixture.Warbands.GetGameItemUsesAsync(warband.Id)), resultRoster);
         exploration.Load(warband, rows, new ExplorationCatalog(await fixture.Library.GetExplorationResultsAsync(Language),
             equipment.Where(e => e.OfficialId is not null).ToDictionary(e => e.OfficialId!), new Dictionary<string, SpecialRule>(),
             archetypes.Where(a => a.OfficialId is not null).ToDictionary(a => a.OfficialId!), new Dictionary<string, string>(),
             SampleWarband.WarbandOfficialId, equipment, (_, _) => Task.FromResult<WarriorArchetype?>(null)),
             new FakeExplorationRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) });
-        trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, equipment, []), new FakeTradingRoster());
-        return new FullGame(session, rows, injuries, advances, exploration, mercenaries, trading, result);
+        trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, equipment, []), new FakeTradingRoster(), recruitment);
+        return new FullGame(session, rows, injuries, advances, exploration, mercenaries, trading, result, recruitment, recruitmentRoster, injuryRoster, resultRoster);
     }
 
     private async Task<TradingSaved> FinishAsync(FullGame game)
@@ -438,9 +451,10 @@ public partial class EndOfGameSaveTests
             Language = Language,
             FinalDraft = game.Session.Draft(DraftStage.Final),
             HaggleSavings = game.Trading.CurrentHaggleSavings(),
+            Recruitment = game.Recruitment.CurrentDecisions(),
         };
         await new EndOfGameSave(AllSteps([.. game.Result.SaveSteps, .. game.Exploration.SaveSteps, .. game.Injuries.SaveSteps,
-            .. game.Mercenaries.SaveSteps, .. game.Trading.SaveSteps,
+            .. game.Mercenaries.SaveSteps, .. game.Trading.SaveSteps, .. game.Recruitment.SaveSteps,
             ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), game.Session.Opening)])).ApplyAsync(context);
 
         var warbandId = game.Session.Opening.WarbandId;
@@ -517,8 +531,7 @@ public partial class EndOfGameSaveTests
         ];
         Assert.Equal(history, result.Sentences);
         Assert.Equal((504, 2), (result.Saved.Treasury, result.Saved.Wyrdstone));
-        Assert.Equal([("Bow", 2), ("Lucky Charm", 1), ("Sword", 1)],
-            result.Saved.Reserve.GroupBy(l => l.Item.Name).Select(g => (g.Key, g.Sum(l => l.Quantity))).Order());
+        Assert.Equal([("Bow", 2), ("Lucky Charm", 1), ("Sword", 1)], ReserveOf(result));
         Assert.Equal(["Bow", "Dagger", "Light Armour", "Sword"], CarriedBy(result, "Gunther Hassel"));
         Assert.Equal(["Dagger", "Double-handed weapon", "Sword"], CarriedBy(result, "Ulrike Brandt"));
         // Perdu pour la bande, mais gardé sur la fiche du mort (Mentions honorables).

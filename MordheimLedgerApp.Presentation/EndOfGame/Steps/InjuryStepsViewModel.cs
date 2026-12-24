@@ -343,6 +343,11 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
             });
     }
 
+    /// <summary>Le Héros qui a raté le Puits et qui sera Indisponible ; null s'il a été renvoyé ou tué en duel
+    /// depuis, il ne revient pas dans la bande.</summary>
+    private Warrior? WellSickHero => _roster.WellSickHero is { } hero
+        && !_rows.Any(r => ReferenceEquals(r.Warrior, hero) && (r.IsDead || r.IsFullyDismissed)) ? hero : null;
+
     /// <summary>Stade Final, comme PostBattleSequenceService.ApplySicknessAsync : un Indisponible qui finit de décompter
     /// redevient Actif sans ses blessures temporaires ; le Héros qui a raté le Puits devient Indisponible.</summary>
     private void ContributeSickness(WarbandDraft draft)
@@ -356,7 +361,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
                 InjuryIds = w.InjuryIds.Where(id => !temporary.Contains(id)).ToList(),
             });
         }
-        if (_roster.WellSickHero is { } sick)
+        if (WellSickHero is { } sick)
             draft.UpdateWarrior(sick.Id, w => w with { Status = WarriorStatus.Sick });
     }
 
@@ -372,7 +377,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
         new(SaveStepName.WarriorOutcomes, ApplyWarriorOutcomesAsync),
         new(SaveStepName.CapturedEnemies, ApplyCapturedEnemiesAsync),
         // Après WarriorOutcomes, qui resynchronise le statut des guerriers : la maladie l'écraserait sinon (2026-08-18).
-        new(SaveStepName.SicknessLifecycle, _ => _sequence.ApplySicknessAsync(_roster.PreviouslySick, _roster.WellSickHero, _roster.DevouredHero)),
+        new(SaveStepName.SicknessLifecycle, _ => _sequence.ApplySicknessAsync(_roster.PreviouslySick, WellSickHero, _roster.DevouredHero)),
     ];
 
     /// <summary>Chaque guerrier engagé, dans l'ordre : sa progression, puis ses Blessures (InjuryWriter) ; un groupe vide est supprimé,

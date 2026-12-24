@@ -16,10 +16,10 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// par une recrue gratuite...) passe par les membres ci-dessous plutôt que par WarriorRows/
 /// _allActiveWarriorRows bruts, qui contiennent aussi les morts de cette bataille.
 ///
-/// Les listes construites une seule fois à l'ouverture (ExistingHenchmanTopUps, et les soldes de
+/// Les listes construites une seule fois à l'ouverture (renforts de RecruitmentStepsViewModel, soldes de
 /// MercenaryStepsViewModel) gardent toutes leurs entrées - un mort peut
 /// redevenir vivant si le joueur revient changer son jet - mais ne sont plus lues qu'à travers leur vue
-/// Living* ci-dessous, à l'écran comme dans le solde et à Terminer.</summary>
+/// Living*, à l'écran comme dans le solde et à Terminer.</summary>
 public partial class EndOfGamePageViewModel
 {
     /// <summary>Mort à l'issue de CETTE bataille selon l'étape Blessure (voir WarriorOutcomeRow.IsDead).
@@ -59,25 +59,11 @@ public partial class EndOfGamePageViewModel
         }
     }
 
-    /// <summary>Groupes d'Hommes de main existants qu'on peut encore renforcer : un groupe dont toutes les
-    /// figurines sont mortes cette bataille disparaît de la bande (supprimé à Terminer), on ne peut plus
-    /// lui ajouter de recrues ni les équiper sur son modèle.</summary>
-    public IEnumerable<ExistingHenchmanTopUp> LivingHenchmanTopUps => ExistingHenchmanTopUps.Where(t => !t.Row.IsDead);
-
-    /// <summary>Appelée à chaque changement de WarriorOutcomeRow.IsDead (voir WireUpChangeNotifications) :
-    /// annule ce qui avait été décidé pour ce guerrier dans une étape postérieure (renfort de son groupe)
-    /// et rafraîchit tout ce qui dépend du roster vivant. Ne touche jamais aux saisies de l'étape Blessure
-    /// elle-même, seule à décider de la mort.</summary>
-    private void OnWarriorDeathStateChanged(WarriorOutcomeRow row)
+    /// <summary>Une mort, ou un retour en arrière qui l'annule, relit tout ce qui dépend du roster vivant. Le groupe Recrutement,
+    /// abonné avant la page, a déjà relu ses renforts. Ne touche jamais aux saisies de l'étape Blessure, seule
+    /// à décider de la mort.</summary>
+    private void OnWarriorDeathStateChanged()
     {
-        if (row.IsDead)
-        {
-            foreach (var topUp in ExistingHenchmanTopUps.Where(t => t.Row == row && t.AddCount > 0))
-                topUp.AddCount = 0;
-        }
-
-        RefreshHenchmanTopUpBreakdowns();
-        UpdateRecruitRowsEligibility();
         NotifyRosterChanged();
         NotifyTreasuryChanged();
     }
@@ -86,13 +72,11 @@ public partial class EndOfGamePageViewModel
     /// d'étape sont mises en cache, voir OnStepIndexChanged).</summary>
     private void NotifyRosterChanged()
     {
-        OnPropertyChanged(nameof(LivingHenchmanTopUps));
-        OnPropertyChanged(nameof(HasExistingHenchmanGroups));
         OnPropertyChanged(nameof(DuelLeaderRow));
         Mercenaries.RefreshRoster();
         Exploration.RefreshRoster();
         Trading.RefreshReallocation();
-        OnPropertyChanged(nameof(DismissibleWarriorRows));
+        Recruitment.RefreshRoster();
         OnPropertyChanged(nameof(StepLabel));
         OnPropertyChanged(nameof(IsLastStep));
     }

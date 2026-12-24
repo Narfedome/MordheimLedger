@@ -625,6 +625,58 @@ public class ResultStepsViewModelTests
         Assert.Equal(Text("SingleUseOutcomeNone"), vm.AfterBattleRolls[0].ResultText);
     }
 
+    /// <summary>Le chef n'est plus hors de combat, ou il est mort depuis : sa perte est ignorée partout, jamais effacée.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SingleUse_LossWithoutItsCarrier_IgnoredThenBack(bool dies)
+    {
+        var klaus = AddWarrior(1, "Klaus", isLeader: true, carried: (10, SilkClothes));
+        AddWarrior(2, "Otto", carried: (11, Herbs));
+        _roster.OutOfAction.Add(klaus);
+        var vm = Open();
+        vm.BuildAfterBattleRolls();
+        vm.OutOfActionLosses.Single().Roll = "1";
+
+        if (dies) _roster.Dead.Add(klaus);
+        else _roster.OutOfAction.Remove(klaus);
+
+        Assert.Empty(_session.Draft(DraftStage.Final).ConsumedCopies);
+        Assert.Equal([(SilkClothes.Id, (int?)null, 1)], _session.Draft(DraftStage.Final).Warriors[0].Equipment);
+        Assert.Empty(vm.AfterBattleConsequenceLines());
+        await SaveAsync(vm, SaveStepName.SingleUse);
+        Assert.Empty((IReadOnlyList<ConsumedItem>)_singleUseCalls.CallsTo(nameof(ISingleUseService.FinishGameAsync)).Single()[2]!);
+
+        // L'étape, encore là pour les Herbes, est revue sans lui.
+        vm.BuildAfterBattleRolls();
+        Assert.Empty(vm.OutOfActionLosses);
+        _roster.Dead.Clear();
+        _roster.OutOfAction.Add(klaus);
+        vm.BuildAfterBattleRolls();
+
+        Assert.Equal("1", vm.OutOfActionLosses.Single().Roll);
+        Assert.Equal([10], _session.Draft(DraftStage.Final).ConsumedCopies.Keys);
+    }
+
+    /// <summary>Même règle pour le jet d'un objet pris avant la bataille : le guerrier mort puis de retour le retrouve.</summary>
+    [Fact]
+    public void SingleUse_AfterBattleRollOfADeadWarrior_BackWithHim()
+    {
+        var klaus = AddWarrior(1, "Klaus");
+        _uses.Add(new GameItemUse { WarriorId = 1, EquipmentItemId = Mandrake.Id });
+        var vm = Open();
+        vm.BuildAfterBattleRolls();
+        vm.AfterBattleRolls.Single().Roll = "1";
+
+        _roster.Dead.Add(klaus);
+        vm.BuildAfterBattleRolls();
+        Assert.Empty(vm.AfterBattleConsequenceLines());
+        _roster.Dead.Clear();
+        vm.BuildAfterBattleRolls();
+
+        Assert.Equal("1", vm.AfterBattleRolls.Single().Roll);
+    }
+
     [Fact]
     public void SingleUse_AutoRolls_WithinDice()
     {
@@ -694,7 +746,12 @@ public class ResultStepsViewModelTests
         Assert.Equal(4, final[klaus.Id].Profile.Strength);
         Assert.Empty(final[otto.Id].Equipment);
         Assert.Equal(CharacteristicProfile.Of(otto), final[otto.Id].Profile);
-        Assert.Equal(4, _session.Draft(DraftStage.AfterRecruitment).Warriors[0].Equipment.Count);
+        Assert.Equal(4, _session.Draft(DraftStage.Opening).Warriors[0].Equipment.Count);
+        // Consommés avant tout renvoi, vente ou renfort ; les conséquences viennent en dernier.
+        var afterInjuries = _session.Draft(DraftStage.AfterInjuries);
+        Assert.Equal([(Herbs.Id, (int?)null, 1), (Sword.Id, null, 1)], afterInjuries.Warriors[0].Equipment);
+        Assert.Equal(3, afterInjuries.Warriors[0].Profile.Strength);
+        Assert.Equal([(10, 1), (11, 1), (12, 1), (14, 1)], afterInjuries.ConsumedCopies.Select(c => (c.Key, c.Value)).Order());
     }
 
     [Fact]

@@ -2,8 +2,10 @@ using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
+using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 
@@ -25,28 +27,29 @@ public sealed partial class TradingStepsViewModel
 
     // Équipement à l'arrivée sur l'étape, rendu par Précédent.
     private List<(WarriorOutcomeRow Row, List<(WarriorEquipment Line, int Quantity)> Lines)> _heroesBefore = new();
-    private List<(IRecruitedHero Recruit, List<EquipmentPick> Picks)> _recruitsBefore = new();
+    private List<(WarriorNameSlot Recruit, List<EquipmentPick> Picks)> _recruitsBefore = new();
 
     /// <summary>La réserve d'abord, puis les Héros encore là et les recrues.</summary>
     public IReadOnlyList<ReallocationCarrier> ReallocationCarriers =>
     [
         ReallocationCarrier.ForReserve(Loc["EndOfGameEquipmentTradingStashSource"], Session.Draft(DraftStage.Final).Reserve.Lines),
         .. _rows.Where(IsReallocationHero).Select(row => WithOutOfListWarning(ReallocationCarrier.ForHero(row, carrier => ItemsOf(row, carrier)))),
-        .. _roster.RecruitedHeroes.Select(recruit => WithOutOfListWarning(ReallocationCarrier.ForRecruit(recruit))),
+        .. _recruits.RecruitedHeroes.Select(recruit => WithOutOfListWarning(ReallocationCarrier.ForRecruit(recruit))),
     ];
 
     /// <summary>L'étape n'existe qu'avec un Héros ou une recrue.</summary>
-    public bool HasEligibleReallocationCarriers => _rows.Any(IsReallocationHero) || _roster.RecruitedHeroes.Count > 0;
+    public bool HasEligibleReallocationCarriers => _rows.Any(IsReallocationHero) || _recruits.RecruitedHeroes.Count > 0;
 
     /// <summary>Un Dramatis Persona n'utilise que son propre équipement : ni donneur ni receveur.</summary>
     private static bool IsReallocationHero(WarriorOutcomeRow row) =>
         row.IsHero && !row.IsFullyDismissed && !row.IsDead && !row.Warrior.IsDramatisPersona;
 
-    /// <summary>Ce qui n'est pas vendu ; un dépouillé n'a plus que ce qu'on lui a donné depuis.</summary>
+    /// <summary>Ce qui n'est ni vendu ni consommé pendant la partie ; un dépouillé n'a plus que ce qu'on lui a donné depuis.</summary>
     private IEnumerable<ReallocatableItem> ItemsOf(WarriorOutcomeRow row, ReallocationCarrier carrier)
     {
+        var draft = Session.Draft(DraftStage.AfterExploration);
         foreach (var line in row.Warrior.Equipment.Where(line => line.Id < 0 || !row.LosesAllEquipment))
-            if (line.Quantity - SoldQuantity(line) is > 0 and var left)
+            if (draft.CopiesLeft(line) - SoldQuantity(line) is > 0 and var left)
                 yield return new ReallocatableItem(carrier, line, left);
     }
 
@@ -65,7 +68,7 @@ public sealed partial class TradingStepsViewModel
     {
         _heroesBefore = _rows.Where(r => r.IsHero)
             .Select(r => (r, r.Warrior.Equipment.Select(line => (line, line.Quantity)).ToList())).ToList();
-        _recruitsBefore = _roster.RecruitedHeroes.Select(r => (r, r.Equipment.ToList())).ToList();
+        _recruitsBefore = _recruits.RecruitedHeroes.Select(r => (r, r.Equipment.ToList())).ToList();
         _moves.Clear();
     }
 
@@ -102,8 +105,8 @@ public sealed partial class TradingStepsViewModel
         if (!_equipmentListsLoaded) return carrier;
         var warrior = carrier.Hero?.Warrior ?? new Warrior
         {
-            WarriorArchetypeId = carrier.Recruit!.Archetype.Id,
-            EquipmentListId = carrier.Recruit.Archetype.EquipmentListId,
+            WarriorArchetypeId = carrier.Recruit!.Row.Archetype.Id,
+            EquipmentListId = carrier.Recruit.Row.Archetype.EquipmentListId,
         };
         var listItemIds = EquipmentListItemIdsFor(warrior);
         var outOfList = carrier.Items.Where(i => EquipmentEligibility.AccessFor(i.Item, warrior, listItemIds).Kind == EquipmentAccessKind.OutOfList)
@@ -146,7 +149,7 @@ public sealed partial class TradingStepsViewModel
             await Dialogs.ShowInfoAsync(Loc["WarbandsWeaponLimitWarningTitle"], string.Format(Loc["WarbandsWeaponLimitWarningMessage"], received.Name));
     }
 
-    /// <summary>Une ligne vendue en partie garde au moins les exemplaires vendus, que la vente retire à Terminer.</summary>
+    /// <summary>Une ligne vendue ou consommée en partie garde au moins ces exemplaires-là, retirés à Terminer.</summary>
     private static void Take(ReallocatableItem item, int quantity)
     {
         if (item.RecruitPick is { } pick) item.Carrier.Recruit!.Equipment.Remove(pick);
@@ -175,7 +178,7 @@ public sealed partial class TradingStepsViewModel
 
     /// <summary>Ce qu'une recrue a pris au recrutement, payé ou servi par la réserve : un objet qu'elle cède ensuite n'est ni
     /// remboursé ni rendu à la réserve.</summary>
-    public IReadOnlyList<EquipmentPick> RecruitedWith(IRecruitedHero recruit) =>
+    public IReadOnlyList<EquipmentPick> RecruitedWith(WarriorNameSlot recruit) =>
         _recruitsBefore.Where(r => ReferenceEquals(r.Recruit, recruit)).Select(r => r.Picks).FirstOrDefault() ?? recruit.Equipment.ToList();
 
     // --- Brouillon ---------------------------------------------------------------------------------------------------
@@ -195,12 +198,21 @@ public sealed partial class TradingStepsViewModel
 
     /// <summary>Équipement des Héros. Celui des recrues est créé avec elles (étape Recruitment), la réserve est écrite par
     /// ReserveSaveStep ; un mort n'était pas porteur. Une ligne vendue est déjà récrite au reliquat par la vente.</summary>
-    private async Task ApplyEquipmentReallocationAsync(List<string> sentences)
+    private async Task ApplyEquipmentReallocationAsync(SaveContext context)
     {
-        var soldLineIds = PendingSales.Select(s => s.CarriedItem?.Id).ToHashSet();
+        var sentences = context.Sentences;
+        var rewrittenLineIds = PendingSales.Select(s => s.CarriedItem?.Id).ToHashSet();
         foreach (var row in _rows.Where(r => r.IsHero && !r.IsDead))
         {
-            var opening = row.OriginalEquipmentQuantities.Where(line => !soldLineIds.Contains(line.Key)).ToDictionary(line => line.Key, line => line.Value);
+            // Une ligne entamée par un déplacement et par la partie : récrite sans ses exemplaires consommés, comme par une vente.
+            foreach (var line in row.Warrior.Equipment.Where(l => !rewrittenLineIds.Contains(l.Id)
+                         && row.OriginalEquipmentQuantities.TryGetValue(l.Id, out var original) && l.Quantity != original).ToList())
+            {
+                if (!context.FinalDraft.ConsumedCopies.TryGetValue(line.Id, out var consumed)) continue;
+                await _rosterChanges.SellCarriedAsync(line, consumed);
+                rewrittenLineIds.Add(line.Id);
+            }
+            var opening = row.OriginalEquipmentQuantities.Where(line => !rewrittenLineIds.Contains(line.Key)).ToDictionary(line => line.Key, line => line.Value);
             foreach (var arrived in await _rosterChanges.ApplyEquipmentChangesAsync(row.Warrior, opening))
                 sentences.Add(string.Format(Loc["HistoryEquipmentReallocatedSentence"], arrived.NameDisplay, row.Name));
         }

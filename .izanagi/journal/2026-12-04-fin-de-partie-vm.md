@@ -312,3 +312,6 @@ Tâche 21 : terminée (commits f2d069a..867b984, le nouvel Important traité dan
 Tranche 10, tour 2 : Important et Nit corrigés (86c8334, 0e8dfae), check.sh vert (1540 et 416).
 Tranche 10, tour 3 : 0 Important sur les trois axes, revue convergée. 1 Jugement (nom `_afterBattleRolls` trop proche de la propriété). 1 Préexistant : une mort en duel ou à la Fosse retire l'étape des objets à usage unique déjà passée et décale l'étape courante (`ResultStepsViewModel.cs:361` lit IsDead au lieu de IsDeadFromInjuries).
 Tranche 10 : création d'une bande essayée à la main : noms tapés enregistrés.
+Tranche 10 : CI, le contrôle de mutation Presentation dépassait 2 h (réglage Stryker modifié = projet entier retesté) ; ses réglages ignorent leurs propres changements (b37cb14), 90,36 % sur 2095 mutants.
+Tranche 10 : E2E rejoués sur le code final, 9 réussis, 1 ignoré ; diff relu par l'utilisateur.
+Tranche 10 : fusionnée, 3 tours de revue, niveau eleve

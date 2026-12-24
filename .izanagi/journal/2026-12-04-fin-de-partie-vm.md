@@ -292,3 +292,6 @@ Tâche 20c : mineur : Préexistant laissé et signalé : un chef renvoyé ou mis
 Tâche 20c : tour de correction 1/3 (4 traités, 0 ouvert, commits 2deedd2..e8d3cbb)
 Tâche 20c : mineur : Jugement, le choix d'un chef qui redevient candidat est oublié. Décision : corrigé en tâche 21, parce que la spec veut qu'une décision sans objet revienne avec son objet. Si c'est faux : une ligne à rétablir.
 Tâche 20c : terminée (commits ea958de..e8d3cbb, 3 constats notés)
+Tâche 21 : relecture Spec, 0 Important, 5 Préexistant.
+Décision : les deux premiers (groupe renvoyé en entier encore renforçable ; Héros malade du Puits puis renvoyé, qui revient dans la bande) sont corrigés dans ce tour, avec toute la classe « renvoi total ignoré par une autre étape », parce que la contrainte du plan le demande et qu'ils font perdre de l'or ou un renvoi. Si c'est faux : un correctif de plus à relire.
+Tâche 21 : mineur : Franc-Tireur engagé contre de l'or absent du brouillon, reporté à la tranche 11 (la spec veut toute la bande) ; StepLabel sans lecteur, tranche 11 ; un vétéran paie l'objet à usage unique que son groupe a consommé, signalé à l'utilisateur.

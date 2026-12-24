@@ -142,14 +142,8 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
 
     public void RollDiscount(HaggleUsage usage)
     {
-        try
-        {
-            usage.Roll = DiceFormula.Roll(usage.Formula).ToString();
-        }
-        catch (FormatException)
-        {
-            // Formule illisible, saisie dans le Codex : le joueur tape le résultat lui-même.
-        }
+        // Formule refusée (illisible ou hors bornes, saisie dans le Codex ou reçue) : le joueur tape le résultat lui-même.
+        if (DiceFormula.TryRoll(usage.Formula) is { } roll) usage.Roll = roll.ToString();
     }
 
     private IEnumerable<(PurchaseSpot Spot, int Saved)> PlacedDiscounts()

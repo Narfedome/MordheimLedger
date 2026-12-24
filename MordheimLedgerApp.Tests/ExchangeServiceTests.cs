@@ -475,6 +475,14 @@ public class ExchangeServiceTests : IDisposable
         var json = ExchangeArchive.ToJson(new ExchangePackage { Version = ExchangePackage.CurrentVersion + 1 });
         Assert.Throws<ExchangeFormatException>(() => ExchangeArchive.FromJson(json));
         Assert.Throws<ExchangeFormatException>(() => ExchangeArchive.FromJson("""{"format":"autre","version":1}"""));
+        string[] holed =
+        [
+            "\"catalog\":null", "\"catalog\":[null]", "\"catalog\":[{\"values\":null}]", "\"catalog\":[{\"joins\":{\"x\":null}}]",
+            "\"warbands\":null", "\"warbands\":[null]", "\"warbands\":[{\"children\":{\"WarriorEntity\":null}}]",
+            "\"warbands\":[{\"children\":{\"WarriorEntity\":[null]}}]", "\"warbands\":[{\"listReferences\":{\"x\":null}}]", "\"sharedEntries\":null",
+        ];
+        Assert.All(holed, part => Assert.Throws<ExchangeFormatException>(() =>
+            ExchangeArchive.FromJson($$"""{"format":"mordheim-ledger","version":1,{{part}}}""")));
         Assert.Throws<ExchangeFormatException>(() => ExchangeArchive.FromCompactText("pas un code"));
         Assert.Throws<ExchangeFormatException>(() => ExchangeArchive.FromCompactText("MLX1:@@@"));
     }

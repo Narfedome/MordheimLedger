@@ -347,7 +347,7 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         OutOfActionLosses.Where(e => e.IsLost && _roster.IsOutOfAction(e.Warrior) && !_roster.IsDead(e.Warrior));
 
     // Jets déjà saisis, gardés pour un guerrier qui sort de l'étape puis y revient.
-    private readonly Dictionary<(int WarriorId, int ItemId), string> _afterBattleRolls = new();
+    private readonly Dictionary<int, string> _afterBattleRolls = new();
     private readonly Dictionary<int, string> _outOfActionLossRolls = new();
 
     public bool HasSingleUseStep => _catalog.GameItemUses.Count > 0 || UsedInBattleEntries.Count > 0 || OutOfActionLossCandidates().Any();
@@ -396,7 +396,7 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
     {
         var catalog = EquipmentById();
         var warriors = _roster.ActiveWarriors.Where(w => !_roster.IsDead(w)).ToDictionary(w => w.Id);
-        foreach (var entry in AfterBattleRolls) _afterBattleRolls[(entry.Warrior.Id, entry.Item.Id)] = entry.Roll;
+        foreach (var entry in AfterBattleRolls) _afterBattleRolls[entry.UseId] = entry.Roll;
         AfterBattleRolls.Clear();
         foreach (var use in _catalog.GameItemUses.Where(u => !u.WithoutEffect))
         {
@@ -407,8 +407,8 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
             if (item.SingleUse is null) continue;
             var dice = SingleUseRules.AfterBattleDice(item.SingleUse);
             if (dice is null) continue;
-            var entry = new AfterBattleRollEntry(warrior, item, dice.Value.Count, dice.Value.Sides, RuleName, Loc);
-            if (_afterBattleRolls.TryGetValue((warrior.Id, item.Id), out var roll)) entry.Roll = roll;
+            var entry = new AfterBattleRollEntry(use.Id, warrior, item, dice.Value.Count, dice.Value.Sides, RuleName, Loc);
+            if (_afterBattleRolls.TryGetValue(use.Id, out var roll)) entry.Roll = roll;
             NotifyDraftOn(entry, nameof(AfterBattleRollEntry.Roll));
             AfterBattleRolls.Add(entry);
         }

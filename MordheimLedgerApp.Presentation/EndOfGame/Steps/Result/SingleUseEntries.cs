@@ -32,6 +32,8 @@ public partial class AfterBattleRollEntry : ObservableObject
     private readonly Func<AfterBattleOutcome, string?> _ruleName;
     private readonly ILocalizer _loc;
 
+    /// <summary>GameItemUse.Id : un guerrier peut avoir pris deux fois le même objet.</summary>
+    public int UseId { get; }
     public Warrior Warrior { get; }
     public EquipmentItem Item { get; }
     public int DiceCount { get; }
@@ -45,10 +47,11 @@ public partial class AfterBattleRollEntry : ObservableObject
     [NotifyPropertyChangedFor(nameof(Outcome), nameof(ResultText), nameof(HasResult))]
     private string roll = string.Empty;
 
-    public AfterBattleRollEntry(Warrior warrior, EquipmentItem item, int diceCount, int diceSides, Func<AfterBattleOutcome, string?> ruleName,
-        ILocalizer loc)
+    public AfterBattleRollEntry(int useId, Warrior warrior, EquipmentItem item, int diceCount, int diceSides,
+        Func<AfterBattleOutcome, string?> ruleName, ILocalizer loc)
     {
         _loc = loc;
+        UseId = useId;
         Warrior = warrior;
         Item = item;
         DiceCount = diceCount;
@@ -72,7 +75,7 @@ public partial class AfterBattleRollEntry : ObservableObject
             {
                 null => _loc["SingleUseOutcomeNone"],
                 { Kind: AfterBattleOutcomeKind.Addiction } => _loc["SingleUseOutcomeAddiction"],
-                { Kind: AfterBattleOutcomeKind.CharacteristicChange, Field: { } stat, Delta: { } delta } =>
+                { } changed when SingleUseRules.PermanentChange(changed) is var (stat, delta) =>
                     string.Format(_loc["SingleUseOutcomeCharacteristic"], _loc[$"Stat{stat}Abbr"], $"{delta:+0;-0}"),
                 { Kind: AfterBattleOutcomeKind.GainSpecialRule } outcome =>
                     string.Format(_loc["SingleUseOutcomeRule"], _ruleName(outcome) ?? "?"),

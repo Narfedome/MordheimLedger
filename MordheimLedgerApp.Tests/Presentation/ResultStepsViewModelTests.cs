@@ -625,6 +625,23 @@ public class ResultStepsViewModelTests
         Assert.Equal(Text("SingleUseOutcomeNone"), vm.AfterBattleRolls[0].ResultText);
     }
 
+    /// <summary>Deux fois le même objet pris par un guerrier : chaque prise a son jet, gardé à la reconstruction.</summary>
+    [Fact]
+    public void SingleUse_SameItemTakenTwice_KeepsBothRolls()
+    {
+        AddWarrior(1, "Klaus");
+        _uses.Add(new GameItemUse { Id = 1, WarriorId = 1, EquipmentItemId = Mandrake.Id });
+        _uses.Add(new GameItemUse { Id = 2, WarriorId = 1, EquipmentItemId = Mandrake.Id });
+        var vm = Open();
+        vm.BuildAfterBattleRolls();
+        vm.AfterBattleRolls[0].Roll = "1";
+        vm.AfterBattleRolls[1].Roll = "5";
+
+        vm.BuildAfterBattleRolls();
+
+        Assert.Equal(["1", "5"], vm.AfterBattleRolls.Select(e => e.Roll));
+    }
+
     /// <summary>Le chef n'est plus hors de combat, ou il est mort depuis : sa perte est ignorée partout, jamais effacée.</summary>
     [Theory]
     [InlineData(true)]

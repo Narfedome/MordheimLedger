@@ -89,7 +89,7 @@ public partial class IndependentOutcomeEntry : ObservableObject
     [RelayCommand]
     private void AutoRollAmount()
     {
-        if (Outcome.GoldFormula is { } formula) AmountRoll = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(Outcome.GoldFormula) is { } roll) AmountRoll = roll.ToString();
     }
 
     // --- Objet (Relique Sainte "1" fixe, Armure légère "D3", Dague "D6"...) -----------------------
@@ -110,7 +110,7 @@ public partial class IndependentOutcomeEntry : ObservableObject
     [RelayCommand]
     private void AutoRollItemQuantity()
     {
-        if (Outcome.ItemQuantityFormula is { } formula) ItemQuantity = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(Outcome.ItemQuantityFormula) is { } roll) ItemQuantity = roll.ToString();
     }
 
     public WarbandEquipment? ResolvedItem => IsItem ? BuildDisplayItem(Outcome.EquipmentItemOfficialId, Outcome.MaterialRuleOfficialId) : null;

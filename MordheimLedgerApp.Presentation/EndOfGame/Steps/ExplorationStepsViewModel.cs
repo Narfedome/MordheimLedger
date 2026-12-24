@@ -741,8 +741,8 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
         ApplyResolvedOutcome(outcome);
 
         // Le même 2D6 départage Or/Objet et, sans double, calcule l'or lui-même : le livre ne prévoit qu'un seul jet.
-        if (outcome.Kind == ExplorationOutcomeKind.Gold && outcome.GoldFormula is { } formula)
-            ExplorationGoldAmount = DiceFormula.Apply(formula, new[] { die1, die2 }).ToString();
+        if (outcome.Kind == ExplorationOutcomeKind.Gold && DiceFormula.TryApply(outcome.GoldFormula, new[] { die1, die2 }) is { } gold)
+            ExplorationGoldAmount = gold.ToString();
     }
 
     [RelayCommand]
@@ -793,25 +793,25 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     [RelayCommand]
     private void AutoRollExplorationGold()
     {
-        if (ResolvedExplorationOutcome?.GoldFormula is { } formula) ExplorationGoldAmount = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(ResolvedExplorationOutcome?.GoldFormula) is { } roll) ExplorationGoldAmount = roll.ToString();
     }
 
     [RelayCommand]
     private void AutoRollExplorationItemQuantity()
     {
-        if (ResolvedExplorationOutcome?.ItemQuantityFormula is { } formula) ExplorationItemQuantity = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(ResolvedExplorationOutcome?.ItemQuantityFormula) is { } roll) ExplorationItemQuantity = roll.ToString();
     }
 
     [RelayCommand]
     private void AutoRollExplorationItemFoundValue()
     {
-        if (ResolvedExplorationOutcome?.FoundValueFormula is { } formula) ExplorationItemFoundValue = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(ResolvedExplorationOutcome?.FoundValueFormula) is { } roll) ExplorationItemFoundValue = roll.ToString();
     }
 
     [RelayCommand]
     private void AutoRollExplorationWyrdstone()
     {
-        if (ResolvedExplorationOutcome?.GoldFormula is { } formula) ExplorationWyrdstoneAmount = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(ResolvedExplorationOutcome?.GoldFormula) is { } roll) ExplorationWyrdstoneAmount = roll.ToString();
     }
 
     // --- Gains de l'Exploration ----------------------------------------------------------------------------------------

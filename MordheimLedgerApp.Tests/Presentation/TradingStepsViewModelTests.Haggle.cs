@@ -34,6 +34,25 @@ public partial class TradingStepsViewModelTests
         return row;
     }
 
+    /// <summary>Formule illisible ou démesurée, reçue par fichier ou QR : rien n'est lancé, le joueur tape son résultat.</summary>
+    [Theory]
+    [InlineData("deux dés")]
+    [InlineData("2000000000D6")]
+    public void Haggle_RefusedFormula_LeavesTheRollToThePlayer(string formula)
+    {
+        var skill = Haggle();
+        skill.Item.Effects[0].Value = formula;
+        _karl.Warrior.Skills.Add(skill);
+        var vm = Open(100);
+        Find(vm.RareItemSearchEntries[0], Bow);
+        vm.PrepareHaggle();
+        var usage = vm.RareItemSearchEntries[0].HaggleRows.Single().Usage;
+
+        vm.RollDiscount(usage);
+
+        Assert.Equal(string.Empty, usage.Roll);
+    }
+
     /// <summary>La réduction se place sur chaque genre d'achat : objet rare, achat pour la réserve, équipement d'une recrue.</summary>
     [Fact]
     public void Haggle_AppliedToEveryPurchase()

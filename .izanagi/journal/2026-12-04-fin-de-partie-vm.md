@@ -271,3 +271,11 @@ Tranche 9, tour 3 : 0 Important, 1 Nit (corrigé) ; la revue a convergé en 3 to
 Tranche 9, essai manuel : nom d'un Héros enregistré à la création d'une bande et au recrutement de Fin de partie, affiché à Réallouer.
 Décision (utilisateur, relecture de la PR 131) : diff relu et fusion demandée ; CallRecorder reste tel quel, point signalé dans la demande.
 Tranche 9 : fusionnée, 3 tours de revue, niveau eleve
+Tranche 10, contrôles : les tâches 20 et 21 partagent RecruitmentStepsViewModel et les neuf vues ; 20 déplace, donc rebranche déjà les vues pour compiler ; 21 garde la projection des guerriers et l'égalité brouillon/base.
+Tâche 20 : ses tests concordent avec le code demandé ; `Dismissed_EquipmentToReserve` et `TopUp_ReserveFirst_ThenBought` se lisent dans le brouillon de la réserve, déjà projeté.
+Tâche 21 : son test demande recrues, renforts et renvois dans `draft.Warriors`, que rien ne projette aujourd'hui : la projection entre dans cette tâche.
+Décision : la tâche 20 est coupée en 20a (types partagés avec l'assistant de création), 20b (vétérans, renvois, recrues, renforts, écritures) et 20c (chef de la bande), parce que 1 500 lignes déplacées d'un coup se relisent mal. Si c'est faux : deux revues de tâche en plus.
+Décision : les types de recrue partagés vont dans `MordheimLedgerApp.Presentation/Warbands/Recruits/`, hors de `EndOfGame`, parce que l'assistant de création s'en sert aussi. Si c'est faux : un espace de noms à renommer.
+Décision : `IRecruitedHero` disparaît ; `ITradingRoster` ne garde que ce que la page fournit encore (promus, guerriers vivants, effets) jusqu'à la tranche 11, et le Recrutement fournit lui-même au Commerce ses recrues et leurs achats. Si c'est faux : une interface à regrouper en tranche 11.
+Décision : un vétéran s'équipe comme son groupe après la Vente (défaut noté en 18b), corrigé en tâche 21 avec un test rouge, parce que le livre veut des recrues armées « comme les membres actuels du groupe » et que la contrainte du plan demande de corriger dans la tranche. Si c'est faux : une ligne à rétablir.
+Décision : le brouillon porte aussi qui est le chef (IsLeader), comparé à la base, parce que la succession est une écriture de cette tranche. Si c'est faux : un champ en trop.

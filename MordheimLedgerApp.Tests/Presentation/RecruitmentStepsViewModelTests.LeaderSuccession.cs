@@ -395,7 +395,8 @@ public partial class RecruitmentStepsViewModelTests
 
         Assert.True(vm.HasLeaderRecruitmentNotice);
         Assert.Equal(expected, vm.LeaderRecruitmentNoticeText);
-        Assert.False(vm.HasLeaderRehireInfo);
+        // Recruté malgré l'avertissement, il prend la tête à Karl, choisi à l'étape Nouveau chef.
+        Assert.Equal("Le Capitaine reprend la tête de la bande : Karl perd la règle Chef.", vm.LeaderRehireInfoText);
         string[] shown = [nameof(vm.LeaderRecruitmentNoticeText), nameof(vm.HasLeaderRecruitmentNotice), nameof(vm.LeaderRehireInfoText), nameof(vm.HasLeaderRehireInfo)];
         Assert.All(shown, name => Assert.True(log.Raised(name), name));
     }
@@ -454,6 +455,29 @@ public partial class RecruitmentStepsViewModelTests
 
         _karl.IsDismissed = false;
         Assert.Equal((false, true), (vm.NeedsLeaderSuccession, vm.HasLeaderRehireInfo));
+    }
+
+    /// <summary>Chef renvoyé puis racheté : c'est au successeur choisi qu'il reprend la tête, et le message suit ce choix.</summary>
+    [Fact]
+    public void RehiredLeader_ReplacesTheChosenSuccessor()
+    {
+        _otherTypes.Add(new WarriorArchetype { Id = 30, Name = "Vampire", Cost = 110, IsHero = true, IsLeader = true, CanBeRehiredAfterDeath = true });
+        _gunther.Warrior.Name = "Vlad";
+        _rows.Insert(0, _gunther);
+        AddHero(4, "Ilse", leadership: 6);
+        _karl.Warrior.Leadership = 7;
+        _roster.SurvivingLeader = _gunther.Warrior;
+        var vm = Open();
+        _gunther.IsDismissed = true;
+        vm.BuildLeaderCandidates();
+        RecruitHero(vm, _otherTypes[0]);
+        Assert.Equal("Le Vampire reprend la tête de la bande : Karl perd la règle Chef.", vm.LeaderRehireInfoText);
+        var log = new PropertyChangedLog(vm);
+
+        vm.SelectLeaderCandidateCommand.Execute(CandidateOf(vm, "Ilse"));
+
+        Assert.Equal("Le Vampire reprend la tête de la bande : Ilse perd la règle Chef.", vm.LeaderRehireInfoText);
+        Assert.True(log.Raised(nameof(vm.LeaderRehireInfoText)));
     }
 
     // --- Terminer ---------------------------------------------------------------------------------------------------------------

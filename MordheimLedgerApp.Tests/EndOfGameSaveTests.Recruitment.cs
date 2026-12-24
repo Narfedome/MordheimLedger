@@ -206,6 +206,35 @@ public partial class EndOfGameSaveTests
         Assert.Equal(440, result.Saved.Treasury);
     });
 
+    /// <summary>Gunther est renvoyé ou meurt, Ulrike lui succède, puis un Capitaine est recruté : le message annonce qu'il lui prend la
+    /// tête, et c'est lui le chef en base.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task LeaderReplacedThenRehired_MessageMatchesTheSave(bool isDismissed) => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync();
+        if (isDismissed)
+        {
+            game.Row("Gunther Hassel").IsDismissed = true;
+        }
+        else
+        {
+            var gunther = OutOfAction(game.Rows, "Gunther Hassel", "11");
+            (game.RecruitmentRoster.SurvivingLeader, game.RecruitmentRoster.LeaderDeadThisGame) = (null, gunther.Warrior);
+        }
+        game.Recruitment.BuildLeaderCandidates();
+        var captain = game.Recruitment.HeroRecruitRows.Single(r => r.Archetype.IsLeader);
+        game.Recruitment.IncrementRecruitCommand.Execute(captain);
+        captain.NameSlots.Single().Name = "Magnus";
+
+        Assert.Equal("The Mercenary Captain takes command back: Ulrike Brandt loses the Leader rule.", game.Recruitment.LeaderRehireInfoText);
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Magnus"], result.Warriors.Where(w => w.IsLeader).Select(w => w.Name));
+    });
+
     /// <summary>Klaus rate le test du Puits ; renvoyé ensuite, il quitte la bande, sinon il est Indisponible.</summary>
     [Theory]
     [InlineData(true, WarriorStatus.Retired, 0)]

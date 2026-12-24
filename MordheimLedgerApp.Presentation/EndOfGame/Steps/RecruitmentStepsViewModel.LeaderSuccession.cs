@@ -115,6 +115,7 @@ public sealed partial class RecruitmentStepsViewModel
         OnPropertyChanged(nameof(LeaderGainsText));
         OnPropertyChanged(nameof(HasSelectedLeader));
         OnPropertyChanged(nameof(LeaderNoHireNote));
+        RefreshLeaderRecruitment();
     }
 
     private LeaderCandidateRow? SelectedLeaderCandidate => LeaderCandidates.FirstOrDefault(c => c.IsSelected);
@@ -248,13 +249,14 @@ public sealed partial class RecruitmentStepsViewModel
 
     public bool HasLeaderRecruitmentNotice => LeaderRecruitmentNoticeText.Length > 0;
 
-    /// <summary>Info : un chef racheté reprend la tête à son successeur.</summary>
+    /// <summary>Info : le chef recruté prend la tête à celui qui la tient, chef d'avant la partie ou successeur choisi, comme à
+    /// Terminer (<see cref="LeaderSuccessionRules.RehiredLeaderToKeep"/>), et même si le livre déconseille ce recrutement.</summary>
     public string LeaderRehireInfoText
     {
         get
         {
-            var rehired = RecruitedHeroRows.FirstOrDefault(r => r.Archetype is { IsLeader: true, CanBeRehiredAfterDeath: true });
-            if (rehired is null || _roster.LeaderDeadThisGame is not null || RemainingLeader is not { } acting) return string.Empty;
+            var rehired = RecruitedHeroRows.LastOrDefault(r => r.Archetype.IsLeader);
+            if (rehired is null || (RemainingLeader ?? NewLeader) is not { } acting) return string.Empty;
             return string.Format(Loc["RecruitLeaderReplacesActingFormat"], rehired.Archetype.Name, acting.Name);
         }
     }

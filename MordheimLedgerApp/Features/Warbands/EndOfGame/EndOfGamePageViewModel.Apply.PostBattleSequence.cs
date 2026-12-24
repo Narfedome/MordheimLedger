@@ -9,25 +9,13 @@ using MordheimLedgerApp.Core.Services;
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Pipeline de persistance de Fin de Partie (Apply*Async) - séquence post-bataille
-/// (étapes 1-7 du livre : Prisonniers, Vente de pierre magique, Objets rares, Francs-Tireurs/
-/// Wanderers, Dramatis Personae, Une Poignée d'Or, Duel). Scindé depuis EndOfGamePageViewModel.
-/// Apply.cs (2026-09-23, retour utilisateur - "on a un view model assez énorme est ce qu'on peut
-/// le découper") : pur déplacement de méthode(s), aucun changement de comportement. Voir
+/// (étapes 5-7 du livre : Vétérans, Objets rares, Francs-Tireurs/Wanderers, Dramatis Personae,
+/// Une Poignée d'Or, Duel). Scindé depuis EndOfGamePageViewModel.Apply.cs (2026-09-23, retour
+/// utilisateur - "on a un view model assez énorme est ce qu'on peut le découper") : pur
+/// déplacement de méthode(s), aucun changement de comportement. Voir
 /// EndOfGamePageViewModel.cs's Finish() pour l'ordre d'appel complet du pipeline.</summary>
 public partial class EndOfGamePageViewModel
 {
-    /// <summary>Étape "Vente de pierre magique" (livre, étape 4 - EndOfGamePageViewModel.
-    /// IsWyrdstoneSaleStep) : absente du wizard si le stock était vide à l'ouverture (voir Steps), donc
-    /// ShardsToSell reste à 0 par défaut dans ce cas - rien à faire, pas besoin de re-vérifier ici.</summary>
-    private async Task ApplyWyrdstoneSaleAsync(List<string> sentences)
-    {
-        if (Warband is null || ShardsToSell <= 0) return;
-
-        var gold = WyrdstoneSaleValue;
-        var sold = await _services.Sequence.SellWyrdstoneAsync(Warband, ShardsToSell, gold);
-        if (sold > 0) sentences.Add(string.Format(Loc["HistoryWyrdstoneSaleSentence"], sold, gold));
-    }
-
     /// <summary>Étape "Disponibilité des Vétérans" (livre, étape 5 - EndOfGamePageViewModel.
     /// IsAvailableVeteransStep) : toujours présente dans le wizard, donc VeteranExperienceRoll est
     /// toujours renseigné ici (bloqué par ValidateAvailableVeteransStep sinon). Contrairement à un

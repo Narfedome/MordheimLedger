@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
@@ -16,9 +17,10 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 /// à l'autre en partie connectée (maquette « Fin de partie connectée », variante A).
 ///
 /// Contribue au stade AfterInjuries : statut et effectif de chaque guerrier (ses lignes), blessures gagnées, pénalités et
-/// équipement perdu (InjuryDraftProjection), or des rançons, des combats de gladiateur et des captifs, Zombie et XP d'un
-/// sacrifice ; au stade Final, la maladie (Indisponibles qui décomptent, Héros du Puits). Écrit à Terminer la partie
-/// blessures de WarriorOutcomes, les captifs (CapturedEnemies) et la maladie (SicknessLifecycle).</summary>
+/// équipement perdu (InjuryDraftProjection), or des rançons, des combats de gladiateur et des captifs, XP d'un sacrifice ;
+/// au stade AfterExploration, les captifs devenus Zombies ; au stade Final, la maladie (Indisponibles qui décomptent, Héros
+/// du Puits). Écrit à Terminer la partie blessures de WarriorOutcomes, les captifs (CapturedEnemies) et la maladie
+/// (SicknessLifecycle).</summary>
 public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
 {
     private readonly IInjuryService _injuries;
@@ -26,6 +28,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
     private readonly IPostBattleSequenceService _sequence;
     private readonly IConnectedGame _connected;
     private readonly IDraftContributor _afterInjuries;
+    private readonly IDraftContributor _captiveZombies;
     private readonly IDraftContributor _sickness;
     private Warband? _warband;
     private IReadOnlyList<WarriorOutcomeRow> _rows = [];
@@ -41,6 +44,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
         _sequence = sequence;
         _connected = connected;
         _afterInjuries = new DelegateDraftContributor(DraftStage.AfterInjuries, ContributeInjuries);
+        _captiveZombies = new DelegateDraftContributor(DraftStage.AfterExploration, ContributeCaptiveZombies);
         _sickness = new DelegateDraftContributor(DraftStage.Final, ContributeSickness);
         // Écouté dès la construction (point de revue 5) : un message du lobby arrivé hors de l'étape concernée est
         // appliqué aux lignes, donc à la session, et visible au retour sur l'étape.
@@ -65,8 +69,10 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
     public IReadOnlyList<WarriorOutcomeRow> WarriorRows => _rows;
 
     /// <summary>Les lignes des guerriers d'abord (statut, effectif, XP), puis ce que le groupe y ajoute : à un même stade,
-    /// l'ordre d'enregistrement compte (un Zombie rejoint un effectif déjà diminué de ses morts).</summary>
-    public override IEnumerable<IDraftContributor> Contributors => _rows.SelectMany(r => r.Contributors).Append(_afterInjuries).Append(_sickness);
+    /// l'ordre d'enregistrement compte. À enregistrer après l'Exploration : un captif tué peut rejoindre le groupe de Zombies
+    /// qu'elle vient de reformer.</summary>
+    public override IEnumerable<IDraftContributor> Contributors =>
+        _rows.SelectMany(r => r.Contributors).Append(_afterInjuries).Append(_captiveZombies).Append(_sickness);
 
     public override bool CanGoNext(StepKind kind) => kind switch
     {
@@ -299,9 +305,8 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
     // --- Brouillon --------------------------------------------------------------------------------------------------
 
     /// <summary>Stade AfterInjuries, après les lignes des guerriers : ce que leurs Blessures changent encore
-    /// (InjuryDraftProjection), l'or des Blessures (rançons payées, combats de gladiateur) et des captifs, et ce que les
-    /// captifs apportent à la bande, comme PostBattleSequenceService.ApplyCaptivesAsync : un Zombie rejoint le groupe de
-    /// Zombies vivant dans le brouillon (un nouveau groupe n'y est pas), un sacrifice donne 1 XP au chef survivant.</summary>
+    /// (InjuryDraftProjection), l'or des Blessures (rançons payées, combats de gladiateur) et des captifs, et 1 XP au
+    /// chef survivant par captif sacrifié, comme PostBattleSequenceService.ApplyCaptivesAsync.</summary>
     private void ContributeInjuries(WarbandDraft draft)
     {
         foreach (var row in _rows)
@@ -312,19 +317,30 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
             + captives.Where(c => c.Fate is CaptiveFate.Ransomed or CaptiveFate.SoldToSlavers).Sum(c => Math.Max(0, c.Gold));
         draft.TreasuryInput = draft.TreasuryInput with { TreasuryWithGains = draft.TreasuryInput.TreasuryWithGains + gold };
 
-        var zombies = captives.Count(c => c.Fate == CaptiveFate.KilledForZombie);
-        if (zombies > 0 && _catalog.ZombieArchetype is { } zombie)
-        {
-            // Vivant dans le brouillon : statut et effectif d'après les Blessures de cette partie.
-            var henchmen = _roster.Henchmen.ToDictionary(w => w.Id);
-            if (draft.Warriors.FirstOrDefault(w => henchmen.TryGetValue(w.WarriorId, out var henchman)
-                    && CaptiveRules.IsLivingZombieGroup(henchman.IsHero, henchman.WarriorArchetypeId, w.Status, w.HeadCount, zombie.Id)) is { } group)
-                draft.UpdateWarrior(group.WarriorId, w => w with { HeadCount = w.HeadCount + zombies });
-        }
-
         var sacrifices = captives.Count(c => c.Fate == CaptiveFate.SacrificedForXp);
         if (sacrifices > 0 && _roster.SurvivingLeader is { } leader)
             draft.UpdateWarrior(leader.Id, w => w with { Experience = w.Experience + sacrifices * PostBattleSequenceService.SacrificeExperience });
+    }
+
+    /// <summary>Stade AfterExploration, comme PostBattleSequenceService.ApplyCaptivesAsync, qui passe après les récompenses de
+    /// l'Exploration et les morts de la bataille : les captifs tués rejoignent le groupe de Zombies vivant,
+    /// sinon ils en forment un.</summary>
+    private void ContributeCaptiveZombies(WarbandDraft draft)
+    {
+        var zombies = CaptiveOutcomes().Count(c => c.Outcome.Fate == CaptiveFate.KilledForZombie);
+        if (zombies == 0 || _catalog.ZombieArchetype is not { } zombie) return;
+
+        // Vivant dans le brouillon : statut et effectif d'après les Blessures et l'Exploration de cette partie.
+        var henchmen = _roster.Henchmen.ToDictionary(w => w.Id);
+        if (draft.Warriors.FirstOrDefault(w => henchmen.TryGetValue(w.WarriorId, out var henchman)
+                && CaptiveRules.IsLivingZombieGroup(henchman.IsHero, henchman.WarriorArchetypeId, w.Status, w.HeadCount, zombie.Id)) is { } group)
+            draft.UpdateWarrior(group.WarriorId, w => w with { HeadCount = w.HeadCount + zombies });
+        else
+            draft.Warriors.Add(WarriorDraft.From(zombie.ToWarrior(zombie.Name)) with
+            {
+                WarriorId = CreatedWarriorDraftIds.CaptiveZombies,
+                HeadCount = zombies,
+            });
     }
 
     /// <summary>Stade Final, comme PostBattleSequenceService.ApplySicknessAsync : un Indisponible qui finit de décompter

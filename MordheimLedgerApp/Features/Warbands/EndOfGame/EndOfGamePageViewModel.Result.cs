@@ -50,7 +50,7 @@ public partial class EndOfGamePageViewModel : IResultRoster
     private void OnResultPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         OnPropertyChanged(e.PropertyName);
-        if (e.PropertyName == nameof(ResultStepsViewModel.ScenarioWyrdstoneText)) NotifyWyrdstoneFoundThisGameChanged();
+        if (e.PropertyName == nameof(ResultStepsViewModel.ScenarioWyrdstoneText)) Exploration.RefreshWyrdstoneSale();
     }
 
     // --- IResultRoster (provisoire, jusqu'à l'extraction des Blessures) ---------------------------------------------

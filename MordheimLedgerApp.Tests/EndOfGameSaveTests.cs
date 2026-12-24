@@ -3,10 +3,12 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
+using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
@@ -27,8 +29,13 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
     private async Task<EquipmentItem> ItemAsync(string officialId) =>
         (await fixture.Library.GetEquipmentItemsAsync(Language)).First(i => i.OfficialId == officialId);
 
-    private static List<SaveStep> StepsDoingNothing() =>
-        EndOfGameSaveOrder.Names.Select(name => new SaveStep(name, _ => Task.CompletedTask)).ToList();
+    /// <summary>Toutes les étapes de l'enregistrement, dans l'ordre d'EndOfGameSaveOrder : celles du test, complétées par des
+    /// étapes qui ne font rien.</summary>
+    private static List<SaveStep> AllSteps(params IEnumerable<SaveStep> steps)
+    {
+        var stepsByName = steps.ToDictionary(s => s.Name);
+        return EndOfGameSaveOrder.Names.Select(name => stepsByName.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask)).ToList();
+    }
 
     [Fact]
     public async Task Reserve_SavedEqualsFinalDraft()
@@ -44,11 +51,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             draft => draft.Reserve.Add(sword, null, 1, ReserveLineOrigin.Purchase)));
         session.Register(new DelegateDraftContributor(DraftStage.AfterSales,
             draft => draft.Reserve.RemoveByKey(new ReserveLineKey(soldAxe.Id, axe.Id, null, null, ReserveLineOrigin.PreExisting), 1)));
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == SaveStepName.Reserve
-                ? ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)
-                : new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps(ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening));
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -80,11 +83,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         hiredSwordUpkeep.SelectedChoiceLabel = hiredSwordUpkeep.ChoiceLabels[1];
         var personaUpkeep = mercenaries.LivingDramatisPersonaUpkeepEntries.Single();
         personaUpkeep.SelectedChoiceLabel = personaUpkeep.ChoiceLabels[2];
-        var groupSteps = mercenaries.SaveSteps.ToDictionary(s => s.Name);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == SaveStepName.Reserve ? ReserveSaveStep.Create(trading, session.Opening)
-                : groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps([.. mercenaries.SaveSteps, ReserveSaveStep.Create(trading, session.Opening)]);
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -92,6 +91,33 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
         Assert.Equal(session.Opening.Treasury - hiredSword.Upkeep, saved.Treasury);
+    }
+
+    /// <summary>Nicodemus se paie en pierre magique : une pierre sur trois, aucun or.</summary>
+    [Fact]
+    public async Task Mercenaries_WyrdstoneUpkeep_SavedEqualsFinalDraft()
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
+        warband.WyrdstoneShards = 3;
+        await fixture.Warbands.SaveWarbandAsync(warband);
+        var nicodemus = (await fixture.Library.GetDramatisPersonaeAsync(Language)).Single(p => p.OfficialId == "persona.nicodemus-the-cursed-pilgrim");
+        var engaged = await fixture.Warbands.RecruitDramatisPersonaAsync(warband.Id, nicodemus, nicodemus.Name, [], []);
+        warband = (await fixture.Warbands.GetWarbandAsync(warband.Id))!;
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        var mercenaries = new MercenaryStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(), fixture.Warbands,
+            new PostBattleSequenceService(fixture.Warbands), new FakeConnectedGame());
+        mercenaries.Load(warband, MercenaryCatalog.Empty with { DramatisPersonae = [nicodemus] }, new FakeMercenaryRoster([engaged]));
+        foreach (var contributor in mercenaries.Contributors) session.Register(contributor);
+        var upkeep = mercenaries.LivingDramatisPersonaUpkeepEntries.Single();
+        upkeep.SelectedChoiceLabel = upkeep.ChoiceLabels[1];
+        var steps = AllSteps(mercenaries.SaveSteps);
+        var finalDraft = session.Draft(DraftStage.Final);
+
+        await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+
+        var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
+        Assert.Empty(WarbandDraftComparison.Differences(finalDraft, saved));
+        Assert.Equal((session.Opening.Treasury, 2), (saved.Treasury, saved.Wyrdstone));
     }
 
     /// <summary>Victoire, récompenses du scénario (20 CO, 2 pierres, une Épée qui rejoint la réserve) et Herbes curatives
@@ -117,11 +143,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         result.ScenarioWyrdstoneText = "2";
         await result.AddScenarioItemCommand.ExecuteAsync(null);
         result.UsedInBattleEntries.Single().IsUsed = true;
-        var groupSteps = result.SaveSteps.ToDictionary(s => s.Name);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == SaveStepName.Reserve ? ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)
-                : groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps([.. result.SaveSteps, ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)]);
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -162,11 +184,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         pairEntry.CorruptionAmount = (session.Opening.Treasury - 20).ToString();
         aenurEntry.WantsToRecordCorruption = true;
         aenurEntry.CorruptionAmount = "50";
-        var groupSteps = mercenaries.SaveSteps.ToDictionary(s => s.Name);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == SaveStepName.Reserve ? ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)
-                : groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps([.. mercenaries.SaveSteps, ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)]);
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -204,34 +222,32 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         group.OutOfActionCount = 1;
         group.FigureInjuryRolls.Single().ManualRoll = "1";
         var injuries = new InjuryService(fixture.Warbands, fixture.Library);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == SaveStepName.WarriorOutcomes
-                ? new SaveStep(name, async _ =>
+        var steps = AllSteps(
+        [
+            new SaveStep(SaveStepName.WarriorOutcomes, async _ =>
+            {
+                foreach (var row in rows)
                 {
-                    foreach (var row in rows)
+                    var changed = false;
+                    if (row.ExperienceGained != 0 && !row.IsDead)
                     {
-                        var changed = false;
-                        if (row.ExperienceGained != 0 && !row.IsDead)
-                        {
-                            row.Warrior.Experience += row.ExperienceGained;
-                            changed = true;
-                        }
-                        if (row.Status != row.Warrior.Status)
-                        {
-                            row.Warrior.Status = row.Status;
-                            changed = true;
-                        }
-                        if (row.InjuryBranchOutcome is { } outcome)
-                            changed |= await injuries.ApplyEffectAsync(row.Warrior, outcome);
-                        var deaths = row.FigureInjuryRolls.Count(f => f.IsDeath);
-                        InjuryService.RemoveDeadFigures(row.Warrior, deaths);
-                        await injuries.FinishWarriorAsync(row.Warrior, changed || deaths > 0);
+                        row.Warrior.Experience += row.ExperienceGained;
+                        changed = true;
                     }
-                })
-                : name == SaveStepName.SicknessLifecycle
-                ? new SaveStep(name, _ => new PostBattleSequenceService(fixture.Warbands).ApplySicknessAsync([], null, devoured.Warrior))
-                : new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+                    if (row.Status != row.Warrior.Status)
+                    {
+                        row.Warrior.Status = row.Status;
+                        changed = true;
+                    }
+                    if (row.InjuryBranchOutcome is { } outcome)
+                        changed |= await injuries.ApplyEffectAsync(row.Warrior, outcome);
+                    var deaths = row.FigureInjuryRolls.Count(f => f.IsDeath);
+                    InjuryService.RemoveDeadFigures(row.Warrior, deaths);
+                    await injuries.FinishWarriorAsync(row.Warrior, changed || deaths > 0);
+                }
+            }),
+            new SaveStep(SaveStepName.SicknessLifecycle, _ => new PostBattleSequenceService(fixture.Warbands).ApplySicknessAsync([], null, devoured.Warrior)),
+        ]);
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -291,12 +307,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         advances.SyncPromotedHeroRows();
         // L'or des Blessures (rançon, combat de gladiateur) est posé sur la bande sans la sauvegarder : EndGame
         // (ResultStepsViewModel) la sauvegarde ensuite, comme à Terminer.
-        var groupSteps = injuries.SaveSteps
-            .Append(new SaveStep(SaveStepName.EndGame, _ => fixture.Warbands.SaveWarbandAsync(warband)))
-            .ToDictionary(s => s.Name);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps([.. injuries.SaveSteps, new SaveStep(SaveStepName.EndGame, _ => fixture.Warbands.SaveWarbandAsync(warband))]);
         var finalDraft = session.Draft(DraftStage.Final);
         var context = new SaveContext { Language = Language, FinalDraft = finalDraft };
 
@@ -610,7 +621,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         })));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         var id = captain.WarriorId;
@@ -644,7 +655,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             draft => draft.Warriors.Add(inBase with { WarriorId = -1, Experience = inBase.Experience + 3 })));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal([$"Guerrier -1 (créé {created.Id}), XP : {inBase.Experience + 3} dans le brouillon, {inBase.Experience} en base."],
@@ -689,7 +700,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft => draft.Reserve.Add(sword, null, 1, ReserveLineOrigin.Purchase)));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal(new[] { $"Réserve, {axe.Name} : 0 dans le brouillon, 1 en base.", $"Réserve, {sword.Name} : 1 dans le brouillon, 0 en base." },
@@ -705,7 +716,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             draft => draft.TreasuryInput = draft.TreasuryInput with { RareItemsCost = 30 }));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal([$"Trésorerie : {saved.Treasury - 30} dans le brouillon, {saved.Treasury} en base."],
@@ -720,7 +731,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         session.Register(new DelegateDraftContributor(DraftStage.AfterInjuries, draft => draft.Wyrdstone += 2));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal([$"Pierre magique : {saved.Wyrdstone + 2} dans le brouillon, {saved.Wyrdstone} en base."],
@@ -741,10 +752,544 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         }));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal(new[] { $"Réserve, {axe.Name} : 0 dans le brouillon, 1 en base.", $"Réserve, {axe.Name}, valeur 3 : 1 dans le brouillon, 0 en base." },
             WarbandDraftComparison.Differences(finalDraft, saved).Order());
     }
+
+    // --- Exploration et vente de pierre magique -------------------------------------------------------------------------
+
+    /// <summary>Groupes Exploration et Blessures de bout en bout sur la bande d'exemple (trois Héros, donc trois dés, et deux
+    /// groupes de 2) : dice est le jet d'Exploration, lu dans la table officielle, decide pose les choix de l'étape Résultat et
+    /// de la vente. prepare complète la bande avant l'ouverture, warbandOfficialId fait passer la bande pour une autre
+    /// (branches réservées). decideCaptives pose les décisions sur les captifs ; henchmen, les groupes qu'un captif tué peut
+    /// rejoindre, par défaut ceux de la page : sans les groupes anéantis dans la bataille. L'enregistrement passe par les
+    /// étapes des deux groupes et par la réserve.</summary>
+    private async Task<ExplorationSaved> SaveExplorationAsync(int[] dice, Action<ExplorationStepsViewModel, IReadOnlyList<WarriorOutcomeRow>> decide,
+        Func<Warband, Task>? prepare = null, string warbandOfficialId = "warband.reiklanders", FakeExplorationRoster? roster = null,
+        Action<InjuryStepsViewModel>? decideCaptives = null, Func<IReadOnlyList<WarriorOutcomeRow>, IEnumerable<Warrior>>? henchmen = null)
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
+        if (prepare is not null) await prepare(warband);
+        var equipment = await fixture.Library.GetEquipmentItemsAsync(Language);
+        var archetypes = await fixture.Library.GetWarriorArchetypesAsync(
+            (await fixture.Library.GetWarbandArchetypesAsync(Language)).Select(a => a.Id), Language);
+        var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
+        var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience)).ToList();
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        var sequence = new PostBattleSequenceService(fixture.Warbands);
+        var exploration = new ExplorationStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(),
+            new ExplorationRewardService(fixture.Warbands), sequence);
+        exploration.Load(warband, rows, new ExplorationCatalog(await fixture.Library.GetExplorationResultsAsync(Language),
+            equipment.Where(e => e.OfficialId is not null).ToDictionary(e => e.OfficialId!),
+            (await fixture.Library.GetSpecialRulesAsync(Language)).Where(r => r.OfficialId is not null).ToDictionary(r => r.OfficialId!),
+            archetypes.Where(a => a.OfficialId is not null).ToDictionary(a => a.OfficialId!),
+            new Dictionary<string, string>(), warbandOfficialId, equipment, (_, _) => Task.FromResult<WarriorArchetype?>(null)),
+            roster ?? new FakeExplorationRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) });
+        var injuries = new InjuryStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(),
+            new InjuryService(fixture.Warbands, fixture.Library), sequence, new FakeConnectedGame());
+        injuries.Load(warband, rows, new InjuryCatalog([], _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]),
+            archetypes.First(a => a.OfficialId == OfficialIds.ZombieWarrior), IsUndeadWarband: warbandOfficialId == "warband.undead",
+            IsPossessedWarband: false), new FakeInjuryRoster
+            {
+                Henchmen = henchmen?.Invoke(rows) ?? rows.Where(r => !r.Warrior.IsHero && !r.IsDead).Select(r => r.Warrior),
+            });
+        foreach (var contributor in exploration.Contributors.Append(exploration.ReserveItemsContributor).Concat(injuries.Contributors))
+            session.Register(contributor);
+        exploration.PrepareRollStep();
+        while (exploration.ExplorationDice.Count < dice.Length) exploration.IncrementExplorationDiceCommand.Execute(null);
+        for (var i = 0; i < dice.Length; i++) exploration.ExplorationDice[i].ManualRoll = dice[i].ToString();
+
+        decide(exploration, rows);
+        decideCaptives?.Invoke(injuries);
+
+        var steps = AllSteps([.. exploration.SaveSteps, .. injuries.SaveSteps,
+            ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)]);
+        var finalDraft = session.Draft(DraftStage.Final);
+        var context = new SaveContext { Language = Language, FinalDraft = finalDraft };
+
+        await new EndOfGameSave(steps).ApplyAsync(context);
+
+        return new ExplorationSaved(session.Opening, finalDraft, await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language),
+            (await fixture.Warbands.GetWarbandAsync(warband.Id))!, await fixture.Warbands.GetWarriorsAsync(warband.Id, Language), context.Sentences);
+    }
+
+    private sealed record ExplorationSaved(WarbandSnapshot Opening, WarbandDraft FinalDraft, WarbandSnapshot Saved, Warband Warband,
+        IReadOnlyList<Warrior> Warriors, IReadOnlyList<string> Sentences);
+
+    /// <summary>Boutique (2, 2) : 1 CO et, sur ce 1, un Porte-bonheur ; le total des dés (10) donne 2 pierres, dont une est
+    /// vendue 35 CO par une bande de 7 guerriers.</summary>
+    [Fact]
+    public Task Exploration_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([2, 2, 6], (exploration, _) =>
+        {
+            exploration.ExplorationGoldAmount = "1";
+            exploration.IncrementShardsToSellCommand.Execute(null);
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "The warband found 2 wyrdstone shard(s) while exploring.",
+            "Treasury: +1 gc.",
+            "The warband found 1x Lucky Charm (added to the inventory).",
+            "The warband sells 1 wyrdstone shard(s) for 35 gc.",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal((result.Opening.Treasury + 1 + 35, result.Opening.Wyrdstone + 1), (result.Saved.Treasury, result.Saved.Wyrdstone));
+        var found = Assert.Single(result.Saved.Reserve);
+        Assert.Equal(("Lucky Charm", 1), (found.Item.Name, found.Quantity));
+    });
+
+    /// <summary>Bande de 7 dont le Capitaine perd le duel d'« Une Poignée d'Or », après la vente : la pierre reste vendue
+    /// 35 CO, et non 40 comme par une bande de 6.</summary>
+    [Fact]
+    public Task WyrdstoneSale_LeaderKilledInDuel_SavedAtThePriceBeforeTheDuel() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([1, 2, 3], (exploration, rows) =>
+        {
+            exploration.IncrementShardsToSellCommand.Execute(null);
+            rows.Single(r => r.Warrior.IsLeader).IsKilledInDuel = true;
+        });
+
+        Assert.Contains("The warband sells 1 wyrdstone shard(s) for 35 gc.", result.Sentences);
+        Assert.Equal(result.Opening.Treasury + 35, result.Saved.Treasury);
+        Assert.Equal(result.Opening.Treasury + 35, result.FinalDraft.Treasury);
+    });
+
+    private async Task<WarriorArchetype> ZombieAsync() => (await fixture.Library.GetWarriorArchetypesAsync(
+        (await fixture.Library.GetWarbandArchetypesAsync(Language)).Select(a => a.Id), Language)).First(a => a.OfficialId == OfficialIds.ZombieWarrior);
+
+    /// <summary>Prisonniers (3, 3, 3), Morts-Vivants : deux Zombies offerts à une bande qui n'en a pas forment un nouveau
+    /// groupe.</summary>
+    [Fact]
+    public Task Exploration_FreeZombies_NewGroup() => InEnglishAsync(async () =>
+    {
+        var zombie = await ZombieAsync();
+
+        var result = await SaveExplorationAsync([3, 3, 3], (exploration, _) => exploration.ExplorationItemQuantity = "2", warbandOfficialId: "warband.undead");
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["The warband found 2 wyrdstone shard(s) while exploring.", "The warband welcomes 2x Zombie for free."], result.Sentences);
+        var group = result.Warriors.Single(w => w.WarriorArchetypeId == zombie.Id);
+        Assert.Equal(("Zombie", 2, false), (group.Name, group.HeadCount, group.IsHero));
+    });
+
+    /// <summary>Les Zombies offerts rejoignent le groupe que la bande a déjà.</summary>
+    [Fact]
+    public Task Exploration_FreeZombies_JoinExistingGroup() => InEnglishAsync(async () =>
+    {
+        var zombie = await ZombieAsync();
+
+        var result = await SaveExplorationAsync([3, 3, 3], (exploration, _) => exploration.ExplorationItemQuantity = "3",
+            prepare: warband => fixture.Warbands.RecruitWarriorAsync(warband.Id, zombie, "The Dead", headCount: 2), warbandOfficialId: "warband.undead");
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Contains("The warband welcomes 3x Zombie for free.", result.Sentences);
+        var group = result.Warriors.Single(w => w.WarriorArchetypeId == zombie.Id);
+        Assert.Equal(("The Dead", 5), (group.Name, group.HeadCount));
+    });
+
+    /// <summary>Tout le groupe de Zombies de la bande meurt sur ses jets de Blessure ; le Zombie offert le rejoint avant que
+    /// ces morts ne soient écrites, et le groupe survit avec cette seule figurine.</summary>
+    [Fact]
+    public Task Exploration_FreeZombies_JoinGroupWipedOutThisBattle() => InEnglishAsync(async () =>
+    {
+        var zombie = await ZombieAsync();
+
+        var result = await SaveExplorationAsync([3, 3, 3], (exploration, rows) =>
+        {
+            var group = rows.Single(r => r.Warrior.Name == "The Dead");
+            group.OutOfActionCount = 2;
+            foreach (var figure in group.FigureInjuryRolls) figure.ManualRoll = "1";
+            exploration.ExplorationItemQuantity = "1";
+        }, prepare: warband => fixture.Warbands.RecruitWarriorAsync(warband.Id, zombie, "The Dead", headCount: 2), warbandOfficialId: "warband.undead");
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        var group = result.Warriors.Single(w => w.WarriorArchetypeId == zombie.Id);
+        Assert.Equal((WarriorStatus.Active, 1), (group.Status, group.HeadCount));
+    });
+
+    /// <summary>Groupe de Zombies anéanti dans la bataille, puis reformé par un Zombie offert : un captif tué le rejoint, si
+    /// la liste des groupes le contient encore. Deux figurines, dans le brouillon comme en base.</summary>
+    [Fact]
+    public Task Exploration_CaptiveZombie_JoinsGroupReformedByFreeZombie() => InEnglishAsync(async () =>
+    {
+        var result = await SaveWipedZombiesReformedWithCaptiveAsync(rows => rows.Where(r => !r.Warrior.IsHero).Select(r => r.Warrior));
+
+        var group = Assert.Single(result.Warriors, w => w.Name == "The Dead");
+        Assert.Equal((WarriorStatus.Active, 2), (group.Status, group.HeadCount));
+        var projected = result.FinalDraft.Warriors.Single(w => w.WarriorId == group.Id);
+        Assert.Equal((WarriorStatus.Active, 2), (projected.Status, projected.HeadCount));
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+    });
+
+    /// <summary>Même partie avec la liste des groupes de la page, qui exclut le groupe anéanti dans la bataille : le captif tué
+    /// forme un nouveau groupe, à côté du groupe reformé.</summary>
+    [Fact]
+    public Task Exploration_CaptiveZombie_WithoutTheWipedOutGroup_FormsANewGroup() => InEnglishAsync(async () =>
+    {
+        var zombie = await ZombieAsync();
+
+        var result = await SaveWipedZombiesReformedWithCaptiveAsync(henchmen: null);
+
+        Assert.Equal([("The Dead", 1), ("Zombie", 1)],
+            result.Warriors.Where(w => w.WarriorArchetypeId == zombie.Id).Select(w => (w.Name, w.HeadCount)).Order());
+        Assert.Equal([("The Dead", 1), ("Zombie", 1)], ProjectedGroups(result, zombie));
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+    });
+
+    /// <summary>Bande sans Zombies : le premier captif tué crée le groupe, le second le rejoint.</summary>
+    [Fact]
+    public Task CaptiveZombies_WithoutZombies_FormOneGroup() => InEnglishAsync(async () =>
+    {
+        var zombie = await ZombieAsync();
+
+        var result = await SaveExplorationAsync([1, 2, 4], (_, _) => { }, warbandOfficialId: "warband.undead",
+            decideCaptives: injuries => KillCaptives(injuries, 2));
+
+        var group = Assert.Single(result.Warriors, w => w.WarriorArchetypeId == zombie.Id);
+        Assert.Equal(("Zombie", 2), (group.Name, group.HeadCount));
+        Assert.Equal([("Zombie", 2)], ProjectedGroups(result, zombie));
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+    });
+
+    /// <summary>Bande sans Zombies : le Zombie offert par les Prisonniers (3, 3, 3) et les deux captifs tués forment deux groupes
+    /// de même type et de même nom, celui de l'Exploration créé le premier.</summary>
+    [Fact]
+    public Task CaptiveZombies_BesideFreeZombies_FormTheirOwnGroup() => InEnglishAsync(async () =>
+    {
+        var zombie = await ZombieAsync();
+
+        var result = await SaveExplorationAsync([3, 3, 3], (exploration, _) => exploration.ExplorationItemQuantity = "1",
+            warbandOfficialId: "warband.undead", decideCaptives: injuries => KillCaptives(injuries, 2));
+
+        Assert.Equal([("Zombie", 1), ("Zombie", 2)],
+            result.Warriors.Where(w => w.WarriorArchetypeId == zombie.Id).OrderBy(w => w.Id).Select(w => (w.Name, w.HeadCount)));
+        Assert.Equal([("Zombie", 1), ("Zombie", 2)], ProjectedGroups(result, zombie));
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+    });
+
+    private static void KillCaptives(InjuryStepsViewModel injuries, int count)
+    {
+        injuries.HasCapturedEnemies = true;
+        injuries.CapturedEnemyCount = count;
+        foreach (var captive in injuries.CapturedEnemies)
+            captive.SelectedFateLabel = AppText.Instance["CapturedEnemyFateKilledForZombie"];
+    }
+
+    /// <summary>Nom et effectif des groupes de ce type dans le brouillon final.</summary>
+    private static IEnumerable<(string Name, int HeadCount)> ProjectedGroups(ExplorationSaved result, WarriorArchetype archetype) =>
+        result.FinalDraft.Warriors.Where(w => w.CreationKey.WarriorArchetypeId == archetype.Id).Select(w => (w.CreationKey.Name, w.HeadCount)).Order();
+
+    /// <summary>Morts-Vivants : les deux Zombies de la bande meurent sur leurs jets, les Prisonniers (3, 3, 3) en offrent un, et
+    /// un captif est tué.</summary>
+    private async Task<ExplorationSaved> SaveWipedZombiesReformedWithCaptiveAsync(
+        Func<IReadOnlyList<WarriorOutcomeRow>, IEnumerable<Warrior>>? henchmen)
+    {
+        var zombie = await ZombieAsync();
+        return await SaveExplorationAsync([3, 3, 3], (exploration, rows) =>
+        {
+            var group = rows.Single(r => r.Warrior.Name == "The Dead");
+            group.OutOfActionCount = 2;
+            foreach (var figure in group.FigureInjuryRolls) figure.ManualRoll = "1";
+            exploration.ExplorationItemQuantity = "1";
+        }, prepare: warband => fixture.Warbands.RecruitWarriorAsync(warband.Id, zombie, "The Dead", headCount: 2), warbandOfficialId: "warband.undead",
+        decideCaptives: injuries => KillCaptives(injuries, 1), henchmen: henchmen);
+    }
+
+    /// <summary>Prisonniers (3, 3, 3), autres bandes : 8 CO d'escorte, et un prisonnier rejoint les Guerriers contre le prix
+    /// de leur équipement (Dague 2, Hache 5, Bouclier 5).</summary>
+    [Fact]
+    public Task Exploration_EquippedPrisoner_JoinsGroup() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([3, 3, 3], (exploration, _) =>
+        {
+            exploration.ExplorationGoldAmount = "8";
+            exploration.SelectedEquippedHenchmanGroupOption = exploration.EquippedHenchmanGroupOptions.Single(o => o.Group?.Warrior.Name == "Warriors");
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "The warband found 2 wyrdstone shard(s) while exploring.",
+            "Treasury: +8 gc.",
+            "A prisoner joins the Warriors group as a new Henchman (equipment: 12 gc).",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal(3, result.Warriors.Single(w => w.Name == "Warriors").HeadCount);
+        Assert.Equal(result.Opening.Treasury + 8 - 12, result.Saved.Treasury);
+    });
+
+    /// <summary>Une Faveur Rendue (6, 6, 6) : l'Ogre rejoint la bande gratuitement, avec le lot choisi (deux Épées), sa solde
+    /// de la prochaine partie déjà réglée.</summary>
+    [Fact]
+    public Task Exploration_FreeHiredSword_JoinsWithLoadoutAndPrepaidUpkeep() => InEnglishAsync(async () =>
+    {
+        var ogre = (await fixture.Library.GetHiredSwordsAsync(Language)).Single(h => h.OfficialId == "hiredsword.ogre-bodyguard");
+        var equipment = await fixture.Library.GetEquipmentItemsAsync(Language);
+
+        var result = await SaveExplorationAsync([6, 6, 6], (exploration, _) =>
+        {
+            exploration.FreeHiredSwordLoadout = HiredSwordLoadoutPick.For(ogre, 1, equipment);
+            exploration.SelectedFreeHiredSword = ogre;
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "The warband found 4 wyrdstone shard(s) while exploring.",
+            "Exploration: Returning a Favour.",
+            "Ogre Bodyguard joins the warband free of charge for the next battle (Returning a Favour).",
+        ];
+        Assert.Equal(history, result.Sentences);
+        var recruited = result.Warriors.Single(w => w.IsHiredSword);
+        Assert.Equal((ogre.Id, true), (recruited.HiredSwordId, recruited.HiredSwordUpkeepPrepaid));
+        Assert.Equal([("Light Armour", 1), ("Sword", 2)], recruited.Equipment.Select(e => (e.Item.Name, e.Quantity)).Order());
+        Assert.Equal(result.Opening.Treasury, result.Saved.Treasury);
+    });
+
+    /// <summary>Sanctuaire (2, 2, 2, 2), Chasseurs de Sorcières : 9 CO de reliques et l'Épée du Capitaine bénie. La bénédiction
+    /// n'est pas dans le brouillon : elle se lit en base.</summary>
+    [Fact]
+    public Task Exploration_WeaponBlessing_WrittenOnTheCarriedWeapon() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([2, 2, 2, 2], (exploration, _) =>
+        {
+            exploration.ExplorationGoldAmount = "9";
+            exploration.SelectedWeaponBlessingOption = exploration.WeaponBlessingOptions
+                .Single(o => o.Hero?.Warrior.Name == "Gunther Hassel" && o.Equipment?.Item.Name == "Sword");
+        }, warbandOfficialId: "warband.witch-hunters");
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "The warband found 2 wyrdstone shard(s) while exploring.",
+            "Treasury: +9 gc.",
+            "Gunther Hassel blesses a weapon: Sword.",
+        ];
+        Assert.Equal(history, result.Sentences);
+        var blessed = Assert.Single(result.Warriors.SelectMany(w => w.Equipment.Select(e => (w.Name, Line: e))), e => e.Line.BlessingRule is not null);
+        Assert.Equal(("Gunther Hassel", "Sword", OfficialIds.BlessedWeaponRule), (blessed.Name, blessed.Line.Item.Name, blessed.Line.BlessingRule!.OfficialId));
+    });
+
+    /// <summary>Entrée des Catacombes (cinq 6) : la relance est acquise la première fois ; la suivante n'ajoute rien, pas même
+    /// une phrase.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Exploration_Catacombs_RerollAcquiredOnce(bool alreadyAcquired) => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([6, 6, 6, 6, 6], (_, _) => { }, prepare: warband =>
+        {
+            warband.HasCatacombReroll = alreadyAcquired;
+            return fixture.Warbands.SaveWarbandAsync(warband);
+        });
+
+        Assert.True(result.Warband.HasCatacombReroll);
+        List<string> history = ["The warband found 5 wyrdstone shard(s) while exploring.", "Exploration: Entrance to the Catacombs."];
+        if (!alreadyAcquired)
+            history.Add("The warband discovers an Entrance to the Catacombs: it may now re-roll one dice on every future Exploration roll.");
+        Assert.Equal(history, result.Sentences);
+    });
+
+    /// <summary>Traînard (4, 4), Possédés : 1 XP au chef.</summary>
+    [Fact]
+    public Task Exploration_LeaderExperience_Saved() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([4, 4, 1], (_, _) => { }, warbandOfficialId: "warband.cult-of-the-possessed");
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["The warband found 2 wyrdstone shard(s) while exploring.", "Gunther Hassel gains 1 Experience."], result.Sentences);
+        var leader = result.Warriors.Single(w => w.IsLeader);
+        Assert.Equal(result.Opening.Warriors.Single(w => w.WarriorId == leader.Id).Experience + 1, leader.Experience);
+    });
+
+    /// <summary>Le chef n'a pas survécu : le bonus est perdu, l'Historique garde la note du résultat.</summary>
+    [Fact]
+    public Task Exploration_LeaderAbsent_ExperienceLost() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([4, 4, 1], (_, _) => { },
+            warbandOfficialId: "warband.cult-of-the-possessed", roster: new FakeExplorationRoster());
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["The warband found 2 wyrdstone shard(s) while exploring.",
+            "Exploration: Possédés : sacrifice, +1 Expérience pour le chef."], result.Sentences);
+        Assert.Equal(result.Opening.Warriors.Select(w => w.Experience), result.Saved.Warriors.Select(w => w.Experience));
+    });
+
+    /// <summary>Traînard, autres bandes : un dé de plus à la prochaine Exploration, et le rappel de la partie précédente est
+    /// effacé.</summary>
+    [Fact]
+    public Task Exploration_Reminders_ReplacedByThisGame() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([4, 4, 1], (_, _) => { }, prepare: warband =>
+        {
+            warband.NextGameNote = "Old note";
+            return fixture.Warbands.SaveWarbandAsync(warband);
+        });
+        Assert.Equal((true, null), (result.Warband.PendingExplorationBonusDie, result.Warband.NextGameNote));
+
+        // Cimetière (5, 5, 5, 5) : la haine des Chasseurs de Sorcières, à la prochaine partie.
+        var graveyard = await SaveExplorationAsync([5, 5, 5, 5], (exploration, _) => exploration.ExplorationGoldAmount = "10");
+        Assert.False(graveyard.Warband.PendingExplorationBonusDie);
+        Assert.Contains("Witch Hunters", graveyard.Warband.NextGameNote);
+    });
+
+    /// <summary>XP répartie (Prisonniers, Possédés) entre un Héros engagé et un promu : la phrase les annonce tous les deux,
+    /// seule l'XP du Héros engagé est écrite ici (celle du promu l'est avec sa promotion).</summary>
+    [Fact]
+    public Task Exploration_DistributedExperience_PromotedHeroOnlyAnnounced() => InEnglishAsync(async () =>
+    {
+        var promoted = new WarriorOutcomeRow(AppText.Instance, new Warrior { Id = 9000, Name = "Otto", IsHero = true }, "Hero", gainsExperience: true);
+        var roster = new FakeExplorationRoster();
+        roster.PromotedHeroRows.Add(promoted);
+
+        var result = await SaveExplorationAsync([3, 3, 3], (exploration, rows) =>
+        {
+            exploration.DistributedExperienceTotal = "3";
+            var klaus = rows.Single(r => r.Warrior.Name == "Klaus");
+            exploration.IncrementDistributedExperienceCommand.Execute(klaus);
+            exploration.IncrementDistributedExperienceCommand.Execute(klaus);
+            exploration.IncrementDistributedExperienceCommand.Execute(promoted);
+        }, warbandOfficialId: "warband.cult-of-the-possessed", roster: roster);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["The warband found 2 wyrdstone shard(s) while exploring.",
+            "Experience distributed among the Heroes: Klaus (+2), Otto (+1)."], result.Sentences);
+        var saved = result.Warriors.Single(w => w.Name == "Klaus");
+        Assert.Equal(result.Opening.Warriors.Single(w => w.WarriorId == saved.Id).Experience + 2, saved.Experience);
+    });
+
+    /// <summary>Puits (1, 1) : raté, le Héros est malade ; réussi, une pierre de plus.</summary>
+    [Theory]
+    [InlineData("6", "Klaus is unavailable and will miss the next game.", 1)]
+    [InlineData("1", "The warband found 1 shard(s) of wyrdstone.", 2)]
+    public Task Exploration_Well_SickHeroOrShard(string roll, string sentence, int shards) => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([1, 1, 3], (exploration, _) =>
+        {
+            exploration.SelectedStatTestHeroOption = exploration.StatTestHeroOptions.Single(o => o.Hero?.Warrior.Name == "Klaus");
+            exploration.StatTestRoll = roll;
+        });
+
+        Assert.Equal(["The warband found 1 wyrdstone shard(s) while exploring.", sentence], result.Sentences);
+        Assert.Equal(result.Opening.Wyrdstone + shards, result.Saved.Wyrdstone);
+    });
+
+    /// <summary>La Fosse (six 1) : un Héros envoyé, sous-jet 1, est dévoré.</summary>
+    [Fact]
+    public Task Exploration_Pit_DevouredHeroAnnounced() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([1, 1, 1, 1, 1, 1], (exploration, _) =>
+        {
+            exploration.SelectedSentHeroOption = exploration.SentHeroOptions.Single(o => o.Hero?.Warrior.Name == "Klaus");
+            exploration.ExplorationSubRoll = "1";
+        });
+
+        Assert.Equal(["The warband found 2 wyrdstone shard(s) while exploring.", "Klaus was sent into the Pit and devoured by its guardians."],
+            result.Sentences);
+    });
+
+    /// <summary>Charrette renversée (5, 5) sur 5 : une Épée et une Dague ornées.</summary>
+    [Fact]
+    public Task Exploration_OverturnedCart_TwoItems() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([5, 5, 1], (exploration, _) => exploration.ExplorationSubRoll = "5");
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["The warband found 2 wyrdstone shard(s) while exploring.", "The warband found 1x Sword (added to the inventory).",
+            "The warband found 1x Dagger (added to the inventory)."], result.Sentences);
+        Assert.Equal(["Dagger", "Sword"], result.Saved.Reserve.Select(l => l.Item.Name).Order());
+    });
+
+    /// <summary>Villa d'un noble (six 6) sur 5 : un artefact tiré sur la table.</summary>
+    [Fact]
+    public Task Exploration_NobleVilla_Artefact() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([6, 6, 6, 6, 6, 6], (exploration, _) =>
+        {
+            exploration.ExplorationSubRoll = "5";
+            exploration.ArtefactRoll = "1";
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["The warband found 7 wyrdstone shard(s) while exploring.", "The warband found 1x Boots and Rope of Pieter (added to the inventory)."], result.Sentences);
+    });
+
+    /// <summary>Bâtiment éventré (cinq 5) : 3 pierres, et le chef réussit son test, un Chien de
+    /// guerre.</summary>
+    [Fact]
+    public Task Exploration_ShatteredBuilding_ShardsAndWardog() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([5, 5, 5, 5, 5], (exploration, _) =>
+        {
+            exploration.ExplorationWyrdstoneAmount = "3";
+            exploration.BonusStatTestRoll = "2";
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["The warband found 5 wyrdstone shard(s) while exploring.", "The warband found 3 shard(s) of wyrdstone.",
+            "The warband found 1x Wardog (added to the inventory)."], result.Sentences);
+        Assert.Equal(result.Opening.Wyrdstone + 5 + 3, result.Saved.Wyrdstone);
+    });
+
+    /// <summary>Trésor caché (six 2) : chaque ligne passée a sa phrase, une ligne ratée n'en a pas.</summary>
+    [Fact]
+    public Task Exploration_HiddenTreasure_OneSentencePerPassedLine() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([2, 2, 2, 2, 2, 2], (exploration, _) =>
+        {
+            foreach (var entry in exploration.IndependentOutcomeEntries.Where(e => !e.IsAuto)) entry.CheckRoll = "1";
+            exploration.IndependentOutcomeEntries.Single(e => e is { IsAuto: true, IsGold: true }).AmountRoll = "70";
+            var shards = exploration.IndependentOutcomeEntries.Single(e => e.IsWyrdstone);
+            shards.CheckRoll = "4";
+            shards.AmountRoll = "2";
+            exploration.IndependentOutcomeEntries.Single(e => e.Outcome.EquipmentItemOfficialId == "equipment.heavy-armour").CheckRoll = "5";
+            var artefactLine = exploration.IndependentOutcomeEntries.Single(e => e.IsArtefact);
+            artefactLine.CheckRoll = "6";
+            artefactLine.ArtefactRoll = "2";
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "The warband found 3 wyrdstone shard(s) while exploring.",
+            "Treasury: +70 gc.",
+            "The warband found 2 shard(s) of wyrdstone.",
+            "The warband found 1x Heavy Armour (added to the inventory).",
+            "The warband found 1x The Count of Ventimiglia's Misericordia (added to the inventory).",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal((result.Opening.Treasury + 70, result.Opening.Wyrdstone + 3 + 2), (result.Saved.Treasury, result.Saved.Wyrdstone));
+    });
+
+    /// <summary>Deux pierres choisies, puis le jet d'Exploration refait n'en trouve qu'une : une seule est vendue, 35 CO.</summary>
+    [Fact]
+    public Task Exploration_SaleBoundedByStock_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([1, 4, 6], (exploration, _) =>
+        {
+            exploration.IncrementShardsToSellCommand.Execute(null);
+            exploration.IncrementShardsToSellCommand.Execute(null);
+            exploration.ExplorationDice[1].ManualRoll = "2";
+            exploration.ExplorationDice[2].ManualRoll = "2";
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Contains("The warband sells 1 wyrdstone shard(s) for 35 gc.", result.Sentences);
+        Assert.Equal(0, result.Saved.Wyrdstone);
+    });
+
+    [Fact]
+    public Task Exploration_NothingSold_NoSentence() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([1, 4, 6], (_, _) => { });
+
+        Assert.Equal(["The warband found 2 wyrdstone shard(s) while exploring."], result.Sentences);
+        Assert.Equal((result.Opening.Treasury, result.Opening.Wyrdstone + 2), (result.Saved.Treasury, result.Saved.Wyrdstone));
+    });
 }

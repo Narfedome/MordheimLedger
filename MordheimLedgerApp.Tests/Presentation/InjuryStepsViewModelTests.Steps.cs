@@ -445,7 +445,7 @@ public partial class InjuryStepsViewModelTests
 
         vm.CapturedEnemies[0].SelectedFateLabel = Loc["CapturedEnemyFateKilledForZombie"];
 
-        Assert.Equal(3, DraftOf(zombies).HeadCount);
+        Assert.Equal(3, DraftOf(zombies, DraftStage.AfterExploration).HeadCount);
     }
 
     [Fact]

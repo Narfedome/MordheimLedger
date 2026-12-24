@@ -486,8 +486,8 @@ Tireur offert), vente de pierre magique, comme avant.
 - `ExplorationStepsViewModel` produit les `SaveStep` `ExplorationOutcome`, `WyrdstoneSale` ; contributeur `AfterExploration`
   pour `Wyrdstone` et `TreasuryWithGains`.
 
-- [ ] **Étape 1 : tests** : `WyrdstoneSale_TableByWarbandSize` ; `EndOfGameSaveTests.Exploration_SavedEqualsFinalDraft` (or, 2 pierres dont 1 vendue, un objet trouvé) ; `Differences` vide (réserve, trésorerie, pierre).
-- [ ] **Étape 2 : échec ; Étape 3 : déplacer ; Étape 4 : verts ; XamlC ; E2E ; Étape 5 : commiter**
+- [x] **Étape 1 : tests** : `WyrdstoneSale_TableByWarbandSize` ; `EndOfGameSaveTests.Exploration_SavedEqualsFinalDraft` (or, 2 pierres dont 1 vendue, un objet trouvé) ; `Differences` vide (réserve, trésorerie, pierre).
+- [x] **Étape 2 : échec ; Étape 3 : déplacer ; Étape 4 : verts ; XamlC ; E2E ; Étape 5 : commiter**
 
 ---
 

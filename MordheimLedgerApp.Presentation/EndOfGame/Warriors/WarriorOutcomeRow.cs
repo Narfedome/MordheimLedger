@@ -885,9 +885,9 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     public int FigureDeathCount => FigureInjuryRolls.Count(f => f.IsDeath);
 
     /// <summary>Effectif encore vivant après les Blessures de cette bataille - base de tout ce qui compte
-    /// les figurines au-delà de l'étape Blessure (renvoi, recrutement, vente de pierres magiques, Valeur de
-    /// Bande). HeadCount, lui, reste l'effectif d'AVANT la bataille (celui qui a pu être mis hors de
-    /// combat).</summary>
+    /// les figurines au-delà de l'étape Blessure (renvoi, recrutement, Valeur de Bande), sauf la vente de
+    /// pierre magique, qui précède le duel (ExplorationStepsViewModel.SaleWarriorCount). HeadCount, lui, reste
+    /// l'effectif d'AVANT la bataille (celui qui a pu être mis hors de combat).</summary>
     public int SurvivingHeadCount => IsDead ? 0 : HeadCount - FigureDeathCount;
 
     /// <summary>DismissCount ramené à l'effectif survivant - un renvoi saisi puis rendu caduc par un retour

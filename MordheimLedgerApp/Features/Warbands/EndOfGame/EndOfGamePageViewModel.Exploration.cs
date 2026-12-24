@@ -10,11 +10,10 @@ using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-/// <summary>Groupe Exploration (jet et résultat) : sa logique vit dans <see cref="ExplorationStepsViewModel"/>
+/// <summary>Groupe Exploration (jet, résultat et vente de pierre magique) : sa logique vit dans <see cref="ExplorationStepsViewModel"/>
 /// (Presentation). La page le construit sur sa session, lui fournit ce qu'elle tient encore
 /// (<see cref="IExplorationRoster"/>, provisoire) et réagit à ce qui touche ses propres étapes : l'étape Résultat
-/// n'existe qu'avec un doublon, les morts de la Fosse et du Puits, les pierres trouvées. Les écritures de Terminer
-/// (Apply.Exploration) et les fiches détaillées restent dans la page.</summary>
+/// n'existe qu'avec un doublon, les morts de la Fosse et du Puits. Les fiches détaillées restent dans la page.</summary>
 public partial class EndOfGamePageViewModel : IExplorationRoster
 {
     private ExplorationStepsViewModel _exploration = null!;
@@ -29,7 +28,7 @@ public partial class EndOfGamePageViewModel : IExplorationRoster
 
     private ExplorationStepsViewModel CreateExploration(EndOfGameSession session)
     {
-        var exploration = new ExplorationStepsViewModel(session, Loc, _dialogs);
+        var exploration = new ExplorationStepsViewModel(session, Loc, _dialogs, _services.ExplorationRewards, _services.Sequence);
         exploration.PropertyChanged += OnExplorationPropertyChanged;
         return exploration;
     }
@@ -45,9 +44,6 @@ public partial class EndOfGamePageViewModel : IExplorationRoster
             // Morts décidées après l'étape Blessure - voir EndOfGamePageViewModel.Roster.cs.
             case nameof(ExplorationStepsViewModel.PitDevouredHero) or nameof(ExplorationStepsViewModel.StatTestSickHero):
                 SyncPostInjuryDeaths();
-                break;
-            case nameof(ExplorationStepsViewModel.FoundWyrdstoneShards):
-                NotifyWyrdstoneFoundThisGameChanged();
                 break;
         }
     }

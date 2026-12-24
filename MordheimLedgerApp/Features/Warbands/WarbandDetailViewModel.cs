@@ -76,7 +76,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
 
     /// <summary>Warband.NextGameNote non-null (voir sa doc) - une bannière dédiée sur cette page plutôt
     /// qu'une entrée d'Historique de plus, pour rester visible tant qu'elle s'applique (jusqu'à la Fin de
-    /// Partie suivante, qui la consomme - voir WarbandDetailViewModel.EndOfGame.ApplyExplorationOutcomeAsync).</summary>
+    /// Partie suivante, qui la consomme - voir ExplorationStepsViewModel.SaveSteps).</summary>
     public bool HasNextGameNote => !string.IsNullOrWhiteSpace(Warband?.NextGameNote);
 
     /// <summary>Warband.GameInProgress (voir sa doc) - bascule quel des deux boutons "Lancer la partie"/

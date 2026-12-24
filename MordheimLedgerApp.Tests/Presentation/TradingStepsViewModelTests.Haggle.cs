@@ -168,7 +168,6 @@ public partial class TradingStepsViewModelTests
         _karl.IsKilledByExploration = true;
         vm.PrepareHaggle();
         Assert.Empty(vm.RareItemSearchEntries[1].HaggleRows);
-        Assert.False(vm.RareItemSearchEntries[1].HasHaggleRows);
         Assert.Equal(65, _session.Draft(DraftStage.Final).Treasury);
 
         _karl.IsKilledByExploration = false;
@@ -287,10 +286,8 @@ public partial class TradingStepsViewModelTests
     {
         var vm = OpenWithHaggle(100);
         var entry = Find(vm.RareItemSearchEntries[0], Bow);
-        var entryLog = new PropertyChangedLog(entry);
         var balance = new PropertyChangedLog(_session);
         vm.PrepareHaggle();
-        Assert.True(entryLog.Raised(nameof(entry.HasHaggleRows)));
         Assert.True(balance.Raised(nameof(_session.Draft)));
         var row = entry.HaggleRows.Single();
         var log = new PropertyChangedLog(row);

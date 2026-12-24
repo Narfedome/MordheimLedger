@@ -2007,9 +2007,6 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   <data name="EndOfGameRareItemRarityFormat" xml:space="preserve">
     <value>Rare {0}</value>
   </data>
-  <data name="EndOfGameRareItemBonusFormat" xml:space="preserve">
-    <value>Roll bonus: +{0}</value>
-  </data>
   <data name="EndOfGameRareItemSuccessFormat" xml:space="preserve">
     <value>Found it! (total roll {0})</value>
   </data>

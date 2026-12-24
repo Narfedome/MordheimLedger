@@ -68,7 +68,6 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
             AddHaggleRow(RecruitHaggleRows, usage, () => SpotsFor(_roster.RecruitPurchases));
         }
 
-        foreach (var entry in RareItemSearchEntries) entry.NotifyHaggleRowsChanged();
         Session.NotifyDecisionsChanged();
     }
 

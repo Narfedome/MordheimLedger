@@ -150,8 +150,6 @@ public partial class RareItemSearchEntry : ObservableObject
         ? BonusToggles.Where(t => t.IsOn).Sum(t => t.Amount) + FreeModifier
         : RareItemSearchBonus.EffectiveBonus(Hero.Warrior);
 
-    public bool HasBonus => Bonus != 0;
-
     /// <summary>« 8 + 3 = 11 » sous le jet quand un bonus s'y ajoute.</summary>
     public string? RollBreakdown => int.TryParse(Roll, out var roll) && Bonus != 0
         ? $"{roll} {(Bonus > 0 ? "+" : "−")} {Math.Abs(Bonus)} = {roll + Bonus}"
@@ -162,8 +160,6 @@ public partial class RareItemSearchEntry : ObservableObject
     private void NotifyBonusChanged()
     {
         OnPropertyChanged(nameof(Bonus));
-        OnPropertyChanged(nameof(HasBonus));
-        OnPropertyChanged(nameof(BonusDisplay));
         OnPropertyChanged(nameof(TotalRoll));
         OnPropertyChanged(nameof(HasResult));
         OnPropertyChanged(nameof(IsSuccess));
@@ -173,8 +169,6 @@ public partial class RareItemSearchEntry : ObservableObject
         OnPropertyChanged(nameof(RollBreakdown));
         OnPropertyChanged(nameof(HasRollBreakdown));
     }
-
-    public string BonusDisplay => string.Format(_loc["EndOfGameRareItemBonusFormat"], Bonus);
 
     public bool HasSelectedItem => SelectedItem is not null;
 
@@ -211,8 +205,6 @@ public partial class RareItemSearchEntry : ObservableObject
 
     /// <summary>Lignes Marchandage de la carte d'achat, une par Héros qui l'a.</summary>
     public ObservableCollection<HaggleRow> HaggleRows { get; } = new();
-    public bool HasHaggleRows => HaggleRows.Count > 0;
-    public void NotifyHaggleRowsChanged() => OnPropertyChanged(nameof(HasHaggleRows));
 
     /// <summary>Prix à supplément aléatoire (« 10 gc + 1D6 »).</summary>
     public bool HasVariablePrice => SelectedItem?.CostRandomMax is not null;

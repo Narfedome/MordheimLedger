@@ -532,7 +532,6 @@ public partial class TradingStepsViewModelTests
 
         Assert.True(entry.IsSuccess);
         Assert.Equal("7 + 2 = 9", entry.RollBreakdown);
-        Assert.Equal("Bonus au jet : +2", entry.BonusDisplay);
         entry.DecrementFreeModifierCommand.Execute(null);
         Assert.Equal((8, "-1"), (entry.TotalRoll, entry.FreeModifierDisplay));
         Assert.False(entry.IsSuccess);
@@ -714,13 +713,13 @@ public partial class TradingStepsViewModelTests
         var entry = vm.RareItemSearchEntries[0];
         entry.SelectedItem = Bow;
         entry.Roll = "9";
-        Assert.Equal((false, null, false), (entry.HasBonus, entry.RollBreakdown, entry.HasRollBreakdown));
+        Assert.Equal((null, false), (entry.RollBreakdown, entry.HasRollBreakdown));
         var log = new PropertyChangedLog(entry);
 
         entry.DecrementFreeModifierCommand.Execute(null);
 
-        Assert.Equal((true, "9 − 1 = 8", true, false), (entry.HasBonus, entry.RollBreakdown, entry.HasRollBreakdown, entry.IsFound));
-        string[] shown = [nameof(entry.Bonus), nameof(entry.HasBonus), nameof(entry.BonusDisplay), nameof(entry.TotalRoll), nameof(entry.HasResult),
+        Assert.Equal(("9 − 1 = 8", true, false), (entry.RollBreakdown, entry.HasRollBreakdown, entry.IsFound));
+        string[] shown = [nameof(entry.Bonus), nameof(entry.TotalRoll), nameof(entry.HasResult),
             nameof(entry.IsSuccess), nameof(entry.IsFound), nameof(entry.IsPurchased), nameof(entry.ResultDisplay), nameof(entry.RollBreakdown),
             nameof(entry.HasRollBreakdown)];
         Assert.All(shown, name => Assert.True(log.Raised(name), name));

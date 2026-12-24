@@ -1688,6 +1688,60 @@ public class ExplorationStepsViewModelTests
         Assert.Equal((160, 1), (draft.Treasury, draft.Wyrdstone));
     }
 
+    /// <summary>Quatre guerriers et un Franc-Tireur, une pierre vendue 40 CO. Le duel d'« Une Poignée d'Or » a lieu après la
+    /// vente : le meneur qui y meurt compte encore.</summary>
+    [Fact]
+    public void WyrdstoneSale_DuelDeath_KeepsTheSaleValue()
+    {
+        var leader = Row(Hero(21, "Hans", isLeader: true));
+        var vm = OpenSaleOfFour(leader, Row(Hero(22, "Otto")));
+        Assert.Equal((40, 140), (vm.WyrdstoneSaleValue, _session.Draft(DraftStage.AfterExploration).Treasury));
+
+        leader.IsKilledInDuel = true;
+
+        Assert.Equal((40, 140), (vm.WyrdstoneSaleValue, _session.Draft(DraftStage.AfterExploration).Treasury));
+        Assert.Equal(140, _session.Draft(DraftStage.Final).Treasury);
+        Assert.Equal(2, vm.WyrdstoneSaleTableRows.Single(r => r.ShardsLabel == "1").HighlightedBucketNumber);
+    }
+
+    /// <summary>Un Héros dévoré dans la Fosse, avant la vente : trois guerriers, 45 CO.</summary>
+    [Fact]
+    public void WyrdstoneSale_PitDeath_LeavesTheWarriorCount()
+    {
+        var devoured = Row(Hero(22, "Otto"));
+        var vm = OpenSaleOfFour(Row(Hero(21, "Hans", isLeader: true)), devoured);
+
+        devoured.IsKilledByExploration = true;
+
+        Assert.Equal((45, 145), (vm.WyrdstoneSaleValue, _session.Draft(DraftStage.Final).Treasury));
+    }
+
+    /// <summary>Une figurine morte sur son jet de Blessure : trois guerriers, 45 CO.</summary>
+    [Fact]
+    public void WyrdstoneSale_InjuryDeath_LeavesTheWarriorCount()
+    {
+        var group = Henchmen();
+        group.HeadCount = 2;
+        var row = Row(group);
+        var vm = OpenSaleOfFour(Row(Hero(21, "Hans", isLeader: true)), Row(Hero(22, "Otto")), row);
+
+        row.OutOfActionCount = 1;
+        row.FigureInjuryRolls.Single().ManualRoll = "1";
+
+        Assert.Equal((45, 145), (vm.WyrdstoneSaleValue, _session.Draft(DraftStage.Final).Treasury));
+    }
+
+    /// <summary>Deux Héros, un groupe de deux figurines et un Franc-Tireur, qui vendent leur seule pierre.</summary>
+    private ExplorationStepsViewModel OpenSaleOfFour(WarriorOutcomeRow first, WarriorOutcomeRow second, WarriorOutcomeRow? group = null)
+    {
+        _warband.WyrdstoneShards = 1;
+        var henchmen = Henchmen();
+        henchmen.HeadCount = 2;
+        var vm = Open([first, second, group ?? Row(henchmen), Row(new Warrior { Id = 50, Name = "Grom", HiredSwordId = 4 })]);
+        Sell(vm, 1);
+        return vm;
+    }
+
     private static readonly string[] SaleProperties =
     [
         nameof(ExplorationStepsViewModel.ShardsToSell), nameof(ExplorationStepsViewModel.MaxShardsToSell),

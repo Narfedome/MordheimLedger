@@ -34,9 +34,11 @@ public sealed partial class ExplorationStepsViewModel
 
     public string ExistingWyrdstoneStockDisplay => string.Format(Loc["EndOfGameWyrdstoneExistingStockFormat"], Session.Opening.Wyrdstone);
 
-    /// <summary>Effectif survivant, colonne du barème ; Francs-Tireurs exclus (livre, « Recruiting Hired Swords » : ils
-    /// n'affectent pas l'or de la vente).</summary>
-    private int SaleWarriorCount => _rows.Where(r => !r.Warrior.IsHiredSword).Sum(r => r.SurvivingHeadCount);
+    /// <summary>Effectif au moment de la vente, colonne du barème : les morts des Blessures et de la Fosse n'y sont plus, le
+    /// meneur qui meurt ensuite en duel (« Une Poignée d'Or ») y est encore. Francs-Tireurs exclus (livre, « Recruiting Hired
+    /// Swords » : ils n'affectent pas l'or de la vente).</summary>
+    private int SaleWarriorCount =>
+        _rows.Where(r => !r.Warrior.IsHiredSword && !r.IsDeadBeforeDuel).Sum(r => r.HeadCount - r.FigureDeathCount);
 
     public int WyrdstoneSaleValue => WyrdstoneSaleTable.GetNetGold(ShardsToSell, SaleWarriorCount);
 

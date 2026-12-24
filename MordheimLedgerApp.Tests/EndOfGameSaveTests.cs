@@ -860,6 +860,22 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         Assert.Equal(("Lucky Charm", 1), (found.Item.Name, found.Quantity));
     });
 
+    /// <summary>Bande de 7 dont le Capitaine perd le duel d'« Une Poignée d'Or », après la vente : la pierre reste vendue
+    /// 35 CO, et non 40 comme par une bande de 6.</summary>
+    [Fact]
+    public Task WyrdstoneSale_LeaderKilledInDuel_SavedAtThePriceBeforeTheDuel() => InEnglishAsync(async () =>
+    {
+        var result = await SaveExplorationAsync([1, 2, 3], (exploration, rows) =>
+        {
+            exploration.IncrementShardsToSellCommand.Execute(null);
+            rows.Single(r => r.Warrior.IsLeader).IsKilledInDuel = true;
+        });
+
+        Assert.Contains("The warband sells 1 wyrdstone shard(s) for 35 gc.", result.Sentences);
+        Assert.Equal(result.Opening.Treasury + 35, result.Saved.Treasury);
+        Assert.Equal(result.Opening.Treasury + 35, result.FinalDraft.Treasury);
+    });
+
     private async Task<WarriorArchetype> ZombieAsync() => (await fixture.Library.GetWarriorArchetypesAsync(
         (await fixture.Library.GetWarbandArchetypesAsync(Language)).Select(a => a.Id), Language)).First(a => a.OfficialId == OfficialIds.ZombieWarrior);
 

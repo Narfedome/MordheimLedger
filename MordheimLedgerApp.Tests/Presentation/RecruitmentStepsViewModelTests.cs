@@ -49,6 +49,7 @@ public partial class RecruitmentStepsViewModelTests
     private readonly CallRecorder<IRosterChangeService> _rosterCalls;
     private readonly WarbandArchetype _warbandArchetype = new() { Id = 3, Name = "Mercenaires", MaxWarriors = 15 };
     private int? _spearmanMaxCount;
+    private Func<WarriorNameSlot, IReadOnlyList<EquipmentPick>> _recruitedWith = slot => slot.Equipment;
     private EndOfGameSession _session = null!;
 
     public RecruitmentStepsViewModelTests()
@@ -80,7 +81,7 @@ public partial class RecruitmentStepsViewModelTests
             EquipmentListId = Spearman.EquipmentListId,
             MaxCount = _spearmanMaxCount,
         };
-        vm.Load(_warband, _rows, new RecruitmentCatalog(_warbandArchetype, [Champion, Mutant, spearman]), _roster, slot => slot.Equipment);
+        vm.Load(_warband, _rows, new RecruitmentCatalog(_warbandArchetype, [Champion, Mutant, spearman]), _roster, slot => _recruitedWith(slot));
         return vm;
     }
 

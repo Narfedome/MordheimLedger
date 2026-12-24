@@ -278,6 +278,21 @@ public partial class RecruitmentStepsViewModelTests
         Assert.Equal((10, 155), (vm.RecruitPurchaseCost(pick), FinalTreasury));
     }
 
+    /// <summary>Réallouer donne l'épée achetée à un autre Héros : la recrue l'a payée quand même.</summary>
+    [Fact]
+    public void RecruitEquipment_GivenAwayAtReallocation_StillPaid()
+    {
+        var vm = Open();
+        var hero = RecruitHero(vm, Champion);
+        var sword = Buy(vm, hero, Sword);
+        _recruitedWith = _ => [sword];
+
+        hero.Equipment.Clear();
+
+        Assert.Equal(155, FinalTreasury);
+        Assert.Equal([sword], vm.RecruitPurchases);
+    }
+
     [Fact]
     public void RecruitEquipment_Overspent_BlocksNext()
     {

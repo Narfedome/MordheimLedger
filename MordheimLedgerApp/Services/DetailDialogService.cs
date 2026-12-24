@@ -211,7 +211,7 @@ public class DetailDialogService : IDetailDialogService
     /// s'il fait partie d'une paire - 2026-09-01, retour utilisateur : le Codex doit montrer directement
     /// la fiche du personnage tapé, pas le résumé de paire. Les appelants "contexte recrutement" (picker/
     /// wizard Fin de Partie) appellent explicitement ShowDramatisPersonaPairDetailDialogAsync à la place
-    /// quand ils veulent ce résumé - voir DramatisPersonaViewModel.ShowDetails/EndOfGamePageViewModel.
+    /// quand ils veulent ce résumé - voir DramatisPersonaViewModel.ShowDetails/TradingStepsViewModel.
     /// RareItems.ShowCharacterDetail pour le clivage exact.</summary>
     public async Task ShowDramatisPersonaDetailDialogAsync(DramatisPersona item)
     {

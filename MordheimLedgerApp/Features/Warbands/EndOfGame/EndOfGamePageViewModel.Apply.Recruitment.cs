@@ -6,9 +6,9 @@ using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-/// <summary>Pipeline de persistance de Fin de Partie (Apply*Async) - Recrutement/Renvoyer/
-/// Réallocation (étapes 8-9 du livre). Voir EndOfGamePageViewModel.cs's Finish()
-/// pour l'ordre d'appel complet du pipeline.
+/// <summary>Pipeline de persistance de Fin de Partie (Apply*Async) - Recrutement/Renvoyer
+/// (étape 8 du livre ; ventes et réallocation, étape 9 : TradingStepsViewModel). Voir
+/// EndOfGamePageViewModel.cs's ApplyEndOfGameAsync pour l'ordre d'appel complet du pipeline.
 ///
 /// **Aucune de ces méthodes n'écrit la réserve (WarbandEquipment)** depuis le 2026-09-25 : ce que la
 /// réserve gagne ou perd (renvois, achats, ventes, consommation au recrutement, réallocation) est déjà
@@ -18,7 +18,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// l'état de la base, pour que Terminer débite exactement ce que le wizard a affiché.</summary>
 public partial class EndOfGamePageViewModel
 {
-    /// <summary>Écritures du recrutement, des renvois, des ventes et de la réallocation (Core, testé).</summary>
+    /// <summary>Écritures du recrutement et des renvois (Core, testé).</summary>
     private IRosterChangeService Roster => _services.Roster;
 
     /// <summary>Étape "Recrutement" (livre, étape 8) - transforme WarriorRecruitRow/WarriorNameSlot

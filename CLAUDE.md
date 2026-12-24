@@ -294,7 +294,7 @@ recette sur appareil.
 Suite (2026-11-27) : **sort tiré en double** = difficulté -1, cumulable (`WarriorSpell.DifficultyReduction`, puce « (−1) »,
 `Rules/SpellRules.Learn`, `Services/SpellLearningService`, utilisé par `AdvancementService`) ; le dialog de tirage accepte le
 doublon en Fin de partie (`allowDuplicate`), pas au recrutement. **Grimoire** (Tome of Magic, livre + FAQ) : étape « Grimoire »
-quand un Grimoire est acquis pendant la Fin de partie (`EndOfGamePageViewModel.TomeOfMagic`, `Rules/TomeOfMagicRules`) - un
+quand un Grimoire est acquis pendant la Fin de partie (`TradingStepsViewModel.TomeOfMagic`, `Rules/TomeOfMagicRules`) - un
 lanceur gagne un sort (sa liste ou Magie Mineure), sinon un Héros avec Savoir Arcanique apprend la Magie Mineure
 (`Warrior.ExtraMagicSchoolId`) et tire son premier sort, sinon effet perdu ; effet unique à l'acquisition, message ambre
 « déjà utilisé » quand un Grimoire est donné ensuite (inventaire, Réallouer, correction). Interdit aux Chasseurs de

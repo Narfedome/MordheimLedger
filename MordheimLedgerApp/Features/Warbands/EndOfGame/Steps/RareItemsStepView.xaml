@@ -71,7 +71,7 @@
 
                                     <!-- Côté Personnage spécial - même motif "Chercher..." + ChipView tapable
                                          que le côté Objet (SelectCharacterCommand ouvre le picker Dramatis
-                                         Personae, narrowé à cette bande - voir EndOfGamePageViewModel.
+                                         Personae, narrowé à cette bande - voir TradingStepsViewModel.
                                          RareItems.cs.SelectCharacter). -->
                                     <VerticalStackLayout Spacing="8" IsVisible="{Binding IsSearchingForCharacter}">
                                         <components:IconTextButton IsVisible="{Binding HasSelectedCharacter, Converter={StaticResource InverseBoolConverter}}"

@@ -53,7 +53,7 @@ public class EquipmentPick
     /// gardés séparés pour ne pas mélanger deux raisons différentes d'être gratuit.</summary>
     public bool FromReserve { get; set; }
 
-    /// <summary>Set true by the caller (EndOfGamePageViewModel.Reallocation) when this pick represents
+    /// <summary>Set true by the caller (TradingStepsViewModel.Reallocation) when this pick represents
     /// an item moved for free from an existing Hero or the reserve via the "Réallouer l'équipement" step
     /// (livre des règles - "Swap equipment between models as desired") - never a new purchase. Distinct
     /// from FromReserve (which means "consumed from the band's shared stash pool during Recruitment") and

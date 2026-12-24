@@ -261,8 +261,8 @@ public partial class TradingStepsViewModelTests
         Move(vm, "Gunther", "Carte", "Otto");
         Move(vm, "Réserve", "Ombre cramoisie", "Karl");
         vm.OnLeavingBack(StepKind.EquipmentTrading);
-        Assert.Equal(["Réserve : Épée", "Karl : Épée, Ombre cramoisie", "Otto : Carte", "Gunther : Arc elfique"],
-            Shown(vm).Select(s => s.Replace("Épée x2", "Épée")));
+        Assert.Equal(["Réserve : Épée", "Karl : Épée, Ombre cramoisie", "Otto : Carte", "Gunther : Arc elfique"], Shown(vm));
+        Assert.Equal([("Épée", 2)], ReserveAt(DraftStage.Final));
         var session = new PropertyChangedLog(_session);
         var log = new PropertyChangedLog(vm);
 

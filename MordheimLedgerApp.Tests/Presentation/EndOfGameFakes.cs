@@ -141,6 +141,11 @@ internal sealed class FakeRecruitmentRoster : IRecruitmentRoster
     public List<WarriorOutcomeRow> PromotedHeroRows { get; } = new();
 
     IEnumerable<WarriorOutcomeRow> IRecruitmentRoster.PromotedHeroRows => PromotedHeroRows;
+
+    /// <summary>Id provisoire de chaque promu présent dans le brouillon.</summary>
+    public Dictionary<WarriorOutcomeRow, int> PromotedDraftIds { get; } = new();
+
+    public int PromotedDraftIdOf(WarriorOutcomeRow promotedRow) => PromotedDraftIds.GetValueOrDefault(promotedRow);
 }
 
 /// <summary>Partie connectée simulée : le test pose l'état, puis lève <see cref="Changed"/> comme le lobby.</summary>

@@ -26,4 +26,7 @@ public interface IRecruitmentRoster
 
     /// <summary>Une ligne par Homme de main promu Héros pendant cette Fin de partie.</summary>
     IEnumerable<WarriorOutcomeRow> PromotedHeroRows { get; }
+
+    /// <summary>Id provisoire du promu dans le brouillon : deux promus peuvent avoir le même type et le même nom.</summary>
+    int PromotedDraftIdOf(WarriorOutcomeRow promotedRow);
 }

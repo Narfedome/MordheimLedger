@@ -228,5 +228,7 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
         public Warrior? LeaderDeadThisGame => null;
 
         public IEnumerable<WarriorOutcomeRow> PromotedHeroRows => [];
+
+        public int PromotedDraftIdOf(WarriorOutcomeRow promotedRow) => 0;
     }
 }

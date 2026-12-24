@@ -55,7 +55,8 @@ public partial class RecruitmentStepsViewModelTests
     {
         var row = Row(new Warrior { Name = name, IsHero = true, Leadership = 7, WarriorArchetypeId = Spearman.Id });
         _roster.PromotedHeroRows.Add(row);
-        var hero = WarriorDraft.From(new Warrior { Id = -1, Name = name, Leadership = leadership, Experience = experience, WarriorArchetypeId = Spearman.Id });
+        var draftId = _roster.PromotedDraftIds[row] = -_roster.PromotedHeroRows.Count;
+        var hero = WarriorDraft.From(new Warrior { Id = draftId, Name = name, Leadership = leadership, Experience = experience, WarriorArchetypeId = Spearman.Id });
         _session.Register(new DelegateDraftContributor(DraftStage.AfterExperience, draft => draft.Warriors.Add(hero)));
         vm.BuildLeaderCandidates();
         return row;
@@ -127,8 +128,7 @@ public partial class RecruitmentStepsViewModelTests
     public void PromotedThisGame_IsACandidate()
     {
         var vm = OpenWithDeadLeader();
-        // Personne n'a rien choisi : la proposition est celle de la première arrivée sur l'étape.
-        vm.LeaderCandidates.Clear();
+        Assert.Equal("Karl", Selected(vm));
 
         var hans = Promote(vm, "Hans", leadership: 8, experience: 6);
 
@@ -140,6 +140,21 @@ public partial class RecruitmentStepsViewModelTests
 
         Assert.Equal(["Karl"], vm.LeaderCandidates.Select(c => c.Name));
         Assert.Equal("Karl", Selected(vm));
+    }
+
+    /// <summary>Deux Lanciers promus sous le même nom, lignes refaites dans un autre ordre : chacun garde son Commandement et son
+    /// XP.</summary>
+    [Fact]
+    public void PromotedNamesakes_KeepTheirOwnValues()
+    {
+        var vm = OpenWithDeadLeader();
+        var first = Promote(vm, "Hans", leadership: 6, experience: 2);
+        var second = Promote(vm, "Hans", leadership: 8, experience: 5);
+        _roster.PromotedHeroRows.Reverse();
+
+        vm.BuildLeaderCandidates();
+
+        Assert.Equal([(_karl.Warrior, 7, 0), (second.Warrior, 8, 5), (first.Warrior, 6, 2)], vm.LeaderCandidates.Select(c => (c.Warrior, c.Leadership, c.Experience)));
     }
 
     /// <summary>Morts-Vivants : le Nécromancien prend la tête, quel que soit le Commandement des autres.</summary>
@@ -173,6 +188,21 @@ public partial class RecruitmentStepsViewModelTests
         vm.BuildLeaderCandidates();
 
         Assert.Equal(("Karl", "Cd 8"), (Proposed(vm), CandidateOf(vm, "Karl").LeadershipText));
+        Assert.Equal(("Karl", string.Empty), (Selected(vm), vm.LeaderOffProposalText));
+    }
+
+    /// <summary>Le joueur a touché lui-même le Héros déjà pré-coché : c'est un choix, gardé quand la proposition change.</summary>
+    [Fact]
+    public void ChoiceOfTheProposed_IsKeptWhenTheProposalChanges()
+    {
+        AddHero(4, "Ilse", leadership: 7, experience: 10);
+        var vm = OpenWithDeadLeader();
+        vm.SelectLeaderCandidateCommand.Execute(CandidateOf(vm, "Ilse"));
+
+        Project(DraftStage.AfterExperience, _karl.Warrior.Id, w => w with { Profile = w.Profile with { Leadership = 8 } });
+        vm.BuildLeaderCandidates();
+
+        Assert.Equal(("Karl", "Ilse"), (Proposed(vm), Selected(vm)));
     }
 
     /// <summary>Survie Miraculeuse (66) : +1 XP, qui départage.</summary>
@@ -265,6 +295,26 @@ public partial class RecruitmentStepsViewModelTests
         _karl.IsKilledByExploration = true;
         vm.BuildLeaderCandidates();
         Assert.Equal(("Ilse", "Ilse"), (Proposed(vm), Selected(vm)));
+
+        // Karl revient : son choix a été oublié.
+        _karl.IsKilledByExploration = false;
+        vm.BuildLeaderCandidates();
+        Assert.Equal(("Ilse", "Ilse"), (Proposed(vm), Selected(vm)));
+    }
+
+    /// <summary>Le joueur avait choisi Otto, puis lance les dés : c'est le meilleur jet qui est coché.</summary>
+    [Fact]
+    public void RollLeaderTie_ReplacesAnEarlierChoice()
+    {
+        AddHero(4, "Ilse", leadership: 7);
+        AddHero(5, "Otto", leadership: 6);
+        var vm = OpenWithDeadLeader();
+        vm.SelectLeaderCandidateCommand.Execute(CandidateOf(vm, "Otto"));
+
+        vm.RollLeaderTieCommand.Execute(null);
+
+        Assert.Contains(Selected(vm), new[] { "Karl", "Ilse" });
+        Assert.Equal(Proposed(vm), Selected(vm));
     }
 
     /// <summary>Sœurs de Sigmar : le successeur apprend les Prières, sauf s'il lance déjà des sorts.</summary>
@@ -349,6 +399,27 @@ public partial class RecruitmentStepsViewModelTests
         Assert.False(vm.HasLeaderRehireInfo);
         string[] shown = [nameof(vm.LeaderRecruitmentNoticeText), nameof(vm.HasLeaderRecruitmentNotice), nameof(vm.LeaderRehireInfoText), nameof(vm.HasLeaderRehireInfo)];
         Assert.All(shown, name => Assert.True(log.Raised(name), name));
+    }
+
+    /// <summary>Retour en arrière, une recrue Chef déjà ajoutée : le chef meurt finalement, et les messages le disent dès que
+    /// l'étape se relit.</summary>
+    [Fact]
+    public void LeaderMessages_ReadAgainWithTheTreasury()
+    {
+        _otherTypes.Add(new WarriorArchetype { Id = 30, Name = "Vampire", Cost = 110, IsHero = true, IsLeader = true, CanBeRehiredAfterDeath = true });
+        _roster.SurvivingLeader = _karl.Warrior;
+        var vm = Open();
+        RecruitHero(vm, _otherTypes[0]);
+        Assert.Equal((false, true), (vm.HasLeaderRecruitmentNotice, vm.HasLeaderRehireInfo));
+        var log = new PropertyChangedLog(vm);
+
+        (_roster.SurvivingLeader, _roster.LeaderDeadThisGame) = (null, _karl.Warrior);
+        vm.RefreshTreasury();
+
+        string[] shown = [nameof(vm.LeaderRecruitmentNoticeText), nameof(vm.HasLeaderRecruitmentNotice), nameof(vm.LeaderRehireInfoText), nameof(vm.HasLeaderRehireInfo)];
+        Assert.All(shown, name => Assert.True(log.Raised(name), name));
+        Assert.Equal((true, false), (vm.HasLeaderRecruitmentNotice, vm.HasLeaderRehireInfo));
+        Assert.Equal("Le livre permet de racheter un Vampire seulement après la prochaine partie.", vm.LeaderRecruitmentNoticeText);
     }
 
     /// <summary>La partie d'après : le chef racheté reprend la tête à son successeur, simple information.</summary>

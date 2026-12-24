@@ -51,6 +51,26 @@ public partial class EndOfGameSaveTests
         Assert.Equal(["Axe"], CarriedBy(result, "Swordsman"));
     });
 
+    /// <summary>Ulrike gagne son combat de gladiateur (65) : ses +2 XP la font passer devant Klaus, à égalité de Commandement.</summary>
+    [Fact]
+    public Task LeaderDead_PitFightExperienceCounts() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync();
+        var gunther = OutOfAction(game.Rows, "Gunther Hassel", "11");
+        (game.RecruitmentRoster.SurvivingLeader, game.RecruitmentRoster.LeaderDeadThisGame) = (null, gunther.Warrior);
+        OutOfAction(game.Rows, "Ulrike Brandt", "65").WonPitFight = true;
+        var klaus = game.Row("Klaus");
+        klaus.ExperienceGainedText = "9";
+        var advance = klaus.AdvanceRolls.First();
+        advance.ManualRoll = "8";
+        advance.ManualSubRoll = "6";
+
+        game.Recruitment.BuildLeaderCandidates();
+
+        Assert.Equal([("Ulrike Brandt", 7, 10, true), ("Klaus", 7, 9, false)],
+            game.Recruitment.LeaderCandidates.Select(c => (c.Name, c.Leadership, c.Experience, c.IsProposed)));
+    });
+
     /// <summary>Gunther meurt ; Ulrike et Klaus finissent à égalité de Commandement grâce à la progression de Klaus, et ses 3 XP de la
     /// partie, moins que ceux d'Ulrike, ne lui donnent pas la tête : elle est à Ulrike, une fois enregistrée.</summary>
     [Fact]

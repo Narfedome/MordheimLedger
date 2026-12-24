@@ -17,6 +17,9 @@ public sealed partial class RecruitmentStepsViewModel
 {
     private SuccessionProposal? _leaderProposal;
 
+    /// <summary>Le Héros touché par le joueur ; null tant qu'il laisse la proposition pré-cochée.</summary>
+    private Warrior? _chosenLeader;
+
     public ObservableCollection<LeaderCandidateRow> LeaderCandidates { get; } = new();
 
     private IEnumerable<WarriorArchetype> LeaderTypes => _catalog.WarriorArchetypes.Where(a => a.IsLeader);
@@ -39,10 +42,9 @@ public sealed partial class RecruitmentStepsViewModel
     // --- Candidats ----------------------------------------------------------------------------------------------------
 
     /// <summary>Candidats et proposition, à chaque arrivée sur l'étape et à chaque décision : une mort ou une promotion a pu les
-    /// changer. Le choix du joueur et les D6 restent tant que leur Héros est candidat.</summary>
+    /// changer. Le choix du joueur et les D6 restent tant que leur Héros est candidat ; sans choix, la coche suit la proposition.</summary>
     public void BuildLeaderCandidates()
     {
-        var previouslySelected = SelectedLeaderCandidate?.Warrior;
         var previousRolls = LeaderCandidates.Where(c => c.HasTieRoll).ToDictionary(c => c.Warrior, c => c.TieRoll);
         LeaderCandidates.Clear();
 
@@ -63,10 +65,8 @@ public sealed partial class RecruitmentStepsViewModel
         }
         foreach (var promoted in _roster.PromotedHeroRows.Where(r => !r.IsDead))
         {
-            // Pas encore d'Id : le brouillon le retrouve par son type et son nom (WarriorDraft.CreationKey).
             var hero = promoted.Warrior;
-            var projected = draft.Warriors.FirstOrDefault(w => w.WarriorId < 0 && w.CreationKey == (hero.WarriorArchetypeId, hero.Name))
-                ?? WarriorDraft.From(hero);
+            var projected = draft.Warriors.FirstOrDefault(w => w.WarriorId == _roster.PromotedDraftIdOf(promoted)) ?? WarriorDraft.From(hero);
             LeaderCandidates.Add(new LeaderCandidateRow(hero, promoted.ArchetypeName, isPromotedThisGame: true, isDesignatedSuccessor: false, Loc)
             {
                 Leadership = projected.Profile.Leadership,
@@ -77,10 +77,13 @@ public sealed partial class RecruitmentStepsViewModel
         foreach (var candidate in LeaderCandidates)
             if (previousRolls.TryGetValue(candidate.Warrior, out var roll)) candidate.TieRoll = roll;
 
-        RefreshLeaderProposal(keepSelection: previouslySelected);
+        // Le Héros choisi n'est plus candidat : choix oublié.
+        if (LeaderCandidates.All(c => !ReferenceEquals(c.Warrior, _chosenLeader))) _chosenLeader = null;
+
+        RefreshLeaderProposal();
     }
 
-    private void RefreshLeaderProposal(Warrior? keepSelection)
+    private void RefreshLeaderProposal()
     {
         // Rangs plutôt qu'Ids : un promu n'a pas encore d'Id en base.
         _leaderProposal = LeaderSuccessionRules.Propose(
@@ -92,7 +95,7 @@ public sealed partial class RecruitmentStepsViewModel
         var proposed = LeaderSuccessionRules.ProposedAfterTieRolls(_leaderProposal, tieRolls) is { } index ? LeaderCandidates[index] : null;
         foreach (var candidate in LeaderCandidates) candidate.IsProposed = ReferenceEquals(candidate, proposed);
 
-        SelectLeader(LeaderCandidates.FirstOrDefault(c => ReferenceEquals(c.Warrior, keepSelection)) ?? proposed);
+        SelectLeader(LeaderCandidates.FirstOrDefault(c => ReferenceEquals(c.Warrior, _chosenLeader)) ?? proposed);
     }
 
     private void SelectLeader(LeaderCandidateRow? selected)
@@ -116,7 +119,11 @@ public sealed partial class RecruitmentStepsViewModel
     public bool HasSelectedLeader => SelectedLeaderCandidate is not null;
 
     [RelayCommand]
-    private void SelectLeaderCandidate(LeaderCandidateRow candidate) => SelectLeader(candidate);
+    private void SelectLeaderCandidate(LeaderCandidateRow candidate)
+    {
+        _chosenLeader = candidate.Warrior;
+        SelectLeader(candidate);
+    }
 
     public string LeaderSuccessionIntro
     {
@@ -140,7 +147,7 @@ public sealed partial class RecruitmentStepsViewModel
         ? string.Format(Loc["LeaderSuccessionTieFormat"], string.Join(", ", proposal.TiedWarriorIds.Select(i => LeaderCandidates[i].Name)))
         : string.Empty;
 
-    /// <summary>Un D6 par Héros à égalité, relancés jusqu'à les départager.</summary>
+    /// <summary>Un D6 par Héros à égalité, relancés jusqu'à les départager ; le joueur s'en remet aux dés, un choix précédent tombe.</summary>
     [RelayCommand]
     private void RollLeaderTie()
     {
@@ -150,7 +157,8 @@ public sealed partial class RecruitmentStepsViewModel
         do rolls = proposal.TiedWarriorIds.ToDictionary(i => i, _ => Random.Shared.Next(1, 7));
         while (LeaderSuccessionRules.ResolveTie(rolls) is null);
         foreach (var (index, roll) in rolls) LeaderCandidates[index].TieRoll = roll.ToString();
-        RefreshLeaderProposal(keepSelection: null);
+        _chosenLeader = null;
+        RefreshLeaderProposal();
     }
 
     // --- Messages -----------------------------------------------------------------------------------------------------

@@ -57,4 +57,6 @@ public partial class EndOfGamePageViewModel : IRecruitmentRoster
         _allActiveWarriorRows.Select(r => r.Warrior).FirstOrDefault(w => w.IsLeader && IsDeadThisBattle(w));
 
     IEnumerable<WarriorOutcomeRow> IRecruitmentRoster.PromotedHeroRows => PromotedHeroRows;
+
+    int IRecruitmentRoster.PromotedDraftIdOf(WarriorOutcomeRow promotedRow) => Advances.PromotedDraftIdOf(promotedRow);
 }

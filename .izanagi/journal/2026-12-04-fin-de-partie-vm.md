@@ -226,3 +226,5 @@ Tâche 17 : mineur : Préexistant : les notes d'ExplorationResults.json n'existe
 Tâche 17 : mineur : réserve : un meneur tué en duel sort de l'effectif de la vente de pierre, faite avant le duel (comportement d'avant, conservé).
 Tâche 17 : terminée (commits 9f06b9e..97f8f19, 4 constats notés)
 Revue tranche 8, tour 1 : Sécurité 0 constat ; Standards 0 Important, 2 Nit, 2 Préexistant, 2 Jugement ; Spec 0 Important, 1 Nit, 2 Préexistant, 1 Jugement (les mineurs de la tâche 17). Les Nit (commentaires) sont corrigés.
+Revue tranche 8 : convergée en 1 tour, niveau eleve. Trois points attendent l'utilisateur : Zombie offert et captif tué sur un groupe anéanti (brouillon seul), montage répété des tests d'enregistrement, meneur tué en duel qui change la valeur de la vente après coup.
+Tranche 8 : test ciblé : E2E 9 réussis, 1 ignoré (8 min 53) sur r8test ; essai manuel de la Vente : 2 éclats choisis, retour à l'Exploration qui n'en trouve plus qu'un, vente ramenée à 1 pour 35 CO, récapitulatif, trésorerie (230) et pierre (0) enregistrées en accord.

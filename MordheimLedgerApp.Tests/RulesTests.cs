@@ -1159,6 +1159,16 @@ public class RulesTests
         Assert.False(EquipmentPricing.IsFreeDaggerEligible(isFreeDaggerItem: false, alreadyCarriesFreeDagger: false));
     }
 
+    /// <summary>Support #6 : 3 renforts à deux dagues chacun = 3 gratuites, 3 à payer ; des dagues prises dans la
+    /// réserve ne retirent rien à la gratuité.</summary>
+    [Theory]
+    [InlineData(3, 3, 0)]
+    [InlineData(6, 3, 3)]
+    [InlineData(4, 3, 1)]
+    [InlineData(2, 3, 0)]
+    public void DaggersToPay_OneFreeDaggerPerNewModel(int bought, int newModels, int expected) =>
+        Assert.Equal(expected, EquipmentPricing.DaggersToPay(bought, newModels));
+
     [Fact]
     public void EquipmentPricing_CalculateCost_FreeIsAlwaysZero()
     {
@@ -3024,4 +3034,32 @@ public class RulesTests
     [InlineData("  ", null)]
     public void PublicationText_WithoutPublication_ShowsNothing(string? publication, PublicationGrade? grade) =>
         Assert.Null(PublicationText.Format(publication, grade));
+
+    // Livre : « The first mutation is bought at the price indicated, but second and subsequent mutations bought for the
+    // same model cost double » (Support #7).
+    private static List<Mutation> Mutations(params int[] costs) => costs.Select(c => new Mutation { Cost = c }).ToList();
+
+    [Fact]
+    public void MutationPricing_NoMutation_Free() => Assert.Equal(0, MutationPricing.TotalCost(Mutations()));
+
+    [Fact]
+    public void MutationPricing_First_AtListPrice() => Assert.Equal(40, MutationPricing.TotalCost(Mutations(40)));
+
+    [Fact]
+    public void MutationPricing_SecondAndSubsequent_CostDouble() => Assert.Equal(200, MutationPricing.TotalCost(Mutations(40, 40, 40)));
+
+    /// <summary>50 au prix indiqué, 25 et 35 au double : 50 + 50 + 70, quel que soit l'ordre d'ajout.</summary>
+    [Theory]
+    [InlineData(25, 50, 35)]
+    [InlineData(50, 35, 25)]
+    [InlineData(35, 25, 50)]
+    public void MutationPricing_MostExpensive_AtListPrice_WhateverTheOrder(int a, int b, int c) =>
+        Assert.Equal(170, MutationPricing.TotalCost(Mutations(a, b, c)));
+
+    /// <summary>40 déjà choisie : une mutation à 25 coûte 50 ; une à 60 passe première, 60 + le double de 40 - 40.</summary>
+    [Theory]
+    [InlineData(25, 50)]
+    [InlineData(60, 100)]
+    public void MutationPricing_AddedCost_CountsMutationsAlreadyChosen(int added, int expected) =>
+        Assert.Equal(expected, MutationPricing.AddedCost(Mutations(40), Mutations(added)));
 }

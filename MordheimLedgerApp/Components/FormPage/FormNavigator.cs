@@ -7,7 +7,11 @@ namespace MordheimLedgerApp.Components.FormPage;
 /// formulaires de création/modification, qui quittent les dialogs pour des pages Shell (décision de
 /// l'utilisateur, 2026-11-10 - revient sur le choix d'août des dialogs d'édition). Même contrat que
 /// ShowDialogAsync : le résultat se résout quand le ViewModel se ferme (Enregistrer/Annuler/✕/retour
-/// Android), la page est alors dépilée.</summary>
+/// Android), la page est alors dépilée.
+///
+/// Ouvert par-dessus un sélecteur (son « + »), qui est une page modale, le formulaire est lui aussi poussé en modale :
+/// une page poussée dans la pile de l'onglet n'y était jamais retrouvée à la fermeture, et ni Enregistrer ni Annuler
+/// ne la fermaient (Support #5).</summary>
 public static class FormNavigator
 {
     public static async Task<TResult?> PushAsync<TResult>(FormContent<TResult> content)
@@ -40,12 +44,38 @@ public static class FormNavigator
             removedNatively = true;
             viewModel.ForceCancel();
         }
-        shell.Navigated += OnNavigated;
+
+        // Même filet pour un formulaire modal.
+        void OnModalPopped(object? sender, ModalPoppedEventArgs e)
+        {
+            if (handled || !ReferenceEquals(e.Modal, page)) return;
+            removedNatively = true;
+            viewModel.ForceCancel();
+        }
+
+        var isModal = shell.Navigation.ModalStack.Count > 0;
+        var window = shell.Window;
+        if (isModal) window.ModalPopped += OnModalPopped;
+        else shell.Navigated += OnNavigated;
 
         viewModel.CaptureInitialState();
-        await DialogNavigationGate.RunAsync(() => shell.Navigation.PushAsync(page, animated: true), $"FormNavigator.Push({formName})");
+        await DialogNavigationGate.RunAsync(() => isModal
+            ? shell.Navigation.PushModalAsync(page, animated: true)
+            : shell.Navigation.PushAsync(page, animated: true), $"FormNavigator.Push({formName})");
 
         var result = await tcs.Task;
+        if (isModal)
+        {
+            window.ModalPopped -= OnModalPopped;
+            if (!removedNatively)
+            {
+                // Sans rechargement : il viderait la sélection du sélecteur, auquel l'appelant ajoute l'entrée créée.
+                await DialogNavigationGate.RunAsync(() => DialogStack.Instance.PopWithoutReloadAsync(
+                    () => shell.Navigation.PopModalAsync(animated: true)), $"FormNavigator.Pop({formName})");
+            }
+            return result;
+        }
+
         shell.Navigated -= OnNavigated;
         if (!removedNatively && page.Parent is not null)
         {

@@ -215,3 +215,5 @@ Revue tranche 7, tour 2 : les 2 Important du tour 1 traités ; Sécurité 0, Sta
 Décision (utilisateur) : le défaut des artefacts se corrige par une PR vers master, avec un test sur le vrai catalogue, puis master est reporté dans le jalon. La contrainte « aucune règle Core modifiée » ne couvre pas ce correctif.
 Correctif artefacts : PR #125 fusionnée dans master, reportée dans la tranche 7 par fusion ; les tests d'Exploration emploient les vrais ids officiels.
 Revue tranche 7 : convergée en 2 tours, niveau eleve (l'Important du tour 2 est réglé par la PR #125). E2E 4/4 après corrections et fusion de master (1 ignoré).
+Tranche 7 : fusionnée, 2 tours de revue, niveau eleve (relecture du diff confiée à Claude par l'utilisateur, aucun écart de comportement trouvé).
+Fusion de master (PR #127, tickets 5, 6 et 7 ; PR #128, « + » des sélecteurs) dans le jalon avant la tranche 8, sans conflit.

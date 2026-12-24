@@ -179,7 +179,15 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             foreach (var hiredSword in picked)
             {
                 var row = HiredSwordRows.FirstOrDefault(r => r.HiredSword.Id == hiredSword.Id);
-                if (row is null || row.IsRecruited) continue;
+                if (row is null)
+                {
+                    // Créé à l'instant par le « + » du sélecteur : absent des lignes chargées à l'ouverture, et son
+                    // équipement peut l'être aussi du catalogue déjà lu.
+                    row = new HiredSwordRecruitRow(hiredSword, existingWarrior: null);
+                    HiredSwordRows.Add(row);
+                    _hiredSwordEquipmentCatalog = null;
+                }
+                if (row.IsRecruited) continue;
 
                 if (!IsExistingWarband && !RecruitmentRules.CanRecruitHiredSword(alreadyHasThisType: false, RemainingTreasury, row.Cost))
                 {

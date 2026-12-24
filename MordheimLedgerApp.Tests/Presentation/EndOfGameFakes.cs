@@ -18,9 +18,9 @@ namespace MordheimLedgerApp.Tests.Presentation;
 /// <summary>Recrue Héros en brouillon, équipée par le test.</summary>
 internal sealed class FakeRecruit(string name, WarriorArchetype archetype, params EquipmentPick[] picks) : IRecruitedHero
 {
-    public string Name => name;
+    public string RecruitName => name;
 
-    public string ArchetypeLabel => archetype.Name;
+    public string RecruitTypeLabel => archetype.Name;
 
     public WarriorArchetype Archetype => archetype;
 

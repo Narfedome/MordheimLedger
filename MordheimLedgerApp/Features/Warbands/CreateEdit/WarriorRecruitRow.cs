@@ -272,6 +272,8 @@ public abstract partial class RecruitSlot : ObservableObject
 /// ne peut pas réécrire une string immuable en place (voir WarriorRecruitListView.xaml).</summary>
 public partial class WarriorNameSlot : RecruitSlot, IRecruitedHero
 {
+    string IRecruitedHero.RecruitName => Name;
+    string IRecruitedHero.RecruitTypeLabel => ArchetypeLabel;
     WarriorArchetype IRecruitedHero.Archetype => Row.Archetype;
 
     [ObservableProperty]

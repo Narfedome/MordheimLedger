@@ -36,7 +36,7 @@ public sealed class ReallocationCarrier
         new(row.Name, row, null, items);
 
     public static ReallocationCarrier ForRecruit(IRecruitedHero recruit) =>
-        new(string.IsNullOrWhiteSpace(recruit.Name) ? recruit.ArchetypeLabel : recruit.Name, null, recruit,
+        new(string.IsNullOrWhiteSpace(recruit.RecruitName) ? recruit.RecruitTypeLabel : recruit.RecruitName, null, recruit,
             carrier => recruit.Equipment.Select(p => new ReallocatableItem(carrier, p)));
 
     public bool IsSameCarrierAs(ReallocationCarrier other) => ReferenceEquals(Hero, other.Hero) && ReferenceEquals(Recruit, other.Recruit);

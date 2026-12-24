@@ -223,8 +223,7 @@ public partial class WarbandDetailViewModel
     private string Subtitle(string who, EquipmentItem item)
     {
         var effect = item.SingleUse!.StatModifiers.Count > 0
-            ? string.Join(", ", item.SingleUse.StatModifiers.Select(m =>
-                $"{Loc[$"Stat{m.Field}Abbr"]} {(SingleUseRules.BonusDie(m) is not null ? (m.Value != 0 ? $"{m.Value:+0;-0} +1D{m.DiceSides}" : $"+1D{m.DiceSides}") : $"{m.Value:+0;-0}")}"))
+            ? SingleUseText.Bonuses(item.SingleUse)
             : Loc[$"SingleUse{item.SingleUse.Timing}"];
         return $"{who} · {effect}";
     }

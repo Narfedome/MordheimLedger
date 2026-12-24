@@ -24,8 +24,7 @@ public partial class DiceModifierEntry : ObservableObject
     {
         Modifier = modifier;
         _changed = changed;
-        var loc = LocalizationService.Instance;
-        Label = $"{loc[$"Stat{modifier.Field}Abbr"]} {(modifier.Value != 0 ? $"{modifier.Value:+0;-0} " : "+")}1D{modifier.DiceSides}";
+        Label = SingleUseText.Modifier(modifier);
     }
 
     /// <summary>Jet saisi, borné aux faces du dé ; vide = pas encore lancé (compte 0).</summary>

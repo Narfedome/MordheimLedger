@@ -2377,6 +2377,33 @@ public class RulesTests
         Assert.Empty(SkillEffectJson.Deserialize("not json"));
     }
 
+    /// <summary>JSON reçu (fichier ou QR) valide mais troué : illisible, plutôt qu'une NullReferenceException plus loin.</summary>
+    [Theory]
+    [InlineData("""[{"targets":null}]""")]
+    [InlineData("""[{"conditionTargets":null}]""")]
+    [InlineData("[null]")]
+    public void SkillEffectJson_NullParts_GiveNoEffect(string json) => Assert.Empty(SkillEffectJson.Deserialize(json));
+
+    [Theory]
+    [InlineData("""{"statModifiers":null}""")]
+    [InlineData("""{"afterBattle":null}""")]
+    public void SingleUseJson_NullLists_AreUnreadable(string json) => Assert.Null(SingleUseJson.Deserialize(json));
+
+    [Fact]
+    public void SingleUseJson_NullLines_AreDropped()
+    {
+        var profile = SingleUseJson.Deserialize("""{"statModifiers":[null,{"field":"Strength","value":1}],"afterBattle":[null]}""")!;
+        Assert.Equal(1, Assert.Single(profile.StatModifiers).Value);
+        Assert.Empty(profile.AfterBattle);
+    }
+
+    [Theory]
+    [InlineData(-500, 0)]
+    [InlineData(1, 1)]
+    [InlineData(null, null)]
+    public void PriceFloor_IsNeverNegative(int? minimum, int? expected) =>
+        Assert.Equal(expected, EffectValues.PriceFloor(minimum));
+
     // --- Effets : prise en charge affichée dans le Codex (EffectHandling) ---------------------------------------------------
 
     [Theory]
@@ -2926,6 +2953,20 @@ public class RulesTests
     public void SingleUse_AberrantFixedBonus_IsIgnored() =>
         Assert.Empty(SingleUseRules.RollStatModifiers(
             new SingleUseProfile { StatModifiers = { new GameStatModifier { Field = CharacteristicField.Strength, Value = int.MaxValue } } }, _ => 1));
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(-1, -1)]
+    [InlineData(2_000_000_000, null)]
+    [InlineData(0, null)]
+    [InlineData(null, null)]
+    public void SingleUse_PermanentChange_IgnoresAberrantDeltas(int? delta, int? expected)
+    {
+        var outcome = new AfterBattleOutcome { Kind = AfterBattleOutcomeKind.CharacteristicChange, Field = CharacteristicField.Strength, Delta = delta };
+        Assert.Equal(expected is { } e ? (CharacteristicField.Strength, e) : null, SingleUseRules.PermanentChange(outcome));
+        outcome.Kind = AfterBattleOutcomeKind.Addiction;
+        Assert.Null(SingleUseRules.PermanentChange(outcome));
+    }
 
     /// <summary>Somme affichée sur la carte du guerrier : bornée, jamais d'exception.</summary>
     [Theory]

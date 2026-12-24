@@ -265,3 +265,5 @@ Tranche 9, tour 1 : corrections 921a834..d4aaf16 (Francs-Tireurs et Dramatis Per
 Tranche 9, tour 2 : 0 Important, 0 Nit, 0 Jugement sur les trois axes ; la revue a convergé, niveau eleve.
 Tranche 9 : mineur : liste d'équipement d'un type de guerrier Personnalisé ignorée par le Commerce (lu, pas reproduit) ; Réallouer affiche une pile de réserve sans sa quantité (préexistants).
 Tranche 9, essai manuel : la valeur de bande du récap ne compte qu'une moitié du duo Marquand et Ulli (106 projetés pour 136 réels) ; pas de phrase d'Historique pour un objet donné à une recrue (préexistants, master fait pareil).
+Tranche 9, essai manuel : 1 Important, régression de la tranche : le nom saisi pour un Héros recruté n'est plus enregistré (liaison générée en lecture seule à cause de IRecruitedHero.Name). Tour de correction 2, brief tour-2.md.
+Tranche 9 : correction b0310dc (membres d'IRecruitedHero renommés, garde-fou ObservablePropertyNamesTests) ; la création d'une bande perdait aussi le nom d'un Héros ; master n'est pas touché.

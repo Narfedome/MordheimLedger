@@ -658,8 +658,8 @@ public partial class EndOfGamePageViewModel
     [RelayCommand]
     private void AutoRollDistributedExperience()
     {
-        if (ResolvedExplorationOutcome?.GrantsDistributedHeroExperienceFormula is { } formula)
-            DistributedExperienceTotal = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(ResolvedExplorationOutcome?.GrantsDistributedHeroExperienceFormula) is { } roll)
+            DistributedExperienceTotal = roll.ToString();
     }
 
     [RelayCommand]
@@ -1074,8 +1074,8 @@ public partial class EndOfGamePageViewModel
         // l'or lui-même - un second jet "pour de vrai" redemanderait au joueur de relancer physiquement
         // les mêmes dés, ce que le livre ne prévoit pas ici (un seul 2D6, contrairement à Boutique où
         // le bonus partage le dé de l'Or sans que l'un dérive de l'autre).
-        if (outcome.Kind == ExplorationOutcomeKind.Gold && outcome.GoldFormula is { } formula)
-            ExplorationGoldAmount = DiceFormula.Apply(formula, new[] { die1, die2 }).ToString();
+        if (outcome.Kind == ExplorationOutcomeKind.Gold && DiceFormula.TryApply(outcome.GoldFormula, new[] { die1, die2 }) is { } gold)
+            ExplorationGoldAmount = gold.ToString();
     }
 
     [RelayCommand]
@@ -1310,25 +1310,25 @@ public partial class EndOfGamePageViewModel
     [RelayCommand]
     private void AutoRollExplorationGold()
     {
-        if (ResolvedExplorationOutcome?.GoldFormula is { } formula) ExplorationGoldAmount = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(ResolvedExplorationOutcome?.GoldFormula) is { } roll) ExplorationGoldAmount = roll.ToString();
     }
 
     [RelayCommand]
     private void AutoRollExplorationItemQuantity()
     {
-        if (ResolvedExplorationOutcome?.ItemQuantityFormula is { } formula) ExplorationItemQuantity = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(ResolvedExplorationOutcome?.ItemQuantityFormula) is { } roll) ExplorationItemQuantity = roll.ToString();
     }
 
     [RelayCommand]
     private void AutoRollExplorationItemFoundValue()
     {
-        if (ResolvedExplorationOutcome?.FoundValueFormula is { } formula) ExplorationItemFoundValue = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(ResolvedExplorationOutcome?.FoundValueFormula) is { } roll) ExplorationItemFoundValue = roll.ToString();
     }
 
     [RelayCommand]
     private void AutoRollExplorationWyrdstone()
     {
-        if (ResolvedExplorationOutcome?.GoldFormula is { } formula) ExplorationWyrdstoneAmount = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(ResolvedExplorationOutcome?.GoldFormula) is { } roll) ExplorationWyrdstoneAmount = roll.ToString();
     }
 
     /// <summary>Bloque tant que les dés d'Exploration ne sont pas tous renseignés, et - si le résultat

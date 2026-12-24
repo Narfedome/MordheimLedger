@@ -14,9 +14,10 @@ public static class ExplorationChart
     /// <summary>1D6 per surviving Hero (never Henchmen) who didn't go out of action, +1D6 if the
     /// warband won its last battle, +bonusDice from other sources (skills/equipment/a pending
     /// Exploration bonus die) - hard-capped at 6 dice even if every source combined would allow
-    /// more ("you must pick a maximum of six dice out of all the dice you roll").</summary>
+    /// more ("you must pick a maximum of six dice out of all the dice you roll"), and never
+    /// negative whatever a received skill or item claims to grant.</summary>
     public static int ComputeDiceCount(int survivingHeroCount, bool wonLastGame, int bonusDice = 0) =>
-        Math.Min(survivingHeroCount + (wonLastGame ? 1 : 0) + bonusDice, 6);
+        (int)Math.Clamp((long)survivingHeroCount + (wonLastGame ? 1 : 0) + bonusDice, 0, 6);
 
     public static int RollDie() => Random.Shared.Next(1, 7);
 

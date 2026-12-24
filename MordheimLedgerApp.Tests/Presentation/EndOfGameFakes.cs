@@ -221,7 +221,8 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
 
     /// <summary>Sélecteurs d'achat ouverts, dans l'ordre.</summary>
     public List<(int WarbandArchetypeId, int AvailableGold, bool CommonOnly, bool AllowCreate, bool AlreadyHasFreeDagger,
-        IReadOnlyList<EquipmentCarrier> Carriers)> PurchaseRequests { get; } = new();
+        IReadOnlyList<EquipmentCarrier> Carriers)> PurchaseRequests
+    { get; } = new();
 
     public Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, int availableGold, bool commonOnly, bool allowCreate,
         bool alreadyHasFreeDagger, IReadOnlyList<EquipmentCarrier> carriers)

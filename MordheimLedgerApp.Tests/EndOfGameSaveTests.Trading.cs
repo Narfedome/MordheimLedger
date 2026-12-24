@@ -1,12 +1,15 @@
 using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
-using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Presentation.Text;
@@ -351,5 +354,178 @@ public partial class EndOfGameSaveTests
         Assert.Equal(["Bow sold for 5 gc.", "Bow sold for 5 gc.", "Bow moves to Klaus."], result.Sentences);
         Assert.Equal(["Bow", "Dagger", "Light Armour", "Sword"], CarriedBy(result, "Gunther Hassel"));
         Assert.Equal(["Bow", "Dagger", "Spear"], CarriedBy(result, "Klaus"));
+    });
+
+    // --- Fin de partie entière -------------------------------------------------------------------------------------------
+
+    /// <summary>Tous les groupes extraits sur une même session, enregistrés dans l'ordre de la page (EndOfGamePageViewModel.StartSession
+    /// puis InitializeAsync) : la bande d'exemple avec 500 CO, dont le chef a Marchandage et trois arcs, et quatre épées en
+    /// réserve.</summary>
+    private sealed record FullGame(EndOfGameSession Session, IReadOnlyList<WarriorOutcomeRow> Rows, InjuryStepsViewModel Injuries,
+        AdvanceStepsViewModel Advances, ExplorationStepsViewModel Exploration, MercenaryStepsViewModel Mercenaries, TradingStepsViewModel Trading,
+        ResultStepsViewModel Result)
+    {
+        public WarriorOutcomeRow Row(string name) => Rows.Single(r => r.Warrior.Name == name);
+    }
+
+    private async Task<FullGame> OpenFullGameAsync()
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
+        warband.Treasury = 500;
+        await fixture.Warbands.SaveWarbandAsync(warband);
+        var captain = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.IsLeader);
+        await fixture.Warbands.AddWarriorSkillAsync(captain.Id,
+            (await fixture.Library.GetSkillsAsync(Language)).Single(s => s.OfficialId == "skill.academic.haggle"));
+        await fixture.Warbands.AddWarriorEquipmentAsync(captain.Id, await ItemAsync("equipment.bow"), 3);
+        await fixture.Warbands.AddWarbandEquipmentAsync(warband.Id, await ItemAsync("equipment.sword"), 4);
+
+        var equipment = await fixture.Library.GetEquipmentItemsAsync(Language);
+        var archetypes = await fixture.Library.GetWarriorArchetypesAsync([warband.WarbandArchetypeId], Language);
+        var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
+        var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
+        var promotion = new PromotionContext(warriors.Count(w => w.IsHero), [SkillCategory.Combat]);
+        var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, promotion: promotion,
+            injuryCatalog: injuryCatalog)).ToList();
+
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        var sequence = new PostBattleSequenceService(fixture.Warbands);
+        var connected = new FakeConnectedGame();
+        var result = new ResultStepsViewModel(session, AppText.Instance, _tradingDialogs, fixture.Warbands, sequence,
+            new SingleUseService(fixture.Warbands, fixture.Library), connected);
+        var advances = new AdvanceStepsViewModel(session, AppText.Instance, _tradingDialogs, new AdvancementService(fixture.Warbands), fixture.Warbands);
+        var injuries = new InjuryStepsViewModel(session, AppText.Instance, _tradingDialogs, new InjuryService(fixture.Warbands, fixture.Library),
+            sequence, connected)
+        {
+            ApplyProgressionAsync = advances.ApplyProgressionAsync,
+        };
+        var mercenaries = new MercenaryStepsViewModel(session, AppText.Instance, _tradingDialogs, fixture.Warbands, sequence, connected);
+        var exploration = new ExplorationStepsViewModel(session, AppText.Instance, _tradingDialogs, new ExplorationRewardService(fixture.Warbands), sequence);
+        var trading = new TradingStepsViewModel(session, AppText.Instance, _tradingDialogs, new PostBattleTradingService(fixture.Warbands),
+            new SpellLearningService(fixture.Warbands), new RosterChangeService(fixture.Warbands));
+
+        IDraftContributor[] pageOrder =
+        [
+            .. exploration.Contributors, .. mercenaries.Contributors, .. trading.Contributors, exploration.ReserveItemsContributor,
+            .. result.Contributors, .. trading.ReserveContributors, .. trading.EquipmentContributors,
+        ];
+        foreach (var contributor in pageOrder) session.Register(contributor);
+        injuries.Load(warband, rows, new InjuryCatalog(injuryCatalog, _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]), null,
+            IsUndeadWarband: false, IsPossessedWarband: false), new FakeInjuryRoster
+            {
+                SurvivingLeader = warriors.Single(w => w.IsLeader),
+                Henchmen = warriors.Where(w => !w.IsHero),
+            });
+        foreach (var contributor in injuries.Contributors) session.Register(contributor);
+        advances.Load(warband, rows, new AdvanceCatalog(promotion, new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
+        foreach (var contributor in advances.Contributors) session.Register(contributor);
+        mercenaries.Load(warband, MercenaryCatalog.Empty, new FakeMercenaryRoster(warriors.ToList()));
+        var resultRoster = new FakeResultRoster();
+        resultRoster.Warriors.AddRange(warriors);
+        result.Load(warband, new ResultCatalog(equipment, [], []), resultRoster);
+        exploration.Load(warband, rows, new ExplorationCatalog(await fixture.Library.GetExplorationResultsAsync(Language),
+            equipment.Where(e => e.OfficialId is not null).ToDictionary(e => e.OfficialId!), new Dictionary<string, SpecialRule>(),
+            archetypes.Where(a => a.OfficialId is not null).ToDictionary(a => a.OfficialId!), new Dictionary<string, string>(),
+            SampleWarband.WarbandOfficialId, equipment, (_, _) => Task.FromResult<WarriorArchetype?>(null)),
+            new FakeExplorationRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) });
+        trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, equipment, []), new FakeTradingRoster());
+        return new FullGame(session, rows, injuries, advances, exploration, mercenaries, trading, result);
+    }
+
+    private async Task<TradingSaved> FinishAsync(FullGame game)
+    {
+        var context = new SaveContext
+        {
+            Language = Language,
+            FinalDraft = game.Session.Draft(DraftStage.Final),
+            HaggleSavings = game.Trading.CurrentHaggleSavings(),
+        };
+        await new EndOfGameSave(AllSteps([.. game.Result.SaveSteps, .. game.Exploration.SaveSteps, .. game.Injuries.SaveSteps,
+            .. game.Mercenaries.SaveSteps, .. game.Trading.SaveSteps,
+            ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), game.Session.Opening)])).ApplyAsync(context);
+
+        var warbandId = game.Session.Opening.WarbandId;
+        return new TradingSaved(context.FinalDraft, await WarbandSnapshot.LoadAsync(fixture.Warbands, warbandId, Language),
+            await fixture.Warbands.GetWarriorsAsync(warbandId, Language), context.Sentences);
+    }
+
+    /// <summary>Klaus meurt, Ulrike progresse, un prisonnier équipé rejoint les Guerriers (8 CO d'escorte, 12 CO d'équipement).</summary>
+    private static void PlayUntilTrading(FullGame game)
+    {
+        OutOfAction(game.Rows, "Klaus", "11");
+        var ulrike = game.Row("Ulrike Brandt");
+        ulrike.ExperienceGainedText = "3";
+        var advance = ulrike.AdvanceRolls.Single();
+        advance.ManualRoll = "7";
+        advance.SelectedChoiceLabel = advance.ChoiceOptions[0];
+
+        game.Exploration.PrepareRollStep();
+        while (game.Exploration.ExplorationDice.Count < 3) game.Exploration.IncrementExplorationDiceCommand.Execute(null);
+        foreach (var die in game.Exploration.ExplorationDice) die.ManualRoll = "3";
+        game.Exploration.ExplorationGoldAmount = "8";
+        game.Exploration.SelectedEquippedHenchmanGroupOption =
+            game.Exploration.EquippedHenchmanGroupOptions.Single(o => o.Group?.Warrior.Name == "Warriors");
+    }
+
+    /// <summary>Porte-bonheur à 10 CO marchandé de 7 CO, un arc acheté 10 CO ; vendus : un des trois arcs du chef (5 CO), les haches
+    /// des Guerriers, prisonnier compris (3 × 2 CO), deux des quatre épées de la réserve (10 CO). Puis un arc du chef va à la
+    /// réserve et une épée de la réserve à Ulrike.</summary>
+    private async Task TradeAsync(TradingStepsViewModel trading)
+    {
+        var bow = await ItemAsync("equipment.bow");
+        await FindAsync(trading, "equipment.lucky-charm");
+        trading.PrepareHaggle();
+        var haggle = LeaderSearch(trading).HaggleRows.Single();
+        haggle.UseCommand.Execute(null);
+        haggle.Usage.Roll = "7";
+        _tradingDialogs.PickedEquipment = () => [bow];
+        trading.AddReserveEquipmentCommand.Execute(null);
+        Sell(trading, "Gunther Hassel", "Bow", 1);
+        Sell(trading, "Warriors", "Axe", 1);
+        Sell(trading, null, "Sword", 2);
+        trading.BeginReallocation();
+        Move(trading, "Gunther Hassel", "Bow x2", "Stash", 1);
+        Move(trading, "Stash", "Sword", "Ulrike Brandt", 1);
+    }
+
+    [Fact]
+    public Task Trading_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync();
+        PlayUntilTrading(game);
+        await TradeAsync(game.Trading);
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "The warband found 2 wyrdstone shard(s) while exploring.",
+            "Treasury: +8 gc.",
+            "A prisoner joins the Warriors group as a new Henchman (equipment: 12 gc).",
+            "Ulrike Brandt gained 3 XP.",
+            "Ulrike Brandt advanced: WS +1",
+            "Klaus died.",
+            "Klaus was taken out of action: Dead. The warrior is lost, all their equipment is lost.",
+            "Gunther Hassel finds a rare item: Lucky Charm.",
+            "Bow bought and added to the stash.",
+            "Bow sold for 5 gc.",
+            "Axe × 3 sold for 6 gc.",
+            "Sword × 2 sold for 10 gc.",
+            "Haggle: 7 gc saved on Lucky Charm.",
+            "Sword moves to Ulrike Brandt.",
+            "Bow moves to Stash.",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal((504, 2), (result.Saved.Treasury, result.Saved.Wyrdstone));
+        Assert.Equal([("Bow", 2), ("Lucky Charm", 1), ("Sword", 1)],
+            result.Saved.Reserve.GroupBy(l => l.Item.Name).Select(g => (g.Key, g.Sum(l => l.Quantity))).Order());
+        Assert.Equal(["Bow", "Dagger", "Light Armour", "Sword"], CarriedBy(result, "Gunther Hassel"));
+        Assert.Equal(["Dagger", "Double-handed weapon", "Sword"], CarriedBy(result, "Ulrike Brandt"));
+        // Perdu pour la bande, mais gardé sur la fiche du mort (Mentions honorables).
+        Assert.Equal(["Dagger", "Spear"], CarriedBy(result, "Klaus"));
+        Assert.Equal(["Dagger", "Shield"], CarriedBy(result, "Warriors"));
+        Assert.Equal(["Bow", "Dagger"], CarriedBy(result, "Marksmen"));
+        Assert.Equal(WarriorStatus.Dead, result.Warriors.Single(w => w.Name == "Klaus").Status);
+        Assert.Equal(3, result.Warriors.Single(w => w.Name == "Warriors").HeadCount);
     });
 }

@@ -267,3 +267,5 @@ Tranche 9 : mineur : liste d'équipement d'un type de guerrier Personnalisé ign
 Tranche 9, essai manuel : la valeur de bande du récap ne compte qu'une moitié du duo Marquand et Ulli (106 projetés pour 136 réels) ; pas de phrase d'Historique pour un objet donné à une recrue (préexistants, master fait pareil).
 Tranche 9, essai manuel : 1 Important, régression de la tranche : le nom saisi pour un Héros recruté n'est plus enregistré (liaison générée en lecture seule à cause de IRecruitedHero.Name). Tour de correction 2, brief tour-2.md.
 Tranche 9 : correction b0310dc (membres d'IRecruitedHero renommés, garde-fou ObservablePropertyNamesTests) ; la création d'une bande perdait aussi le nom d'un Héros ; master n'est pas touché.
+Tranche 9, tour 3 : 0 Important, 1 Nit (corrigé) ; la revue a convergé en 3 tours, niveau eleve.
+Tranche 9, essai manuel : nom d'un Héros enregistré à la création d'une bande et au recrutement de Fin de partie, affiché à Réallouer.

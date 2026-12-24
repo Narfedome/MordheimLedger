@@ -20,7 +20,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// 3. ventes (groupe Commerce) ;
 /// 4. recrutement - réserve consommée en priorité par les vétérans (PlanTopUps) puis par les picks
 ///    FromReserve des nouvelles recrues ;
-/// 5. déplacements de Réallouer (_reallocationReserveMoves).
+/// 5. déplacements de Réallouer (groupe Commerce).
 /// Chaque étape lit la réserve à SON stade (DraftStage) : la Vente voit l'état avant ventes, le
 /// Recrutement l'état après ventes, Réallouer l'état final. Plus aucune copie propre à une étape, plus
 /// aucun instantané qui ignore une décision prise ailleurs.
@@ -33,16 +33,10 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// **Retour en arrière** : une décision qui vise une ligne précise (vente, déplacement de Réallouer)
 /// retient sa clé (ReserveLineKey). Pour qu'un changement fait plus haut ne la laisse jamais pointer vers
 /// un objet disparu, quitter Achat/Vente ou Réallouer par Précédent annule ces décisions (voir Back()) ;
-/// ce qu'une recrue prend dans la réserve est recalculé en direct (ConsumeRecruitment/RecruitPickCost),
+/// ce qu'une recrue prend dans la réserve est recalculé en direct (ConsumeRecruitment/RecruitPicks),
 /// jamais figé. RemoveByKey reste tolérant par sécurité.</summary>
 public partial class EndOfGamePageViewModel
 {
-    /// <summary>Déplacements de/vers la Réserve à l'étape Réallouer, dans l'ordre chronologique (un objet
-    /// peut y entrer puis en ressortir) : Out = clé de la ligne quittée, In = ce qui arrive.</summary>
-    private readonly List<ReserveMove> _reallocationReserveMoves = new();
-
-    private sealed record ReserveMove(ReserveLineKey? Out, int Quantity, ReserveInflow? In);
-
     /// <summary>Nouvelle session sur cet instantané, et nouveaux groupes Résultat, Blessures, Exploration, Mercenaires et Commerce dessus, avec les
     /// décisions de la page et des groupes comme contributeurs du brouillon, dans l'ordre du livre (ceux du groupe Blessures,
     /// qui portent sur ses lignes de guerriers, sont enregistrés au chargement). Trésorerie : scénario, Blessures et captifs
@@ -101,56 +95,24 @@ public partial class EndOfGamePageViewModel
         foreach (var contributor in Trading.EquipmentContributors)
             session.Register(contributor);
         session.Register(new DelegateDraftContributor(DraftStage.AfterRecruitment, draft => ConsumeRecruitment(draft.Reserve)));
-        session.Register(new DelegateDraftContributor(DraftStage.Final, draft =>
-        {
-            foreach (var move in _reallocationReserveMoves)
-            {
-                if (move.Out is { } key) draft.Reserve.RemoveByKey(key, move.Quantity);
-                if (move.In is { } inflow) draft.Reserve.Add(inflow, ReserveLineOrigin.Reallocation);
-            }
-        }));
         session.Register(new DelegateDraftContributor(DraftStage.Final, draft => draft.TreasuryInput = WithRecruitmentTreasury(draft.TreasuryInput)));
         return session;
     }
 
-    /// <summary>Stade AfterRecruitment du brouillon : les vétérans (PlanTopUps) puis les picks marqués FromReserve des
-    /// nouvelles recrues - 1 exemplaire pour un Héros, group.Count pour un nouveau groupe d'Hommes de main
-    /// (tout-ou-rien, voir AddRecruitEquipment's own doc). Renvoie les picks RÉELLEMENT servis par la
-    /// réserve : FromReserve n'est qu'une intention posée au moment du pick ; si la réserve ne le couvre
-    /// plus (retour en arrière vers la Vente, par exemple), le pick n'y prend rien et redevient payant
-    /// (RecruitPickCost) - jamais un objet gratuit sorti de nulle part.</summary>
+    /// <summary>Stade AfterRecruitment du brouillon : les vétérans (PlanTopUps), puis les Héros recrutés (un exemplaire) et les
+    /// nouveaux groupes (un par figurine). Rend les choix réellement servis par la réserve (voir RecruitPicks).</summary>
     private HashSet<EquipmentPick> ConsumeRecruitment(ReserveCollection reserve)
     {
         foreach (var plan in PlanTopUps().Values.SelectMany(p => p))
             reserve.ConsumeUpTo(plan.Equipment.Item.Id, plan.Equipment.MaterialRule?.Id, plan.FromStash);
 
-        var served = new HashSet<EquipmentPick>();
-        void Serve(EquipmentPick pick, int needed)
-        {
-            if (reserve.TotalQuantity(pick.Item.Id, pick.MaterialRule?.Id) < needed) return;
-            reserve.ConsumeUpTo(pick.Item.Id, pick.MaterialRule?.Id, needed);
-            served.Add(pick);
-        }
-
-        foreach (var pick in HeroRecruitRows.SelectMany(r => r.NameSlots).SelectMany(s => s.Equipment).Where(p => p.FromReserve))
-            Serve(pick, 1);
-        foreach (var group in HenchmanRecruitRows.SelectMany(r => r.HenchmanGroupDrafts))
-            foreach (var pick in group.Equipment.Where(p => p.FromReserve))
-                Serve(pick, group.Count);
-        return served;
+        var heroPicks = HeroRecruitRows.SelectMany(r => r.NameSlots).SelectMany(Trading.RecruitedWith).Select(p => (p, 1));
+        var groupPicks = HenchmanRecruitRows.SelectMany(r => r.HenchmanGroupDrafts).SelectMany(g => g.Equipment.Select(p => (p, g.Count)));
+        return RecruitPicks.TakeFromReserve(reserve, heroPicks.Concat(groupPicks));
     }
 
-    /// <summary>Picks de recrutement réellement servis par la réserve en ce moment (voir
-    /// ConsumeRecruitment).</summary>
+    /// <summary>Choix des recrues que la réserve sert en ce moment.</summary>
     private HashSet<EquipmentPick> ServedReservePicks() => ConsumeRecruitment(_session.Draft(DraftStage.AfterSales).Reserve);
-
-    /// <summary>Coût unitaire réel d'un pick de recrutement : son Cost habituel, sauf un pick FromReserve
-    /// que la réserve ne couvre plus, alors acheté au plein tarif (matériau compris). Seule formule de coût
-    /// d'un pick pour l'aperçu de trésorerie ET pour Terminer.</summary>
-    private static int RecruitPickCost(EquipmentPick pick, HashSet<EquipmentPick> served) =>
-        pick.FromReserve && !served.Contains(pick)
-            ? EquipmentPricing.CalculateCost(pick.Item.Cost, pick.MaterialRule?.CostMultiplier, pick.IsFree || pick.IsReallocated)
-            : pick.Cost;
 
     /// <summary>Une ligne d'équipement d'un groupe existant renforcé : combien il en faut pour les
     /// recrues ajoutées, combien viennent de la réserve (gratuits) et le coût de ce qui reste à acheter.</summary>

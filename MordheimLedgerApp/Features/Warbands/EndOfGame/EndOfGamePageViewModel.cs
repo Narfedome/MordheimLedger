@@ -360,7 +360,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // toute DERNIÈRE étape avant le Récapitulatif, après Achat/Vente ET tout le recrutement (ordre
             // du livre) - voir EndOfGamePageViewModel.Reallocation.cs. Absente si aucun Héros
             // existant/recrue n'est éligible (rien à réallouer).
-            if (HasEligibleReallocationCarriers) steps.Add(new(StepKind.EquipmentReallocation));
+            if (Trading.HasEligibleReallocationCarriers) steps.Add(new(StepKind.EquipmentReallocation));
             steps.Add(new(StepKind.Recap));
             return steps;
         }
@@ -842,7 +842,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         if (!ValidateCurrentStep()) return;
         await ShowWeaponLimitWarningIfNeededAsync();
         if (StepIndex < Steps.Count - 1) await ChangeStepAsync(StepIndex + 1);
-        if (Current.Kind == StepKind.EquipmentReallocation) CaptureReallocationSnapshot();
+        if (Current.Kind == StepKind.EquipmentReallocation) Trading.BeginReallocation();
     }
 
     /// <summary>Spinner pendant le changement d'étape (2026-09-24, retour utilisateur) : la vue de
@@ -928,27 +928,15 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         return !isMissing;
     }
 
-    /// <summary>Retour en arrière (2026-09-25, retour utilisateur - "reset l'étape si on clique sur
-    /// précédent", version ciblée retenue) : quitter à reculons une étape dont les décisions visent une
-    /// ligne précise de la réserve les annule, pour qu'un changement plus haut dans le wizard ne les
-    /// laisse jamais pointer vers un objet disparu - Réallouer (tous ses déplacements, voir
-    /// UndoReallocation) et Achat/Vente (les ventes seulement, les achats ne dépendent pas de la réserve).
-    /// Le Recrutement n'est jamais effacé : ce qu'une recrue prend dans la réserve est recalculé en direct
-    /// (ConsumeRecruitment/RecruitPickCost).</summary>
+    /// <summary>Quitter Achat/Vente ou Réallouer à reculons annule leurs ventes et déplacements, qui visent une ligne précise
+    /// de la réserve (TradingStepsViewModel). Le Recrutement n'est jamais effacé : ce qu'une recrue prend dans la réserve est
+    /// recalculé à chaque lecture (ConsumeRecruitment).</summary>
     [RelayCommand]
     private async Task Back()
     {
         if (StepIndex <= 0) return;
 
-        switch (Current.Kind)
-        {
-            case StepKind.EquipmentReallocation:
-                UndoReallocation();
-                break;
-            default:
-                Trading.OnLeavingBack(Current.Kind);
-                break;
-        }
+        Trading.OnLeavingBack(Current.Kind);
 
         await ChangeStepAsync(StepIndex - 1);
     }
@@ -1071,7 +1059,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // Doit rester APRÈS WarriorOutcomes, qui resynchronise Warrior.Status depuis l'étape Blessure (bug du 2026-08-18).
             Injuries.SaveSteps.Single(s => s.Name == SaveStepName.SicknessLifecycle),
             // Réallouer l'équipement : côté Héros seulement (la Réserve est couverte par l'étape Reserve).
-            new(SaveStepName.EquipmentReallocation, c => ApplyEquipmentReallocationAsync(c.Sentences)),
+            Trading.SaveSteps.Single(s => s.Name == SaveStepName.EquipmentReallocation),
             ReserveSaveStep.Create(_services.Trading, _session.Opening),
             new(SaveStepName.RehiredLeader, c => ApplyRehiredLeaderAsync(c.Language, c.Sentences)),
             // Objets à usage unique (en dernier sur les guerriers), puis fin de la partie.

@@ -91,7 +91,7 @@ public partial class EndOfGamePageViewModel
         OnPropertyChanged(nameof(DuelLeaderRow));
         Mercenaries.RefreshRoster();
         Exploration.RefreshRoster();
-        OnPropertyChanged(nameof(ReallocationCarriers));
+        Trading.RefreshReallocation();
         OnPropertyChanged(nameof(DismissibleWarriorRows));
         OnPropertyChanged(nameof(StepLabel));
         OnPropertyChanged(nameof(IsLastStep));

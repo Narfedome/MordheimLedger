@@ -7,6 +7,7 @@ using MordheimLedgerApp.Services;
 using System.Collections.ObjectModel;
 using System.Linq;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
 namespace MordheimLedgerApp.Features.Warbands.CreateEdit;
 
@@ -269,8 +270,10 @@ public abstract partial class RecruitSlot : ObservableObject
 /// <summary>Un slot de nom pour une recrue Héros (WarriorRecruitRow.NameSlots) - une classe dédiée plutôt
 /// qu'un ObservableCollection&lt;string&gt; nu, parce qu'un Entry lié en TwoWay à un élément de collection
 /// ne peut pas réécrire une string immuable en place (voir WarriorRecruitListView.xaml).</summary>
-public partial class WarriorNameSlot : RecruitSlot
+public partial class WarriorNameSlot : RecruitSlot, IRecruitedHero
 {
+    WarriorArchetype IRecruitedHero.Archetype => Row.Archetype;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DisplayLabel))]
     private string name = string.Empty;

@@ -9,10 +9,10 @@ using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-/// <summary>Groupe Commerce (objets rares, personnages spéciaux, Grimoire, Achat/Vente, Marchandage) : sa logique vit dans
+/// <summary>Groupe Commerce (objets rares, personnages spéciaux, Grimoire, Achat/Vente, Réallouer, Marchandage) : sa logique vit dans
 /// <see cref="TradingStepsViewModel"/> (Presentation). La page le construit sur sa session, lui fournit ce qu'elle tient
 /// encore (<see cref="ITradingRoster"/>, provisoire) et réagit à ce qui touche ses propres étapes : l'étape Achat n'existe
-/// qu'avec une recherche réussie, et un personnage recruté change la corruption proposée. Réallouer reste dans la page.</summary>
+/// qu'avec une recherche réussie, et un personnage recruté change la corruption proposée.</summary>
 public partial class EndOfGamePageViewModel : ITradingRoster
 {
     private TradingStepsViewModel _trading = null!;
@@ -73,11 +73,13 @@ public partial class EndOfGamePageViewModel : ITradingRoster
         .Where(r => r.Warrior.Status != WarriorStatus.Dead && !IsDeadThisBattle(r.Warrior))
         .Select(r => new TradingWarrior(r.Warrior, r.RoleName, r.MagicSchools.ToList())).ToList();
 
+    IReadOnlyList<IRecruitedHero> ITradingRoster.RecruitedHeroes => RecruitedHeroRows.SelectMany(r => r.NameSlots).ToList();
+
     IEnumerable<EquipmentPick> ITradingRoster.RecruitPurchases =>
-        HeroRecruitRows.SelectMany(r => r.NameSlots).SelectMany(s => s.Equipment)
+        HeroRecruitRows.SelectMany(r => r.NameSlots).SelectMany(Trading.RecruitedWith)
             .Concat(HenchmanRecruitRows.SelectMany(r => r.HenchmanGroupDrafts).SelectMany(g => g.Equipment));
 
-    int ITradingRoster.RecruitPurchaseCost(EquipmentPick pick) => RecruitPickCost(pick, ServedReservePicks());
+    int ITradingRoster.RecruitPurchaseCost(EquipmentPick pick) => RecruitPicks.Cost(pick, ServedReservePicks());
 
     EffectSubject ITradingRoster.SubjectFor(WarriorOutcomeRow row) => SubjectFor(row);
 }

@@ -55,6 +55,16 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
     public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule) =>
         detailDialogs.ShowEquipmentDetailDialogAsync(item, materialRule);
 
+    public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule, int? foundValueOverride, SpecialRule? blessingRule) =>
+        detailDialogs.ShowEquipmentDetailDialogAsync(item, materialRule, foundValueOverride, blessingRule);
+
+    public Task<string?> ShowPromptAsync(string title, string message, string initialValue)
+    {
+        var loc = LocalizationService.Instance;
+        return DialogStack.Instance.PushAsync(new PromptDialog(new PromptDialogViewModel(title, message, string.Empty, initialValue,
+            loc["DialogYes"], loc["DialogNo"])), BaseViewModel.CurrentPage);
+    }
+
     public Task<(EquipmentItem Item, SpecialRule? MaterialRule)?> PickRareEquipmentAsync(int warbandArchetypeId,
         HashSet<int> allowedEquipmentListItemIds, int availableGold) =>
         equipmentPicker.PickRareEquipmentAsync(warbandArchetypeId, allowedEquipmentListItemIds, availableGold);

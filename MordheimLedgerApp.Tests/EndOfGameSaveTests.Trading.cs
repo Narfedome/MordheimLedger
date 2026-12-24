@@ -17,6 +17,8 @@ namespace MordheimLedgerApp.Tests;
 /// <summary>Groupe Commerce : objets rares, personnages spéciaux et Grimoire.</summary>
 public partial class EndOfGameSaveTests
 {
+    private readonly FakeEndOfGameDialogs _tradingDialogs = new();
+
     /// <summary>Enregistre les décisions du groupe Commerce de la bande d'exemple (son chef cherche), avec
     /// 500 CO et 1 pierre. <paramref name="prepare"/> la complète avant l'ouverture. Les Héros tirent leurs
     /// sorts en Magie Mineure si <paramref name="casters"/>. <paramref name="advanceLeader"/> pose l'XP et les progressions du
@@ -39,7 +41,7 @@ public partial class EndOfGameSaveTests
 
         var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
         var postBattleTrading = new PostBattleTradingService(fixture.Warbands);
-        var trading = new TradingStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(), postBattleTrading,
+        var trading = new TradingStepsViewModel(session, AppText.Instance, _tradingDialogs, postBattleTrading,
             new SpellLearningService(fixture.Warbands), new RosterChangeService(fixture.Warbands));
         var advances = new AdvanceStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(), new AdvancementService(fixture.Warbands), fixture.Warbands);
         advances.Load(warband, rows, new AdvanceCatalog(new PromotionContext(6, []), new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
@@ -78,6 +80,23 @@ public partial class EndOfGameSaveTests
     {
         public Warrior Leader => Warriors.Single(w => w.IsLeader);
     }
+
+    /// <summary>Vend cette quantité de l'objet nommé, porté par <paramref name="carrier"/> (null = la réserve).</summary>
+    private void Sell(TradingStepsViewModel trading, string? carrier, string item, int quantity)
+    {
+        _tradingDialogs.Sell = lines => lines.Single(l => l.CarrierName == carrier && l.Name == item).SelectedQuantity = quantity;
+        trading.AddSaleEquipmentCommand.Execute(null);
+    }
+
+    private void Move(TradingStepsViewModel trading, string from, string item, string to, int? quantity = null)
+    {
+        _tradingDialogs.PromptAnswer = quantity?.ToString();
+        _tradingDialogs.ActionSheetChoice = names => names.ToList().IndexOf(to);
+        trading.MoveReallocationItemCommand.Execute(trading.ReallocationCarriers.Single(c => c.Name == from).Items.Single(i => i.Name == item));
+    }
+
+    private static List<string> CarriedBy(TradingSaved result, string warrior) =>
+        result.Warriors.Single(w => w.Name == warrior).Equipment.Select(e => e.NameDisplay).Order().ToList();
 
     private static RareItemSearchEntry LeaderSearch(TradingStepsViewModel trading) => trading.RareItemSearchEntries.Single(e => e.Hero.Warrior.IsLeader);
 
@@ -252,5 +271,85 @@ public partial class EndOfGameSaveTests
         Assert.DoesNotContain(result.Sentences, s => s.Contains("Johann"));
         // « Une Poignée d'Or » relit les engagements après cette écriture.
         Assert.False(LeaderSearch(opened!).IsRecruited);
+    });
+
+    /// <summary>Un arc acheté (10 CO), l'épée du chef vendue (5 CO) et les haches des deux Guerriers (2 CO chacune).</summary>
+    [Fact]
+    public Task EquipmentTrading_PurchaseAndCarriedSales_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var bow = await ItemAsync("equipment.bow");
+        var result = await SaveTradingAsync(trading =>
+        {
+            _tradingDialogs.PickedEquipment = () => [bow];
+            trading.AddReserveEquipmentCommand.Execute(null);
+            Sell(trading, "Gunther Hassel", "Sword", 1);
+            Sell(trading, "Warriors", "Axe", 1);
+            return Task.CompletedTask;
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Bow bought and added to the stash.", "Sword sold for 5 gc.", "Axe × 2 sold for 4 gc."], result.Sentences);
+        Assert.Equal(499, result.Saved.Treasury);
+        Assert.Equal([("Bow", 1)], result.Saved.Reserve.Select(l => (l.Item.Name, l.Quantity)));
+        Assert.Equal(["Dagger", "Light Armour"], CarriedBy(result, "Gunther Hassel"));
+        Assert.Equal(["Dagger", "Shield"], CarriedBy(result, "Warriors"));
+    });
+
+    [Fact]
+    public Task EquipmentTrading_SaleFromTheReserve_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveTradingAsync(trading =>
+        {
+            Sell(trading, null, "Sword", 2);
+            return Task.CompletedTask;
+        }, async warband => await fixture.Warbands.AddWarbandEquipmentAsync(warband.Id, await ItemAsync("equipment.sword"), 3));
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Sword × 2 sold for 10 gc."], result.Sentences);
+        Assert.Equal(510, result.Saved.Treasury);
+        Assert.Equal([("Sword", 1)], result.Saved.Reserve.Select(l => (l.Item.Name, l.Quantity)));
+    });
+
+    [Fact]
+    public Task Reallocation_BetweenHeroesAndToTheReserve_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveTradingAsync(trading =>
+        {
+            trading.BeginReallocation();
+            Move(trading, "Gunther Hassel", "Sword", "Ulrike Brandt");
+            Move(trading, "Klaus", "Spear", "Stash");
+            return Task.CompletedTask;
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Sword moves to Ulrike Brandt.", "Spear moves to Stash."], result.Sentences);
+        Assert.Equal(500, result.Saved.Treasury);
+        Assert.Equal(["Dagger", "Light Armour"], CarriedBy(result, "Gunther Hassel"));
+        Assert.Equal(["Dagger", "Double-handed weapon", "Sword"], CarriedBy(result, "Ulrike Brandt"));
+        Assert.Equal(["Dagger"], CarriedBy(result, "Klaus"));
+        Assert.Equal([("Spear", 1)], result.Saved.Reserve.Select(l => (l.Item.Name, l.Quantity)));
+    });
+
+    /// <summary>De quatre arcs du chef, deux sont vendus en deux fois et un passe à Klaus : il lui en reste un.</summary>
+    [Fact]
+    public Task Reallocation_AfterSellingPartOfTheStack_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveTradingAsync(trading =>
+        {
+            Sell(trading, "Gunther Hassel", "Bow", 1);
+            Sell(trading, "Gunther Hassel", "Bow", 1);
+            trading.BeginReallocation();
+            Move(trading, "Gunther Hassel", "Bow x2", "Klaus", 1);
+            return Task.CompletedTask;
+        }, async warband =>
+        {
+            var leader = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.IsLeader);
+            await fixture.Warbands.AddWarriorEquipmentAsync(leader.Id, await ItemAsync("equipment.bow"), 4);
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Bow sold for 5 gc.", "Bow sold for 5 gc.", "Bow moves to Klaus."], result.Sentences);
+        Assert.Equal(["Bow", "Dagger", "Light Armour", "Sword"], CarriedBy(result, "Gunther Hassel"));
+        Assert.Equal(["Bow", "Dagger", "Spear"], CarriedBy(result, "Klaus"));
     });
 }

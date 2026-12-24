@@ -25,6 +25,12 @@ public interface IEndOfGameDialogs
     Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, int availableGold, bool commonOnly, bool allowCreate,
         bool alreadyHasFreeDagger, IReadOnlyList<EquipmentCarrier> carriers);
 
+    /// <summary>Saisie d'une valeur ; null si le joueur annule.</summary>
+    Task<string?> ShowPromptAsync(string title, string message, string initialValue);
+
+    /// <summary>Fiche d'un objet précis, avec sa valeur trouvée et sa bénédiction.</summary>
+    Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule, int? foundValueOverride, SpecialRule? blessingRule);
+
     /// <summary>Sélecteur de vente : les lignes choisies, avec leur quantité ; liste vide si le joueur annule.</summary>
     Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IReadOnlyList<SellableEquipmentCandidate> candidates);
 

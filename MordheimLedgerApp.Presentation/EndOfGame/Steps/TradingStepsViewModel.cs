@@ -9,7 +9,7 @@ using MordheimLedgerApp.Presentation.Text;
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 
 /// <summary>Groupe Commerce de la Fin de partie : recherche d'objets rares et de personnages spéciaux (StepKind.RareItems), leur
-/// achat (StepKind.RareItemPurchase), sort des Grimoires acquis (StepKind.TomeOfMagic), Achat/Vente (StepKind.EquipmentTrading) ;
+/// achat (StepKind.RareItemPurchase), sort des Grimoires acquis (StepKind.TomeOfMagic), Achat/Vente (StepKind.EquipmentTrading), Réallouer (StepKind.EquipmentReallocation) ;
 /// Marchandage sur tout achat de l'après-bataille (.Haggle).
 ///
 /// Contribue l'or des objets rares et des engagements au stade AfterExploration ; au stade BeforeSales, ce qui paie un
@@ -66,11 +66,12 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
         new DelegateDraftContributor(DraftStage.BeforeSales, ContributeTomeSpells),
     ];
 
-    /// <summary>Achats et ventes. La page les enregistre après l'équipement rendu par les renvoyés.</summary>
+    /// <summary>Achats, ventes et déplacements de Réallouer. La page les enregistre après l'équipement rendu par les renvoyés.</summary>
     public IEnumerable<IDraftContributor> EquipmentContributors =>
     [
         new DelegateDraftContributor(DraftStage.BeforeSales, ContributePurchases),
         new DelegateDraftContributor(DraftStage.AfterSales, ContributeSales),
+        new DelegateDraftContributor(DraftStage.Final, ContributeMoves),
         new DelegateDraftContributor(DraftStage.Final, draft => draft.TreasuryInput = draft.TreasuryInput with
         {
             ReservePurchasesCost = PurchasedReserveItems.Sum(p => p.Cost),
@@ -84,6 +85,7 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
         new(SaveStepName.TomeOfMagic, c => ApplyTomeOfMagicAsync(c.Sentences)),
         new(SaveStepName.EquipmentTrading, c => ApplyEquipmentTradingAsync(c.Sentences)),
         new(SaveStepName.HaggleSavings, ApplyHaggleSavingsAsync),
+        new(SaveStepName.EquipmentReallocation, c => ApplyEquipmentReallocationAsync(c.Sentences)),
     ];
 
     public override bool CanGoNext(StepKind kind) => kind switch
@@ -94,10 +96,11 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
         _ => true,
     };
 
-    /// <summary>Une vente vise une ligne précise de la réserve ou d'un guerrier : quitter l'étape par Précédent l'annule, pour
-    /// qu'aucun changement plus haut ne la laisse viser un objet disparu. Les achats restent.</summary>
+    /// <summary>Une vente et un déplacement visent une ligne précise de la réserve ou d'un guerrier : quitter leur étape par
+    /// Précédent les annule, pour qu'aucun changement plus haut ne les laisse viser un objet disparu. Les achats restent.</summary>
     public override void OnLeavingBack(StepKind kind)
     {
+        if (kind == StepKind.EquipmentReallocation) UndoReallocation();
         if (kind != StepKind.EquipmentTrading || PendingSales.Count == 0) return;
         PendingSales.Clear();
         Session.NotifyDecisionsChanged();
@@ -124,6 +127,8 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
         public bool HasPromotedHeroes => false;
 
         public IReadOnlyList<TradingWarrior> LivingWarriors => [];
+
+        public IReadOnlyList<IRecruitedHero> RecruitedHeroes => [];
 
         public IEnumerable<EquipmentPick> RecruitPurchases => [];
 

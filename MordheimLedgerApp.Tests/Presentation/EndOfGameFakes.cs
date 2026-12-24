@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
@@ -13,6 +14,18 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Tests.Presentation;
+
+/// <summary>Recrue Héros en brouillon, équipée par le test.</summary>
+internal sealed class FakeRecruit(string name, WarriorArchetype archetype, params EquipmentPick[] picks) : IRecruitedHero
+{
+    public string Name => name;
+
+    public string ArchetypeLabel => archetype.Name;
+
+    public WarriorArchetype Archetype => archetype;
+
+    public ObservableCollection<EquipmentPick> Equipment { get; } = new(picks);
+}
 
 /// <summary>Guerriers engagés donnés par le test ; morts posés à la main.</summary>
 internal sealed class FakeMercenaryRoster(List<Warrior> engaged) : IMercenaryRoster
@@ -97,6 +110,10 @@ internal sealed class FakeTradingRoster : ITradingRoster
     public List<TradingWarrior> LivingWarriors { get; } = new();
 
     IReadOnlyList<TradingWarrior> ITradingRoster.LivingWarriors => LivingWarriors;
+
+    public List<IRecruitedHero> RecruitedHeroes { get; } = new();
+
+    IReadOnlyList<IRecruitedHero> ITradingRoster.RecruitedHeroes => RecruitedHeroes;
 
     /// <summary>Équipement des recrues et son prix actuel ; 0 : servi par la réserve.</summary>
     public Dictionary<EquipmentPick, int> RecruitPurchases { get; } = new();
@@ -239,6 +256,26 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
     {
         ShownDetails.Add(item);
         return Task.CompletedTask;
+    }
+
+    /// <summary>Fiches complètes ouvertes, dans l'ordre.</summary>
+    public List<(EquipmentItem Item, SpecialRule? MaterialRule, int? FoundValueOverride, SpecialRule? BlessingRule)> ShownFullDetails { get; } = new();
+
+    public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule, int? foundValueOverride, SpecialRule? blessingRule)
+    {
+        ShownFullDetails.Add((item, materialRule, foundValueOverride, blessingRule));
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Saisie du joueur ; null (annulé) par défaut.</summary>
+    public string? PromptAnswer { get; set; }
+
+    public List<(string Title, string Message, string InitialValue)> Prompts { get; } = new();
+
+    public Task<string?> ShowPromptAsync(string title, string message, string initialValue)
+    {
+        Prompts.Add((title, message, initialValue));
+        return Task.FromResult(PromptAnswer);
     }
 
     /// <summary>Objet rare choisi, avec son matériau ; aucun par défaut.</summary>

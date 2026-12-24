@@ -47,6 +47,10 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
     /// WarbandService.ConsumeOneWarriorEquipmentAsync. Sans effet si l'objet n'est plus porté.</summary>
     public WarriorDraft WithoutOne(int itemId, int? materialId) => Without(itemId, materialId, 1);
 
+    /// <summary>Une ligne de plus.</summary>
+    public WarriorDraft With(int itemId, int? materialId, int quantity) =>
+        this with { Equipment = Equipment.Append((itemId, materialId, quantity)).ToList() };
+
     /// <summary>Exemplaires de cet objet et de ce matériau en moins, ligne après ligne ; une ligne vidée disparaît.</summary>
     public WarriorDraft Without(int itemId, int? materialId, int quantity)
     {

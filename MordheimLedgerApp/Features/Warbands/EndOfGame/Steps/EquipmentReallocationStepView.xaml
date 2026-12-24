@@ -2,35 +2,30 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
+             xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.EquipmentReallocationStepView"
-             x:DataType="local:EndOfGamePageViewModel">
-            <!-- Étape : Réallouer l'équipement (livre, étape 9 - "Swap equipment between models as
-                 desired") - dernière étape avant le Récapitulatif, après Achat/Vente ET tout le
-                 recrutement. Héros existants + nouvelles recrues de cette partie + Réserve uniquement
-                 (jamais un groupe d'Hommes de main, équipement partagé pour tout le groupe) - une
-                 ChipListView par porteur, icône ⇄ sur chaque chip pour déplacer CET objet précis,
-                 gratuitement. Voir EndOfGamePageViewModel.Reallocation.cs. -->
+             x:DataType="pres:TradingStepsViewModel"
+             BindingContext="{Binding Trading, x:DataType=local:EndOfGamePageViewModel}">
+            <!-- Réallouer l'équipement (livre, étape 9) : une puce par objet, ⇄ pour le déplacer.
+                 Voir TradingStepsViewModel.Reallocation. -->
             <VerticalStackLayout Spacing="12">
                 <Label Text="{loc:Loc EndOfGameEquipmentReallocationHeading}" FontAttributes="Bold"/>
                 <Label Text="{loc:Loc EndOfGameEquipmentReallocationHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding ReallocationCarriers}" Spacing="10">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:ReallocationCarrier">
-                            <!-- Nom du porteur en Label séparé, HORS de la ChipListView (pas
-                                 HeaderText/AlwaysShowSection) - le guerrier doit rester visible même à 0
-                                 objet (retour utilisateur 2026-09-22), et ChipListView.AlwaysShowSection ne
-                                 s'appliquait pas de façon fiable une fois généré dynamiquement par ce
-                                 BindableLayout imbriqué. -->
+                        <DataTemplate x:DataType="trading:ReallocationCarrier">
+                            <!-- Nom hors de la ChipListView : le porteur reste visible sans aucun objet. -->
                             <Border Style="{StaticResource SectionCardBorderStyle}">
                                 <VerticalStackLayout Spacing="4">
                                     <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold" TextColor="{DynamicResource AppTextMuted}"/>
                                     <components:ChipListView ItemsSource="{Binding Items}"
                                                               IconGlyph="{x:Static icons:SolidFont.BoxOpen}"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowReallocationItemDetailCommand}"
-                                                              MoveCommand="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=MoveReallocationItemCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=ShowReallocationItemDetailCommand}"
+                                                              MoveCommand="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=MoveReallocationItemCommand}"/>
                                     <!-- Hors de la liste d'équipement du Héros (compétences comprises) : ambre, jamais bloquant,
                                          à côté de la vérification des limites d'armes déjà faite au déplacement. -->
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasOutOfListWarning}">

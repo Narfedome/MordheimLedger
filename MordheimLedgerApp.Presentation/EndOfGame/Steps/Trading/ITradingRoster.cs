@@ -12,6 +12,9 @@ public interface ITradingRoster
     /// <summary>Guerriers encore vivants, malades compris : ceux qui peuvent lire un Grimoire.</summary>
     IReadOnlyList<TradingWarrior> LivingWarriors { get; }
 
+    /// <summary>Héros recrutés pendant cette Fin de partie, dans l'ordre affiché.</summary>
+    IReadOnlyList<IRecruitedHero> RecruitedHeroes { get; }
+
     /// <summary>Équipement choisi pour les recrues, Héros puis groupes d'Hommes de main.</summary>
     IEnumerable<EquipmentPick> RecruitPurchases { get; }
 

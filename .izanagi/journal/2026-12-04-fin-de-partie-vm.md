@@ -245,3 +245,9 @@ Tâche 18a : tour de correction 1/3 (3 traités, 0 ouvert, commits e134a94..31bd
 Tâche 18a : mineur : RemoveSearch ne notifie pas RareItemsWithResults, la carte d'un promu annulé peut rester affichée (préexistant) ; porté dans le brief de 18b.
 Tâche 18a : mineur : OncePerPostBattleLedger.IsTakenByOther (Core) n'est plus appelée que par ses tests ; à retirer en 18b.
 Tâche 18a : terminée (commits 69be96a..31bdccc, revue nette)
+Tâche 18b : relecture Spec, 1 Important (vente d'un groupe : prisonnier équipé de l'Exploration oublié), 1 Jugement (renommage RareItemPurchase… en RemainingTreasury/IsTreasuryBlocked).
+Décision : le renommage est gardé, parce que l'Achat/Vente partage ce solde et que l'ancien nom serait faux. Si c'est faux : cinq liaisons à renommer.
+Tâche 18b : mineur : bénédiction perdue par la réserve ou une recrue ; objet utilisé en bataille non consommé s'il est déplacé ou vendu en partie ; fiche du Récap qui montre les objets vendus ; deux phrases pour un objet passé par la réserve (préexistants).
+Tâche 18b : mineur : un vétéran paie l'équipement que son groupe vient de vendre (préexistant, tranche 10).
+Tâche 18b : tour de correction 1/3 (1 traité, 0 ouvert, commits 9b478a1..187c4b9)
+Tâche 18b : terminée (commits 6a0f898..187c4b9, revue nette)

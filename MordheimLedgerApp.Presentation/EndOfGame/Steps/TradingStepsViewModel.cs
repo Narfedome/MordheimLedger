@@ -9,13 +9,14 @@ using MordheimLedgerApp.Presentation.Text;
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 
 /// <summary>Groupe Commerce de la Fin de partie : recherche d'objets rares et de personnages spéciaux (StepKind.RareItems), leur
-/// achat (StepKind.RareItemPurchase), sort des Grimoires acquis (StepKind.TomeOfMagic), Achat/Vente (StepKind.EquipmentTrading), Réallouer (StepKind.EquipmentReallocation) ;
-/// Marchandage sur tout achat de l'après-bataille (.Haggle).
+/// achat (StepKind.RareItemPurchase), sort des Grimoires acquis (StepKind.TomeOfMagic), Achat/Vente
+/// (StepKind.EquipmentTrading), Réallouer (StepKind.EquipmentReallocation) ; Marchandage sur tout achat de l'après-bataille
+/// (.Haggle).
 ///
 /// Contribue l'or des objets rares et des engagements au stade AfterExploration ; au stade BeforeSales, ce qui paie un
 /// personnage autrement qu'en or (ligne de réserve, pierre magique), les personnages engagés, puis les objets achetés
-/// et les sorts des Grimoires ; les ventes au stade AfterSales ; au stade Final, l'or des achats et des ventes et les
-/// économies du Marchandage.</summary>
+/// et les sorts des Grimoires ; les ventes au stade AfterSales ; au stade Final, les déplacements de Réallouer, l'or
+/// des achats et des ventes et les économies du Marchandage.</summary>
 public sealed partial class TradingStepsViewModel : StepsViewModel
 {
     private readonly IPostBattleTradingService _trading;

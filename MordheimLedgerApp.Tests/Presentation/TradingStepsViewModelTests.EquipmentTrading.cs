@@ -149,6 +149,25 @@ public partial class TradingStepsViewModelTests
         Assert.Equal([(null, "Ombre cramoisie", 1)], Offered(vm));
     }
 
+    /// <summary>Chaque achat, vente ou retrait refait le solde affiché par la page.</summary>
+    [Fact]
+    public void PurchasesAndSales_RefreshTheDraft()
+    {
+        var vm = Open(100, 0, Reserve(Shade));
+        var log = new PropertyChangedLog(_session);
+        void RefreshedBy(Action action)
+        {
+            log.Clear();
+            action();
+            Assert.True(log.Raised(nameof(_session.Draft)));
+        }
+
+        RefreshedBy(() => Buy(vm, Sword));
+        RefreshedBy(() => Sell(vm, "Ombre cramoisie", 1));
+        RefreshedBy(() => vm.RemoveSaleEquipmentCommand.Execute(vm.PendingSales[0]));
+        RefreshedBy(() => vm.RemoveReserveEquipmentCommand.Execute(vm.PurchasedReserveItems[0]));
+    }
+
     // --- Vente -------------------------------------------------------------------------------------------------------
 
     [Fact]
@@ -217,6 +236,22 @@ public partial class TradingStepsViewModelTests
         Sell(vm, "Épée", 1);
 
         Assert.Equal(("Épée × 2", 10), (vm.PendingSales[0].SoldLabel, vm.PendingSales[0].SellPrice));
+    }
+
+    /// <summary>Un mort et un renvoyé dans un groupe de deux : plus personne pour vendre, le reste de la bande si.</summary>
+    [Fact]
+    public void Sale_HenchmanGroup_NobodyLeft_NotOffered()
+    {
+        SetSpearmenCount(2);
+        Carry(Spearmen, 73, Sword);
+        _rows.Add(Row(new Warrior { Id = 4, Name = "Archers", HeadCount = 1 }));
+        Carry(_rows[3], 74, Shade);
+        var vm = Open(100);
+        Spearmen.OutOfActionCount = 1;
+        Spearmen.FigureInjuryRolls[0].ManualRoll = "1";
+        Spearmen.DismissCount = 1;
+
+        Assert.Equal([("Archers", "Ombre cramoisie", 1)], Offered(vm));
     }
 
     /// <summary>Perdu avec le guerrier (mort, dépouillé), ou déjà rendu à la réserve (renvoyé).</summary>

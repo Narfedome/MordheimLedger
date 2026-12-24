@@ -356,10 +356,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // guerriers compris) - entièrement absente si aucun Franc-Tireur n'est concerné
             // (HasAnyHiredSwordRelevance).
             if (Mercenaries.HasAnyHiredSwordRelevance) steps.Add(new(StepKind.HiredSwords));
-            // Réallouer l'équipement (livre, étape 9 - "Swap equipment between models as desired") :
-            // toute DERNIÈRE étape avant le Récapitulatif, après Achat/Vente ET tout le recrutement (ordre
-            // du livre) - voir EndOfGamePageViewModel.Reallocation.cs. Absente si aucun Héros
-            // existant/recrue n'est éligible (rien à réallouer).
+            // Réallouer l'équipement (livre, étape 9 : « Swap equipment between models as desired ») : dernière étape avant le
+            // Récapitulatif. Voir TradingStepsViewModel.Reallocation.
             if (Trading.HasEligibleReallocationCarriers) steps.Add(new(StepKind.EquipmentReallocation));
             steps.Add(new(StepKind.Recap));
             return steps;

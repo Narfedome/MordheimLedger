@@ -12,9 +12,8 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// nouvelle logique de calcul, sauf ProjectedWarbandRating) - un simple aperçu en lecture seule, jamais
 /// une source de vérité pour Terminer.
 ///
-/// Réallouer l'équipement (dernière étape ajoutée) reste HORS de ce récap : c'est la seule qui ne garde
-/// aucune trace de ses déplacements (juste une mutation en mémoire, voir EndOfGamePageViewModel.
-/// Reallocation.cs), retour utilisateur explicite - "on peut si besoin le faire plus tard".</summary>
+/// Réallouer l'équipement (dernière étape ajoutée) reste HORS de ce récap (voir
+/// TradingStepsViewModel.Reallocation).</summary>
 public partial class EndOfGamePageViewModel
 {
     /// <summary>Butin de l'Exploration (recette Android du 2026-11-05 : pierres magiques et objets trouvés

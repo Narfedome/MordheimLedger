@@ -57,9 +57,10 @@ public partial class TradingStepsViewModelTests
     [Fact]
     public void Reallocation_NoHeroNoRecruit_NoStep()
     {
-        _karl.IsKilledByExploration = true;
-        _otto.DismissCount = 1;
         var vm = OpenReallocation(Reserve(Bow));
+        _karl.IsKilledByExploration = true;
+        Assert.True(vm.HasEligibleReallocationCarriers);
+        _otto.DismissCount = 1;
         Assert.False(vm.HasEligibleReallocationCarriers);
         Assert.Equal(["Réserve : Arc elfique"], Shown(vm));
 
@@ -106,6 +107,7 @@ public partial class TradingStepsViewModelTests
         Assert.Equal([(2, 50, 1)], CarriedAt(DraftStage.Final, _otto));
         Assert.Equal([(2, 50, 1)], CarriedAt(DraftStage.AfterRecruitment, _karl));
         var received = Assert.Single(_otto.Warrior.Equipment);
+        Assert.Empty(_karl.Warrior.Equipment);
         Assert.Equal((-1, 2, 90, 1), (received.Id, received.WarriorId, received.FoundValueOverride, received.Quantity));
         Assert.Empty(_dialogs.Prompts);
 
@@ -300,6 +302,7 @@ public partial class TradingStepsViewModelTests
         Carry(_karl, 71, Sword);
         Carry(_karl, 72, Bow);
         Carry(_karl, 73, Bow);
+        Carry(_karl, 75, Shade);
         _otto.Warrior.WarriorArchetypeId = 40;
         Carry(_otto, 74, Sword);
         Recruit("Gunther", new EquipmentPick(Sword, null));
@@ -315,7 +318,7 @@ public partial class TradingStepsViewModelTests
         await vm.PrepareReallocationAsync();
 
         Assert.True(log.Raised(nameof(vm.ReallocationCarriers)));
-        Assert.Equal([null, "Arc elfique : hors de la liste d'équipement de Karl.", null, "Épée : hors de la liste d'équipement de Gunther."],
+        Assert.Equal([null, "Arc elfique, Ombre cramoisie : hors de la liste d'équipement de Karl.", null, "Épée : hors de la liste d'équipement de Gunther."],
             vm.ReallocationCarriers.Select(c => c.OutOfListWarning));
         Assert.True(vm.ReallocationCarriers[1].HasOutOfListWarning);
     }

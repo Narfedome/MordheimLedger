@@ -51,7 +51,7 @@ public partial class TradingStepsViewModelTests
 
         var reserve = Use(vm.ReserveHaggleRows.Single(), "7");
         Assert.Equal("Épée : 10 → 3 CO", reserve.Subtitle);
-        Assert.Equal(7, vm.ReserveHaggleSavings);
+        Assert.Equal((7, 3), (vm.ReserveHaggleSavings, vm.PurchasedReserveItemsCost));
 
         var recruit = Use(vm.RecruitHaggleRows.Single(), "12");
         Assert.Equal("Ombre cramoisie : 35 → 23 CO", recruit.Subtitle);

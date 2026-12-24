@@ -533,8 +533,8 @@ public partial class EndOfGamePageViewModel
         var items = await _equipmentPicker.PickEquipmentAsync(_recruitableWarbandArchetype.Id, row.Archetype.EquipmentListId, row.Archetype.Id,
             EndOfGameTreasuryRemaining, perUnitCost, destination.Any(p => p.Item.IsFreeDagger), commonOnly: true, reserveQuantities: reserveQuantities, allowCreate: false);
 
-        // Jamais de CHOIX interactif de matériau ici (retour utilisateur 2026-09-21 - même raison que
-        // AddReserveEquipment/EquipmentTrading.cs) : Gromril/Ithilmar sont des améliorations RARES
+        // Jamais de CHOIX interactif de matériau ici (même raison que l'achat pour la réserve,
+        // TradingStepsViewModel.EquipmentTrading) : Gromril/Ithilmar sont des améliorations RARES
         // (SpecialRule.CostMultiplier), jamais proposées par un marchand qui ne vend QUE des Objets
         // Communs (commonOnly: true, comme cette étape) - une recrue en pleine campagne s'équipe au même
         // comptoir que l'Achat, pas de raison de traiter les deux différemment. Un matériau peut malgré
@@ -567,10 +567,7 @@ public partial class EndOfGamePageViewModel
                 };
             }
 
-            // Plus de dialog "fonds insuffisants" ici (retirée 2026-09-23, même correctif que
-            // AddReserveEquipment/EquipmentTrading.cs - elle s'affichait une demi-seconde puis
-            // disparaissait, même course de navigation modale que l'avertissement de limite d'armes
-            // ci-dessous). Tous les objets choisis rejoignent la cible ; un solde négatif bloque Suivant
+            // Tous les objets choisis rejoignent la cible ; un solde négatif bloque Suivant
             // via IsTreasuryBlocked (bandeau dédié dans RecruitHeroDetailStepView.xaml/
             // RecruitHenchmenEquipmentStepView.xaml).
             destination.Add(pick);

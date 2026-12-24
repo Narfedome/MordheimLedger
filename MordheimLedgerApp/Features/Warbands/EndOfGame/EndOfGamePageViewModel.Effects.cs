@@ -409,14 +409,8 @@ public partial class EndOfGamePageViewModel : IHaggleHost
 
     public void RollDiscount(HaggleUsage usage)
     {
-        try
-        {
-            usage.Roll = DiceFormula.Roll(usage.Formula).ToString();
-        }
-        catch (FormatException)
-        {
-            // Formule saisie à la main dans le Codex et illisible : le joueur tape le résultat lui-même.
-        }
+        // Formule refusée (illisible ou hors bornes, saisie dans le Codex ou reçue) : le joueur tape le résultat lui-même.
+        if (DiceFormula.TryRoll(usage.Formula) is { } roll) usage.Roll = roll.ToString();
     }
 
     /// <summary>Ce que les réductions placées font économiser - ajouté au solde du wizard et à la trésorerie à

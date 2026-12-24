@@ -285,3 +285,10 @@ Tâche 20b : mineur : Nit, deux commentaires citent EndOfGameTreasuryRemaining, 
 Tâche 20b : mineur : Préexistant, le « + » d'un type à recruter reste périmé après un achat ou une vente ; corrigé en tâche 21 avec un test rouge (contrainte du plan : un bug trouvé se corrige dans la tranche).
 Tâche 20b : mineur : Préexistant, budget de vétérans négatif si le jet baisse après l'ajout de renforts, sans blocage. Décision : laissé et signalé à l'utilisateur, parce que bloquer demande un nouveau message à l'écran. Si c'est faux : un petit correctif après le jalon.
 Tâche 20b : terminée (commits d02c612..bb15cba, 4 constats notés)
+Tâche 20c : cinq défauts préexistants corrigés avec tests rouges (Commandement et XP de la partie ignorés pour classer les candidats, Héros renvoyé ou retraité candidat, archivage resté actif sans bouton, archivage annoncé mais pas fait), confirmés un par un par la relecture. À annoncer dans la PR.
+Tâche 20c : relecture Spec, 1 Important (deux promus homonymes), 2 Nit, 3 Préexistant.
+Décision : le Héros pré-coché suit la nouvelle proposition tant que le joueur n'a rien choisi, corrigé dans ce tour, parce que la correction du Commandement rend le cas plus fréquent. Si c'est faux : une ligne à rétablir.
+Tâche 20c : mineur : Préexistant laissé et signalé : un chef renvoyé ou mis à la retraite n'ouvre l'étape qu'à la Fin de partie suivante ; le Commandement changé par un objet à usage unique ne compte pas (aucun objet officiel).
+Tâche 20c : tour de correction 1/3 (4 traités, 0 ouvert, commits 2deedd2..e8d3cbb)
+Tâche 20c : mineur : Jugement, le choix d'un chef qui redevient candidat est oublié. Décision : corrigé en tâche 21, parce que la spec veut qu'une décision sans objet revienne avec son objet. Si c'est faux : une ligne à rétablir.
+Tâche 20c : terminée (commits ea958de..e8d3cbb, 3 constats notés)

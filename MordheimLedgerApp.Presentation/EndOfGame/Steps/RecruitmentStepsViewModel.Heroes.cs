@@ -17,7 +17,7 @@ public sealed partial class RecruitmentStepsViewModel
     [RelayCommand]
     private void IncrementRecruit(WarriorRecruitRow row)
     {
-        if (!CanRecruit(row)) return;
+        if (!CanRecruit(row, RemainingTreasury)) return;
 
         row.Count++;
         var slot = new WarriorNameSlot(row, isExistingWarband: false);

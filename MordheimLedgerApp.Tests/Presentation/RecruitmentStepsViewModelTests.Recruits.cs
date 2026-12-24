@@ -115,6 +115,23 @@ public partial class RecruitmentStepsViewModelTests
         Assert.All(vm.RecruitRows, r => Assert.False(r.CanIncrement));
     }
 
+    /// <summary>Un achat à l'étape Achat/Vente grise le « + » des types devenus trop chers ; l'achat retiré, il revient.</summary>
+    [Fact]
+    public void Recruits_CanIncrementFollowsTheTreasury()
+    {
+        var vm = Open(treasury: 40);
+        var spent = 10;
+        _session.Register(new DelegateDraftContributor(DraftStage.Final,
+            draft => draft.TreasuryInput = draft.TreasuryInput with { ReservePurchasesCost = spent }));
+
+        _session.NotifyDecisionsChanged();
+        Assert.Equal((30, false, true), (FinalTreasury, RowOf(vm, Champion).CanIncrement, RowOf(vm, Spearman).CanIncrement));
+
+        spent = 0;
+        _session.NotifyDecisionsChanged();
+        Assert.Equal((40, true, true), (FinalTreasury, RowOf(vm, Champion).CanIncrement, RowOf(vm, Spearman).CanIncrement));
+    }
+
     [Fact]
     public void Henchmen_OneGroupPerType()
     {

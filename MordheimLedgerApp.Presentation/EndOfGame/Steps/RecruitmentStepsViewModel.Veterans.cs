@@ -54,13 +54,15 @@ public sealed partial class RecruitmentStepsViewModel
         RefreshHenchmanTopUps();
     }
 
-    /// <summary>Compteur et détail de coût de chaque groupe : ils se partagent la réserve, un renfort de l'un change le coût de
+    /// <summary>Compteur, équipement et détail de coût de chaque groupe : ils se partagent la réserve, un renfort de l'un change le coût de
     /// l'autre.</summary>
     private void RefreshHenchmanTopUps()
     {
         var plans = PlanTopUps();
+        var afterSales = Session.Draft(DraftStage.AfterSales);
         foreach (var topUp in ExistingHenchmanTopUps)
         {
+            topUp.CurrentEquipment = EquipmentAfterSales(topUp.Row.Warrior, afterSales);
             topUp.ExistingCountForType = ExistingCountForArchetype(topUp.WarriorArchetypeId);
             topUp.Breakdown = BreakdownOf(topUp, plans.GetValueOrDefault(topUp, []));
         }
@@ -128,13 +130,14 @@ public sealed partial class RecruitmentStepsViewModel
     /// d'un groupe vaut pour une figurine.</summary>
     private Dictionary<ExistingHenchmanTopUp, List<TopUpEquipmentPlan>> PlanTopUps()
     {
-        var pool = Session.Draft(DraftStage.AfterSales).Reserve.ToPool();
+        var afterSales = Session.Draft(DraftStage.AfterSales);
+        var pool = afterSales.Reserve.ToPool();
         var plans = new Dictionary<ExistingHenchmanTopUp, List<TopUpEquipmentPlan>>();
         foreach (var topUp in LivingHenchmanTopUps.Where(t => t.AddCount > 0))
         {
             var lines = new List<TopUpEquipmentPlan>();
             var daggersBought = 0;
-            foreach (var equipment in topUp.CurrentEquipment)
+            foreach (var equipment in EquipmentAfterSales(topUp.Row.Warrior, afterSales))
             {
                 var neededQty = topUp.AddCount * equipment.Quantity;
                 var key = (equipment.Item.Id, equipment.MaterialRule?.Id);
@@ -154,6 +157,34 @@ public sealed partial class RecruitmentStepsViewModel
             plans[topUp] = lines;
         }
         return plans;
+    }
+
+    /// <summary>Ce qui reste à une figurine du groupe après les ventes : une ligne vendue en partie garde sa quantité restante.</summary>
+    private static IReadOnlyList<WarriorEquipment> EquipmentAfterSales(Warrior group, WarbandDraft afterSales)
+    {
+        var kept = (afterSales.Warriors.FirstOrDefault(w => w.WarriorId == group.Id)?.Equipment ?? [])
+            .GroupBy(e => (e.ItemId, e.MaterialId))
+            .ToDictionary(g => g.Key, g => g.Sum(e => e.Quantity));
+        var lines = new List<WarriorEquipment>();
+        foreach (var line in group.Equipment)
+        {
+            var key = (line.Item.Id, line.MaterialRule?.Id);
+            var quantity = Math.Min(kept.GetValueOrDefault(key), line.Quantity);
+            if (quantity == 0) continue;
+            kept[key] -= quantity;
+            lines.Add(quantity == line.Quantity ? line : new WarriorEquipment
+            {
+                Id = line.Id,
+                WarriorId = line.WarriorId,
+                Item = line.Item,
+                Quantity = quantity,
+                MaterialRule = line.MaterialRule,
+                BlessingRule = line.BlessingRule,
+                FoundValueOverride = line.FoundValueOverride,
+            });
+        }
+        // Même contenu : même instance, les puces affichées ne sont pas reconstruites.
+        return lines.SequenceEqual(group.Equipment) ? group.Equipment : lines;
     }
 
     /// <summary>Recrutement, équipement et surtaxe de 2 CO par point d'Expérience du groupe, pour chaque recrue.</summary>

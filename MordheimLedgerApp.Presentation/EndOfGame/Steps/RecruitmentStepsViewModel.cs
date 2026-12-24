@@ -18,7 +18,8 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 /// RecruitHenchmenEquipment, RecruitHenchmenNames).
 ///
 /// Les recrues ne sont que des brouillons (<see cref="WarriorRecruitRow"/>) jusqu'à Terminer. Contribue l'équipement des renvoyés
-/// au stade BeforeSales, ce que les recrues prennent dans la réserve au stade AfterRecruitment, et leur coût au stade Final.</summary>
+/// au stade BeforeSales, ce que les recrues prennent dans la réserve et les guerriers renvoyés, renforcés ou recrutés au stade
+/// AfterRecruitment, et le coût des recrues au stade Final.</summary>
 public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITradingRecruits
 {
     private readonly IRosterChangeService _rosterChanges;
@@ -77,11 +78,12 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
 
     public WarbandArchetype WarbandArchetype => _catalog.WarbandArchetype;
 
-    /// <summary>Réserve consommée par les recrues, puis leur coût. L'équipement rendu par les renvoyés passe par
+    /// <summary>Réserve consommée par les recrues, guerriers changés ou créés, puis coût. L'équipement rendu par les renvoyés passe par
     /// <see cref="DismissalContributor"/>.</summary>
     public override IEnumerable<IDraftContributor> Contributors =>
     [
         new DelegateDraftContributor(DraftStage.AfterRecruitment, draft => ConsumeReserve(draft.Reserve)),
+        new DelegateDraftContributor(DraftStage.AfterRecruitment, ContributeWarriors),
         new DelegateDraftContributor(DraftStage.Final, ContributeCosts),
     ];
 
@@ -174,13 +176,15 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
 
     // --- Relectures ---------------------------------------------------------------------------------------------------
 
-    /// <summary>Le brouillon ou l'étape a changé : ce qui dépend du solde se relit, comme les messages sur le chef, qui dépendent des
-    /// morts.</summary>
+    /// <summary>Le brouillon ou l'étape a changé : ce qui dépend du solde se relit (le « + » des types à recruter compris), comme le coût
+    /// des renforts, qui suit la réserve et les ventes, et les messages sur le chef, qui dépendent des morts.</summary>
     public void RefreshTreasury()
     {
         OnPropertyChanged(nameof(IsTreasuryBlocked));
         OnPropertyChanged(nameof(RecruitmentTreasuryDisplay));
         RefreshLeaderRecruitment();
+        RefreshHenchmanTopUps();
+        RefreshCanIncrement();
     }
 
     /// <summary>Qui est encore dans la bande a pu changer : relu aussi à chaque changement d'étape.</summary>
@@ -201,14 +205,19 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
         OnPropertyChanged(nameof(RecruitmentRosterCountDisplay));
         RefreshLeaderRecruitment();
         foreach (var row in RecruitRows)
-        {
             row.ExternalHeadCount = ExistingCountForArchetype(row.Archetype.Id);
-            row.CanIncrement = CanRecruit(row);
-        }
+        RefreshCanIncrement();
     }
 
-    private bool CanRecruit(WarriorRecruitRow row) => RecruitmentRules.CanRecruit(ExistingCountForArchetype(row.Archetype.Id) + row.Count,
-        row.Archetype.MaxCount, TotalHeadCount, WarbandArchetype.MaxWarriors, isExistingWarband: false, RemainingTreasury, row.Cost);
+    private void RefreshCanIncrement()
+    {
+        var treasury = RemainingTreasury;
+        foreach (var row in RecruitRows)
+            row.CanIncrement = CanRecruit(row, treasury);
+    }
+
+    private bool CanRecruit(WarriorRecruitRow row, int treasury) => RecruitmentRules.CanRecruit(ExistingCountForArchetype(row.Archetype.Id) + row.Count,
+        row.Archetype.MaxCount, TotalHeadCount, WarbandArchetype.MaxWarriors, isExistingWarband: false, treasury, row.Cost);
 
     /// <summary>Avant <see cref="Load"/> : personne.</summary>
     private sealed class EmptyRoster : IRecruitmentRoster

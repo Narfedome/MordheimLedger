@@ -361,7 +361,7 @@ public partial class EndOfGameSaveTests
 
     /// <summary>Tous les groupes extraits sur une même session, enregistrés dans l'ordre de la page (EndOfGamePageViewModel.StartSession
     /// puis InitializeAsync) : la bande d'exemple avec 500 CO, dont le chef a Marchandage et trois arcs, et quatre épées en
-    /// réserve.</summary>
+    /// réserve. Avec <c>actingLeaderTypeOfficialId</c>, ce chef est un successeur de ce type.</summary>
     private sealed record FullGame(EndOfGameSession Session, IReadOnlyList<WarriorOutcomeRow> Rows, InjuryStepsViewModel Injuries,
         AdvanceStepsViewModel Advances, ExplorationStepsViewModel Exploration, MercenaryStepsViewModel Mercenaries, TradingStepsViewModel Trading,
         ResultStepsViewModel Result, RecruitmentStepsViewModel Recruitment, FakeRecruitmentRoster RecruitmentRoster)
@@ -369,22 +369,27 @@ public partial class EndOfGameSaveTests
         public WarriorOutcomeRow Row(string name) => Rows.Single(r => r.Warrior.Name == name);
     }
 
-    private async Task<FullGame> OpenFullGameAsync()
+    private async Task<FullGame> OpenFullGameAsync(string? actingLeaderTypeOfficialId = null)
     {
         var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
         warband.Treasury = 500;
         await fixture.Warbands.SaveWarbandAsync(warband);
         var captain = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.IsLeader);
+        var archetypes = await fixture.Library.GetWarriorArchetypesAsync([warband.WarbandArchetypeId], Language);
+        if (actingLeaderTypeOfficialId is not null)
+        {
+            captain.WarriorArchetypeId = archetypes.Single(a => a.OfficialId == actingLeaderTypeOfficialId).Id;
+            await fixture.Warbands.SaveWarriorAsync(captain);
+        }
         await fixture.Warbands.AddWarriorSkillAsync(captain.Id,
             (await fixture.Library.GetSkillsAsync(Language)).Single(s => s.OfficialId == "skill.academic.haggle"));
         await fixture.Warbands.AddWarriorEquipmentAsync(captain.Id, await ItemAsync("equipment.bow"), 3);
         await fixture.Warbands.AddWarbandEquipmentAsync(warband.Id, await ItemAsync("equipment.sword"), 4);
 
         var equipment = await fixture.Library.GetEquipmentItemsAsync(Language);
-        var archetypes = await fixture.Library.GetWarriorArchetypesAsync([warband.WarbandArchetypeId], Language);
         var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
         var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
-        var promotion = new PromotionContext(warriors.Count(w => w.IsHero), [SkillCategory.Combat]);
+        var promotion = new PromotionContext(warriors.Count(w => w.IsHero), [SkillCategory.Combat, SkillCategory.Shooting]);
         var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, promotion: promotion,
             injuryCatalog: injuryCatalog)).ToList();
 

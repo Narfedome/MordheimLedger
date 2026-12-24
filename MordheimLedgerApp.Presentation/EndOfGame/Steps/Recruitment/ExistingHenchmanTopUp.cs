@@ -38,7 +38,10 @@ public partial class ExistingHenchmanTopUp : ObservableObject
 
     public string CountDisplay => $"{ExistingCountForType + AddCount}/{(MaxCountForType?.ToString() ?? "∞")}";
 
-    public IReadOnlyList<WarriorEquipment> CurrentEquipment => Row.Warrior.Equipment;
+    /// <summary>Équipement d'une figurine du groupe après les ventes, poussé par l'écran de recrutement : celui que reçoit chaque
+    /// recrue.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<WarriorEquipment> currentEquipment;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAddCount))]
@@ -61,5 +64,6 @@ public partial class ExistingHenchmanTopUp : ObservableObject
         Row = row;
         _archetypeRow = archetypeRow;
         _loc = loc;
+        currentEquipment = row.Warrior.Equipment;
     }
 }

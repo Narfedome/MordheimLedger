@@ -14,9 +14,12 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
     /// sort ; un sort sans réduction n'y figure pas.</summary>
     public IReadOnlyDictionary<int, int> SpellDifficultyReductions { get; init; } = new Dictionary<int, int>();
 
-    /// <summary>Type de guerrier et nom : ce qui retrouve en base un guerrier créé pendant la Fin de partie (promu,
+    /// <summary>Type de guerrier et nom : ce qui retrouve en base un guerrier créé pendant la Fin de partie (promu, recruté,
     /// gagné à l'Exploration ou captif devenu Zombie), qui n'a dans le brouillon qu'un id provisoire.</summary>
     public (int? WarriorArchetypeId, string Name) CreationKey { get; init; }
+
+    /// <summary>Chef de la bande (règle Chef).</summary>
+    public bool IsLeader { get; init; }
 
     public static WarriorDraft From(Warrior warrior) => new(warrior.Id, warrior.Status, warrior.Experience, warrior.HeadCount,
         warrior.Injuries.Select(i => i.Item.Id).ToList(),
@@ -29,6 +32,7 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
         SpellDifficultyReductions = warrior.Spells.Where(s => s.DifficultyReduction > 0)
             .GroupBy(s => s.Item.Id).ToDictionary(g => g.Key, g => g.Sum(s => s.DifficultyReduction)),
         CreationKey = (warrior.WarriorArchetypeId, warrior.Name),
+        IsLeader = warrior.IsLeader,
     };
 
     /// <summary>Un sort appris, comme SpellLearningService l'écrit : déjà connu, il ne s'ajoute pas, sa difficulté baisse de 1,

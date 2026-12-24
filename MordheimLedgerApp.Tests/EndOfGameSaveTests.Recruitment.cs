@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 
 namespace MordheimLedgerApp.Tests;
@@ -6,8 +7,8 @@ namespace MordheimLedgerApp.Tests;
 public partial class EndOfGameSaveTests
 {
     /// <summary>Klaus est renvoyé : sa dague équipe le renfort des Guerriers, sa lance reste en réserve. Un Champion prend une épée dans la réserve et achète une
-    /// hache ; deux Bretteurs achètent la leur. Trésorerie et réserve enregistrées sont celles du brouillon ; les guerriers du
-    /// brouillon n'ont pas encore les recrues.</summary>
+    /// hache ; deux Bretteurs achètent la leur. La bande enregistrée est celle du brouillon, recrues
+    /// comprises.</summary>
     [Fact]
     public Task Recruitment_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
     {
@@ -35,7 +36,7 @@ public partial class EndOfGameSaveTests
 
         // Renfort 25 + 5 + 5 (sa dague vient de Klaus), Champion 35 + 5, Bretteurs 2 × (35 + 5).
         Assert.Equal((345, 345), (result.FinalDraft.Treasury, result.Saved.Treasury));
-        Assert.DoesNotContain(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved), d => !d.StartsWith("Guerrier"));
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
         Assert.Equal([("Spear", 1), ("Sword", 3)], result.Saved.Reserve.GroupBy(l => l.Item.Name).Select(g => (g.Key, g.Sum(l => l.Quantity))).Order());
         string[] history =
         [
@@ -49,6 +50,64 @@ public partial class EndOfGameSaveTests
         Assert.Equal(["Axe", "Sword"], CarriedBy(result, "Otto"));
         Assert.Equal((2, 3), (result.Warriors.Single(w => w.Name == "Swordsman").HeadCount, result.Warriors.Single(w => w.Name == "Warriors").HeadCount));
         Assert.Equal(["Axe"], CarriedBy(result, "Swordsman"));
+    });
+
+    /// <summary>Trois Bretteurs en deux groupes, armés d'épées de la réserve ; un des deux Tireurs est renvoyé avec son arc et sa
+    /// dague.</summary>
+    [Fact]
+    public Task NewGroups_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync();
+        var recruitment = game.Recruitment;
+        var sword = await ItemAsync("equipment.sword");
+        recruitment.IncrementDismissCommand.Execute(game.Row("Marksmen"));
+        var swordsman = recruitment.HenchmanRecruitRows.Single(r => r.Name == "Swordsman");
+        for (var i = 0; i < 3; i++) recruitment.IncrementHenchmanGroupCommand.Execute(swordsman);
+        _tradingDialogs.PromptAnswer = "1";
+        recruitment.SplitHenchmanGroupDraftCommand.Execute(swordsman.HenchmanGroupDrafts.Single());
+        var (blades, duelists) = (swordsman.HenchmanGroupDrafts[0], swordsman.HenchmanGroupDrafts[1]);
+        (blades.Name, duelists.Name) = (" Blades ", "Duelists");
+        _tradingDialogs.PickedEquipment = () => [sword];
+        recruitment.AddRecruitEquipmentCommand.Execute(blades);
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "Marksmen: 1 of 2 model(s) dismissed, their equipment joins the stash.",
+            "Blades the Swordsman joins the warband (recruitment).",
+            "Duelists the Swordsman joins the warband (recruitment).",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal([("Blades", 2), ("Duelists", 1), ("Marksmen", 1), ("Warriors", 2)],
+            result.Warriors.Where(w => !w.IsHero).Select(w => (w.Name, w.HeadCount)).Order());
+        Assert.Equal(["Sword"], CarriedBy(result, "Blades"));
+        Assert.Equal(395, result.Saved.Treasury);
+    });
+
+    /// <summary>Les Guerriers vendent leurs haches (2 × 2 CO) puis reçoivent un vétéran : 25 CO et un bouclier à 5 CO, sans
+    /// hache.</summary>
+    [Fact]
+    public Task TopUpAfterSale_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync();
+        game.Recruitment.VeteranExperienceRoll = "9";
+        Sell(game.Trading, "Warriors", "Axe", 1);
+        game.Recruitment.IncrementHenchmanTopUpCommand.Execute(game.Recruitment.ExistingHenchmanTopUps.Single(t => t.Name == "Warriors"));
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        string[] history =
+        [
+            "Veterans available today to reinforce Henchman groups: 9 XP (doesn't carry over).",
+            "Axe × 2 sold for 4 gc.",
+            "1 new recruit(s) added to the Warriors group.",
+        ];
+        Assert.Equal(history, result.Sentences);
+        Assert.Equal((474, 3), (result.Saved.Treasury, result.Warriors.Single(w => w.Name == "Warriors").HeadCount));
+        Assert.Equal(["Dagger", "Shield"], CarriedBy(result, "Warriors"));
     });
 
     /// <summary>Ulrike gagne son combat de gladiateur (65) : ses +2 XP la font passer devant Klaus, à égalité de Commandement.</summary>
@@ -90,8 +149,60 @@ public partial class EndOfGameSaveTests
 
         var result = await FinishAsync(game);
 
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
         Assert.Equal(["Ulrike Brandt"], result.Warriors.Where(w => w.IsLeader).Select(w => w.Name));
         Assert.Equal("Ulrike Brandt takes command of the warband.", result.Sentences.Last());
         Assert.Equal((7, 3), (result.Warriors.Single(w => w.Name == "Klaus").Leadership, result.Warriors.Single(w => w.Name == "Klaus").Experience));
+    });
+
+    /// <summary>Un successeur, Champion, mène la bande ; un Capitaine racheté lui reprend la tête.</summary>
+    [Fact]
+    public Task RehiredLeader_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync(actingLeaderTypeOfficialId: "warrior.reiklanders.champion");
+        var captain = game.Recruitment.HeroRecruitRows.Single(r => r.Archetype.IsLeader);
+        captain.Archetype.CanBeRehiredAfterDeath = true;
+        game.Recruitment.IncrementRecruitCommand.Execute(captain);
+        captain.NameSlots.Single().Name = "Magnus";
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Magnus"], result.Warriors.Where(w => w.IsLeader).Select(w => w.Name));
+        Assert.Equal([$"Magnus the {captain.Name} joins the warband (recruitment).", "Magnus takes command of the warband."], result.Sentences);
+        Assert.Equal(440, result.Saved.Treasury);
+    });
+
+    /// <summary>Gunther meurt ; Otto, sorti des Guerriers sur « Ce gars est doué », est choisi à la place du Héros du livre.</summary>
+    [Fact]
+    public Task PromotedLeader_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var skill = (await fixture.Library.GetSkillsAsync(Language)).First(s => s.Category == SkillCategory.Combat);
+        var game = await OpenFullGameAsync();
+        var gunther = OutOfAction(game.Rows, "Gunther Hassel", "11");
+        (game.RecruitmentRoster.SurvivingLeader, game.RecruitmentRoster.LeaderDeadThisGame) = (null, gunther.Warrior);
+        await PromoteAsync(game.Rows, game.Advances, _tradingDialogs, "Warriors", "Otto", skill);
+        game.Advances.SyncPromotedHeroRows();
+        var promoted = game.Advances.PromotedHeroRows.Single();
+        game.RecruitmentRoster.PromotedHeroRows.Add(promoted);
+        game.RecruitmentRoster.PromotedDraftIds[promoted] = game.Advances.PromotedDraftIdOf(promoted);
+        game.Recruitment.BuildLeaderCandidates();
+        game.Recruitment.SelectLeaderCandidateCommand.Execute(game.Recruitment.LeaderCandidates.Single(c => c.Name == "Otto"));
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Otto"], result.Warriors.Where(w => w.IsLeader).Select(w => w.Name));
+        string[] history =
+        [
+            "Gunther Hassel died.",
+            "Gunther Hassel was taken out of action: Dead. The warrior is lost, all their equipment is lost.",
+            "Warriors gained 2 XP.",
+            "Warriors: a group member becomes a Hero (Otto)!",
+            $"Otto advanced: Skill gained: {skill.Name}",
+            "Warriors advanced: S +1",
+            "Otto takes command of the warband.",
+        ];
+        Assert.Equal(history, result.Sentences);
     });
 }

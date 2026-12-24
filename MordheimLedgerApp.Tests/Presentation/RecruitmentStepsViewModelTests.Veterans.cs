@@ -1,6 +1,5 @@
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Presentation.EndOfGame;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 
 namespace MordheimLedgerApp.Tests.Presentation;
@@ -111,6 +110,67 @@ public partial class RecruitmentStepsViewModelTests
         Assert.Equal(
             [new HenchmanEquipmentCostLine("Dague", 1, 0, 0), new HenchmanEquipmentCostLine("Dague", 1, 2, 0), new HenchmanEquipmentCostLine("Dague (G)", 1, 8, 0)],
             topUp.Breakdown.EquipmentLines);
+    }
+
+    /// <summary>L'expérience gagnée pendant la partie compte dans celle du groupe : 2 XP et 3 gagnés, tout le jet de 5.</summary>
+    [Fact]
+    public void TopUp_GroupExperienceIncludesThisGame()
+    {
+        var vm = Open();
+        vm.VeteranExperienceRoll = "5";
+        _spearmen.ExperienceGainedText = "3";
+        var topUp = vm.ExistingHenchmanTopUps.Single();
+
+        vm.IncrementHenchmanTopUpCommand.Execute(topUp);
+
+        Assert.Equal((5, 1, 0), (topUp.GroupExperience, topUp.AddCount, vm.RemainingVeteranBudget));
+        Assert.Equal(10, topUp.Breakdown.SurchargeCost);
+    }
+
+    /// <summary>Deux lignes du même objet, dont une est vendue : il n'en reste qu'une.</summary>
+    [Fact]
+    public void TopUp_TwoLinesOfTheSameItem_OneSold()
+    {
+        _spearmen.Warrior.Equipment = [new WarriorEquipment { Id = 21, Item = Sword, Quantity = 1 }, new WarriorEquipment { Id = 22, Item = Sword, Quantity = 1 }];
+        var vm = Open();
+        _session.Register(new DelegateDraftContributor(DraftStage.AfterSales,
+            draft => draft.UpdateWarrior(_spearmen.Warrior.Id, w => w.WithoutOne(Sword.Id, null))));
+
+        _session.NotifyDecisionsChanged();
+
+        Assert.Equal(["Épée"], vm.ExistingHenchmanTopUps.Single().CurrentEquipment.Select(e => e.NameDisplay));
+    }
+
+    /// <summary>Le groupe a vendu ses épées à l'étape Achat/Vente, et une dague sur les deux de chaque figurine : la recrue n'a que la
+    /// dague qui lui reste, gratuite. La vente retirée, elle reprend l'équipement d'avant : une épée à 10 CO et une seconde dague à 2 CO.</summary>
+    [Fact]
+    public void TopUp_EquippedLikeTheGroupAfterItsSales()
+    {
+        _spearmen.Warrior.Equipment[1].Quantity = 2;
+        var vm = Open(200, InReserve(Sword, 1, sourceId: 11));
+        vm.VeteranExperienceRoll = "12";
+        var topUp = vm.ExistingHenchmanTopUps.Single();
+        vm.IncrementHenchmanTopUpCommand.Execute(topUp);
+        var sold = true;
+        _session.Register(new DelegateDraftContributor(DraftStage.AfterSales, draft =>
+        {
+            if (sold) draft.UpdateWarrior(_spearmen.Warrior.Id, w => w.Without(Sword.Id, null, 1).Without(Dagger.Id, null, 1));
+        }));
+
+        _session.NotifyDecisionsChanged();
+
+        Assert.Equal(["Dague"], topUp.CurrentEquipment.Select(e => e.NameDisplay));
+        Assert.Equal([new HenchmanEquipmentCostLine("Dague", 1, 0, 0)], topUp.Breakdown.EquipmentLines);
+        // 25 de recrutement, 4 d'expérience.
+        Assert.Equal(171, FinalTreasury);
+        Assert.Equal([("Épée", 1)], _session.Draft(DraftStage.Final).Reserve.Lines.Select(l => (l.Item.Name, l.Quantity)));
+
+        sold = false;
+        _session.NotifyDecisionsChanged();
+
+        Assert.Equal(["Épée", "Dague x2"], topUp.CurrentEquipment.Select(e => e.NameDisplay));
+        Assert.Equal([new HenchmanEquipmentCostLine("Épée", 1, 0, 1), new HenchmanEquipmentCostLine("Dague", 2, 2, 0)], topUp.Breakdown.EquipmentLines);
+        Assert.Equal(169, FinalTreasury);
     }
 
     /// <summary>Deux groupes et une seule épée en réserve : le premier la prend.</summary>

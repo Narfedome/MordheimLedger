@@ -272,8 +272,8 @@ public partial class RecruitmentStepsViewModelTests
         Assert.False(CandidateOf(vm, "Karl").HasTieRoll);
     }
 
-    /// <summary>Un autre Héros que celui du livre : message ambre, et le choix reste après un aller-retour, tant que ce Héros est
-    /// candidat.</summary>
+    /// <summary>Un autre Héros que celui du livre : message ambre, et le choix reste après un aller-retour ; il est ignoré
+    /// tant que ce Héros n'est plus candidat, et reprend s'il le redevient.</summary>
     [Fact]
     public void ChoiceOffTheProposal_WarnsAndIsKept()
     {
@@ -296,10 +296,9 @@ public partial class RecruitmentStepsViewModelTests
         vm.BuildLeaderCandidates();
         Assert.Equal(("Ilse", "Ilse"), (Proposed(vm), Selected(vm)));
 
-        // Karl revient : son choix a été oublié.
         _karl.IsKilledByExploration = false;
         vm.BuildLeaderCandidates();
-        Assert.Equal(("Ilse", "Ilse"), (Proposed(vm), Selected(vm)));
+        Assert.Equal(("Ilse", "Karl"), (Proposed(vm), Selected(vm)));
     }
 
     /// <summary>Le joueur avait choisi Otto, puis lance les dés : c'est le meilleur jet qui est coché.</summary>

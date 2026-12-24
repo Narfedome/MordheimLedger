@@ -619,6 +619,7 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
             SpellDifficultyReductions = new Dictionary<int, int> { [997] = 1 },
             Equipment = [.. w.Equipment, (sword.Id, null, 1)],
             Profile = w.Profile with { WeaponSkill = w.Profile.WeaponSkill + 1 },
+            IsLeader = false,
         })));
         var finalDraft = session.Draft(DraftStage.Final);
 
@@ -630,6 +631,7 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
         string[] expected =
         [
             $"Guerrier {id}, blessures : 999 en plus dans le brouillon.",
+            $"Guerrier {id}, chef : non dans le brouillon, oui en base.",
             $"Guerrier {id}, compétences : 998 en plus dans le brouillon.",
             $"Guerrier {id}, effectif : 2 dans le brouillon, 1 en base.",
             $"Guerrier {id}, profil : {finalDraft.Warriors.First().Profile} dans le brouillon, {captain.Profile} en base.",

@@ -11,7 +11,7 @@ public sealed partial class RecruitmentStepsViewModel
     [RelayCommand]
     private void IncrementHenchmanGroup(WarriorRecruitRow row)
     {
-        if (!CanRecruit(row)) return;
+        if (!CanRecruit(row, RemainingTreasury)) return;
 
         row.Count++;
         if (row.HenchmanGroupDrafts.Count == 0)

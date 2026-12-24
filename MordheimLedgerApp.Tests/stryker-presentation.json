@@ -4,6 +4,7 @@
     "mutate": [
       "**/EndOfGame/**/*.cs",
       "**/Text/*.cs",
+      "**/Warbands/Recruits/*.cs",
       "**/Components/MaterialChoice*.cs",
       "!**/EndOfGame/Effects/*.cs"
     ],

@@ -42,7 +42,8 @@ public sealed partial class RecruitmentStepsViewModel
     // --- Candidats ----------------------------------------------------------------------------------------------------
 
     /// <summary>Candidats et proposition, à chaque arrivée sur l'étape et à chaque décision : une mort ou une promotion a pu les
-    /// changer. Le choix du joueur et les D6 restent tant que leur Héros est candidat ; sans choix, la coche suit la proposition.</summary>
+    /// changer. Les D6 restent tant que leur Héros est candidat ; le choix du joueur est ignoré quand le sien ne l'est plus, et la coche
+    /// suit alors la proposition, comme sans choix.</summary>
     public void BuildLeaderCandidates()
     {
         var previousRolls = LeaderCandidates.Where(c => c.HasTieRoll).ToDictionary(c => c.Warrior, c => c.TieRoll);
@@ -76,9 +77,6 @@ public sealed partial class RecruitmentStepsViewModel
 
         foreach (var candidate in LeaderCandidates)
             if (previousRolls.TryGetValue(candidate.Warrior, out var roll)) candidate.TieRoll = roll;
-
-        // Le Héros choisi n'est plus candidat : choix oublié.
-        if (LeaderCandidates.All(c => !ReferenceEquals(c.Warrior, _chosenLeader))) _chosenLeader = null;
 
         RefreshLeaderProposal();
     }

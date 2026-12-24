@@ -785,9 +785,12 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
     /// <summary>Groupes Exploration et Blessures de bout en bout sur la bande d'exemple (trois Héros, donc trois dés, et deux
     /// groupes de 2) : dice est le jet d'Exploration, lu dans la table officielle, decide pose les choix de l'étape Résultat et
     /// de la vente. prepare complète la bande avant l'ouverture, warbandOfficialId fait passer la bande pour une autre
-    /// (branches réservées). L'enregistrement passe par les étapes des deux groupes et par la réserve.</summary>
+    /// (branches réservées). decideCaptives pose les décisions sur les captifs ; henchmen, les groupes qu'un captif tué peut
+    /// rejoindre, par défaut ceux de la page : sans les groupes anéantis dans la bataille. L'enregistrement passe par les
+    /// étapes des deux groupes et par la réserve.</summary>
     private async Task<ExplorationSaved> SaveExplorationAsync(int[] dice, Action<ExplorationStepsViewModel, IReadOnlyList<WarriorOutcomeRow>> decide,
-        Func<Warband, Task>? prepare = null, string warbandOfficialId = "warband.reiklanders", FakeExplorationRoster? roster = null)
+        Func<Warband, Task>? prepare = null, string warbandOfficialId = "warband.reiklanders", FakeExplorationRoster? roster = null,
+        Action<InjuryStepsViewModel>? decideCaptives = null, Func<IReadOnlyList<WarriorOutcomeRow>, IEnumerable<Warrior>>? henchmen = null)
     {
         var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
         if (prepare is not null) await prepare(warband);
@@ -808,8 +811,12 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             roster ?? new FakeExplorationRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) });
         var injuries = new InjuryStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(),
             new InjuryService(fixture.Warbands, fixture.Library), sequence, new FakeConnectedGame());
-        injuries.Load(warband, rows, new InjuryCatalog([], _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]), null,
-            IsUndeadWarband: false, IsPossessedWarband: false), new FakeInjuryRoster());
+        injuries.Load(warband, rows, new InjuryCatalog([], _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]),
+            archetypes.First(a => a.OfficialId == OfficialIds.ZombieWarrior), IsUndeadWarband: warbandOfficialId == "warband.undead",
+            IsPossessedWarband: false), new FakeInjuryRoster
+            {
+                Henchmen = henchmen?.Invoke(rows) ?? rows.Where(r => !r.Warrior.IsHero && !r.IsDead).Select(r => r.Warrior),
+            });
         foreach (var contributor in exploration.Contributors.Append(exploration.ReserveItemsContributor).Concat(injuries.Contributors))
             session.Register(contributor);
         exploration.PrepareRollStep();
@@ -817,6 +824,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         for (var i = 0; i < dice.Length; i++) exploration.ExplorationDice[i].ManualRoll = dice[i].ToString();
 
         decide(exploration, rows);
+        decideCaptives?.Invoke(injuries);
 
         var groupSteps = exploration.SaveSteps.Concat(injuries.SaveSteps)
             .Append(ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)).ToDictionary(s => s.Name);
@@ -928,6 +936,56 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         var group = result.Warriors.Single(w => w.WarriorArchetypeId == zombie.Id);
         Assert.Equal((WarriorStatus.Active, 1), (group.Status, group.HeadCount));
     });
+
+    /// <summary>Groupe de Zombies anéanti dans la bataille, puis reformé par un Zombie offert : un captif tué le rejoint, si
+    /// la liste des groupes le contient encore. Deux figurines, dans le brouillon comme en base.</summary>
+    [Fact]
+    public Task Exploration_CaptiveZombie_JoinsGroupReformedByFreeZombie() => InEnglishAsync(async () =>
+    {
+        var result = await SaveWipedZombiesReformedWithCaptiveAsync(rows => rows.Where(r => !r.Warrior.IsHero).Select(r => r.Warrior));
+
+        var group = Assert.Single(result.Warriors, w => w.Name == "The Dead");
+        Assert.Equal((WarriorStatus.Active, 2), (group.Status, group.HeadCount));
+        var projected = result.FinalDraft.Warriors.Single(w => w.WarriorId == group.Id);
+        Assert.Equal((WarriorStatus.Active, 2), (projected.Status, projected.HeadCount));
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+    });
+
+    /// <summary>Même partie avec la liste des groupes de la page, qui exclut le groupe anéanti dans la bataille : le captif tué
+    /// forme un nouveau groupe, que le brouillon ne porte pas.</summary>
+    [Fact]
+    public Task Exploration_CaptiveZombie_WithoutTheWipedOutGroup_FormsANewGroup() => InEnglishAsync(async () =>
+    {
+        var zombie = await ZombieAsync();
+
+        var result = await SaveWipedZombiesReformedWithCaptiveAsync(henchmen: null);
+
+        Assert.Equal([("The Dead", 1), ("Zombie", 1)],
+            result.Warriors.Where(w => w.WarriorArchetypeId == zombie.Id).Select(w => (w.Name, w.HeadCount)).Order());
+        Assert.Equal(1, result.FinalDraft.Warriors.Single(w => w.WarriorId == result.Warriors.Single(s => s.Name == "The Dead").Id).HeadCount);
+        Assert.Equal([$"Guerrier {result.Warriors.Single(w => w.Name == "Zombie").Id} : en base, absent du brouillon."],
+            WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+    });
+
+    /// <summary>Morts-Vivants : les deux Zombies de la bande meurent sur leurs jets, les Prisonniers (3, 3, 3) en offrent un, et
+    /// un captif est tué.</summary>
+    private async Task<ExplorationSaved> SaveWipedZombiesReformedWithCaptiveAsync(
+        Func<IReadOnlyList<WarriorOutcomeRow>, IEnumerable<Warrior>>? henchmen)
+    {
+        var zombie = await ZombieAsync();
+        return await SaveExplorationAsync([3, 3, 3], (exploration, rows) =>
+        {
+            var group = rows.Single(r => r.Warrior.Name == "The Dead");
+            group.OutOfActionCount = 2;
+            foreach (var figure in group.FigureInjuryRolls) figure.ManualRoll = "1";
+            exploration.ExplorationItemQuantity = "1";
+        }, prepare: warband => fixture.Warbands.RecruitWarriorAsync(warband.Id, zombie, "The Dead", headCount: 2), warbandOfficialId: "warband.undead",
+        decideCaptives: injuries =>
+        {
+            injuries.HasCapturedEnemies = true;
+            injuries.CapturedEnemies.Single().SelectedFateLabel = AppText.Instance["CapturedEnemyFateKilledForZombie"];
+        }, henchmen: henchmen);
+    }
 
     /// <summary>Prisonniers (3, 3, 3), autres bandes : 8 CO d'escorte, et un prisonnier rejoint les Guerriers contre le prix
     /// de leur équipement (Dague 2, Hache 5, Bouclier 5).</summary>

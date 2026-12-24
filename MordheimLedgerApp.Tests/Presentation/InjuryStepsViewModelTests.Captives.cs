@@ -223,7 +223,7 @@ public partial class InjuryStepsViewModelTests
         vm.CapturedEnemies[0].GoldAmount = "10";
 
         Assert.Equal(_warband.Treasury + 10, _session.Draft(DraftStage.AfterInjuries).Treasury);
-        Assert.Equal(2, DraftOf(zombies).HeadCount);
+        Assert.Equal(2, DraftOf(zombies, DraftStage.AfterExploration).HeadCount);
         Assert.Equal(leader.Experience, DraftOf(leader).Experience);
     }
 

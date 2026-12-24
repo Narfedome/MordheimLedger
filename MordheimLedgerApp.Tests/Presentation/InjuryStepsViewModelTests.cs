@@ -366,7 +366,7 @@ public partial class InjuryStepsViewModelTests
         vm.CapturedEnemies[0].SelectedFateLabel = Loc["CapturedEnemyFateKilledForZombie"];
         vm.CapturedEnemies[1].SelectedFateLabel = Loc["CapturedEnemyFateSacrificedForXp"];
 
-        Assert.Equal(3, DraftOf(zombies).HeadCount);
+        Assert.Equal(3, DraftOf(zombies, DraftStage.AfterExploration).HeadCount);
         Assert.Equal(6, DraftOf(leader).Experience);
     }
 
@@ -384,7 +384,8 @@ public partial class InjuryStepsViewModelTests
 
         vm.CapturedEnemies[0].SelectedFateLabel = Loc["CapturedEnemyFateKilledForZombie"];
 
-        Assert.Equal((WarriorStatus.Dead, 1), (DraftOf(zombies).Status, DraftOf(zombies).HeadCount));
+        var projected = DraftOf(zombies, DraftStage.AfterExploration);
+        Assert.Equal((WarriorStatus.Dead, 1), (projected.Status, projected.HeadCount));
     }
 
     [Fact]

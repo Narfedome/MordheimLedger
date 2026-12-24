@@ -1650,7 +1650,7 @@ public class ExplorationStepsViewModelTests
         Assert.Equal((shards >= 8 ? "8+" : shards.ToString(), highlightedColumn), (highlighted.ShardsLabel, highlighted.HighlightedBucketNumber));
     }
 
-    /// <summary>Trois pierres choisies, puis l'Exploration refaite n'en trouve plus assez : la vente se limite au stock, sans
+    /// <summary>Deux pierres choisies (le stock), puis l'Exploration refaite n'en trouve plus assez : la vente se limite au stock, sans
     /// oublier le choix, qui revient avec le stock.</summary>
     [Fact]
     public void WyrdstoneSale_StockDrops_BoundedWithoutForgettingTheChoice()

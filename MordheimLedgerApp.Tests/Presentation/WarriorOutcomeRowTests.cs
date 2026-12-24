@@ -917,6 +917,17 @@ public class WarriorOutcomeRowTests
         Assert.Equal($"Hans : {Loc["WarriorStatusSick"]}", row.SummaryText);
     }
 
+    [Fact]
+    public void SickenedByExploration_ThenDismissed_NotInTheSummary()
+    {
+        var row = Row(Hero());
+        row.IsSickenedByExploration = true;
+
+        row.IsDismissed = true;
+
+        Assert.Equal(string.Format(Loc["EndOfGameNoChange"], "Hans"), row.SummaryText);
+    }
+
     // --- Renvoi --------------------------------------------------------------------------------------------------------
 
     [Fact]

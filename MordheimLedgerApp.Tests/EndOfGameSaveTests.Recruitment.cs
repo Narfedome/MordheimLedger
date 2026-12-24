@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 
@@ -110,6 +111,22 @@ public partial class EndOfGameSaveTests
         Assert.Equal(["Dagger", "Shield"], CarriedBy(result, "Warriors"));
     });
 
+    /// <summary>Les Guerriers reçoivent un vétéran, puis sont tous renvoyés : personne ne les rejoint et rien n'est débité.</summary>
+    [Fact]
+    public Task TopUpOfADismissedGroup_NotSaved() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync();
+        game.Recruitment.VeteranExperienceRoll = "9";
+        game.Recruitment.IncrementHenchmanTopUpCommand.Execute(game.Recruitment.ExistingHenchmanTopUps.Single(t => t.Name == "Warriors"));
+        for (var i = 0; i < 2; i++) game.Recruitment.IncrementDismissCommand.Execute(game.Row("Warriors"));
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        var group = result.Warriors.Single(w => w.Name == "Warriors");
+        Assert.Equal((WarriorStatus.Retired, 2, 500), (group.Status, group.HeadCount, result.Saved.Treasury));
+    });
+
     /// <summary>Ulrike gagne son combat de gladiateur (65) : ses +2 XP la font passer devant Klaus, à égalité de Commandement.</summary>
     [Fact]
     public Task LeaderDead_PitFightExperienceCounts() => InEnglishAsync(async () =>
@@ -155,6 +172,22 @@ public partial class EndOfGameSaveTests
         Assert.Equal((7, 3), (result.Warriors.Single(w => w.Name == "Klaus").Leadership, result.Warriors.Single(w => w.Name == "Klaus").Experience));
     });
 
+    /// <summary>Gunther est renvoyé : la bande n'a plus de chef, Ulrike (Cd 7, 8 XP) lui succède.</summary>
+    [Fact]
+    public Task LeaderDismissed_SuccessorSaved() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync();
+        game.Row("Gunther Hassel").IsDismissed = true;
+
+        Assert.True(game.Recruitment.NeedsLeaderSuccession);
+        game.Recruitment.BuildLeaderCandidates();
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Ulrike Brandt"], result.Warriors.Where(w => w.IsLeader).Select(w => w.Name));
+        Assert.Equal(["Gunther Hassel was dismissed, their equipment joins the stash.", "Ulrike Brandt takes command of the warband."], result.Sentences);
+    });
+
     /// <summary>Un successeur, Champion, mène la bande ; un Capitaine racheté lui reprend la tête.</summary>
     [Fact]
     public Task RehiredLeader_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
@@ -171,6 +204,24 @@ public partial class EndOfGameSaveTests
         Assert.Equal(["Magnus"], result.Warriors.Where(w => w.IsLeader).Select(w => w.Name));
         Assert.Equal([$"Magnus the {captain.Name} joins the warband (recruitment).", "Magnus takes command of the warband."], result.Sentences);
         Assert.Equal(440, result.Saved.Treasury);
+    });
+
+    /// <summary>Klaus rate le test du Puits ; renvoyé ensuite, il quitte la bande, sinon il est Indisponible.</summary>
+    [Theory]
+    [InlineData(true, WarriorStatus.Retired, 0)]
+    [InlineData(false, WarriorStatus.Sick, 1)]
+    public Task WellSickHero_SavedEqualsFinalDraft(bool isDismissed, WarriorStatus status, int sickGames) => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync();
+        var klaus = game.Row("Klaus");
+        game.InjuryRoster.WellSickHero = klaus.Warrior;
+        klaus.IsDismissed = isDismissed;
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        var saved = result.Warriors.Single(w => w.Name == "Klaus");
+        Assert.Equal((status, sickGames), (saved.Status, saved.SickGamesRemaining));
     });
 
     /// <summary>Gunther meurt ; Otto, sorti des Guerriers sur « Ce gars est doué », est choisi à la place du Héros du livre.</summary>

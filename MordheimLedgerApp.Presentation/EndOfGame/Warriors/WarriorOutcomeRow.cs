@@ -894,6 +894,16 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// à l'étape Blessure (le guerrier meurt finalement) ne renvoie ni figurine ni équipement fantôme.</summary>
     public int EffectiveDismissCount => Math.Min(DismissCount, SurvivingHeadCount);
 
+    /// <summary>Figurines qui restent dans la bande à Terminer, renvoyés déduits. Un groupe a perdu ses morts et son promu, et gagné
+    /// ceux que l'Exploration ou les captifs lui amènent : il peut survivre par eux seuls. <paramref name="draft"/> est lu entre
+    /// l'Exploration et les ventes, où les renvoyés comptent encore dans l'effectif.</summary>
+    public int ModelsLeft(WarbandDraft draft)
+    {
+        if (Warrior.IsHero) return IsDead || IsFullyDismissed ? 0 : 1;
+        var group = draft.Warriors.Single(w => w.WarriorId == Warrior.Id);
+        return group.Status == WarriorStatus.Dead ? 0 : group.HeadCount - EffectiveDismissCount;
+    }
+
     private void NotifyDeathStateChanged()
     {
         NotifyDecisionsChanged();
@@ -1000,7 +1010,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
                 parts.Add(string.Format(_loc["EndOfGameRecapExplorationExperienceFormat"], ExplorationBonusExperience));
             if (Status != Warrior.Status) parts.Add(SelectedStatusLabel);
             else if (IsKilledByExploration || IsKilledInDuel) parts.Add(_loc["EndOfGameDeadLabel"]);
-            else if (IsSickenedByExploration) parts.Add(_loc["WarriorStatusSick"]);
+            else if (IsSickenedByExploration && !IsFullyDismissed) parts.Add(_loc["WarriorStatusSick"]);
             // Résultats de table : leur titre seulement (le texte complet est une phrase, illisible dans une liste),
             // sans répéter le statut déjà annoncé (« Mort, Mort. Le guerrier est perdu… », recette du 2026-11-28).
             var injuries = new List<string>();

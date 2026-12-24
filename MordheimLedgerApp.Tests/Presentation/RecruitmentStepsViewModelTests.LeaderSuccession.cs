@@ -438,6 +438,24 @@ public partial class RecruitmentStepsViewModelTests
         Assert.False(vm.HasLeaderRecruitmentNotice);
     }
 
+    /// <summary>Le chef renvoyé n'a plus la tête à céder, et l'étape Nouveau chef s'affiche ; un renvoi annulé la retire.</summary>
+    [Fact]
+    public void DismissedLeader_NoLongerLeads()
+    {
+        _otherTypes.Add(new WarriorArchetype { Id = 30, Name = "Vampire", Cost = 110, IsHero = true, IsLeader = true, CanBeRehiredAfterDeath = true });
+        _karl.Warrior.IsLeader = true;
+        _roster.SurvivingLeader = _karl.Warrior;
+        var vm = Open();
+        RecruitHero(vm, _otherTypes[0]);
+        Assert.Equal((false, true), (vm.NeedsLeaderSuccession, vm.HasLeaderRehireInfo));
+
+        _karl.IsDismissed = true;
+        Assert.Equal((true, false), (vm.NeedsLeaderSuccession, vm.HasLeaderRehireInfo));
+
+        _karl.IsDismissed = false;
+        Assert.Equal((false, true), (vm.NeedsLeaderSuccession, vm.HasLeaderRehireInfo));
+    }
+
     // --- Terminer ---------------------------------------------------------------------------------------------------------------
 
     [Theory]

@@ -9,7 +9,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 
 /// <summary>Étape « Nouveau chef » (livre p. 117 + errata), juste avant le recrutement, quand la bande n'a plus de chef : mort
-/// pendant cette partie ou déjà absent. Tous les Héros sont listés, promus de la partie compris ; celui que désigne le livre
+/// ou renvoyé pendant cette partie, ou déjà absent. Tous les Héros sont listés, promus de la partie compris ; celui que désigne le livre
 /// (Commandement, puis XP, puis D6, ou le successeur imposé du Codex) est pré-coché, un autre choix n'est jamais bloqué (message
 /// ambre). Sans successeur possible : avertissement et « Archiver la bande », fait à Terminer. Règles :
 /// <see cref="LeaderSuccessionRules"/>.</summary>
@@ -29,12 +29,17 @@ public sealed partial class RecruitmentStepsViewModel
     private WarriorArchetype? ArchetypeOf(Warrior warrior) =>
         _catalog.WarriorArchetypes.FirstOrDefault(a => a.Id == warrior.WarriorArchetypeId);
 
+    /// <summary>Le chef de la bande, vivant et pas renvoyé.</summary>
+    private Warrior? RemainingLeader => _roster.SurvivingLeader is { } leader && !IsDismissed(leader) ? leader : null;
+
+    private bool IsDismissed(Warrior warrior) => _rows.Any(r => ReferenceEquals(r.Warrior, warrior) && r.IsFullyDismissed);
+
     /// <summary>La bande a un type Chef, mais plus de chef vivant après cette partie : l'étape s'affiche.</summary>
     public bool NeedsLeaderSuccession => LeaderSuccessionRules.NeedsSuccession(
         warbandHasLeaderType: LeaderTypes.Any(),
-        hasSurvivingLeader: _roster.SurvivingLeader is not null,
+        hasSurvivingLeader: RemainingLeader is not null,
         leaderDiedThisGame: _roster.LeaderDeadThisGame is not null,
-        rosterHadLeader: _roster.ActiveWarriors.Any(w => w.IsLeader));
+        rosterHadLeader: _roster.ActiveWarriors.Any(w => w.IsLeader && !IsDismissed(w)));
 
     /// <summary>Le Héros qui prendra la tête à Terminer ; null sans succession, ou tant que personne n'est choisi.</summary>
     public Warrior? NewLeader => NeedsLeaderSuccession ? SelectedLeaderCandidate?.Warrior : null;
@@ -249,7 +254,7 @@ public sealed partial class RecruitmentStepsViewModel
         get
         {
             var rehired = RecruitedHeroRows.FirstOrDefault(r => r.Archetype is { IsLeader: true, CanBeRehiredAfterDeath: true });
-            if (rehired is null || _roster.LeaderDeadThisGame is not null || _roster.SurvivingLeader is not { } acting) return string.Empty;
+            if (rehired is null || _roster.LeaderDeadThisGame is not null || RemainingLeader is not { } acting) return string.Empty;
             return string.Format(Loc["RecruitLeaderReplacesActingFormat"], rehired.Archetype.Name, acting.Name);
         }
     }

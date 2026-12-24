@@ -364,7 +364,7 @@ public partial class EndOfGameSaveTests
     /// réserve. Avec <c>actingLeaderTypeOfficialId</c>, ce chef est un successeur de ce type.</summary>
     private sealed record FullGame(EndOfGameSession Session, IReadOnlyList<WarriorOutcomeRow> Rows, InjuryStepsViewModel Injuries,
         AdvanceStepsViewModel Advances, ExplorationStepsViewModel Exploration, MercenaryStepsViewModel Mercenaries, TradingStepsViewModel Trading,
-        ResultStepsViewModel Result, RecruitmentStepsViewModel Recruitment, FakeRecruitmentRoster RecruitmentRoster)
+        ResultStepsViewModel Result, RecruitmentStepsViewModel Recruitment, FakeRecruitmentRoster RecruitmentRoster, FakeInjuryRoster InjuryRoster)
     {
         public WarriorOutcomeRow Row(string name) => Rows.Single(r => r.Warrior.Name == name);
     }
@@ -418,12 +418,9 @@ public partial class EndOfGameSaveTests
             .. recruitment.Contributors,
         ];
         foreach (var contributor in pageOrder) session.Register(contributor);
+        var injuryRoster = new FakeInjuryRoster { SurvivingLeader = warriors.Single(w => w.IsLeader), Henchmen = warriors.Where(w => !w.IsHero) };
         injuries.Load(warband, rows, new InjuryCatalog(injuryCatalog, _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]), null,
-            IsUndeadWarband: false, IsPossessedWarband: false), new FakeInjuryRoster
-            {
-                SurvivingLeader = warriors.Single(w => w.IsLeader),
-                Henchmen = warriors.Where(w => !w.IsHero),
-            });
+            IsUndeadWarband: false, IsPossessedWarband: false), injuryRoster);
         foreach (var contributor in injuries.Contributors) session.Register(contributor);
         advances.Load(warband, rows, new AdvanceCatalog(promotion, new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
         foreach (var contributor in advances.Contributors) session.Register(contributor);
@@ -441,7 +438,7 @@ public partial class EndOfGameSaveTests
             SampleWarband.WarbandOfficialId, equipment, (_, _) => Task.FromResult<WarriorArchetype?>(null)),
             new FakeExplorationRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) });
         trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, equipment, []), new FakeTradingRoster(), recruitment);
-        return new FullGame(session, rows, injuries, advances, exploration, mercenaries, trading, result, recruitment, recruitmentRoster);
+        return new FullGame(session, rows, injuries, advances, exploration, mercenaries, trading, result, recruitment, recruitmentRoster, injuryRoster);
     }
 
     private async Task<TradingSaved> FinishAsync(FullGame game)

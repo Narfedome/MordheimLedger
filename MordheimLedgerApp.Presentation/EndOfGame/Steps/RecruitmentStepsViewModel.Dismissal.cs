@@ -39,12 +39,16 @@ public sealed partial class RecruitmentStepsViewModel
             draft.Reserve.Add(inflow, ReserveLineOrigin.Dismissal);
     });
 
-    /// <summary>Un renvoi libère une place et enrichit la réserve ; une mort l'annule.</summary>
+    /// <summary>Un renvoi libère une place et enrichit la réserve, et un groupe renvoyé en entier n'est plus à renforcer ; une mort
+    /// l'annule.</summary>
     private void OnDismissalChanged()
     {
         OnPropertyChanged(nameof(RecoveredDismissedEquipmentChips));
         RefreshEligibility();
         RefreshHenchmanTopUps();
+        OnPropertyChanged(nameof(LivingHenchmanTopUps));
+        OnPropertyChanged(nameof(HasExistingHenchmanGroups));
+        NotifyVeteranBudgetChanged();
         Session.NotifyDecisionsChanged();
     }
 }

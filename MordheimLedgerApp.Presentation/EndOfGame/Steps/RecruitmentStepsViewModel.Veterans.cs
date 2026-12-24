@@ -30,12 +30,16 @@ public sealed partial class RecruitmentStepsViewModel
         NotifyVeteranBudgetChanged();
     }
 
-    /// <summary>Une ligne par groupe d'Hommes de main engagé, construite à l'ouverture. Un groupe mort la garde, il peut redevenir
-    /// vivant par Précédent : tout le reste lit <see cref="LivingHenchmanTopUps"/>.</summary>
+    /// <summary>Une ligne par groupe d'Hommes de main engagé, construite à l'ouverture. Un groupe mort ou renvoyé la garde, il peut
+    /// revenir par Précédent : tout le reste lit <see cref="LivingHenchmanTopUps"/>.</summary>
     public ObservableCollection<ExistingHenchmanTopUp> ExistingHenchmanTopUps { get; } = new();
 
-    /// <summary>Groupes qu'on peut encore renforcer.</summary>
-    public IEnumerable<ExistingHenchmanTopUp> LivingHenchmanTopUps => ExistingHenchmanTopUps.Where(t => !t.Row.IsDead);
+    /// <summary>Groupes qu'on peut encore renforcer : ni morts ni renvoyés en entier. Le renfort d'un groupe renvoyé est ignoré sans
+    /// être effacé, il revient si le renvoi est annulé.</summary>
+    public IEnumerable<ExistingHenchmanTopUp> LivingHenchmanTopUps => LivingIn(Session.Draft(DraftStage.AfterSales));
+
+    private IEnumerable<ExistingHenchmanTopUp> LivingIn(WarbandDraft afterSales) =>
+        ExistingHenchmanTopUps.Where(t => t.Row.ModelsLeft(afterSales) > 0);
 
     public bool HasExistingHenchmanGroups => LivingHenchmanTopUps.Any();
 
@@ -71,7 +75,7 @@ public sealed partial class RecruitmentStepsViewModel
     [RelayCommand]
     private void IncrementHenchmanTopUp(ExistingHenchmanTopUp topUp)
     {
-        if (topUp.Row.IsDead || topUp.GroupExperience > RemainingVeteranBudget) return;
+        if (!LivingHenchmanTopUps.Contains(topUp) || topUp.GroupExperience > RemainingVeteranBudget) return;
         // isExistingWarband : seuls les maximums comptent ici, le coût dépend de la réserve et un solde négatif bloque Suivant.
         if (!RecruitmentRules.CanRecruit(ExistingCountForArchetype(topUp.WarriorArchetypeId) + topUp.AddCount, topUp.MaxCountForType,
                 TotalHeadCount, WarbandArchetype.MaxWarriors, isExistingWarband: true, RemainingTreasury, cost: 0))
@@ -133,7 +137,7 @@ public sealed partial class RecruitmentStepsViewModel
         var afterSales = Session.Draft(DraftStage.AfterSales);
         var pool = afterSales.Reserve.ToPool();
         var plans = new Dictionary<ExistingHenchmanTopUp, List<TopUpEquipmentPlan>>();
-        foreach (var topUp in LivingHenchmanTopUps.Where(t => t.AddCount > 0))
+        foreach (var topUp in LivingIn(afterSales).Where(t => t.AddCount > 0))
         {
             var lines = new List<TopUpEquipmentPlan>();
             var daggersBought = 0;

@@ -80,6 +80,53 @@ public partial class RecruitmentStepsViewModelTests
         Assert.True(treasuryRefreshes > 0);
     }
 
+    /// <summary>Un groupe renvoyé en entier n'est plus renforcé : ni proposé, ni compté, ni payé. Son renfort revient avec lui si le
+    /// renvoi est annulé en partie, équipé de ce que les deux autres ont rendu.</summary>
+    [Fact]
+    public void TopUp_GroupFullyDismissed_IgnoredNotErased()
+    {
+        var vm = Open();
+        vm.VeteranExperienceRoll = "12";
+        var topUp = vm.ExistingHenchmanTopUps.Single();
+        vm.IncrementHenchmanTopUpCommand.Execute(topUp);
+        var log = new PropertyChangedLog(vm);
+
+        for (var i = 0; i < 3; i++) vm.IncrementDismissCommand.Execute(_spearmen);
+
+        Assert.Equal((false, 200, 12, "1/15"),
+            (vm.HasExistingHenchmanGroups, FinalTreasury, vm.RemainingVeteranBudget, vm.RecruitmentRosterCountDisplay));
+        Assert.Empty(vm.CurrentDecisions().TopUps);
+        Assert.Equal((WarriorStatus.Retired, 3), (Projected(2).Status, Projected(2).HeadCount));
+        Assert.Equal((2, 1), (_session.Draft(DraftStage.Final).Reserve.Lines.Count, topUp.AddCount));
+        Assert.True(log.Raised(nameof(vm.LivingHenchmanTopUps)));
+        Assert.True(log.Raised(nameof(vm.HasExistingHenchmanGroups)));
+        Assert.True(log.Raised(nameof(vm.RemainingVeteranBudget)));
+        vm.IncrementHenchmanTopUpCommand.Execute(topUp);
+        Assert.Equal(1, topUp.AddCount);
+
+        vm.DecrementDismissCommand.Execute(_spearmen);
+
+        Assert.Equal((true, 171, 10, "3/15"),
+            (vm.HasExistingHenchmanGroups, FinalTreasury, vm.RemainingVeteranBudget, vm.RecruitmentRosterCountDisplay));
+        Assert.Equal((WarriorStatus.Active, 2), (Projected(2).Status, Projected(2).HeadCount));
+    }
+
+    /// <summary>L'effectif réel décide, promotion et recrues de l'Exploration comprises : un promu parti, renvoyer les deux autres vide
+    /// le groupe ; un prisonnier arrivé, il survit au renvoi des trois.</summary>
+    [Theory]
+    [InlineData(-1, 2, false)]
+    [InlineData(1, 3, true)]
+    public void TopUp_FollowsTheActualHeadCount(int change, int dismissed, bool canBeReinforced)
+    {
+        var vm = Open();
+        _session.Register(new DelegateDraftContributor(DraftStage.AfterExperience,
+            draft => draft.UpdateWarrior(2, w => w with { HeadCount = w.HeadCount + change })));
+
+        for (var i = 0; i < dismissed; i++) vm.IncrementDismissCommand.Execute(_spearmen);
+
+        Assert.Equal(canBeReinforced, vm.HasExistingHenchmanGroups);
+    }
+
     /// <summary>Francs-Tireurs et Dramatis Personae ont leur propre renvoi, un mort n'en a plus.</summary>
     [Fact]
     public void DismissibleWarriors_WithoutHiredSwordsNorTheDead()

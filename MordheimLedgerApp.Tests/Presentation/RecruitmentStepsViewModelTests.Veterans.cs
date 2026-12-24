@@ -212,26 +212,54 @@ public partial class RecruitmentStepsViewModelTests
         Assert.False(vm.CanGoNext(StepKind.RecruitVeteranTopUp));
     }
 
-    /// <summary>Le groupe anéanti perd son renfort, et ne peut plus en recevoir ; revenu à la vie par Précédent, il est
-    /// renforçable, sans recrue.</summary>
+    /// <summary>Le renfort d'un groupe anéanti est ignoré, ni compté ni payé, et le groupe n'en reçoit plus ; revenu à la vie par
+    /// Précédent, il le retrouve.</summary>
     [Fact]
-    public void TopUp_GroupWipedOut_Cancelled()
+    public void TopUp_GroupWipedOut_IgnoredNotErased()
     {
         var vm = Open();
         vm.VeteranExperienceRoll = "12";
         var topUp = vm.ExistingHenchmanTopUps.Single();
         vm.IncrementHenchmanTopUpCommand.Execute(topUp);
-        Assert.Equal("5/15", vm.RecruitmentRosterCountDisplay);
+        Assert.Equal((161, "5/15", 10), (FinalTreasury, vm.RecruitmentRosterCountDisplay, vm.RemainingVeteranBudget));
 
         KillSpearmen(3);
 
-        Assert.Equal((0, false), (topUp.AddCount, vm.HasExistingHenchmanGroups));
+        Assert.Equal((1, false), (topUp.AddCount, vm.HasExistingHenchmanGroups));
         Assert.Equal((200, "1/15", 12), (FinalTreasury, vm.RecruitmentRosterCountDisplay, vm.RemainingVeteranBudget));
+        Assert.Empty(vm.CurrentDecisions().TopUps);
         vm.IncrementHenchmanTopUpCommand.Execute(topUp);
-        Assert.Equal(0, topUp.AddCount);
+        Assert.Equal(1, topUp.AddCount);
+        var log = new PropertyChangedLog(vm);
 
         _spearmen.OutOfActionCount = 0;
-        Assert.Equal((0, "3/∞", true), (topUp.AddCount, topUp.CountDisplay, vm.HasExistingHenchmanGroups));
+
+        Assert.Equal((1, "4/∞", true), (topUp.AddCount, topUp.CountDisplay, vm.HasExistingHenchmanGroups));
+        Assert.Equal((161, "5/15", 10), (FinalTreasury, vm.RecruitmentRosterCountDisplay, vm.RemainingVeteranBudget));
+        string[] shown = [nameof(vm.LivingHenchmanTopUps), nameof(vm.HasExistingHenchmanGroups), nameof(vm.RemainingVeteranBudget), nameof(vm.RecruitmentRosterCountDisplay)];
+        Assert.All(shown, name => Assert.True(log.Raised(name), name));
+    }
+
+    /// <summary>Pendant que les Lances étaient mortes, les Piques ont pris le budget de vétérans et la dernière place : au retour des
+    /// Lances et de leur renfort, le dépassement se voit et plus personne ne s'ajoute.</summary>
+    [Fact]
+    public void TopUp_GroupBack_BudgetAndMaximumReadAgain()
+    {
+        _warbandArchetype.MaxWarriors = 6;
+        _rows.Add(Row(new Warrior { Id = 3, Name = "Piques", WarriorArchetypeId = Spearman.Id, HeadCount = 1, Experience = 4 }));
+        var vm = Open();
+        vm.VeteranExperienceRoll = "5";
+        var (lances, pikes) = (vm.ExistingHenchmanTopUps[0], vm.ExistingHenchmanTopUps[1]);
+        vm.IncrementHenchmanTopUpCommand.Execute(lances);
+        KillSpearmen(3);
+        vm.IncrementHenchmanTopUpCommand.Execute(pikes);
+        Assert.Equal((1, "3/6"), (vm.RemainingVeteranBudget, vm.RecruitmentRosterCountDisplay));
+
+        _spearmen.OutOfActionCount = 0;
+
+        Assert.Equal((-1, "7/6"), (vm.RemainingVeteranBudget, vm.RecruitmentRosterCountDisplay));
+        vm.IncrementHenchmanTopUpCommand.Execute(lances);
+        Assert.Equal((1, 1, false), (lances.AddCount, pikes.AddCount, RowOf(vm, Champion).CanIncrement));
     }
 
     /// <summary>Figurines mortes sur leur D6 de Blessure.</summary>

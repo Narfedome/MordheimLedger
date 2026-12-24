@@ -60,7 +60,7 @@ public partial class EndOfGamePageViewModel
     }
 
     /// <summary>Une mort, ou un retour en arrière qui l'annule, relit tout ce qui dépend du roster vivant. Le groupe Recrutement,
-    /// abonné avant la page, a déjà annulé le renfort d'un groupe mort. Ne touche jamais aux saisies de l'étape Blessure, seule
+    /// abonné avant la page, a déjà relu ses renforts. Ne touche jamais aux saisies de l'étape Blessure, seule
     /// à décider de la mort.</summary>
     private void OnWarriorDeathStateChanged()
     {

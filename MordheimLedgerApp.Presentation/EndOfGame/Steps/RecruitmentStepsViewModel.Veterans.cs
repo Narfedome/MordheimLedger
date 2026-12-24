@@ -34,8 +34,8 @@ public sealed partial class RecruitmentStepsViewModel
     /// revenir par Précédent : tout le reste lit <see cref="LivingHenchmanTopUps"/>.</summary>
     public ObservableCollection<ExistingHenchmanTopUp> ExistingHenchmanTopUps { get; } = new();
 
-    /// <summary>Groupes qu'on peut encore renforcer : ni morts ni renvoyés en entier. Le renfort d'un groupe renvoyé est ignoré sans
-    /// être effacé, il revient si le renvoi est annulé.</summary>
+    /// <summary>Groupes qu'on peut encore renforcer : ni morts ni renvoyés en entier. Le renfort des autres est ignoré sans
+    /// être effacé, il revient avec son groupe.</summary>
     public IEnumerable<ExistingHenchmanTopUp> LivingHenchmanTopUps => LivingIn(Session.Draft(DraftStage.AfterSales));
 
     private IEnumerable<ExistingHenchmanTopUp> LivingIn(WarbandDraft afterSales) =>
@@ -95,26 +95,6 @@ public sealed partial class RecruitmentStepsViewModel
         topUp.AddCount += delta;
         RefreshHenchmanTopUps();
         RefreshEligibility();
-        Session.NotifyDecisionsChanged();
-        NotifyVeteranBudgetChanged();
-    }
-
-    /// <summary>Une mort annule le renfort du groupe ; un retour en arrière qui la défait ne le rend pas.</summary>
-    private void OnDeathStateChanged(WarriorOutcomeRow row)
-    {
-        var cancelled = false;
-        if (row.IsDead)
-        {
-            foreach (var topUp in ExistingHenchmanTopUps.Where(t => ReferenceEquals(t.Row, row) && t.AddCount > 0))
-            {
-                topUp.AddCount = 0;
-                cancelled = true;
-            }
-        }
-
-        RefreshHenchmanTopUps();
-        RefreshEligibility();
-        if (!cancelled) return;
         Session.NotifyDecisionsChanged();
         NotifyVeteranBudgetChanged();
     }

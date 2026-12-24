@@ -62,16 +62,8 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
 
     private void OnWarriorChanged(object? sender, PropertyChangedEventArgs e)
     {
-        switch (e.PropertyName)
-        {
-            case nameof(WarriorOutcomeRow.IsDead):
-                OnDeathStateChanged((WarriorOutcomeRow)sender!);
-                break;
-            // Relu à chaque renvoi (DismissCount) et à chaque mort.
-            case nameof(WarriorOutcomeRow.EffectiveDismissCount):
-                OnDismissalChanged();
-                break;
-        }
+        // Annoncé à chaque renvoi (DismissCount) et à chaque mort.
+        if (e.PropertyName == nameof(WarriorOutcomeRow.EffectiveDismissCount)) OnDeparturesChanged();
     }
 
     private Warband Warband => _warband ?? throw new InvalidOperationException("RecruitmentStepsViewModel.Load n'a pas été appelé.");

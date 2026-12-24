@@ -563,7 +563,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             Mercenaries.Load(Warband, new MercenaryCatalog(localizedHiredSwords, dramatisPersonaCatalog,
                 specialRulesByOfficialId.GetValueOrDefault(OfficialIds.FistfulOfCrownsRule)?.Id, dramatisPersonaStartingEquipmentById,
                 localizedEquipment), this);
-            // Avant WireUpChangeNotifications : une mort annule le renfort de son groupe avant que la page se relise.
+            // Avant WireUpChangeNotifications : le Recrutement relit ses renforts à chaque mort avant que la page se relise.
             Recruitment.Load(Warband, WarriorRows, new RecruitmentCatalog(warbandArchetype, localizedWarriorArchetypes), this,
                 slot => Trading.RecruitedWith(slot));
             Result.Load(Warband, new ResultCatalog(localizedEquipment, data.SpecialRules, data.GameItemUses), this);

@@ -1,5 +1,6 @@
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
@@ -683,5 +684,69 @@ public partial class TradingStepsViewModelTests
             Assert.InRange(int.Parse(entry.PriceRoll), 1, 6);
             Assert.InRange(int.Parse(entry.CharacterRoll), 1, 6);
         }
+    }
+
+    /// <summary>Le modificateur libre, sans quitter l'étape, fait relire à la carte tout ce qui dépend du jet.</summary>
+    [Fact]
+    public void Bonus_Changed_RefreshesTheCard()
+    {
+        var vm = Open();
+        vm.PrepareRareItemsStep();
+        var entry = vm.RareItemSearchEntries[0];
+        entry.SelectedItem = Bow;
+        entry.Roll = "9";
+        Assert.Equal((false, null, false), (entry.HasBonus, entry.RollBreakdown, entry.HasRollBreakdown));
+        var log = new PropertyChangedLog(entry);
+
+        entry.DecrementFreeModifierCommand.Execute(null);
+
+        Assert.Equal((true, "9 − 1 = 8", true, false), (entry.HasBonus, entry.RollBreakdown, entry.HasRollBreakdown, entry.IsFound));
+        string[] shown = [nameof(entry.Bonus), nameof(entry.HasBonus), nameof(entry.BonusDisplay), nameof(entry.TotalRoll), nameof(entry.HasResult),
+            nameof(entry.IsSuccess), nameof(entry.IsFound), nameof(entry.IsPurchased), nameof(entry.ResultDisplay), nameof(entry.RollBreakdown),
+            nameof(entry.HasRollBreakdown)];
+        Assert.All(shown, name => Assert.True(log.Raised(name), name));
+    }
+
+    /// <summary>Décocher un bonus détecté compte tout de suite ; la case décochée le reste quand l'étape est rouverte, sauf si
+    /// la condition du bonus a changé.</summary>
+    [Fact]
+    public void BonusToggle_Unchecked_KeptUntilItsConditionChanges()
+    {
+        var effect = new SkillEffect { Moment = EffectMoment.RareItemSearch, Kind = EffectKind.Modifier, Value = "2" };
+        ActiveEffect Resourceful(bool conditionMet) => new(_karl.Warrior, EffectSourceKind.Skill, "Débrouillard", null, 71, 0, effect, conditionMet);
+        var entry = Open().RareItemSearchEntries[0];
+        var log = new PropertyChangedLog(entry);
+        entry.SetBonusEffects([Resourceful(true)]);
+        Assert.True(log.Raised(nameof(entry.HasBonusToggles)));
+        Assert.True(log.Raised(nameof(entry.Bonus)));
+        Assert.Equal(2, entry.Bonus);
+
+        log.Clear();
+        entry.BonusToggles[0].IsOn = false;
+        Assert.True(log.Raised(nameof(entry.Bonus)));
+        Assert.Equal(0, entry.Bonus);
+
+        entry.SetBonusEffects([Resourceful(true)]);
+        Assert.False(entry.BonusToggles[0].IsOn);
+        entry.BonusToggles[0].IsOn = true;
+        entry.SetBonusEffects([Resourceful(false)]);
+        Assert.False(entry.BonusToggles[0].IsOn);
+    }
+
+    /// <summary>Carte neuve : rien de saisi, rien d'affiché.</summary>
+    [Fact]
+    public void Search_Untouched_ShowsNothing()
+    {
+        var entry = Open().RareItemSearchEntries[0];
+
+        Assert.Equal(("", "", ""), (entry.Roll, entry.PriceRoll, entry.CharacterRoll));
+        Assert.Equal(("", "", ""), (entry.ResultDisplay, entry.CharacterResultDisplay, entry.CostDisplay));
+        Assert.Equal(("", false), (entry.HireCostDisplay, entry.HasEngagementCost));
+        entry.SelectedItem = Bow;
+        Assert.Equal(("", false), (entry.ResultDisplay, entry.HasResult));
+        entry.SetSearchModeCommand.Execute(true);
+        entry.SelectedCharacter = Johann;
+        Assert.Equal(("", false, false), (entry.CharacterResultDisplay, entry.HasCharacterResult, entry.IsCharacterFound));
+        Assert.True(entry.HasEngagementCost);
     }
 }

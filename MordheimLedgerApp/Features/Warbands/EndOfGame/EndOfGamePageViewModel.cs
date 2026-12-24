@@ -193,12 +193,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         SalesIncome = PendingSales.Sum(c => c.SellPrice),
     };
 
-    /// <summary>Alias générique d'IsRareItemPurchaseBlocked (même flag, EndOfGameTreasuryRemaining &lt; 0)
-    /// - nom neutre pour être réutilisé par le bandeau "Suivant bloqué" de plusieurs étapes distinctes
-    /// (Achat/Vente d'équipement, Détail Héros recruté, Équipement Hommes de main, Vétérans), pas juste
-    /// Objets rares (2026-09-23, retour utilisateur - même dialog qui clignote après le picker déjà
-    /// réglée une fois pour les limites d'armes, à généraliser ici plutôt que dupliquer une propriété par
-    /// étape). IsRareItemPurchaseBlocked reste tel quel (déjà équivalent), pas de renommage superflu.</summary>
+    /// <summary>Solde négatif : bandeau « Suivant bloqué » des étapes de la page (Achat/Vente, Héros recruté, équipement des
+    /// Hommes de main, Vétérans). TradingStepsViewModel a le sien, pour les objets rares.</summary>
     public bool IsTreasuryBlocked => EndOfGameTreasuryRemaining < 0;
 
     /// <summary>Notifie tout ce qui dépend de EndOfGameTreasuryRemaining - un seul point d'entrée plutôt

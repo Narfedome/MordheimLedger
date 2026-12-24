@@ -19,7 +19,7 @@
                  l'objet a un prix variable (HasVariablePrice, ex. "10 CO + 1D6"), un jet de supplément
                  doit être fait avant de connaître le prix réel ("attention au prix variable !").
                  Trésorerie restante recalculée en direct (RareItemPurchaseRemainingTreasury) ; le bouton
-                 Suivant du wizard reste actif mais ValidateRareItemPurchaseStep bloque le passage si le
+                 Suivant du wizard reste actif mais CanGoNext bloque le passage si le
                  total coché dépasserait la trésorerie (IsRareItemPurchaseBlocked, bandeau dédié
                  ci-dessous). Côté Personnage : case "Recruter" décochable (WantsToRecruit, coché par
                  défaut) ; un personnage à frais - en or (RareItemSearchEntry.HasHireCost, ex. Johann/

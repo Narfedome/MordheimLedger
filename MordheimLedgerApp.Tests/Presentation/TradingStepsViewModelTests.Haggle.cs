@@ -280,4 +280,110 @@ public partial class TradingStepsViewModelTests
         Assert.Equal(["Marchandage : 7 CO économisées sur Arc elfique."], context.Sentences);
         Assert.Equal(107, _warband.Treasury);
     }
+
+    /// <summary>Placer, jeter, retirer : la page relit le solde à chaque fois, et la ligne tout ce qu'elle affiche.</summary>
+    [Fact]
+    public void Haggle_EveryDecision_RefreshesTheBalanceAndTheRow()
+    {
+        var vm = OpenWithHaggle(100);
+        var entry = Find(vm.RareItemSearchEntries[0], Bow);
+        var entryLog = new PropertyChangedLog(entry);
+        var balance = new PropertyChangedLog(_session);
+        vm.PrepareHaggle();
+        Assert.True(entryLog.Raised(nameof(entry.HasHaggleRows)));
+        Assert.True(balance.Raised(nameof(_session.Draft)));
+        var row = entry.HaggleRows.Single();
+        var log = new PropertyChangedLog(row);
+
+        foreach (var decide in new Action[] { () => row.UseCommand.Execute(null), () => row.Usage.Roll = "7", () => row.ReleaseCommand.Execute(null) })
+        {
+            balance.Clear();
+            log.Clear();
+            decide();
+            Assert.True(balance.Raised(nameof(_session.Draft)));
+            string[] shown = [nameof(row.IsUsedHere), nameof(row.IsUsedElsewhere), nameof(row.CanUseHere), nameof(row.Subtitle), nameof(row.Warning), nameof(row.HasWarning)];
+            Assert.All(shown, name => Assert.True(log.Raised(name), name));
+        }
+    }
+
+    /// <summary>Rouvrir l'étape sans rien changer garde les lignes affichées ; un Héros mort entre-temps les reconstruit, sans
+    /// doublon.</summary>
+    [Fact]
+    public void Haggle_StepReopened_RowsNeverDoubled()
+    {
+        var vm = OpenWithHaggle(100);
+        vm.PrepareHaggle();
+        var row = vm.ReserveHaggleRows.Single();
+        vm.PrepareHaggle();
+        Assert.Same(row, vm.ReserveHaggleRows.Single());
+
+        _otto.IsKilledByExploration = true;
+        vm.PrepareHaggle();
+
+        Assert.Equal((1, 1), (vm.ReserveHaggleRows.Count, vm.RecruitHaggleRows.Count));
+        Assert.Equal(("", null), (vm.ReserveHaggleRows[0].Usage.Roll, vm.ReserveHaggleRows[0].Usage.RollValue));
+    }
+
+    /// <summary>La ligne quittée nomme l'étape où la réduction est placée.</summary>
+    [Theory]
+    [InlineData(false, "Déjà utilisé à l'étape Achat")]
+    [InlineData(true, "Déjà utilisé à l'étape Recrutement")]
+    public void Haggle_UsedElsewhere_NamesTheStep(bool onRecruit, string warning)
+    {
+        var vm = OpenWithHaggle(100);
+        var entry = Find(vm.RareItemSearchEntries[0], Bow);
+        _roster.ReservePurchases.Add(new EquipmentPick(Sword, null));
+        _roster.RecruitPurchases[new EquipmentPick(Shade, null)] = 35;
+        vm.PrepareHaggle();
+        var left = entry.HaggleRows.Single();
+        Assert.False(left.HasWarning);
+
+        Use((onRecruit ? vm.RecruitHaggleRows : vm.ReserveHaggleRows).Single(), "7");
+
+        Assert.True(left.HasWarning);
+        Assert.StartsWith(warning, left.Warning);
+    }
+
+    /// <summary>Un achat gratuit (première dague) n'a pas de prix à réduire.</summary>
+    [Fact]
+    public void Haggle_FreePurchase_NotOffered()
+    {
+        var vm = OpenWithHaggle(100);
+        _roster.ReservePurchases.Add(new EquipmentPick(new EquipmentItem { Id = 9, Name = "Bâton", Cost = 0 }, null));
+        vm.PrepareHaggle();
+
+        Assert.False(vm.HasReserveHaggleRows);
+        Assert.False(vm.ReserveHaggleRows.Single().CanUseHere);
+    }
+
+    /// <summary>Un jet hors de 2D6 est ignoré.</summary>
+    [Theory]
+    [InlineData("1", 100 - 35)]
+    [InlineData("13", 100 - 35)]
+    [InlineData("2", 100 - 33)]
+    [InlineData("12", 100 - 23)]
+    public void Haggle_RollOutsideTheFormula_Ignored(string roll, int treasury)
+    {
+        var vm = OpenWithHaggle(100);
+        Find(vm.RareItemSearchEntries[0], Bow);
+        vm.PrepareHaggle();
+
+        Use(vm.RareItemSearchEntries[0].HaggleRows.Single(), roll);
+
+        Assert.Equal(treasury, _session.Draft(DraftStage.Final).Treasury);
+    }
+
+    /// <summary>Premier achat de la liste choisi.</summary>
+    [Fact]
+    public void Haggle_SeveralPurchases_FirstOne()
+    {
+        var vm = OpenWithHaggle(100);
+        _roster.ReservePurchases.AddRange([new EquipmentPick(Sword, null), new EquipmentPick(Shade, null)]);
+        vm.PrepareHaggle();
+        _dialogs.ActionSheetChoice = _ => 0;
+
+        vm.ReserveHaggleRows.Single().UseCommand.Execute(null);
+
+        Assert.Equal("Épée : 10 CO, lancez la réduction", vm.ReserveHaggleRows.Single().Subtitle);
+    }
 }

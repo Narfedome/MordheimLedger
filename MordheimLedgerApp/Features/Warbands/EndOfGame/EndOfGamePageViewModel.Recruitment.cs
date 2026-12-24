@@ -672,7 +672,7 @@ public partial class EndOfGamePageViewModel
     /// (IsTreasuryBlocked, 2026-09-23 - remplace l'ancienne dialog "fonds insuffisants" déclenchée juste
     /// après le picker, qui clignotait/restait bloquée à cause de la course de navigation modale - même
     /// correctif que ShowWeaponLimitWarningIfNeededAsync) : les deux checks restent indépendants, comme
-    /// ValidateRareItemPurchaseStep.</summary>
+    /// à l'achat des objets rares.</summary>
     private bool ValidateRecruitHeroDetailStep(WarriorNameSlot slot)
     {
         var valid = true;

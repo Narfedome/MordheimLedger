@@ -233,4 +233,30 @@ public partial class TradingStepsViewModelTests
 
         Assert.Equal(expected, vm.TomeAcquiredCount);
     }
+
+    /// <summary>Changer de guerrier, de liste ou de jet fait relire à la carte tout ce qui en dépend.</summary>
+    [Fact]
+    public async Task Tome_ChoiceChanged_RefreshesTheCard()
+    {
+        _roster.LivingWarriors.Add(new TradingWarrior(_karl.Warrior, "Magister", [LesserMagic]));
+        IsWizard();
+        var vm = await OpenWithTomeAsync();
+        var entry = vm.TomeEntries[0];
+        Assert.Equal(("", "", false, false), (entry.Roll, entry.ResultText, entry.HasResolvedSpell, entry.ShowLists));
+        var log = new PropertyChangedLog(entry);
+        string[] shown = [nameof(entry.SelectedUser), nameof(entry.SelectedList), nameof(entry.ShowLists), nameof(entry.ListName), nameof(entry.ResolvedSpell),
+            nameof(entry.HasResolvedSpell), nameof(entry.ResultText), nameof(entry.IsDuplicate), nameof(entry.DuplicateText)];
+
+        vm.SelectTomeUserCommand.Execute(entry.Users[1]);
+        Assert.All(shown, name => Assert.True(log.Raised(name), name));
+        Assert.Equal(("Nécromancie", true, 2), (entry.ListName, entry.ShowLists, entry.Lists.Count));
+
+        log.Clear();
+        vm.SelectTomeListCommand.Execute(entry.Lists[1]);
+        Assert.All(shown, name => Assert.True(log.Raised(name), name));
+
+        entry.Roll = "1";
+        Assert.True(entry.HasResolvedSpell);
+        Assert.Equal("", entry.DuplicateText);
+    }
 }

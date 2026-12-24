@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Rules;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame;
@@ -15,6 +16,14 @@ public sealed class WarbandDraft
     public int Wyrdstone { get; set; }
 
     public List<WarriorDraft> Warriors { get; } = new();
+
+    /// <summary>Exemplaires consommés pendant la partie, par ligne d'équipement portée (WarriorEquipment.Id) : pris au début, utilisés en
+    /// bataille ou perdus hors de combat. Déjà retirés de <see cref="Warriors"/> ; la fiche en mémoire, elle, les compte jusqu'à
+    /// l'écriture.</summary>
+    public Dictionary<int, int> ConsumedCopies { get; } = new();
+
+    /// <summary>Exemplaires de cette ligne portée qui n'ont pas été consommés.</summary>
+    public int CopiesLeft(WarriorEquipment line) => Math.Max(0, line.Quantity - ConsumedCopies.GetValueOrDefault(line.Id));
 
     /// <summary>Remplace le guerrier <paramref name="warriorId"/> par sa copie modifiée ; un guerrier absent du brouillon
     /// (décision devenue sans objet) est ignoré.</summary>

@@ -18,7 +18,8 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 /// <summary>Groupe Résultat de la Fin de partie : vainqueur et scénario (StepKind.Result, vainqueur partagé en partie
 /// connectée), récompenses du scénario (StepKind.ScenarioRewards), objets à usage unique (StepKind.SingleUse).
 ///
-/// Contribue au brouillon : or et pierre magique du scénario au stade AfterInjuries ; objets du scénario dans la réserve
+/// Contribue au brouillon : or et pierre magique du scénario, objets consommés pendant la partie au stade
+/// AfterInjuries ; objets du scénario dans la réserve
 /// au stade BeforeSales, après les trouvailles d'Exploration et avant les objets rares (la saisie d'« Une Poignée d'Or »,
 /// qui lit la réserve d'AfterExploration, reste limitée au stock d'avant la bataille). Écrit à Terminer les récompenses
 /// du scénario, les objets à usage unique et la fin de la partie.</summary>
@@ -81,7 +82,8 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
             foreach (var pick in ScenarioRewardItems)
                 draft.Reserve.Add(pick.Item, pick.MaterialRule, 1, ReserveLineOrigin.Scenario);
         }),
-        new DelegateDraftContributor(DraftStage.Final, ContributeSingleUse),
+        new DelegateDraftContributor(DraftStage.AfterInjuries, ContributeConsumedItems),
+        new DelegateDraftContributor(DraftStage.Final, ContributeConsequences),
     ];
 
     public override IEnumerable<SaveStep> SaveSteps =>
@@ -429,9 +431,9 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         entry.Roll = Enumerable.Range(0, entry.DiceCount).Sum(_ => Random.Shared.Next(1, entry.DiceSides + 1)).ToString();
 
     /// <summary>Comme SingleUseService : un exemplaire retiré de l'équipement porté par objet pris avant la bataille, utilisé
-    /// pendant ou perdu hors de combat, puis les caractéristiques changées par les conséquences tirées. Les objets pris dans
-    /// la réserve en sont déjà sortis (instantané d'ouverture) ; dépendance et règle gagnée ne sont pas dans le brouillon.</summary>
-    private void ContributeSingleUse(WarbandDraft draft)
+    /// pendant ou perdu hors de combat, avant que les étapes suivantes ne le rendent, le vendent ou le déplacent. Les objets
+    /// pris dans la réserve en sont déjà sortis (instantané d'ouverture).</summary>
+    private void ContributeConsumedItems(WarbandDraft draft)
     {
         var carriers = _roster.ActiveWarriors
             .SelectMany(w => w.Equipment.Where(e => e.Id > 0).Select(e => (Warrior: w, Carried: e)))
@@ -443,8 +445,15 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         {
             if (id is not { } carriedId) continue;
             if (!carriers.TryGetValue(carriedId, out var x)) continue;
+            draft.ConsumedCopies[carriedId] = draft.ConsumedCopies.GetValueOrDefault(carriedId) + 1;
             draft.UpdateWarrior(x.Warrior.Id, w => w.WithoutOne(x.Carried.Item.Id, x.Carried.MaterialRule?.Id));
         }
+    }
+
+    /// <summary>Caractéristiques changées par les conséquences tirées ; dépendance et règle gagnée ne sont pas dans le
+    /// brouillon.</summary>
+    private void ContributeConsequences(WarbandDraft draft)
+    {
         foreach (var roll in AfterBattleRolls)
         {
             if (roll.Outcome is { Kind: AfterBattleOutcomeKind.CharacteristicChange, Field: { } field, Delta: { } delta })

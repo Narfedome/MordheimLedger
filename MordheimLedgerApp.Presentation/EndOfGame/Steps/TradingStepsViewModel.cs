@@ -88,9 +88,9 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
     [
         new(SaveStepName.RareItemSearch, c => ApplyRareItemSearchAsync(c.Sentences)),
         new(SaveStepName.TomeOfMagic, c => ApplyTomeOfMagicAsync(c.Sentences)),
-        new(SaveStepName.EquipmentTrading, c => ApplyEquipmentTradingAsync(c.Sentences)),
+        new(SaveStepName.EquipmentTrading, ApplyEquipmentTradingAsync),
         new(SaveStepName.HaggleSavings, ApplyHaggleSavingsAsync),
-        new(SaveStepName.EquipmentReallocation, c => ApplyEquipmentReallocationAsync(c.Sentences)),
+        new(SaveStepName.EquipmentReallocation, ApplyEquipmentReallocationAsync),
     ];
 
     public override bool CanGoNext(StepKind kind) => kind switch

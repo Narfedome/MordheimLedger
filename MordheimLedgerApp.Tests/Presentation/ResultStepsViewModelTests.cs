@@ -694,7 +694,12 @@ public class ResultStepsViewModelTests
         Assert.Equal(4, final[klaus.Id].Profile.Strength);
         Assert.Empty(final[otto.Id].Equipment);
         Assert.Equal(CharacteristicProfile.Of(otto), final[otto.Id].Profile);
-        Assert.Equal(4, _session.Draft(DraftStage.AfterRecruitment).Warriors[0].Equipment.Count);
+        Assert.Equal(4, _session.Draft(DraftStage.Opening).Warriors[0].Equipment.Count);
+        // Consommés avant tout renvoi, vente ou renfort ; les conséquences viennent en dernier.
+        var afterInjuries = _session.Draft(DraftStage.AfterInjuries);
+        Assert.Equal([(Herbs.Id, (int?)null, 1), (Sword.Id, null, 1)], afterInjuries.Warriors[0].Equipment);
+        Assert.Equal(3, afterInjuries.Warriors[0].Profile.Strength);
+        Assert.Equal([(10, 1), (11, 1), (12, 1), (14, 1)], afterInjuries.ConsumedCopies.Select(c => (c.Key, c.Value)).Order());
     }
 
     [Fact]

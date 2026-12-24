@@ -19,12 +19,13 @@ public sealed partial class RecruitmentStepsViewModel
     [RelayCommand]
     private void DecrementDismiss(WarriorOutcomeRow row) => row.DismissCount = Math.Max(0, row.DismissCount - 1);
 
-    /// <summary>Ce que les renvoyés rendent à la réserve ; un dépouillé n'a plus rien.</summary>
-    private IEnumerable<ReserveInflow> PendingDismissedEquipment() => _rows.Where(r => r.EffectiveDismissCount > 0 && !r.LosesAllEquipment)
-        .SelectMany(r => r.Warrior.Equipment.Select(e => new ReserveInflow(e.Item, e.MaterialRule, e.Quantity * r.EffectiveDismissCount, e.FoundValueOverride)));
+    /// <summary>Ce que les renvoyés rendent à la réserve, sans ce que la partie a consommé ; un dépouillé n'a plus rien.</summary>
+    private IEnumerable<ReserveInflow> PendingDismissedEquipment(WarbandDraft draft) => _rows.Where(r => r.EffectiveDismissCount > 0 && !r.LosesAllEquipment)
+        .SelectMany(r => r.Warrior.Equipment.Where(e => draft.CopiesLeft(e) > 0)
+            .Select(e => new ReserveInflow(e.Item, e.MaterialRule, draft.CopiesLeft(e) * r.EffectiveDismissCount, e.FoundValueOverride)));
 
     /// <summary>« Équipement récupéré », une puce par objet et matériau.</summary>
-    public IEnumerable<DismissedEquipmentChip> RecoveredDismissedEquipmentChips => PendingDismissedEquipment()
+    public IEnumerable<DismissedEquipmentChip> RecoveredDismissedEquipmentChips => PendingDismissedEquipment(Session.Draft(DraftStage.AfterExploration))
         .GroupBy(e => (e.Item.Id, MaterialRuleId: e.MaterialRule?.Id))
         .Select(g => new DismissedEquipmentChip(g.First().Item, g.First().MaterialRule, g.Sum(e => e.Quantity)));
 
@@ -35,7 +36,7 @@ public sealed partial class RecruitmentStepsViewModel
     /// les achats du groupe Commerce.</summary>
     public IDraftContributor DismissalContributor => new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
     {
-        foreach (var inflow in PendingDismissedEquipment())
+        foreach (var inflow in PendingDismissedEquipment(draft))
             draft.Reserve.Add(inflow, ReserveLineOrigin.Dismissal);
     });
 

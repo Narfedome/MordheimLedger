@@ -364,7 +364,8 @@ public partial class EndOfGameSaveTests
     /// réserve. Avec <c>actingLeaderTypeOfficialId</c>, ce chef est un successeur de ce type.</summary>
     private sealed record FullGame(EndOfGameSession Session, IReadOnlyList<WarriorOutcomeRow> Rows, InjuryStepsViewModel Injuries,
         AdvanceStepsViewModel Advances, ExplorationStepsViewModel Exploration, MercenaryStepsViewModel Mercenaries, TradingStepsViewModel Trading,
-        ResultStepsViewModel Result, RecruitmentStepsViewModel Recruitment, FakeRecruitmentRoster RecruitmentRoster, FakeInjuryRoster InjuryRoster)
+        ResultStepsViewModel Result, RecruitmentStepsViewModel Recruitment, FakeRecruitmentRoster RecruitmentRoster, FakeInjuryRoster InjuryRoster,
+        FakeResultRoster ResultRoster)
     {
         public WarriorOutcomeRow Row(string name) => Rows.Single(r => r.Warrior.Name == name);
     }
@@ -433,14 +434,14 @@ public partial class EndOfGameSaveTests
             archetypes), recruitmentRoster, trading.RecruitedWith);
         var resultRoster = new FakeResultRoster();
         resultRoster.Warriors.AddRange(warriors);
-        result.Load(warband, new ResultCatalog(equipment, [], []), resultRoster);
+        result.Load(warband, new ResultCatalog(equipment, [], await fixture.Warbands.GetGameItemUsesAsync(warband.Id)), resultRoster);
         exploration.Load(warband, rows, new ExplorationCatalog(await fixture.Library.GetExplorationResultsAsync(Language),
             equipment.Where(e => e.OfficialId is not null).ToDictionary(e => e.OfficialId!), new Dictionary<string, SpecialRule>(),
             archetypes.Where(a => a.OfficialId is not null).ToDictionary(a => a.OfficialId!), new Dictionary<string, string>(),
             SampleWarband.WarbandOfficialId, equipment, (_, _) => Task.FromResult<WarriorArchetype?>(null)),
             new FakeExplorationRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) });
         trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, equipment, []), new FakeTradingRoster(), recruitment);
-        return new FullGame(session, rows, injuries, advances, exploration, mercenaries, trading, result, recruitment, recruitmentRoster, injuryRoster);
+        return new FullGame(session, rows, injuries, advances, exploration, mercenaries, trading, result, recruitment, recruitmentRoster, injuryRoster, resultRoster);
     }
 
     private async Task<TradingSaved> FinishAsync(FullGame game)

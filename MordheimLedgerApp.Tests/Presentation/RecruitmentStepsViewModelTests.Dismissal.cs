@@ -129,6 +129,27 @@ public partial class RecruitmentStepsViewModelTests
         Assert.Equal(canBeReinforced, vm.HasExistingHenchmanGroups);
     }
 
+    /// <summary>L'épée des Lanciers s'est perdue dans la bataille, coché après le renvoi : les puces se relisent sans elle.</summary>
+    [Fact]
+    public void Dismissed_ConsumedItem_ChipsReadAgain()
+    {
+        var vm = Open();
+        var lost = false;
+        _session.Register(new DelegateDraftContributor(DraftStage.AfterInjuries, draft =>
+        {
+            if (lost) draft.ConsumedCopies[21] = 1;
+        }));
+        vm.IncrementDismissCommand.Execute(_spearmen);
+        Assert.Equal(["Épée", "Dague"], vm.RecoveredDismissedEquipmentChips.Select(c => c.Name));
+        var log = new PropertyChangedLog(vm);
+
+        lost = true;
+        _session.NotifyDecisionsChanged();
+
+        Assert.True(log.Raised(nameof(vm.RecoveredDismissedEquipmentChips)));
+        Assert.Equal(["Dague"], vm.RecoveredDismissedEquipmentChips.Select(c => c.Name));
+    }
+
     /// <summary>Un des trois Lanciers est devenu Héros : il en reste deux à renvoyer, et le promu garde sa place dans la bande.</summary>
     [Fact]
     public async Task Dismissed_GroupWithAPromotedFigure()

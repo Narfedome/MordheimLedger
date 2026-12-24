@@ -2,7 +2,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using MordheimLedgerApp.Components;
 using MordheimLedgerApp.Components.Dialogs;
 using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
@@ -11,7 +10,6 @@ using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 
-using MordheimLedgerApp.Features.Warbands;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
@@ -65,7 +63,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private readonly IDetailDialogService _detailDialogs;
     private readonly ILibraryReader _libraryService;
     private readonly IWarbandService _warbandService;
-    private readonly IHiredSwordPickerService _hiredSwordPicker;
     private readonly IEquipmentPickerService _equipmentPicker;
     private int _warbandArchetypeId;
 
@@ -205,7 +202,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         Trading.RefreshTreasury();
         // Règlement « Une Poignée d'Or » (or, saisie, duel) : dépend du solde et de la réserve.
         Mercenaries.RefreshTreasury();
-        OnPropertyChanged(nameof(EndOfGameTreasuryRemaining));
         OnPropertyChanged(nameof(IsTreasuryBlocked));
         Exploration.RefreshTreasury();
         OnPropertyChanged(nameof(RecruitmentTreasuryDisplay));
@@ -523,7 +519,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private readonly LobbySession _lobby;
 
     public EndOfGamePageViewModel(IDetailDialogService detailDialogs, ILibraryReader libraryService,
-        IHiredSwordPickerService hiredSwordPicker, IEquipmentPickerService equipmentPicker,
+        IEquipmentPickerService equipmentPicker,
         IWarbandService warbandService, IMutationPickerService mutationPicker,
         LobbySession lobby, PostBattleServices services, IEndOfGameDialogs dialogs, LoadingService loading)
     {
@@ -534,7 +530,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         _services = services;
         _detailDialogs = detailDialogs;
         _libraryService = libraryService;
-        _hiredSwordPicker = hiredSwordPicker;
         _equipmentPicker = equipmentPicker;
         _warbandService = warbandService;
         _mutationPicker = mutationPicker;

@@ -1,6 +1,5 @@
 ﻿using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Services;
 

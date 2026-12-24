@@ -89,23 +89,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// conditionnée ne s'applique alors, seule la branche générique.</summary>
     private string _warbandArchetypeOfficialId = string.Empty;
 
-    /// <summary>Snapshot of Warband.WyrdstoneShards at dialog-open time (the wizard never writes to the
-    /// real Warband mid-dialog) - drives whether the Wyrdstone Sale step even appears (Steps) and bounds
-    /// ShardsToSell. Never live-updated mid-wizard: only WarbandDetailViewModel.EndOfGame writes to the
-    /// real Warband, at Save.</summary>
-    private int _currentWyrdstoneShards;
-
-    /// <summary>Id officiel -> EquipmentItem dans la langue courante, pour les objets que la table
-    /// d'Exploration désigne par id (ExplorationOutcome.EquipmentItemOfficialId et consorts). L'item entier
-    /// (pas juste son nom) permet d'afficher un vrai ChipView tapable (icône de catégorie + popup détail).
-    /// Une entrée sans OfficialId (créée par l'utilisateur) n'y figure pas - jamais citée par le seed.</summary>
-    private IReadOnlyDictionary<string, EquipmentItem> _equipmentItemsByOfficialId = new Dictionary<string, EquipmentItem>();
-
-    /// <summary>Même idée que _equipmentItemsByOfficialId, pour les règles spéciales : matériau d'un objet
-    /// trouvé (ExplorationOutcome.MaterialRuleOfficialId, ex. "Ornate Weapon" -> "Épée (O)"), bénédiction,
-    /// Une Poignée d'Or (voir OfficialIds).</summary>
-    private IReadOnlyDictionary<string, SpecialRule> _specialRulesByOfficialId = new Dictionary<string, SpecialRule>();
-
     /// <summary>Catalogue d'équipement dans la langue courante, conservé entre InitializeAsync (où il est
     /// chargé) et Finish (où ApplyRareItemSearchAsync le consomme).</summary>
     private List<EquipmentItem> _localizedEquipmentCatalog = new();
@@ -165,7 +148,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // saisies faites sur d'autres étapes (Blessures, Exploration...) - les relire à chaque changement
         // d'étape plutôt que de compter sur une notification par saisie.
         NotifyTreasuryChanged();
-        NotifyWyrdstoneFoundThisGameChanged();
+        Exploration.RefreshWyrdstoneSale();
         SyncPostInjuryDeaths();
         NotifyRosterChanged();
         if (Current.Kind == StepKind.InjuryRecap) Injuries.RefreshInjuryRecap();
@@ -213,12 +196,11 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// ci-dessous) à zéro, jamais un solde partiel isolé.</summary>
     public int EndOfGameTreasuryRemaining => _session.Draft(DraftStage.Final).Treasury;
 
-    /// <summary>Postes de la page jusqu'à l'Exploration (vente de pierres, objets rares ; l'or trouvé et le prisonnier
-    /// équipé viennent d'ExplorationStepsViewModel), contribués au stade AfterExploration : l'or disponible pour « Une
-    /// Poignée d'Or » (MercenaryStepsViewModel) les compte.</summary>
+    /// <summary>Poste de la page jusqu'à l'Exploration (objets rares ; l'or trouvé, la vente de pierres et le prisonnier
+    /// équipé viennent d'ExplorationStepsViewModel), contribué au stade AfterExploration : l'or disponible pour « Une
+    /// Poignée d'Or » (MercenaryStepsViewModel) le compte.</summary>
     private PostBattleTreasuryInput WithExplorationTreasury(PostBattleTreasuryInput input) => input with
     {
-        TreasuryWithGains = input.TreasuryWithGains + WyrdstoneSaleValue,
         RareItemsCost = RareItemPurchaseTotalCost,
     };
 
@@ -319,12 +301,12 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // déjà quitté cette position au moment où le palier apparaît, aucun décalage rétroactif possible.
             steps.AddRange(AllOutcomeRows.Where(r => r.HasExplorationMilestone).Select(r => new WizardStep(StepKind.Advance, r, IsExplorationAdvance: true)));
             // Vente de pierre magique (séquence livre, étape 4) : rien à vendre si le stock est vide, en
-            // comptant l'ancien stock ET ce que CETTE partie vient de trouver (voir MaxShardsToSell) -
+            // comptant l'ancien stock ET ce que CETTE partie vient de trouver (voir ExplorationStepsViewModel.MaxShardsToSell) -
             // même principe que HiredSwords ci-dessous (étape entièrement absente plutôt que montrée
             // vide). Disponibilité des Vétérans (étape 5) : toujours présente, un jet a lieu à CHAQUE Fin
             // de Partie que la bande ait ou non l'intention d'embaucher (voir Warband.
             // AvailableVeteranExperience) - même statut "toujours là" qu'Expérience/Prisonniers.
-            if (MaxShardsToSell > 0) steps.Add(new(StepKind.WyrdstoneSale));
+            if (Exploration.MaxShardsToSell > 0) steps.Add(new(StepKind.WyrdstoneSale));
             steps.Add(new(StepKind.AvailableVeterans));
             // Objets rares (étape 6) : absente sans Héros éligible (survivant, pas Hors de combat cette
             // partie - "Warriors taken out of action during the last battle may not look for rare
@@ -557,7 +539,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// DramatisPersonae), Sick included, Dead/Retired excluded - même ensemble que
     /// WarbandDetailViewModel.AllActiveWarriorRows (voir sa doc), nécessaire ici uniquement pour
     /// retrouver "le chef" pour quelques bonus étroits d'Exploration/Prisonniers (voir
-    /// ApplyExplorationOutcomeAsync, captifs du groupe Blessures), qu'il participe ou non à CETTE bataille.
+    /// LeaderExperience du groupe Exploration, captifs du groupe Blessures), qu'il participe ou non à CETTE bataille.
     /// Instantané figé pris une fois dans InitializeAsync, même raisonnement que tous les autres
     /// instantanés pré-bataille de ce ViewModel (_session.Opening etc.) - jamais rechargé en cours de
     /// wizard.</summary>
@@ -670,10 +652,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
 
             _warbandArchetypeId = Warband.WarbandArchetypeId;
             _warbandArchetypeOfficialId = warbandArchetype.OfficialId ?? string.Empty;
-            _currentWyrdstoneShards = Warband.WyrdstoneShards;
-            _equipmentItemsByOfficialId = equipmentItemsByOfficialId;
             _warriorArchetypesByOfficialId = warriorArchetypesByOfficialId;
-            _specialRulesByOfficialId = specialRulesByOfficialId;
             _session = StartSession(data.Opening);
             _ownedEquipmentItemIds = ownedEquipmentItemIds;
             _cooldownDramatisPersonaIds = cooldownDramatisPersonaIds;
@@ -1131,11 +1110,11 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         List<SaveStep> steps =
         [
             Result.SaveSteps.Single(s => s.Name == SaveStepName.ScenarioRewards),
-            new(SaveStepName.ExplorationOutcome, c => ApplyExplorationOutcomeAsync(c.Sentences)),
+            Exploration.SaveSteps.Single(s => s.Name == SaveStepName.ExplorationOutcome),
             // Blessures (la progression de chaque guerrier passe juste avant les siennes, AdvanceStepsViewModel.ApplyProgressionAsync)
             // et captifs.
             .. Injuries.SaveSteps.Where(s => s.Name is SaveStepName.WarriorOutcomes or SaveStepName.CapturedEnemies),
-            new(SaveStepName.WyrdstoneSale, c => ApplyWyrdstoneSaleAsync(c.Sentences)),
+            Exploration.SaveSteps.Single(s => s.Name == SaveStepName.WyrdstoneSale),
             new(SaveStepName.AvailableVeterans, c =>
             {
                 ApplyAvailableVeterans(c.Sentences);

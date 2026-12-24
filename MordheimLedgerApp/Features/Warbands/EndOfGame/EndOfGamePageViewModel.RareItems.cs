@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -190,13 +191,13 @@ public partial class EndOfGamePageViewModel
     /// Nicodemus, même principe que HasHiredSwordUpkeep).</summary>
     public bool HasWyrdstoneCostEntries => RareItemsWithResults.Any(e => e.HasWyrdstoneCost);
 
-    /// <summary>Stock déjà connu à ce stade du wizard : l'ancien stock MOINS ce que le joueur a choisi de
-    /// vendre à l'étape Vente de pierres magiques (ShardsToSell/MaxShardsToSell, voir PostBattle.cs) -
-    /// cette étape se déroule AVANT celle-ci dans l'ordre du wizard (Steps), son choix est donc déjà
-    /// définitif. Même limite que TreasuryWithGains/HiredSwordTreasuryAfter : ne tient pas compte
+    /// <summary>Stock déjà connu à ce stade du wizard : celui du brouillon après l'Exploration, pierres trouvées
+    /// comprises et vente déduite (ExplorationStepsViewModel) - cette étape se déroule APRÈS la vente dans
+    /// l'ordre du wizard (Steps), son choix est donc déjà définitif. Même limite que
+    /// TreasuryWithGains/HiredSwordTreasuryAfter : ne tient pas compte
     /// d'une dépense concurrente dans une AUTRE étape (ex. Francs-Tireurs, qui ne consomme de toute façon
     /// jamais de pierres magiques) - pas un problème ici puisque cette étape est la seule à en dépenser.</summary>
-    private int RareItemBaselineWyrdstoneShards => MaxShardsToSell - ShardsToSell;
+    private int RareItemBaselineWyrdstoneShards => _session.Draft(DraftStage.AfterExploration).Wyrdstone;
 
     /// <summary>Sum of EffectiveWyrdstoneCostForShards for every recruited Wyrdstone-fee character (en
     /// pratique, au plus un seul Héros peut réellement recruter Nicodemus dans une même Fin de Partie -

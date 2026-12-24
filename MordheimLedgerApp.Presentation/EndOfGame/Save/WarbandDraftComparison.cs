@@ -3,7 +3,7 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Save;
 /// <summary>Écarts entre le brouillon final et la bande relue en base après Terminer : le garde-fou qui fait échouer un
 /// test dès que la projection et l'écriture divergent. Compare la trésorerie, la pierre magique, la réserve par objet,
 /// matériau et valeur trouvée (l'écriture fusionne les lignes identiques, les identifiants changent), et chaque guerrier
-/// par son id (un promu, par son type et son nom) : statut, XP, effectif, profil, blessures, compétences et sorts (comme
+/// par son id (un guerrier créé pendant la Fin de partie, par son type et son nom) : statut, XP, effectif, profil, blessures, compétences et sorts (comme
 /// ensembles), réduction de difficulté de chaque sort, équipement porté par objet et matériau.</summary>
 public static class WarbandDraftComparison
 {
@@ -32,9 +32,9 @@ public static class WarbandDraftComparison
                 differences.AddRange(WarriorDifferences(warrior, inBase).Select(d => $"Guerrier {warrior.WarriorId}, {d}"));
         }
 
-        // Promus : créés en base à l'enregistrement, ils n'ont dans le brouillon qu'un id provisoire négatif. Appariés aux
-        // guerriers que la base a en plus par type et nom (CreationKey), quel que soit l'ordre des promotions ; deux promus
-        // de même type et même nom, dans l'ordre de création.
+        // Promus et guerriers gagnés à l'Exploration : créés en base à l'enregistrement, ils n'ont dans le brouillon qu'un id
+        // provisoire négatif. Appariés aux guerriers que la base a en plus par type et nom (CreationKey), quel que soit
+        // l'ordre des promotions ; deux promus de même type et même nom, dans l'ordre de création.
         var created = savedWarriors.Values.OrderBy(w => w.WarriorId).GroupBy(w => w.CreationKey)
             .ToDictionary(g => g.Key, g => new Queue<WarriorDraft>(g));
         foreach (var promoted in final.Warriors.Where(w => w.WarriorId < 0).OrderByDescending(w => w.WarriorId))

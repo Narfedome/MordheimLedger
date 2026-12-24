@@ -62,10 +62,10 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <Border Style="{StaticResource SectionCardBorderStyle}" IsVisible="{Binding HasWyrdstoneSaleRecap}">
+                <Border Style="{StaticResource SectionCardBorderStyle}" IsVisible="{Binding Exploration.HasWyrdstoneSale}">
                     <VerticalStackLayout Spacing="2">
                         <Label Text="{loc:Loc EndOfGameRecapWyrdstoneHeading}" FontSize="12" FontAttributes="Bold" TextColor="{DynamicResource AppTextMuted}"/>
-                        <Label Text="{Binding WyrdstoneSaleValueDisplay}" FontSize="13"/>
+                        <Label Text="{Binding Exploration.WyrdstoneSaleValueDisplay}" FontSize="13"/>
                     </VerticalStackLayout>
                 </Border>
 

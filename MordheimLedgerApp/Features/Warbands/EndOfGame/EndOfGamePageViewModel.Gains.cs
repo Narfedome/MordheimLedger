@@ -11,11 +11,11 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 ///   rares achetés (RarePurchaseGains), chacun avec son origine. Versés dans la réserve par _session.Draft
 ///   (EndOfGamePageViewModel.Reserve.cs), la seule source de vérité de la réserve, créés en base une seule fois à
 ///   Terminer (ReserveSaveStep).
-/// - **Or** : l'or trouvé est contribué au stade AfterExploration par ExplorationStepsViewModel, la
-///   vente de pierres par la page (WithExplorationTreasury), l'or du scénario par ResultStepsViewModel au stade
+/// - **Or** : l'or trouvé et la vente de pierres sont contribués au stade AfterExploration par
+///   ExplorationStepsViewModel, l'or du scénario par ResultStepsViewModel au stade
 ///   AfterInjuries.
-/// - **Pierres magiques** : FoundThisGameWyrdstoneShards (EndOfGamePageViewModel.PostBattle.cs), déjà
-///   central - Exploration + scénario.
+/// - **Pierres magiques** : ExplorationStepsViewModel.FoundThisGameWyrdstoneShards, déjà central - Exploration +
+///   scénario.
 /// - **XP** : une seule saisie par guerrier, WarriorOutcomeRow.ExperienceGained (étape Expérience -
 ///   survie, victoire, scénario...), à part l'XP propre à l'Exploration et aux blessures qui a ses règles.</summary>
 public partial class EndOfGamePageViewModel

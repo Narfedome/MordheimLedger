@@ -2,6 +2,7 @@ using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
+using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
@@ -19,6 +20,8 @@ public class ExplorationStepsViewModelTests
     private readonly FakeEndOfGameDialogs _dialogs = new();
     private readonly FakeExplorationRoster _roster = new();
     private EndOfGameSession _session = null!;
+    private readonly IExplorationRewardService _rewards = CallRecorder<IExplorationRewardService>.Create().Service;
+    private readonly IPostBattleSequenceService _sequence = CallRecorder<IPostBattleSequenceService>.Create().Service;
 
     private static ILocalizer Loc => AppText.Instance;
 
@@ -47,7 +50,7 @@ public class ExplorationStepsViewModelTests
         {
             Warriors = rows.Select(r => WarriorDraft.From(r.Warrior)).ToList(),
         });
-        var vm = new ExplorationStepsViewModel(_session, Loc, _dialogs);
+        var vm = new ExplorationStepsViewModel(_session, Loc, _dialogs, _rewards, _sequence);
         vm.Load(_warband, rows, new ExplorationCatalog(results ?? [], _items, _rules, new Dictionary<string, WarriorArchetype>(),
             new Dictionary<string, string> { ["warband.undead"] = "Morts-Vivants" }, warbandOfficialId, [],
             (_, _) => Task.FromResult<WarriorArchetype?>(null)), _roster);
@@ -1607,5 +1610,171 @@ public class ExplorationStepsViewModelTests
         var draft = _session.Draft(DraftStage.AfterExploration);
         Assert.Equal(100, draft.TreasuryInput.TreasuryWithGains);
         Assert.Equal(1 + 2, draft.Wyrdstone);
+    }
+
+    // --- Vente de pierre magique (StepKind.WyrdstoneSale) -------------------------------------------------------------
+
+    private static void Sell(ExplorationStepsViewModel vm, int shards)
+    {
+        for (var i = 0; i < shards; i++) vm.IncrementShardsToSellCommand.Execute(null);
+    }
+
+    /// <summary>Barème du livre (p. 134) : or d'une vente selon les pierres vendues et l'effectif, par tranche.</summary>
+    [Theory]
+    [InlineData(3, 1, 45, 1)]
+    [InlineData(4, 1, 40, 2)]
+    [InlineData(6, 2, 55, 2)]
+    [InlineData(7, 2, 50, 3)]
+    [InlineData(9, 3, 65, 3)]
+    [InlineData(10, 3, 60, 4)]
+    [InlineData(12, 5, 80, 4)]
+    [InlineData(13, 5, 70, 5)]
+    [InlineData(15, 7, 100, 5)]
+    [InlineData(16, 7, 90, 6)]
+    [InlineData(20, 9, 100, 6)]
+    public void WyrdstoneSale_TableByWarbandSize(int warbandSize, int shards, int gold, int highlightedColumn)
+    {
+        _warband.WyrdstoneShards = 9;
+        var group = Henchmen();
+        group.HeadCount = warbandSize - 1;
+        // Un Franc-Tireur ne compte pas dans l'effectif de la vente.
+        var hiredSword = new Warrior { Id = 50, Name = "Grom", HiredSwordId = 4 };
+        var vm = Open([Row(Hero(21, "Hans")), Row(group), Row(hiredSword)]);
+
+        Sell(vm, shards);
+
+        Assert.Equal((shards, gold), (vm.ShardsToSell, vm.WyrdstoneSaleValue));
+        Assert.Equal(string.Format(Loc["EndOfGameWyrdstoneSaleValueFormat"], shards, gold), vm.WyrdstoneSaleValueDisplay);
+        Assert.Equal(["1", "2", "3", "4", "5", "6", "7", "8+"], vm.WyrdstoneSaleTableRows.Select(r => r.ShardsLabel));
+        var highlighted = vm.WyrdstoneSaleTableRows.Single(r => r.HighlightedBucketNumber != 0);
+        Assert.Equal((shards >= 8 ? "8+" : shards.ToString(), highlightedColumn), (highlighted.ShardsLabel, highlighted.HighlightedBucketNumber));
+    }
+
+    /// <summary>Trois pierres choisies, puis l'Exploration refaite n'en trouve plus assez : la vente se limite au stock, sans
+    /// oublier le choix, qui revient avec le stock.</summary>
+    [Fact]
+    public void WyrdstoneSale_StockDrops_BoundedWithoutForgettingTheChoice()
+    {
+        _warband.WyrdstoneShards = 0;
+        var vm = Open(TwoHeroes());
+        vm.PrepareRollStep();
+        Roll(vm, 6, 6);
+        Roll(vm, 6, 5);
+        Assert.Equal(2, vm.MaxShardsToSell);
+        Sell(vm, 3);
+        Assert.Equal((2, 60), (vm.ShardsToSell, vm.WyrdstoneSaleValue));
+
+        Roll(vm, 1, 2);
+        Assert.Equal((1, 1, 45), (vm.MaxShardsToSell, vm.ShardsToSell, vm.WyrdstoneSaleValue));
+        Assert.Equal(1, vm.WyrdstoneSaleTableRows.Single(r => r.ShardsLabel == "1").HighlightedBucketNumber);
+
+        vm.ExplorationDice[0].ManualRoll = "";
+        Assert.Equal((0, 0, 0), (vm.MaxShardsToSell, vm.ShardsToSell, vm.WyrdstoneSaleValue));
+        Assert.All(vm.WyrdstoneSaleTableRows, r => Assert.Equal(0, r.HighlightedBucketNumber));
+
+        Roll(vm, 6, 5);
+        Assert.Equal((2, 60), (vm.ShardsToSell, vm.WyrdstoneSaleValue));
+    }
+
+    [Fact]
+    public void WyrdstoneSale_GoldAndShards_ReachDraftAfterExploration()
+    {
+        _warband.WyrdstoneShards = 3;
+        var vm = Open(TwoHeroes());
+        Sell(vm, 2);
+
+        Assert.Equal(3, _session.Draft(DraftStage.AfterExperience).Wyrdstone);
+        var draft = _session.Draft(DraftStage.AfterExploration);
+        Assert.Equal((160, 1), (draft.Treasury, draft.Wyrdstone));
+    }
+
+    private static readonly string[] SaleProperties =
+    [
+        nameof(ExplorationStepsViewModel.ShardsToSell), nameof(ExplorationStepsViewModel.MaxShardsToSell),
+        nameof(ExplorationStepsViewModel.FoundThisGameWyrdstoneShards), nameof(ExplorationStepsViewModel.HasFoundThisGameWyrdstone),
+        nameof(ExplorationStepsViewModel.FoundThisGameWyrdstoneDisplay), nameof(ExplorationStepsViewModel.HasWyrdstoneSale),
+        nameof(ExplorationStepsViewModel.WyrdstoneSaleValue), nameof(ExplorationStepsViewModel.WyrdstoneSaleValueDisplay),
+        nameof(ExplorationStepsViewModel.WyrdstoneSaleTableRows),
+    ];
+
+    /// <summary>La vue de la vente est mise en cache : elle se relit quand l'Exploration change, quand la page signale un
+    /// changement d'effectif ou de scénario, et quand le joueur change son choix, que le solde de la page suit.</summary>
+    [Fact]
+    public void WyrdstoneSale_ViewRefreshed_WhenStockOrChoiceChanges()
+    {
+        _warband.WyrdstoneShards = 2;
+        var vm = Open(TwoHeroes());
+        vm.PrepareRollStep();
+        var decisions = 0;
+        _session.PropertyChanged += (_, _) => decisions++;
+
+        var notified = Notifications(vm);
+        Roll(vm, 6, 5);
+        Assert.Empty(SaleProperties.Except(notified));
+
+        notified.Clear();
+        vm.RefreshWyrdstoneSale();
+        Assert.Empty(SaleProperties.Except(notified));
+
+        notified.Clear();
+        decisions = 0;
+        vm.IncrementShardsToSellCommand.Execute(null);
+        Assert.Empty(SaleProperties.Except(notified));
+        Assert.True(vm.HasWyrdstoneSale);
+        vm.DecrementShardsToSellCommand.Execute(null);
+        Assert.Equal((0, 2), (vm.ShardsToSell, decisions));
+        Assert.False(vm.HasWyrdstoneSale);
+
+        // Sous zéro et au-delà du stock (2 + 2 pierres) : rien ne change.
+        vm.DecrementShardsToSellCommand.Execute(null);
+        Sell(vm, 5);
+        Assert.Equal((4, 6), (vm.ShardsToSell, decisions));
+    }
+
+    [Fact]
+    public void WyrdstoneSale_StockOrigins_Displayed()
+    {
+        _warband.WyrdstoneShards = 0;
+        var empty = Open(TwoHeroes());
+        Assert.False(empty.HasExistingWyrdstoneStock);
+        Assert.False(empty.HasFoundThisGameWyrdstone);
+
+        _warband.WyrdstoneShards = 4;
+        var vm = Open(TwoHeroes());
+        // Pierres du scénario, contribuées par le groupe Résultat.
+        _session.Register(new DelegateDraftContributor(DraftStage.AfterInjuries, draft => draft.Wyrdstone += 3));
+        vm.PrepareRollStep();
+        Roll(vm, 6, 5);
+
+        Assert.True(vm.HasExistingWyrdstoneStock);
+        Assert.Equal(string.Format(Loc["EndOfGameWyrdstoneExistingStockFormat"], 4), vm.ExistingWyrdstoneStockDisplay);
+        Assert.True(vm.HasFoundThisGameWyrdstone);
+        Assert.Equal(string.Format(Loc["EndOfGameWyrdstoneFoundThisGameFormat"], 5), vm.FoundThisGameWyrdstoneDisplay);
+        Assert.Equal(9, vm.MaxShardsToSell);
+    }
+
+    /// <summary>Jet refait après un Trésor caché : la dernière valeur annoncée à la vue ne compte plus les pierres de l'ancien
+    /// résultat.</summary>
+    [Fact]
+    public void WyrdstoneSale_RerolledTreasure_LastNotifiedStockIsRight()
+    {
+        _roster.IsVictory = true;
+        _warband.WyrdstoneShards = 0;
+        var vm = Rolled(TwoHeroes(), new ExplorationResult
+        {
+            DiceCount = 3,
+            Value = 4,
+            Name = "Trésor caché",
+            RollsIndependently = true,
+            Outcomes = [new ExplorationOutcome { Kind = ExplorationOutcomeKind.Wyrdstone, GoldFormula = "D3" }],
+        }, 4);
+        vm.IndependentOutcomeEntries.Single().AmountRoll = "3";
+        Assert.Equal(3 + 3, vm.MaxShardsToSell);
+        var shown = -1;
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.MaxShardsToSell)) shown = vm.MaxShardsToSell; };
+
+        vm.ExplorationDice[0].ManualRoll = "1";
+
+        Assert.Equal(2, shown);
     }
 }

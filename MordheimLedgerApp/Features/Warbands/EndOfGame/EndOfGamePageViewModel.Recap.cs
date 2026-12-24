@@ -17,10 +17,8 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// Reallocation.cs), retour utilisateur explicite - "on peut si besoin le faire plus tard".</summary>
 public partial class EndOfGamePageViewModel
 {
-    public bool HasWyrdstoneSaleRecap => ShardsToSell > 0;
-
     /// <summary>Butin de l'Exploration (recette Android du 2026-11-05 : pierres magiques et objets trouvés
-    /// absents du récap) - mêmes sources que ce qu'ApplyExplorationOutcomeAsync/ReserveSaveStep écrivent
+    /// absents du récap) - mêmes sources que ce que les écritures du groupe Exploration et ReserveSaveStep écrivent
     /// à Terminer : barème des dés + pierre localisée + lignes Trésor Caché/Bande Massacrée, or du résultat
     /// + de ces lignes, objets de PendingExplorationItems. Le scénario a sa propre section.</summary>
     private int ExplorationLootWyrdstone => Exploration.FoundWyrdstoneShards;
@@ -51,7 +49,7 @@ public partial class EndOfGamePageViewModel
     {
         foreach (var name in new[]
         {
-            nameof(HasExplorationLootRecap), nameof(ExplorationLootRecapLines), nameof(HasWyrdstoneSaleRecap),
+            nameof(HasExplorationLootRecap), nameof(ExplorationLootRecapLines),
             nameof(AvailableVeteransRecapDisplay), nameof(HasRareItemsRecap), nameof(RareItemsRecapLines),
             nameof(HasDramatisPersonaeRecap), nameof(DramatisPersonaeRecapLines), nameof(PairEngagementRecapLines), nameof(HasPairEngagementRecap),
             nameof(HasHiredSwordsRecap), nameof(HiredSwordsRecapLines), nameof(HasDismissedWarriorsRecap),
@@ -92,7 +90,7 @@ public partial class EndOfGamePageViewModel
         || FreeHiredSword is not null;
 
     /// <summary>Franc-Tireur offert par l'Exploration (Une Faveur Rendue) - recruté à Terminer par
-    /// ApplyExplorationOutcomeAsync, absent du récap et de la Valeur projetée jusqu'à la recette du 2026-11-11.</summary>
+    /// ExplorationStepsViewModel, absent du récap et de la Valeur projetée jusqu'à la recette du 2026-11-11.</summary>
     private HiredSword? FreeHiredSword => Exploration.FreeHiredSword;
 
     public IEnumerable<string> HiredSwordsRecapLines
@@ -132,7 +130,7 @@ public partial class EndOfGamePageViewModel
         || Exploration.ExplorationJoinedHeadCount > 0;
 
     /// <summary>Hommes de main gagnés à l'Exploration (Zombies offerts, prisonnier équipé) - absents du récap
-    /// jusqu'au 2026-10-24 alors qu'ApplyExplorationAsync les ajoute bien à l'enregistrement.</summary>
+    /// jusqu'au 2026-10-24 alors que l'écriture de l'Exploration les ajoute bien à l'enregistrement.</summary>
     public IEnumerable<string> ExplorationJoinRecapLines
     {
         get
@@ -197,7 +195,7 @@ public partial class EndOfGamePageViewModel
             foreach (var entry in RareItemsWithResults.Where(e => e.IsRecruited))
                 total += WarbandRatingRules.WarriorContribution(false, 0, 1, null, entry.SelectedCharacter!.RatingBonus);
             // Exploration : un Zombie offert rejoint un groupe existant du même type s'il y en a un (et en prend
-            // l'expérience, voir ApplyExplorationAsync), sinon démarre à l'XP de départ de son archétype ; le
+            // l'expérience, voir ExplorationRewardService), sinon démarre à l'XP de départ de son archétype ; le
             // prisonnier équipé prend celle du groupe qu'il rejoint.
             if (Exploration.ExplorationFreeHenchmanCount > 0 && Exploration.ResolvedFreeHenchman is { } freeHenchman)
             {

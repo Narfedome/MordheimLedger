@@ -115,6 +115,8 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
         var outcomes = Settle(Session.Draft(DraftStage.AfterExploration), amounts);
         var paid = amounts.Where((_, i) => outcomes[i].Payment == PairDebtPayment.Gold).Sum();
         draft.TreasuryInput = WithUpkeep(draft.TreasuryInput) with { FistfulOfCrownsPaid = paid };
+        // Nicodemus : sa solde est un éclat, hors du règlement en or.
+        draft.Wyrdstone -= LivingDramatisPersonaUpkeepEntries.Where(e => e is { WillPay: true, IsWyrdstoneFee: true }).Sum(e => e.UpkeepCost);
         // Lignes d'avant la partie (réserve d'AfterExploration = celle de l'ouverture) : une pile entière par ligne.
         foreach (var line in outcomes.SelectMany(o => o.SeizedLines))
             draft.Reserve.RemoveSource(line.SourceId!.Value);

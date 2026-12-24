@@ -1,10 +1,11 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Presentation.EndOfGame.Save;
+using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Presentation.Text;
@@ -18,13 +19,16 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 /// Grants), lignes à seuils indépendants (partial IndependentOutcomes). La résolution des règles (quelle Outcome
 /// s'applique) vit dans Core.Rules.ExplorationOutcomeResolver, testée ; ce ViewModel ne fait qu'orchestrer les saisies.
 ///
-/// Contribue au stade AfterExploration l'or et la pierre magique trouvés, le coût du prisonnier équipé et l'XP
-/// d'Exploration des Héros (celle d'un promu est contribuée par le groupe Progression, avec sa promotion) ; au stade
+/// Puis la vente de pierre magique (StepKind.WyrdstoneSale - partial WyrdstoneSale).
+///
+/// Contribue au stade AfterExploration l'or et la pierre magique trouvés et leur vente, le coût du prisonnier équipé, les
+/// guerriers gagnés (prisonnier, Hommes de main et Franc-Tireur offerts) et l'XP d'Exploration des Héros (celle d'un promu est contribuée par le groupe Progression, avec sa promotion) ; au stade
 /// BeforeSales les objets trouvés, versés dans la réserve après les sorties d'avant-Exploration (« Céder du matériel »,
-/// paiement en objet) qui ne portent que sur la réserve d'avant la bataille. Les écritures de Terminer restent dans la page
-/// jusqu'à la tranche suivante.</summary>
+/// paiement en objet) qui ne portent que sur la réserve d'avant la bataille. Ses écritures de Terminer sont dans le partial Save.</summary>
 public sealed partial class ExplorationStepsViewModel : StepsViewModel
 {
+    private readonly IExplorationRewardService _rewards;
+    private readonly IPostBattleSequenceService _sequence;
     private Warband? _warband;
     private IReadOnlyList<WarriorOutcomeRow> _rows = [];
     private ExplorationCatalog _catalog = ExplorationCatalog.Empty;
@@ -35,9 +39,12 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     private bool _pendingExplorationBonusDie;
     private bool _hasCatacombReroll;
 
-    public ExplorationStepsViewModel(EndOfGameSession session, ILocalizer loc, IEndOfGameDialogs dialogs)
+    public ExplorationStepsViewModel(EndOfGameSession session, ILocalizer loc, IEndOfGameDialogs dialogs,
+        IExplorationRewardService rewards, IPostBattleSequenceService sequence)
         : base(session, loc, dialogs)
     {
+        _rewards = rewards;
+        _sequence = sequence;
         _afterExploration = new DelegateDraftContributor(DraftStage.AfterExploration, ContributeAfterExploration);
         _reserveItems = new DelegateDraftContributor(DraftStage.BeforeSales, ContributeReserveItems);
     }
@@ -211,7 +218,6 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     {
         OnPropertyChanged(nameof(BaselineWyrdstoneShardsFound));
         OnPropertyChanged(nameof(BaselineWyrdstoneShardsFoundDisplay));
-        OnPropertyChanged(nameof(FoundWyrdstoneShards));
         TriggeredExplorationResult = null;
         ExplorationSubRoll = string.Empty;
         ExplorationSubRollError = null;
@@ -233,6 +239,8 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
         // Lignes d'un Trésor Caché précédent : un jet sans double (ou sans résultat) ne passe pas par
         // SyncIndependentOutcomeEntries, et leur or et leurs pierres resteraient comptés.
         IndependentOutcomeEntries.Clear();
+        OnPropertyChanged(nameof(FoundWyrdstoneShards));
+        RefreshWyrdstoneSale();
         ResetGrants();
         WarbandBranchOptions = new();
         selectedWarbandBranch = null;
@@ -779,6 +787,7 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     {
         if (!string.IsNullOrWhiteSpace(value)) ExplorationAmountError = null;
         OnPropertyChanged(nameof(FoundWyrdstoneShards));
+        RefreshWyrdstoneSale();
     }
 
     [RelayCommand]
@@ -924,12 +933,12 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
         return Require(amountMissing == true || henchmanQuantityMissing, () => ExplorationAmountError = Loc["EndOfGameRollRequired"]);
     }
 
-    // --- Brouillon et enregistrement -----------------------------------------------------------------------------------
+    // --- Brouillon ----------------------------------------------------------------------------------------------------
 
     private readonly IDraftContributor _afterExploration;
     private readonly IDraftContributor _reserveItems;
 
-    /// <summary>AfterExploration : or, pierres, prisonnier équipé et XP d'Exploration. BeforeSales : objets trouvés, à
+    /// <summary>AfterExploration : or, pierres et leur vente, prisonnier équipé et XP d'Exploration. BeforeSales : objets trouvés, à
     /// enregistrer après les sorties de réserve d'avant l'Exploration (la page tient encore cet ordre).</summary>
     public override IEnumerable<IDraftContributor> Contributors => [_afterExploration];
 
@@ -941,31 +950,57 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     {
         draft.TreasuryInput = draft.TreasuryInput with
         {
-            TreasuryWithGains = draft.TreasuryInput.TreasuryWithGains + FoundGold,
-            EquippedHenchmenCost = SelectedEquippedHenchmanGroupOption?.EquipmentCost ?? 0,
+            TreasuryWithGains = draft.TreasuryInput.TreasuryWithGains + FoundGold + WyrdstoneSaleValue,
+            EquippedHenchmenCost = EquippedHenchmanCost,
         };
-        draft.Wyrdstone += FoundWyrdstoneShards;
-        foreach (var (warriorId, experience) in ExplorationExperience())
-            draft.UpdateWarrior(warriorId, w => w with { Experience = w.Experience + experience });
+        draft.Wyrdstone += FoundWyrdstoneShards - ShardsToSell;
+        if (LeaderExperience is { } leader)
+            draft.UpdateWarrior(leader.Leader.Id, w => w with { Experience = w.Experience + leader.Experience });
+        foreach (var (hero, experience) in DistributedExperience)
+            draft.UpdateWarrior(hero.Id, w => w with { Experience = w.Experience + experience });
+        ContributeNewcomers(draft);
     }
 
-    /// <summary>XP d'Exploration des guerriers engagés, comme l'écrit Terminer : celle du chef survivant (Traînard) et
-    /// l'XP répartie. Celle d'un Héros promu arrive avec sa promotion (AdvanceStepsViewModel), jamais deux fois.</summary>
-    private IEnumerable<(int WarriorId, int Experience)> ExplorationExperience()
+    /// <summary>Ids provisoires des guerriers créés par l'Exploration : loin de ceux des promus (-1, -2...,
+    /// AdvanceStepsViewModel). Comme eux, ils sont retrouvés en base par leur type et leur nom
+    /// (WarriorDraft.CreationKey).</summary>
+    private const int FreeHenchmenDraftId = int.MinValue;
+    private const int FreeHiredSwordDraftId = int.MinValue + 1;
+
+    /// <summary>Guerriers gagnés, comme l'écrit ExplorationRewardService : le prisonnier équipé rejoint son groupe ; les
+    /// Hommes de main offerts, le premier groupe engagé du même type, sinon ils en forment un ; le Franc-Tireur offert arrive
+    /// avec son équipement de départ.</summary>
+    private void ContributeNewcomers(WarbandDraft draft)
     {
-        if (ResolvedExplorationOutcome is not { Kind: ExplorationOutcomeKind.None } outcome) yield break;
-        if (outcome.GrantsLeaderExperience is { } leaderXp && Roster.SurvivingLeader is { } leader)
-            yield return (leader.Id, leaderXp);
-        else if (outcome.GrantsDistributedHeroExperienceFormula is not null)
-            foreach (var row in _rows.Where(r => r.DistributedExplorationExperience > 0))
-                yield return (row.Warrior.Id, row.DistributedExplorationExperience);
+        if (ExplorationEquippedHenchmanGroup is { } prisonerGroup) JoinGroup(draft, prisonerGroup, 1);
+
+        if (FreeHiredSword is { } hiredSword)
+            draft.Warriors.Add(WarriorDraft.From(hiredSword.ToWarrior(hiredSword.Name)) with
+            {
+                WarriorId = FreeHiredSwordDraftId,
+                Equipment = FreeHiredSwordEquipment(hiredSword).GroupBy(i => i.Id).Select(g => (g.Key, (int?)null, g.Count())).ToList(),
+            });
+
+        if (FreeHenchmen is not { Count: > 0 } henchmen) return;
+        if (_rows.FirstOrDefault(r => !r.IsHero && r.Warrior.WarriorArchetypeId == henchmen.Archetype.Id) is { } group)
+            JoinGroup(draft, group, henchmen.Count);
+        else
+            draft.Warriors.Add(WarriorDraft.From(henchmen.Archetype.ToWarrior(henchmen.Archetype.Name)) with
+            {
+                WarriorId = FreeHenchmenDraftId,
+                HeadCount = henchmen.Count,
+            });
     }
+
+    /// <summary>Les nouveaux venus sont écrits avant les morts de la bataille (WarriorOutcomes) : un groupe dont toutes les
+    /// figurines sont mortes survit avec eux.</summary>
+    private static void JoinGroup(WarbandDraft draft, WarriorOutcomeRow group, int count) =>
+        draft.UpdateWarrior(group.Warrior.Id, w => WarriorOutcomeRules.IsGroupWipedOut(group.HeadCount, group.FigureDeathCount)
+            ? w with { Status = group.Status, HeadCount = group.HeadCount + count - group.FigureDeathCount }
+            : w with { HeadCount = w.HeadCount + count });
 
     private void ContributeReserveItems(WarbandDraft draft)
     {
         foreach (var inflow in PendingExplorationItems()) draft.Reserve.Add(inflow, ReserveLineOrigin.Exploration);
     }
-
-    /// <summary>Les écritures de l'Exploration restent dans la page jusqu'à la tranche suivante.</summary>
-    public override IEnumerable<SaveStep> SaveSteps => [];
 }

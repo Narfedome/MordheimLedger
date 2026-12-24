@@ -280,3 +280,8 @@ Décision : `IRecruitedHero` disparaît ; `ITradingRoster` ne garde que ce que l
 Décision : un vétéran s'équipe comme son groupe après la Vente (défaut noté en 18b), corrigé en tâche 21 avec un test rouge, parce que le livre veut des recrues armées « comme les membres actuels du groupe » et que la contrainte du plan demande de corriger dans la tranche. Si c'est faux : une ligne à rétablir.
 Décision : le brouillon porte aussi qui est le chef (IsLeader), comparé à la base, parce que la succession est une écriture de cette tranche. Si c'est faux : un champ en trop.
 Tâche 20a : terminée (commits c7cba2d..4b3e44e, revue nette). `Warbands/Recruits/` entre au mutate de Stryker en tâche 21.
+Décision : un renvoi ou un renfort annulé rafraîchit aussitôt la trésorerie affichée (avant, au passage à l'étape suivante) ; gardé, parce que les montants sont les mêmes et que l'ancien affichage était en retard. Si c'est faux : un abonnement à retirer.
+Tâche 20b : mineur : Nit, deux commentaires citent EndOfGameTreasuryRemaining, supprimé (corrigé en 20c).
+Tâche 20b : mineur : Préexistant, le « + » d'un type à recruter reste périmé après un achat ou une vente ; corrigé en tâche 21 avec un test rouge (contrainte du plan : un bug trouvé se corrige dans la tranche).
+Tâche 20b : mineur : Préexistant, budget de vétérans négatif si le jet baisse après l'ajout de renforts, sans blocage. Décision : laissé et signalé à l'utilisateur, parce que bloquer demande un nouveau message à l'écran. Si c'est faux : un petit correctif après le jalon.
+Tâche 20b : terminée (commits d02c612..bb15cba, 4 constats notés)

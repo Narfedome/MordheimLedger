@@ -29,10 +29,13 @@ public static class SingleUseRules
     public static int? BonusDie(GameStatModifier modifier) =>
         modifier.DiceSides is { } sides && ReceivedBounds.IsDieSides(sides) ? sides : null;
 
+    /// <summary>Part fixe d'un bonus (F +1 → 1), 0 si elle est hors bornes (ReceivedBounds).</summary>
+    public static int FixedBonus(GameStatModifier modifier) => ReceivedBounds.Amount(modifier.Value);
+
     /// <summary>Bonus de la partie, dés lancés (rollDie(faces) → 1..faces). Un bonus nul n'est pas gardé.</summary>
     public static IReadOnlyList<RolledStatModifier> RollStatModifiers(SingleUseProfile profile, Func<int, int> rollDie) =>
         profile.StatModifiers
-            .Select(m => new RolledStatModifier(m.Field, ReceivedBounds.Amount(m.Value) + (BonusDie(m) is { } sides ? rollDie(sides) : 0)))
+            .Select(m => new RolledStatModifier(m.Field, FixedBonus(m) + (BonusDie(m) is { } sides ? rollDie(sides) : 0)))
             .Where(m => m.Value != 0)
             .ToList();
 
@@ -48,6 +51,13 @@ public static class SingleUseRules
     /// <summary>Ligne de la table pour ce total, null = sans effet.</summary>
     public static AfterBattleOutcome? ResolveAfterBattle(SingleUseProfile profile, int total) =>
         profile.AfterBattle.FirstOrDefault(o => total >= o.Min && total <= o.Max);
+
+    /// <summary>Caractéristique modifiée pour de bon par cette ligne de la table, null si elle n'en change aucune (autre
+    /// effet, ligne incomplète, ou écart hors bornes - ReceivedBounds).</summary>
+    public static (CharacteristicField Field, int Delta)? PermanentChange(AfterBattleOutcome outcome) =>
+        outcome is { Kind: AfterBattleOutcomeKind.CharacteristicChange, Field: { } field } && ReceivedBounds.Amount(outcome.Delta) is not 0 and var delta
+            ? (field, delta)
+            : null;
 
     /// <summary>Première paire de lignes de la table dont les tranches se chevauchent (message ambre dans le Codex : à la
     /// Fin de partie, la première ligne l'emporte), null sinon.</summary>

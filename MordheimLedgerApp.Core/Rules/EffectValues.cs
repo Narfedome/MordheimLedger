@@ -38,11 +38,14 @@ public static class EffectValues
         return (count, count * sides);
     }
 
+    /// <summary>Prix plancher d'une réduction, null s'il n'y en a pas. Négatif, il vaut 0 : un achat ne rapporte pas d'or.</summary>
+    public static int? PriceFloor(int? minimumPrice) => minimumPrice is { } floor ? Math.Max(0, floor) : null;
+
     /// <summary>Prix après réduction, jamais sous le plancher (Marchandage : 1 CO) - ni au-dessus du prix
-    /// d'origine si celui-ci était déjà sous le plancher. Un plancher négatif vaut 0 : un achat ne rapporte pas d'or.</summary>
+    /// d'origine si celui-ci était déjà sous le plancher.</summary>
     public static int ApplyDiscount(int price, int discount, int? minimumPrice)
     {
-        var floor = Math.Max(0, minimumPrice ?? 0);
+        var floor = PriceFloor(minimumPrice) ?? 0;
         if (price <= floor) return price;
         return Math.Max(floor, price - Math.Max(0, discount));
     }

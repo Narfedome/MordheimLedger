@@ -14,7 +14,7 @@ public partial class HaggleUsage : ObservableObject
 {
     public ActiveEffect Effect { get; }
     public string Formula => Effect.Effect.Value ?? string.Empty;
-    public int? MinimumPrice => Effect.Effect.MinimumPrice;
+    public int? MinimumPrice => EffectValues.PriceFloor(Effect.Effect.MinimumPrice);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RollValue))]

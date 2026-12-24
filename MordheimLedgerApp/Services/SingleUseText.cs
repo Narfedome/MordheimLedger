@@ -15,8 +15,9 @@ public static class SingleUseText
     public static string Modifier(GameStatModifier m)
     {
         var die = SingleUseRules.BonusDie(m);
+        var fixedBonus = SingleUseRules.FixedBonus(m);
         var bits = new List<string>();
-        if (m.Value != 0 || die is null) bits.Add($"{m.Value:+0;-0;+0}");
+        if (fixedBonus != 0 || die is null) bits.Add($"{fixedBonus:+0;-0;+0}");
         if (die is not null) bits.Add($"+1D{die}");
         return $"{Stat(m.Field)} {string.Join(" ", bits)}";
     }
@@ -27,7 +28,7 @@ public static class SingleUseText
     public static string Outcome(AfterBattleOutcome outcome, Func<AfterBattleOutcome, string?> ruleName) => outcome.Kind switch
     {
         AfterBattleOutcomeKind.Addiction => Loc["SingleUseOutcomeShortAddiction"],
-        AfterBattleOutcomeKind.CharacteristicChange when outcome.Field is { } field && outcome.Delta is { } delta =>
+        AfterBattleOutcomeKind.CharacteristicChange when SingleUseRules.PermanentChange(outcome) is var (field, delta) =>
             string.Format(Loc["SingleUseOutcomeShortCharacteristic"], Stat(field), $"{delta:+0;-0;+0}"),
         AfterBattleOutcomeKind.GainSpecialRule => string.Format(Loc["SingleUseOutcomeShortRule"], ruleName(outcome) ?? "?"),
         _ => Loc["SingleUseOutcomeNone"],

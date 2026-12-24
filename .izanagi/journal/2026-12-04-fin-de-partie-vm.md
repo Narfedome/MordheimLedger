@@ -254,3 +254,14 @@ Tâche 18b : terminée (commits 6a0f898..187c4b9, revue nette)
 Tâche 19 : mineur (Jugement) : HasBonus, BonusDisplay et HasHaggleRows (RareItemSearchEntry) ne sont lus que par des tests ; retirés avec les corrections de la revue de tranche.
 Tâche 19 : mineur (Jugement) : StepLabel de la page notifié sans lecteur, dans plusieurs partials. Décision : reporté à la tranche 11, qui défait la page, parce qu'il ne gêne rien. Si c'est faux : une propriété morte de plus pendant deux tranches.
 Tâche 19 : terminée (commits 187c4b9..965bf0d, 2 constats notés)
+Tranche 9, tour 1, Sécurité : 0 Important, 1 Préexistant (DiceFormula ne borne ni le nombre de dés ni les faces : une compétence importée avec « 2000000000D6 » fige l'appli). À proposer en correctif séparé sur master.
+Tranche 9, E2E (coordinateur, émulateur r8test) : 9 réussis, 1 ignoré (9 min 4).
+Tranche 9, tour 1, Spec : 0 Important, 1 Préexistant nouveau (équipement d'un Franc-Tireur vendable, solde refusée ensuite : la base diverge du brouillon), mineurs confirmés.
+Tranche 9, tour 1, Standards : 1 Important (doublures CallRecorder des services Core dans les tests d'étapes), 2 Nit, 5 Jugement.
+Décision : un Franc-Tireur ou un Dramatis Persona n'est plus vendeur, ni le Franc-Tireur porteur à l'Achat, parce que le livre l'interdit (« cannot sell the Hired Sword's weapons or equipment », et rien ne s'achète pour lui) et que cela règle la divergence à la source. Si c'est faux : un filtre à retirer.
+Tranche 9 : écarté, à confirmer par l'utilisateur à la relecture : CallRecorder. Décision : le motif reste, parce que toutes les tranches l'emploient pour l'ordre et les arguments des écritures et que EndOfGameSaveTests couvre l'effet sur une vraie base. Si c'est faux : une passe sur six fichiers de tests.
+
+Tranche 9, tour 1 : corrections 921a834..d4aaf16 (Francs-Tireurs et Dramatis Personae ni vendeurs ni porteurs, code mort, doublon, renvois, assertion).
+Tranche 9, tour 2 : 0 Important, 0 Nit, 0 Jugement sur les trois axes ; la revue a convergé, niveau eleve.
+Tranche 9 : mineur : liste d'équipement d'un type de guerrier Personnalisé ignorée par le Commerce (lu, pas reproduit) ; Réallouer affiche une pile de réserve sans sa quantité (préexistants).
+Tranche 9, essai manuel : la valeur de bande du récap ne compte qu'une moitié du duo Marquand et Ulli (106 projetés pour 136 réels) ; pas de phrase d'Historique pour un objet donné à une recrue (préexistants, master fait pareil).

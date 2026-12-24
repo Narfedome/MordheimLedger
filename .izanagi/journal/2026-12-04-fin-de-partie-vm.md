@@ -269,3 +269,5 @@ Tranche 9, essai manuel : 1 Important, régression de la tranche : le nom saisi 
 Tranche 9 : correction b0310dc (membres d'IRecruitedHero renommés, garde-fou ObservablePropertyNamesTests) ; la création d'une bande perdait aussi le nom d'un Héros ; master n'est pas touché.
 Tranche 9, tour 3 : 0 Important, 1 Nit (corrigé) ; la revue a convergé en 3 tours, niveau eleve.
 Tranche 9, essai manuel : nom d'un Héros enregistré à la création d'une bande et au recrutement de Fin de partie, affiché à Réallouer.
+Décision (utilisateur, relecture de la PR 131) : diff relu et fusion demandée ; CallRecorder reste tel quel, point signalé dans la demande.
+Tranche 9 : fusionnée, 3 tours de revue, niveau eleve

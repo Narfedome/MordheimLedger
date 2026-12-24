@@ -42,7 +42,9 @@ public sealed partial class TradingStepsViewModel
         if (RareItemSearchEntries.FirstOrDefault(s => s.Hero == hero) is not { } search) return;
         search.PropertyChanged -= OnSearchChanged;
         RareItemSearchEntries.Remove(search);
-        if (search.IsFound) PurchasesChanged();
+        if (!search.IsFound) return;
+        OnPropertyChanged(nameof(RareItemsWithResults));
+        PurchasesChanged();
     }
 
     private void OnSearchChanged(object? sender, PropertyChangedEventArgs e)

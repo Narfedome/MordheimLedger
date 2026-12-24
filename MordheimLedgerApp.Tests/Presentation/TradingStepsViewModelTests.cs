@@ -623,6 +623,20 @@ public partial class TradingStepsViewModelTests
         Assert.Equal(100, _session.Draft(DraftStage.Final).Treasury);
     }
 
+    /// <summary>La carte d'achat du promu disparaît avec sa promotion.</summary>
+    [Fact]
+    public void RemoveSearch_FoundItem_PurchaseCardGone()
+    {
+        var vm = Open();
+        Find(vm.RareItemSearchEntries[0], Bow);
+        var log = new PropertyChangedLog(vm);
+
+        vm.RemoveSearch(_karl);
+
+        Assert.True(log.Raised(nameof(vm.RareItemsWithResults)));
+        Assert.Empty(vm.RareItemsWithResults);
+    }
+
     [Fact]
     public void IsPersonaRecruited_OnlyWhileChecked()
     {

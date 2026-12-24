@@ -1,5 +1,6 @@
 ﻿using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 

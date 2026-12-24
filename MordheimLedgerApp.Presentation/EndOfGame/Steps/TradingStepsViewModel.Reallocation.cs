@@ -4,6 +4,7 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 
@@ -25,7 +26,7 @@ public sealed partial class TradingStepsViewModel
 
     // Équipement à l'arrivée sur l'étape, rendu par Précédent.
     private List<(WarriorOutcomeRow Row, List<(WarriorEquipment Line, int Quantity)> Lines)> _heroesBefore = new();
-    private List<(IRecruitedHero Recruit, List<EquipmentPick> Picks)> _recruitsBefore = new();
+    private List<(WarriorNameSlot Recruit, List<EquipmentPick> Picks)> _recruitsBefore = new();
 
     /// <summary>La réserve d'abord, puis les Héros encore là et les recrues.</summary>
     public IReadOnlyList<ReallocationCarrier> ReallocationCarriers =>
@@ -102,8 +103,8 @@ public sealed partial class TradingStepsViewModel
         if (!_equipmentListsLoaded) return carrier;
         var warrior = carrier.Hero?.Warrior ?? new Warrior
         {
-            WarriorArchetypeId = carrier.Recruit!.Archetype.Id,
-            EquipmentListId = carrier.Recruit.Archetype.EquipmentListId,
+            WarriorArchetypeId = carrier.Recruit!.Row.Archetype.Id,
+            EquipmentListId = carrier.Recruit.Row.Archetype.EquipmentListId,
         };
         var listItemIds = EquipmentListItemIdsFor(warrior);
         var outOfList = carrier.Items.Where(i => EquipmentEligibility.AccessFor(i.Item, warrior, listItemIds).Kind == EquipmentAccessKind.OutOfList)
@@ -175,7 +176,7 @@ public sealed partial class TradingStepsViewModel
 
     /// <summary>Ce qu'une recrue a pris au recrutement, payé ou servi par la réserve : un objet qu'elle cède ensuite n'est ni
     /// remboursé ni rendu à la réserve.</summary>
-    public IReadOnlyList<EquipmentPick> RecruitedWith(IRecruitedHero recruit) =>
+    public IReadOnlyList<EquipmentPick> RecruitedWith(WarriorNameSlot recruit) =>
         _recruitsBefore.Where(r => ReferenceEquals(r.Recruit, recruit)).Select(r => r.Picks).FirstOrDefault() ?? recruit.Equipment.ToList();
 
     // --- Brouillon ---------------------------------------------------------------------------------------------------

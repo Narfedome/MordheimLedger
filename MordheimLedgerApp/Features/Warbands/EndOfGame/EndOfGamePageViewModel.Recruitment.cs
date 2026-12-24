@@ -4,9 +4,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -251,7 +252,7 @@ public partial class EndOfGamePageViewModel
         {
             var archetypeRow = RecruitRows.FirstOrDefault(r => r.Archetype.Id == row.Warrior.WarriorArchetypeId);
             if (archetypeRow is null) continue; // ne devrait pas arriver (archétype retiré du catalogue entre-temps)
-            ExistingHenchmanTopUps.Add(new ExistingHenchmanTopUp(row, archetypeRow)
+            ExistingHenchmanTopUps.Add(new ExistingHenchmanTopUp(row, archetypeRow, Loc)
             {
                 ExistingCountForType = ExistingCountForArchetype(archetypeRow.Archetype.Id)
             });

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -17,7 +18,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// (HeadCount potentiellement &gt; 1) : stepper -/+ "combien de figurines renvoyer" (0..HeadCount, même
 /// mécanique que le stepper de Recrutement des vétérans) - renvoi partiel supporté, chaque figurine
 /// renvoyée restitue sa propre part d'équipement (WarriorEquipment.Quantity est une quantité PAR MODÈLE,
-/// voir ExistingHenchmanTopUp.cs's GetTopUpBreakdown - la ligne d'équipement elle-même ne change pas pour
+/// voir GetTopUpBreakdown - la ligne d'équipement elle-même ne change pas pour
 /// un renvoi partiel, seul Warrior.HeadCount diminue à Terminer, voir WarbandDetailViewModel.EndOfGame.
 /// ApplyDismissalsAsync).</summary>
 public partial class EndOfGamePageViewModel
@@ -59,22 +60,4 @@ public partial class EndOfGamePageViewModel
 
     [RelayCommand]
     private Task ShowDismissedEquipmentDetail(DismissedEquipmentChip chip) => _detailDialogs.ShowEquipmentDetailDialogAsync(chip.Item, chip.MaterialRule);
-}
-
-/// <summary>Une ligne du récap "Équipement récupéré" de l'étape Renvoyer - voir
-/// EndOfGamePageViewModel.RecoveredDismissedEquipmentChips. Name suffixé "xN" comme
-/// WarriorEquipment.NameDisplay quand la quantité restituée dépasse 1.</summary>
-public sealed class DismissedEquipmentChip
-{
-    public EquipmentItem Item { get; }
-    public SpecialRule? MaterialRule { get; }
-    public string Name { get; }
-
-    public DismissedEquipmentChip(EquipmentItem item, SpecialRule? materialRule, int quantity)
-    {
-        Item = item;
-        MaterialRule = materialRule;
-        var name = materialRule?.Abbreviation is { Length: > 0 } abbr ? $"{item.Name} ({abbr})" : item.Name;
-        Name = quantity > 1 ? $"{name} x{quantity}" : name;
-    }
 }

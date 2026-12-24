@@ -1,5 +1,6 @@
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
@@ -13,7 +14,7 @@ public interface ITradingRoster
     IReadOnlyList<TradingWarrior> LivingWarriors { get; }
 
     /// <summary>Héros recrutés pendant cette Fin de partie, dans l'ordre affiché.</summary>
-    IReadOnlyList<IRecruitedHero> RecruitedHeroes { get; }
+    IReadOnlyList<WarriorNameSlot> RecruitedHeroes { get; }
 
     /// <summary>Équipement choisi pour les recrues, Héros puis groupes d'Hommes de main.</summary>
     IEnumerable<EquipmentPick> RecruitPurchases { get; }

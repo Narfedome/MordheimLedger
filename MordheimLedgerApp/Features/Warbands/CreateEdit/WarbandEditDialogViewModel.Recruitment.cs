@@ -9,6 +9,7 @@ using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Features.Warbands.CreateEdit
 {
@@ -48,7 +49,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             var rows = new ObservableCollection<WarriorRecruitRow>();
             foreach (var archetype in loaded)
             {
-                var row = new WarriorRecruitRow(archetype, isEditingWarband);
+                var row = new WarriorRecruitRow(archetype, Loc, isEditingWarband);
                 // Triés par Id pour un ordre stable (ordre de recrutement d'origine) - plusieurs groupes
                 // d'Hommes de main du même archétype si le joueur en avait déjà scindé un (voir
                 // SplitHenchmanGroupDraft), chacun devient son propre HenchmanGroupDraft ici.

@@ -10,7 +10,6 @@ using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 
-using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
@@ -21,6 +20,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -609,7 +609,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             _session = StartSession(data.Opening);
             _recruitableWarbandArchetype = warbandArchetype;
             foreach (var archetype in localizedWarriorArchetypes)
-                RecruitRows.Add(new WarriorRecruitRow(archetype, isEditingWarband: false));
+                RecruitRows.Add(new WarriorRecruitRow(archetype, Loc));
 
             // Snapshot pour AdvanceRollEntry.CanPromote (promotion Homme de main -> Héros, jet 10-12) -
             // voir sa doc pour les limites acceptées (ne suit pas les promotions résolues plus tôt dans

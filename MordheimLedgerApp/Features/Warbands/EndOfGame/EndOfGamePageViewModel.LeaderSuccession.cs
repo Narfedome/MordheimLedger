@@ -5,6 +5,7 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -57,14 +58,14 @@ public partial class EndOfGamePageViewModel
             if (!LeaderSuccessionRules.IsEligible(warrior) || IsDeadThisBattle(warrior)) continue;
             var outcome = WarriorRows.FirstOrDefault(r => ReferenceEquals(r.Warrior, warrior));
             LeaderCandidates.Add(new LeaderCandidateRow(warrior, row.RoleName, isPromotedThisGame: false,
-                ArchetypeOf(warrior)?.IsDesignatedSuccessor == true)
+                ArchetypeOf(warrior)?.IsDesignatedSuccessor == true, Loc)
             {
                 Experience = warrior.Experience + (outcome is null ? 0 : outcome.ExperienceGained + outcome.ExplorationBonusExperience)
             });
         }
         foreach (var promoted in PromotedHeroRows.Where(r => !r.IsDead))
         {
-            LeaderCandidates.Add(new LeaderCandidateRow(promoted.Warrior, promoted.ArchetypeName, isPromotedThisGame: true, isDesignatedSuccessor: false)
+            LeaderCandidates.Add(new LeaderCandidateRow(promoted.Warrior, promoted.ArchetypeName, isPromotedThisGame: true, isDesignatedSuccessor: false, Loc)
             {
                 Experience = promoted.Warrior.Experience + promoted.ExperienceGained + promoted.ExplorationBonusExperience
             });

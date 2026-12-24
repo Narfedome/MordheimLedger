@@ -5,7 +5,7 @@
              xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
-             xmlns:createEdit="clr-namespace:MordheimLedgerApp.Features.Warbands.CreateEdit"
+             xmlns:recruits="clr-namespace:MordheimLedgerApp.Presentation.Warbands.Recruits;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RecruitHenchmenEquipmentStepView"
@@ -21,10 +21,10 @@
                        IsVisible="{Binding IsTreasuryBlocked}"/>
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecruitedHenchmanRows}" Spacing="10">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="createEdit:WarriorRecruitRow">
+                        <DataTemplate x:DataType="recruits:WarriorRecruitRow">
                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding HenchmanGroupDrafts}" Spacing="8">
                                 <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="createEdit:HenchmanGroupDraft">
+                                    <DataTemplate x:DataType="recruits:HenchmanGroupDraft">
                                         <Border Style="{StaticResource SectionCardBorderStyle}">
                                             <VerticalStackLayout Spacing="2">
                                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">

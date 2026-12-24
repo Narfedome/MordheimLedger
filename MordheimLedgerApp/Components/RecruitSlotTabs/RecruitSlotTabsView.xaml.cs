@@ -3,7 +3,7 @@ using System.Windows.Input;
 namespace MordheimLedgerApp.Components;
 
 /// <summary>Sous-onglets Équipement/Compétences/XP partagés par WarriorNameSlot et HenchmanGroupDraft
-/// (Features.Warbands.CreateEdit, tous deux dérivés de RecruitSlot) en mode Bande existante - factorisé
+/// (Presentation.Warbands.Recruits, tous deux dérivés de RecruitSlot) en mode Bande existante - factorisé
 /// ici pour ne pas dupliquer le même bloc XAML dans les deux DataTemplate de WarbandEditDialog.xaml.
 /// Item est volontairement typé object (pas RecruitSlot) pour ne pas faire dépendre ce composant
 /// générique d'un type propre à une seule feature - les bindings internes ({Binding Item.

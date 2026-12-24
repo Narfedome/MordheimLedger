@@ -2,6 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:recruitment="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.LeaderSuccessionStepView"
@@ -18,7 +19,7 @@
             <VerticalStackLayout Spacing="8">
                 <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding LeaderCandidates}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:LeaderCandidateRow">
+                        <DataTemplate x:DataType="recruitment:LeaderCandidateRow">
                             <!-- Dessin InputTransparent + Button transparent par-dessus (accessibilité, voir CLAUDE.md). -->
                             <Grid>
                                 <Border Padding="12,8" StrokeShape="RoundRectangle 8" StrokeThickness="1"

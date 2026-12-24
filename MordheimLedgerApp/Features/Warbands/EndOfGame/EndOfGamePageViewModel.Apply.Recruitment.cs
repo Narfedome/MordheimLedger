@@ -3,6 +3,7 @@ using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 

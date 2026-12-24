@@ -2,7 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
-             xmlns:createEdit="clr-namespace:MordheimLedgerApp.Features.Warbands.CreateEdit"
+             xmlns:recruits="clr-namespace:MordheimLedgerApp.Presentation.Warbands.Recruits;assembly=MordheimLedgerApp.Presentation"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RecruitHenchmenNamesStepView"
              x:DataType="local:EndOfGamePageViewModel">
@@ -14,10 +14,10 @@
                 <Border Style="{StaticResource SectionCardBorderStyle}">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecruitedHenchmanRows}" Spacing="8">
                         <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="createEdit:WarriorRecruitRow">
+                            <DataTemplate x:DataType="recruits:WarriorRecruitRow">
                                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding HenchmanGroupDrafts}" Spacing="6">
                                     <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="createEdit:HenchmanGroupDraft">
+                                        <DataTemplate x:DataType="recruits:HenchmanGroupDraft">
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                                 <VerticalStackLayout Grid.Column="0" Spacing="2">
                                                     <Entry Text="{Binding Name}" FontSize="13"/>

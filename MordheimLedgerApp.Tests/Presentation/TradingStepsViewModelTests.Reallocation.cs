@@ -3,6 +3,8 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.Text;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Tests.Presentation;
 
@@ -11,9 +13,10 @@ public partial class TradingStepsViewModelTests
 {
     private static readonly WarriorArchetype Champion = new() { Id = 42, Name = "Champion", IsHero = true, EquipmentListId = 62 };
 
-    private FakeRecruit Recruit(string name, params EquipmentPick[] picks)
+    private WarriorNameSlot Recruit(string name, params EquipmentPick[] picks)
     {
-        var recruit = new FakeRecruit(name, Champion, picks);
+        var recruit = new WarriorNameSlot(new WarriorRecruitRow(Champion, AppText.Instance), isExistingWarband: false) { Name = name };
+        foreach (var pick in picks) recruit.Equipment.Add(pick);
         _roster.RecruitedHeroes.Add(recruit);
         return recruit;
     }

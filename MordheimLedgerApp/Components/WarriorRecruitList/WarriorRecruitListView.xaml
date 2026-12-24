@@ -20,7 +20,7 @@
                              alignés en colonne d'une ligne à l'autre. -->
                         <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="10">
                             <components:ChipView Grid.Column="0" Item="{Binding .}"
-                                                  IconGlyph="{Binding IconGlyph}"
+                                                  IconGlyph="{Binding IsHero, Converter={StaticResource WarriorRoleIconConverter}}"
                                                   Command="{Binding Source={x:Reference root}, Path=DetailCommand}"/>
                             <Label Grid.Column="1" Text="{Binding CostDisplay}"
                                    FontSize="11" TextColor="{DynamicResource AppTextMuted}" VerticalOptions="Center"/>

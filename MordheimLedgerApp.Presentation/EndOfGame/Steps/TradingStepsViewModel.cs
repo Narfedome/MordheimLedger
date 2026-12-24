@@ -5,6 +5,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Presentation.Text;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 
@@ -129,7 +130,7 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
 
         public IReadOnlyList<TradingWarrior> LivingWarriors => [];
 
-        public IReadOnlyList<IRecruitedHero> RecruitedHeroes => [];
+        public IReadOnlyList<WarriorNameSlot> RecruitedHeroes => [];
 
         public IEnumerable<EquipmentPick> RecruitPurchases => [];
 

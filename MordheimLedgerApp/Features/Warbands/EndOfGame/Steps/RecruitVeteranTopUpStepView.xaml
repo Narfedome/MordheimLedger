@@ -2,6 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:recruitment="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
@@ -22,7 +23,7 @@
                        IsVisible="{Binding IsTreasuryBlocked}"/>
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding LivingHenchmanTopUps}" Spacing="8">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:ExistingHenchmanTopUp">
+                        <DataTemplate x:DataType="recruitment:ExistingHenchmanTopUp">
                             <Border Style="{StaticResource SectionCardBorderStyle}" Padding="10">
                                 <VerticalStackLayout Spacing="6">
                                     <Grid ColumnDefinitions="*,Auto">
@@ -63,7 +64,7 @@
                                         </Grid>
                                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Breakdown.EquipmentLines}">
                                             <BindableLayout.ItemTemplate>
-                                                <DataTemplate x:DataType="local:HenchmanEquipmentCostLine">
+                                                <DataTemplate x:DataType="recruitment:HenchmanEquipmentCostLine">
                                                     <Grid ColumnDefinitions="*,Auto">
                                                         <Label Grid.Column="0" Text="{Binding Name}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"/>
                                                         <Label Grid.Column="1" Text="{Binding Cost}" FontSize="11"/>

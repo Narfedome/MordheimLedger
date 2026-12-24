@@ -961,12 +961,6 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
         ContributeNewcomers(draft);
     }
 
-    /// <summary>Ids provisoires des guerriers créés par l'Exploration : loin de ceux des promus (-1, -2...,
-    /// AdvanceStepsViewModel). Comme eux, ils sont retrouvés en base par leur type et leur nom
-    /// (WarriorDraft.CreationKey).</summary>
-    private const int FreeHenchmenDraftId = int.MinValue;
-    private const int FreeHiredSwordDraftId = int.MinValue + 1;
-
     /// <summary>Guerriers gagnés, comme l'écrit ExplorationRewardService : le prisonnier équipé rejoint son groupe ; les
     /// Hommes de main offerts, le premier groupe engagé du même type, sinon ils en forment un ; le Franc-Tireur offert arrive
     /// avec son équipement de départ.</summary>
@@ -977,7 +971,7 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
         if (FreeHiredSword is { } hiredSword)
             draft.Warriors.Add(WarriorDraft.From(hiredSword.ToWarrior(hiredSword.Name)) with
             {
-                WarriorId = FreeHiredSwordDraftId,
+                WarriorId = CreatedWarriorDraftIds.FreeHiredSword,
                 Equipment = FreeHiredSwordEquipment(hiredSword).GroupBy(i => i.Id).Select(g => (g.Key, (int?)null, g.Count())).ToList(),
             });
 
@@ -987,7 +981,7 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
         else
             draft.Warriors.Add(WarriorDraft.From(henchmen.Archetype.ToWarrior(henchmen.Archetype.Name)) with
             {
-                WarriorId = FreeHenchmenDraftId,
+                WarriorId = CreatedWarriorDraftIds.FreeHenchmen,
                 HeadCount = henchmen.Count,
             });
     }

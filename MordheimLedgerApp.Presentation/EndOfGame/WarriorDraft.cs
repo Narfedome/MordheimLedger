@@ -13,8 +13,8 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
     /// sort ; un sort sans réduction n'y figure pas.</summary>
     public IReadOnlyDictionary<int, int> SpellDifficultyReductions { get; init; } = new Dictionary<int, int>();
 
-    /// <summary>Type de guerrier et nom : ce qui retrouve en base un guerrier créé pendant la Fin de partie (promu, ou
-    /// gagné à l'Exploration), qui n'a dans le brouillon qu'un id provisoire.</summary>
+    /// <summary>Type de guerrier et nom : ce qui retrouve en base un guerrier créé pendant la Fin de partie (promu,
+    /// gagné à l'Exploration ou captif devenu Zombie), qui n'a dans le brouillon qu'un id provisoire.</summary>
     public (int? WarriorArchetypeId, string Name) CreationKey { get; init; }
 
     public static WarriorDraft From(Warrior warrior) => new(warrior.Id, warrior.Status, warrior.Experience, warrior.HeadCount,

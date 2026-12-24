@@ -32,9 +32,9 @@ public static class WarbandDraftComparison
                 differences.AddRange(WarriorDifferences(warrior, inBase).Select(d => $"Guerrier {warrior.WarriorId}, {d}"));
         }
 
-        // Promus et guerriers gagnés à l'Exploration : créés en base à l'enregistrement, ils n'ont dans le brouillon qu'un id
-        // provisoire négatif. Appariés aux guerriers que la base a en plus par type et nom (CreationKey), quel que soit
-        // l'ordre des promotions ; deux promus de même type et même nom, dans l'ordre de création.
+        // Promus, guerriers gagnés à l'Exploration et captifs devenus Zombies : créés en base à l'enregistrement, ils n'ont
+        // dans le brouillon qu'un id provisoire négatif. Appariés aux guerriers que la base a en plus par type et nom
+        // (CreationKey), quel que soit l'ordre des promotions ; deux guerriers de même type et même nom, dans l'ordre de création (CreatedWarriorDraftIds).
         var created = savedWarriors.Values.OrderBy(w => w.WarriorId).GroupBy(w => w.CreationKey)
             .ToDictionary(g => g.Key, g => new Queue<WarriorDraft>(g));
         foreach (var promoted in final.Warriors.Where(w => w.WarriorId < 0).OrderByDescending(w => w.WarriorId))

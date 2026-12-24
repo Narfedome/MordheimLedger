@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
@@ -322,8 +323,8 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
     }
 
     /// <summary>Stade AfterExploration, comme PostBattleSequenceService.ApplyCaptivesAsync, qui passe après les récompenses de
-    /// l'Exploration et les morts de la bataille : un captif tué rejoint le groupe de Zombies vivant (un nouveau groupe n'est
-    /// pas dans le brouillon).</summary>
+    /// l'Exploration et les morts de la bataille : les captifs tués rejoignent le groupe de Zombies vivant,
+    /// sinon ils en forment un.</summary>
     private void ContributeCaptiveZombies(WarbandDraft draft)
     {
         var zombies = CaptiveOutcomes().Count(c => c.Outcome.Fate == CaptiveFate.KilledForZombie);
@@ -334,6 +335,12 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
         if (draft.Warriors.FirstOrDefault(w => henchmen.TryGetValue(w.WarriorId, out var henchman)
                 && CaptiveRules.IsLivingZombieGroup(henchman.IsHero, henchman.WarriorArchetypeId, w.Status, w.HeadCount, zombie.Id)) is { } group)
             draft.UpdateWarrior(group.WarriorId, w => w with { HeadCount = w.HeadCount + zombies });
+        else
+            draft.Warriors.Add(WarriorDraft.From(zombie.ToWarrior(zombie.Name)) with
+            {
+                WarriorId = CreatedWarriorDraftIds.CaptiveZombies,
+                HeadCount = zombies,
+            });
     }
 
     /// <summary>Stade Final, comme PostBattleSequenceService.ApplySicknessAsync : un Indisponible qui finit de décompter

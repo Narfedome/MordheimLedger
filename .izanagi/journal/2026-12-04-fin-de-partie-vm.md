@@ -225,3 +225,4 @@ Tâche 17 : mineur : Nit : le résumé de WyrdstoneSale_StockDrops_BoundedWithou
 Tâche 17 : mineur : Préexistant : les notes d'ExplorationResults.json n'existent qu'en français, l'Historique en anglais les écrit telles quelles.
 Tâche 17 : mineur : réserve : un meneur tué en duel sort de l'effectif de la vente de pierre, faite avant le duel (comportement d'avant, conservé).
 Tâche 17 : terminée (commits 9f06b9e..97f8f19, 4 constats notés)
+Revue tranche 8, tour 1 : Sécurité 0 constat ; Standards 0 Important, 2 Nit, 2 Préexistant, 2 Jugement ; Spec 0 Important, 1 Nit, 2 Préexistant, 1 Jugement (les mineurs de la tâche 17). Les Nit (commentaires) sont corrigés.

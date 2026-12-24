@@ -15,6 +15,14 @@ public partial class EndOfGameSaveTests
         foreach (var entry in game.Result.UsedInBattleEntries.Where(e => carriers.Contains(e.Who))) entry.IsUsed = true;
     }
 
+    /// <summary>Le chef est hors de combat, son jet détruit ses Habits de soie.</summary>
+    private static void LoseSilkClothes(FullGame game)
+    {
+        game.ResultRoster.OutOfAction.Add(game.Row("Gunther Hassel").Warrior);
+        game.Result.BuildAfterBattleRolls();
+        game.Result.OutOfActionLosses.Single().Roll = "1";
+    }
+
     private static List<(string Name, int Quantity)> ReserveOf(TradingSaved result) =>
         result.Saved.Reserve.GroupBy(l => l.Item.Name).Select(g => (g.Key, g.Sum(l => l.Quantity))).Order().ToList();
 
@@ -49,17 +57,49 @@ public partial class EndOfGameSaveTests
     public Task Dismissal_ItemLostOutOfAction_NotReturned() => InEnglishAsync(async () =>
     {
         var game = await OpenFullGameAsync(prepare: warriors => CarryAsync(warriors, "Gunther Hassel", "equipment.cathayan-silk-clothes"));
-        var leader = game.Row("Gunther Hassel");
-        game.ResultRoster.OutOfAction.Add(leader.Warrior);
-        game.Result.BuildAfterBattleRolls();
-        game.Result.OutOfActionLosses.Single().Roll = "1";
-        game.Recruitment.IncrementDismissCommand.Execute(leader);
+        LoseSilkClothes(game);
+        game.Recruitment.IncrementDismissCommand.Execute(game.Row("Gunther Hassel"));
 
         var result = await FinishAsync(game);
 
         Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
         Assert.DoesNotContain("Cathayan Silk Clothes", ReserveOf(result).Select(l => l.Name));
         Assert.Contains(("Bow", 3), ReserveOf(result));
+        Assert.Contains("Gunther Hassel's Cathayan Silk Clothes are ruined", result.Sentences);
+    });
+
+    /// <summary>Le jet dit « perdu », puis le joueur revient décocher « hors de combat » : la perte est ignorée, le chef renvoyé rend
+    /// ses Habits.</summary>
+    [Fact]
+    public Task Dismissal_LossOfACarrierNoLongerOutOfAction_ItemReturned() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync(prepare: warriors => CarryAsync(warriors, "Gunther Hassel", "equipment.cathayan-silk-clothes"));
+        LoseSilkClothes(game);
+        game.ResultRoster.OutOfAction.Clear();
+        game.Recruitment.IncrementDismissCommand.Execute(game.Row("Gunther Hassel"));
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Contains(("Cathayan Silk Clothes", 1), ReserveOf(result));
+    });
+
+    /// <summary>Le Capitaine recruté reprend la tête avant que les pertes soient écrites : celle de l'ancien chef l'est quand même.</summary>
+    [Fact]
+    public Task ItemLostOutOfAction_LeaderReplaced_StillLost() => InEnglishAsync(async () =>
+    {
+        var game = await OpenFullGameAsync("warrior.reiklanders.champion", warriors => CarryAsync(warriors, "Gunther Hassel", "equipment.cathayan-silk-clothes"));
+        LoseSilkClothes(game);
+        var captain = game.Recruitment.HeroRecruitRows.Single(r => r.Archetype.IsLeader);
+        game.Recruitment.IncrementRecruitCommand.Execute(captain);
+        captain.NameSlots.Single().Name = "Magnus";
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Magnus"], result.Warriors.Where(w => w.IsLeader).Select(w => w.Name));
+        Assert.DoesNotContain("Cathayan Silk Clothes", CarriedBy(result, "Gunther Hassel"));
+        Assert.Contains("Gunther Hassel's Cathayan Silk Clothes are ruined", result.Sentences);
     });
 
     /// <summary>Le groupe a utilisé ses Herbes : deux vétérans le rejoignent sans, celles de la réserve y restent et rien n'est payé

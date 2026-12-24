@@ -232,3 +232,5 @@ Revue tranche 8 : Jugements et Préexistant tranchés par l'utilisateur, à corr
 Décision : dans l'appli, le captif tué forme un nouveau groupe quand celui des Zombies a été anéanti (EndOfGamePageViewModel.Henchmen l'exclut, même reformé) ; le brouillon projette donc aussi ce nouveau groupe, et l'enregistrement ne change pas, parce que l'utilisateur a demandé un brouillon juste et non un autre regroupement. Si c'est faux : un filtre de la page à changer.
 Revue tranche 8, tour 2 (commits 6dcee31..8f3b7b1) : les trois points traités ; Sécurité 0, Spec 0, Standards 0 Important, 1 Préexistant (variable `promoted` au nom trop étroit dans WarbandDraftComparison), 1 Jugement (SaleWarriorCount recompose la formule de SurvivingHeadCount), laissés et signalés à l'utilisateur.
 Revue tranche 8 : convergée en 2 tours, niveau eleve.
+Tranche 8 : E2E rejoués sur le code corrigé, 9 réussis, 1 ignoré ; diff relu par l'utilisateur.
+Tranche 8 : fusionnée, 2 tours de revue, niveau eleve

@@ -40,12 +40,12 @@ public partial class EndOfGameSaveTests
         var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
         var postBattleTrading = new PostBattleTradingService(fixture.Warbands);
         var trading = new TradingStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(), postBattleTrading,
-            new SpellLearningService(fixture.Warbands));
+            new SpellLearningService(fixture.Warbands), new RosterChangeService(fixture.Warbands));
         var advances = new AdvanceStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(), new AdvancementService(fixture.Warbands), fixture.Warbands);
         advances.Load(warband, rows, new AdvanceCatalog(new PromotionContext(6, []), new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
         foreach (var contributor in rows.SelectMany(r => r.Contributors).Concat(advances.Contributors)) session.Register(contributor);
         advanceLeader?.Invoke(rows.Single(r => r.Warrior.IsLeader));
-        foreach (var contributor in trading.Contributors.Concat(trading.ReserveContributors)) session.Register(contributor);
+        foreach (var contributor in trading.Contributors.Concat(trading.ReserveContributors).Concat(trading.EquipmentContributors)) session.Register(contributor);
         trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, await fixture.Library.GetEquipmentItemsAsync(Language), [])
         {
             GetSpellsAsync = async () => await fixture.Library.GetSpellsAsync(Language),
@@ -212,7 +212,7 @@ public partial class EndOfGameSaveTests
 
         var nextGame = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, result.Leader.WarbandId, Language));
         var trading = new TradingStepsViewModel(nextGame, AppText.Instance, new FakeEndOfGameDialogs(),
-            new PostBattleTradingService(fixture.Warbands), new SpellLearningService(fixture.Warbands));
+            new PostBattleTradingService(fixture.Warbands), new SpellLearningService(fixture.Warbands), new RosterChangeService(fixture.Warbands));
         Assert.Equal(0, trading.TomeAcquiredCount);
     });
 

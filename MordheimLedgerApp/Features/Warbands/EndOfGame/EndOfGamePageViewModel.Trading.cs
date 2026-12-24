@@ -9,11 +9,10 @@ using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-/// <summary>Groupe Commerce (objets rares, personnages spéciaux, Grimoire, Marchandage) : sa logique vit dans
+/// <summary>Groupe Commerce (objets rares, personnages spéciaux, Grimoire, Achat/Vente, Marchandage) : sa logique vit dans
 /// <see cref="TradingStepsViewModel"/> (Presentation). La page le construit sur sa session, lui fournit ce qu'elle tient
 /// encore (<see cref="ITradingRoster"/>, provisoire) et réagit à ce qui touche ses propres étapes : l'étape Achat n'existe
-/// qu'avec une recherche réussie, et un personnage recruté change la corruption proposée. Achat/Vente et Réallouer restent
-/// dans la page.</summary>
+/// qu'avec une recherche réussie, et un personnage recruté change la corruption proposée. Réallouer reste dans la page.</summary>
 public partial class EndOfGamePageViewModel : ITradingRoster
 {
     private TradingStepsViewModel _trading = null!;
@@ -28,7 +27,7 @@ public partial class EndOfGamePageViewModel : ITradingRoster
 
     private TradingStepsViewModel CreateTrading(EndOfGameSession session)
     {
-        var trading = new TradingStepsViewModel(session, Loc, _dialogs, _services.Trading, _services.SpellLearning);
+        var trading = new TradingStepsViewModel(session, Loc, _dialogs, _services.Trading, _services.SpellLearning, _services.Roster);
         trading.PropertyChanged += OnTradingPropertyChanged;
         return trading;
     }
@@ -50,6 +49,8 @@ public partial class EndOfGamePageViewModel : ITradingRoster
 
     private TradingCatalog TradingCatalogOf(EndOfGameData data) => new(data.Warband.WarbandArchetypeId, data.LocalizedEquipment, data.CooldownDramatisPersonaIds)
     {
+        EquipmentListIdsByArchetypeId = _warriorArchetypesByOfficialId.Values.ToDictionary(a => a.Id, a => a.EquipmentListId),
+        GetListItemIdsAsync = async listId => await _libraryService.GetEquipmentListItemIdsAsync(listId),
         GetEquipmentListItemIdsAsync = GetWarbandEquipmentListItemIdsAsync,
         GetSpellsAsync = async () => await _libraryService.GetSpellsAsync(LocalizationService.Instance.Language),
         GetMagicSchoolsAsync = async () => await _libraryService.GetMagicSchoolsAsync(LocalizationService.Instance.Language),
@@ -71,8 +72,6 @@ public partial class EndOfGamePageViewModel : ITradingRoster
     IReadOnlyList<TradingWarrior> ITradingRoster.LivingWarriors => _allActiveWarriorRows
         .Where(r => r.Warrior.Status != WarriorStatus.Dead && !IsDeadThisBattle(r.Warrior))
         .Select(r => new TradingWarrior(r.Warrior, r.RoleName, r.MagicSchools.ToList())).ToList();
-
-    IEnumerable<EquipmentPick> ITradingRoster.ReservePurchases => PurchasedReserveItems;
 
     IEnumerable<EquipmentPick> ITradingRoster.RecruitPurchases =>
         HeroRecruitRows.SelectMany(r => r.NameSlots).SelectMany(s => s.Equipment)

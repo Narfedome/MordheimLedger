@@ -120,11 +120,11 @@ public partial class EndOfGamePageViewModel
             ? string.Format(Loc["EndOfGameRecapDismissedWholeGroupFormat"], r.Name, r.SurvivingHeadCount)
             : string.Format(Loc["EndOfGameRecapDismissedPartOfGroupFormat"], r.Name, r.EffectiveDismissCount, r.SurvivingHeadCount);
 
-    public bool HasEquipmentTradingRecap => PurchasedReserveItems.Count > 0 || PendingSales.Count > 0;
+    public bool HasEquipmentTradingRecap => Trading.PurchasedReserveItems.Count > 0 || Trading.PendingSales.Count > 0;
 
-    public IEnumerable<string> EquipmentTradingPurchasedRecapLines => PurchasedReserveItems.Select(p => p.Name);
+    public IEnumerable<string> EquipmentTradingPurchasedRecapLines => Trading.PurchasedReserveItems.Select(p => p.Name);
 
-    public IEnumerable<string> EquipmentTradingSoldRecapLines => PendingSales.Select(c => c.SoldLabel);
+    public IEnumerable<string> EquipmentTradingSoldRecapLines => Trading.PendingSales.Select(c => c.SoldLabel);
 
     public bool HasRecruitmentRecap => RecruitedHeroRows.Any() || RecruitedHenchmanRows.Any() || LivingHenchmanTopUps.Any(t => t.AddCount > 0)
         || Exploration.ExplorationJoinedHeadCount > 0;

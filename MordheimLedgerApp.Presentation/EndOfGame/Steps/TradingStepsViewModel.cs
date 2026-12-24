@@ -9,27 +9,30 @@ using MordheimLedgerApp.Presentation.Text;
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 
 /// <summary>Groupe Commerce de la Fin de partie : recherche d'objets rares et de personnages spéciaux (StepKind.RareItems), leur
-/// achat (StepKind.RareItemPurchase), sort des Grimoires acquis (StepKind.TomeOfMagic) ; Marchandage sur tout achat de l'après-bataille (.Haggle).
+/// achat (StepKind.RareItemPurchase), sort des Grimoires acquis (StepKind.TomeOfMagic), Achat/Vente (StepKind.EquipmentTrading) ;
+/// Marchandage sur tout achat de l'après-bataille (.Haggle).
 ///
 /// Contribue l'or des objets rares et des engagements au stade AfterExploration ; au stade BeforeSales, ce qui paie un
 /// personnage autrement qu'en or (ligne de réserve, pierre magique), les personnages engagés, puis les objets achetés
-/// et les sorts des Grimoires ;
-/// au stade Final, les économies du Marchandage.</summary>
+/// et les sorts des Grimoires ; les ventes au stade AfterSales ; au stade Final, l'or des achats et des ventes et les
+/// économies du Marchandage.</summary>
 public sealed partial class TradingStepsViewModel : StepsViewModel
 {
     private readonly IPostBattleTradingService _trading;
     private readonly ISpellLearningService _spells;
+    private readonly IRosterChangeService _rosterChanges;
     private Warband? _warband;
     private IReadOnlyList<WarriorOutcomeRow> _rows = [];
     private TradingCatalog _catalog = TradingCatalog.Empty;
     private ITradingRoster _roster = EmptyRoster.Instance;
 
     public TradingStepsViewModel(EndOfGameSession session, ILocalizer loc, IEndOfGameDialogs dialogs, IPostBattleTradingService trading,
-        ISpellLearningService spells)
+        ISpellLearningService spells, IRosterChangeService rosterChanges)
         : base(session, loc, dialogs)
     {
         _trading = trading;
         _spells = spells;
+        _rosterChanges = rosterChanges;
     }
 
     /// <summary>Pose la bande, le catalogue et les guerriers engagés ; construit une recherche par Héros. Une seule fois, à
@@ -63,10 +66,23 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
         new DelegateDraftContributor(DraftStage.BeforeSales, ContributeTomeSpells),
     ];
 
+    /// <summary>Achats et ventes. La page les enregistre après l'équipement rendu par les renvoyés.</summary>
+    public IEnumerable<IDraftContributor> EquipmentContributors =>
+    [
+        new DelegateDraftContributor(DraftStage.BeforeSales, ContributePurchases),
+        new DelegateDraftContributor(DraftStage.AfterSales, ContributeSales),
+        new DelegateDraftContributor(DraftStage.Final, draft => draft.TreasuryInput = draft.TreasuryInput with
+        {
+            ReservePurchasesCost = PurchasedReserveItems.Sum(p => p.Cost),
+            SalesIncome = PendingSalesTotal,
+        }),
+    ];
+
     public override IEnumerable<SaveStep> SaveSteps =>
     [
         new(SaveStepName.RareItemSearch, c => ApplyRareItemSearchAsync(c.Sentences)),
         new(SaveStepName.TomeOfMagic, c => ApplyTomeOfMagicAsync(c.Sentences)),
+        new(SaveStepName.EquipmentTrading, c => ApplyEquipmentTradingAsync(c.Sentences)),
         new(SaveStepName.HaggleSavings, ApplyHaggleSavingsAsync),
     ];
 
@@ -74,17 +90,30 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
     {
         StepKind.RareItems => ValidateRareItemsStep(),
         StepKind.RareItemPurchase => ValidateRareItemPurchaseStep(),
+        StepKind.EquipmentTrading => !IsTreasuryBlocked,
         _ => true,
     };
+
+    /// <summary>Une vente vise une ligne précise de la réserve ou d'un guerrier : quitter l'étape par Précédent l'annule, pour
+    /// qu'aucun changement plus haut ne la laisse viser un objet disparu. Les achats restent.</summary>
+    public override void OnLeavingBack(StepKind kind)
+    {
+        if (kind != StepKind.EquipmentTrading || PendingSales.Count == 0) return;
+        PendingSales.Clear();
+        Session.NotifyDecisionsChanged();
+    }
 
     /// <summary>Le brouillon a changé : ce qui dépend du solde ou d'un achat se relit.</summary>
     public void RefreshTreasury()
     {
         RefreshHaggleRows();
         foreach (var entry in RareItemSearchEntries) entry.NotifyPaymentChanged();
-        OnPropertyChanged(nameof(RareItemPurchaseRemainingTreasury));
-        OnPropertyChanged(nameof(RareItemPurchaseRemainingTreasuryDisplay));
-        OnPropertyChanged(nameof(IsRareItemPurchaseBlocked));
+        OnPropertyChanged(nameof(RemainingTreasury));
+        OnPropertyChanged(nameof(RemainingTreasuryDisplay));
+        OnPropertyChanged(nameof(IsTreasuryBlocked));
+        OnPropertyChanged(nameof(PurchasedReserveItemsCost));
+        OnPropertyChanged(nameof(PendingSalesTotal));
+        OnPropertyChanged(nameof(EquipmentTradingNetTotal));
     }
 
     /// <summary>Avant <see cref="Load"/> : personne.</summary>
@@ -95,8 +124,6 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
         public bool HasPromotedHeroes => false;
 
         public IReadOnlyList<TradingWarrior> LivingWarriors => [];
-
-        public IEnumerable<EquipmentPick> ReservePurchases => [];
 
         public IEnumerable<EquipmentPick> RecruitPurchases => [];
 

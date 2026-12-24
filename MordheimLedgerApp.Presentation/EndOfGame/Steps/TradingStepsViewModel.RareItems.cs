@@ -93,7 +93,7 @@ public sealed partial class TradingStepsViewModel
     private async Task SelectRareItem(RareItemSearchEntry entry)
     {
         var picked = await Dialogs.PickRareEquipmentAsync(_catalog.WarbandArchetypeId, await _catalog.GetEquipmentListItemIdsAsync(),
-            RareItemPurchaseRemainingTreasury);
+            RemainingTreasury);
         if (picked is not { } result) return;
 
         // L'objet d'abord : le changer efface le matériau.
@@ -163,12 +163,12 @@ public sealed partial class TradingStepsViewModel
     }
 
     /// <summary>Le solde de tout l'assistant, pas celui de cette seule étape.</summary>
-    public int RareItemPurchaseRemainingTreasury => Session.Draft(DraftStage.Final).Treasury;
+    public int RemainingTreasury => Session.Draft(DraftStage.Final).Treasury;
 
-    public string RareItemPurchaseRemainingTreasuryDisplay => string.Format(Loc["EndOfGameRareItemTreasuryFormat"], RareItemPurchaseRemainingTreasury);
+    public string RemainingTreasuryDisplay => string.Format(Loc["EndOfGameRareItemTreasuryFormat"], RemainingTreasury);
 
     /// <summary>Solde négatif : Suivant est bloqué, au joueur de décocher un achat.</summary>
-    public bool IsRareItemPurchaseBlocked => RareItemPurchaseRemainingTreasury < 0;
+    public bool IsTreasuryBlocked => RemainingTreasury < 0;
 
     /// <summary>Un personnage payé en pierre magique est trouvé : la vue affiche le stock restant.</summary>
     public bool HasWyrdstoneCostEntries => RareItemsWithResults.Any(e => e.HasWyrdstoneCost);
@@ -189,7 +189,7 @@ public sealed partial class TradingStepsViewModel
         var valid = true;
         foreach (var entry in RareItemsWithResults.Where(e => e.WantsToBuy && e.HasVariablePrice))
             valid &= Require(entry.PriceSupplement is null, () => entry.PriceRollError = Loc["EndOfGameRollRequired"]);
-        return valid && !IsRareItemPurchaseBlocked && !IsRareItemPurchaseWyrdstoneBlocked;
+        return valid && !IsTreasuryBlocked && !IsRareItemPurchaseWyrdstoneBlocked;
     }
 
     /// <summary>Ce personnage est recruté dans cette Fin de partie.</summary>

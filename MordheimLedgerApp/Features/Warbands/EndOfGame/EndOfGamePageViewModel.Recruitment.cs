@@ -86,7 +86,7 @@ public partial class EndOfGamePageViewModel
     public string RecruitmentRosterCountDisplay =>
         $"{TotalWarriorCountAfterRecruitment}/{_recruitableWarbandArchetype.MaxWarriors?.ToString() ?? "∞"}";
 
-    /// <summary>Même format que RareItemPurchaseRemainingTreasuryDisplay ("Trésorerie restante : {0} CO") -
+    /// <summary>Même format que RemainingTreasuryDisplay ("Trésorerie restante : {0} CO") -
     /// clé resx partagée plutôt que dupliquée, ce texte n'est pas propre à l'étape Objets rares malgré son
     /// nom.</summary>
     public string RecruitmentTreasuryDisplay => string.Format(Loc["EndOfGameRareItemTreasuryFormat"], EndOfGameTreasuryRemaining);

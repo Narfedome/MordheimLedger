@@ -191,7 +191,7 @@
                         </VerticalStackLayout>
                         <Grid ColumnDefinitions="*,Auto">
                             <Label Grid.Column="0" Text="{loc:Loc EndOfGameEquipmentTradingNetTotalLabel}" FontSize="12" FontAttributes="Bold"/>
-                            <Label Grid.Column="1" Text="{Binding EquipmentTradingNetTotal}" FontSize="12" FontAttributes="Bold"/>
+                            <Label Grid.Column="1" Text="{Binding Trading.EquipmentTradingNetTotal}" FontSize="12" FontAttributes="Bold"/>
                         </Grid>
                     </VerticalStackLayout>
                 </Border>

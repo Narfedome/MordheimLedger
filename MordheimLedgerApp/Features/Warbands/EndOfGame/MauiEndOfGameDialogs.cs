@@ -2,10 +2,12 @@ using MordheimLedgerApp.Components;
 using MordheimLedgerApp.Components.Dialogs;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
@@ -14,7 +16,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// voir l'enregistrement d'EndOfGamePageViewModel dans MauiProgram) : la page lie son voile dessus.</summary>
 public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPickerService equipmentPicker, IDetailDialogService detailDialogs,
     ISkillPickerService skillPicker, ISpellPickerService spellPicker, ILibraryReader library, IHiredSwordPickerService hiredSwordPicker,
-    IDramatisPersonaPickerService dramatisPersonaPicker)
+    IDramatisPersonaPickerService dramatisPersonaPicker, ISellEquipmentPickerService sellEquipmentPicker)
     : IEndOfGameDialogs
 {
     public Task ShowInfoAsync(string title, string message)
@@ -30,6 +32,14 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
 
     public Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted) =>
         equipmentPicker.PickEquipmentAsync(warbandArchetypeId, allowCreate: allowCreate, unrestricted: unrestricted);
+
+    public Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, int availableGold, bool commonOnly, bool allowCreate,
+        bool alreadyHasFreeDagger, IReadOnlyList<EquipmentCarrier> carriers) =>
+        equipmentPicker.PickEquipmentAsync(warbandArchetypeId, availableGold: availableGold, commonOnly: commonOnly, allowCreate: allowCreate,
+            alreadyHasFreeDagger: alreadyHasFreeDagger, carriers: carriers);
+
+    public Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IReadOnlyList<SellableEquipmentCandidate> candidates) =>
+        sellEquipmentPicker.PickSaleAsync(candidates);
 
     public async Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices)
     {

@@ -1,6 +1,8 @@
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.Components;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame;
 
@@ -16,6 +18,15 @@ public interface IEndOfGameDialogs
 
     /// <summary>Sélecteur d'équipement ; liste vide si le joueur n'a rien choisi.</summary>
     Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted);
+
+    /// <summary>Sélecteur d'équipement à l'achat ; liste vide si le joueur n'a rien choisi. <paramref name="availableGold"/> est
+    /// affiché, <paramref name="commonOnly"/> écarte les objets rares ; chaque arme ou armure dit lesquels des
+    /// <paramref name="carriers"/> peuvent la porter.</summary>
+    Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, int availableGold, bool commonOnly, bool allowCreate,
+        bool alreadyHasFreeDagger, IReadOnlyList<EquipmentCarrier> carriers);
+
+    /// <summary>Sélecteur de vente : les lignes choisies, avec leur quantité ; liste vide si le joueur annule.</summary>
+    Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IReadOnlyList<SellableEquipmentCandidate> candidates);
 
     /// <summary>Matériau et bénédiction de chaque arme : les choix validés, ou null pour « Tout normal ».</summary>
     Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices);

@@ -98,12 +98,8 @@ internal sealed class FakeTradingRoster : ITradingRoster
 
     IReadOnlyList<TradingWarrior> ITradingRoster.LivingWarriors => LivingWarriors;
 
-    public List<EquipmentPick> ReservePurchases { get; } = new();
-
     /// <summary>Équipement des recrues et son prix actuel ; 0 : servi par la réserve.</summary>
     public Dictionary<EquipmentPick, int> RecruitPurchases { get; } = new();
-
-    IEnumerable<EquipmentPick> ITradingRoster.ReservePurchases => ReservePurchases;
 
     IEnumerable<EquipmentPick> ITradingRoster.RecruitPurchases => RecruitPurchases.Keys;
 
@@ -204,6 +200,30 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
     {
         EquipmentRequests.Add((warbandArchetypeId, allowCreate, unrestricted));
         return Task.FromResult(PickedEquipment());
+    }
+
+    /// <summary>Sélecteurs d'achat ouverts, dans l'ordre.</summary>
+    public List<(int WarbandArchetypeId, int AvailableGold, bool CommonOnly, bool AllowCreate, bool AlreadyHasFreeDagger,
+        IReadOnlyList<EquipmentCarrier> Carriers)> PurchaseRequests { get; } = new();
+
+    public Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, int availableGold, bool commonOnly, bool allowCreate,
+        bool alreadyHasFreeDagger, IReadOnlyList<EquipmentCarrier> carriers)
+    {
+        PurchaseRequests.Add((warbandArchetypeId, availableGold, commonOnly, allowCreate, alreadyHasFreeDagger, carriers));
+        return Task.FromResult(PickedEquipment());
+    }
+
+    /// <summary>Lignes proposées à chaque ouverture du sélecteur de vente, dans l'ordre.</summary>
+    public List<IReadOnlyList<SellableEquipmentCandidate>> SaleRequests { get; } = new();
+
+    /// <summary>Le joueur règle les quantités du sélecteur de vente ; il ne vend rien par défaut.</summary>
+    public Action<IReadOnlyList<SellableEquipmentCandidate>> Sell { get; set; } = _ => { };
+
+    public Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IReadOnlyList<SellableEquipmentCandidate> candidates)
+    {
+        SaleRequests.Add(candidates);
+        Sell(candidates);
+        return Task.FromResult<IReadOnlyList<SellableEquipmentCandidate>>(candidates.Where(c => c.IsSelected).ToList());
     }
 
     public Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices)

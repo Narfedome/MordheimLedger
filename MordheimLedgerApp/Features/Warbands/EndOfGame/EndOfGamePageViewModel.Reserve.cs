@@ -17,7 +17,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 ///    MercenaryStepsViewModel) et paiement d'un Dramatis Persona en objet (Johann) ;
 /// 2. apports - Exploration, Récompenses du scénario, objets rares achetés (groupe Commerce), équipement
 ///    rendu par les renvois, achats de l'étape Achat/Vente ;
-/// 3. ventes (PendingSales) ;
+/// 3. ventes (groupe Commerce) ;
 /// 4. recrutement - réserve consommée en priorité par les vétérans (PlanTopUps) puis par les picks
 ///    FromReserve des nouvelles recrues ;
 /// 5. déplacements de Réallouer (_reallocationReserveMoves).
@@ -87,7 +87,7 @@ public partial class EndOfGamePageViewModel
         foreach (var contributor in Trading.Contributors)
             session.Register(contributor);
         // Apports à la réserve dans l'ordre des étapes : Exploration, scénario (groupe Résultat), objets rares achetés
-        // (groupe Commerce), renvois, achats.
+        // (groupe Commerce), renvois, achats (groupe Commerce).
         session.Register(Exploration.ReserveItemsContributor);
         foreach (var contributor in Result.Contributors)
             session.Register(contributor);
@@ -98,16 +98,8 @@ public partial class EndOfGamePageViewModel
             foreach (var inflow in PendingDismissedEquipment())
                 draft.Reserve.Add(inflow, ReserveLineOrigin.Dismissal);
         }));
-        session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
-        {
-            foreach (var pick in PurchasedReserveItems)
-                draft.Reserve.Add(pick.Item, pick.MaterialRule, 1, ReserveLineOrigin.Purchase);
-        }));
-        session.Register(new DelegateDraftContributor(DraftStage.AfterSales, draft =>
-        {
-            foreach (var sale in PendingSales.Where(s => s.ReserveKey is not null))
-                draft.Reserve.RemoveByKey(sale.ReserveKey!, sale.SelectedQuantity);
-        }));
+        foreach (var contributor in Trading.EquipmentContributors)
+            session.Register(contributor);
         session.Register(new DelegateDraftContributor(DraftStage.AfterRecruitment, draft => ConsumeRecruitment(draft.Reserve)));
         session.Register(new DelegateDraftContributor(DraftStage.Final, draft =>
         {

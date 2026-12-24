@@ -18,9 +18,9 @@
                  pas ici. Côté Objet : case "Acheter" décochable (WantsToBuy, coché par défaut) ; si
                  l'objet a un prix variable (HasVariablePrice, ex. "10 CO + 1D6"), un jet de supplément
                  doit être fait avant de connaître le prix réel ("attention au prix variable !").
-                 Trésorerie restante recalculée en direct (RareItemPurchaseRemainingTreasury) ; le bouton
+                 Trésorerie restante recalculée en direct (RemainingTreasury) ; le bouton
                  Suivant du wizard reste actif mais CanGoNext bloque le passage si le
-                 total coché dépasserait la trésorerie (IsRareItemPurchaseBlocked, bandeau dédié
+                 total coché dépasserait la trésorerie (IsTreasuryBlocked, bandeau dédié
                  ci-dessous). Côté Personnage : case "Recruter" décochable (WantsToRecruit, coché par
                  défaut) ; un personnage à frais - en or (RareItemSearchEntry.HasHireCost, ex. Johann/
                  Veskit/Marianna) OU en pierre magique (HasWyrdstoneCost, Nicodemus uniquement - "il n'a
@@ -34,9 +34,9 @@
                  aucune recherche n'a abouti (voir Steps). -->
             <VerticalStackLayout Spacing="12">
                 <Label Text="{loc:Loc EndOfGameRareItemPurchaseHeading}" FontAttributes="Bold"/>
-                <Label Text="{Binding RareItemPurchaseRemainingTreasuryDisplay}" FontAttributes="Bold"/>
+                <Label Text="{Binding RemainingTreasuryDisplay}" FontAttributes="Bold"/>
                 <Label Text="{loc:Loc EndOfGameRareItemPurchaseBlockedMessage}" TextColor="{StaticResource AppDanger}" FontSize="12"
-                       IsVisible="{Binding IsRareItemPurchaseBlocked}"/>
+                       IsVisible="{Binding IsTreasuryBlocked}"/>
                 <Label Text="{Binding RareItemPurchaseRemainingWyrdstoneShardsDisplay}" FontAttributes="Bold"
                        IsVisible="{Binding HasWyrdstoneCostEntries}"/>
                 <Label Text="{loc:Loc EndOfGameRareItemPurchaseWyrdstoneBlockedMessage}" TextColor="{StaticResource AppDanger}" FontSize="12"

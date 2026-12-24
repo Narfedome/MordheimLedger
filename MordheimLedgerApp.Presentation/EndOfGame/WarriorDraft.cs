@@ -45,14 +45,18 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
 
     /// <summary>Un exemplaire de moins sur la ligne de cet objet et de ce matériau, qui disparaît à zéro, comme
     /// WarbandService.ConsumeOneWarriorEquipmentAsync. Sans effet si l'objet n'est plus porté.</summary>
-    public WarriorDraft WithoutOne(int itemId, int? materialId)
+    public WarriorDraft WithoutOne(int itemId, int? materialId) => Without(itemId, materialId, 1);
+
+    /// <summary>Exemplaires de cet objet et de ce matériau en moins, ligne après ligne ; une ligne vidée disparaît.</summary>
+    public WarriorDraft Without(int itemId, int? materialId, int quantity)
     {
-        var equipment = Equipment.ToList();
-        var index = equipment.FindIndex(e => e.ItemId == itemId && e.MaterialId == materialId);
-        if (index < 0) return this;
-        var line = equipment[index];
-        if (line.Quantity > 1) equipment[index] = line with { Quantity = line.Quantity - 1 };
-        else equipment.RemoveAt(index);
+        var equipment = new List<(int ItemId, int? MaterialId, int Quantity)>();
+        foreach (var line in Equipment)
+        {
+            var taken = line.ItemId == itemId && line.MaterialId == materialId ? Math.Min(quantity, line.Quantity) : 0;
+            quantity -= taken;
+            if (line.Quantity > taken) equipment.Add(line with { Quantity = line.Quantity - taken });
+        }
         return this with { Equipment = equipment };
     }
 }

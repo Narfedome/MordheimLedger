@@ -1,5 +1,5 @@
 using MordheimLedgerApp.Components.Dialogs;
-using MordheimLedgerApp.Features.Warbands.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
 namespace MordheimLedgerApp.Services;
 

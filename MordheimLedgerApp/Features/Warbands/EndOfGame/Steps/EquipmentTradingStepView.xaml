@@ -8,23 +8,21 @@
              xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.EquipmentTradingStepView"
-             x:DataType="local:EndOfGamePageViewModel">
-            <!-- Étape : Achat/Vente d'équipement (livre, étape 9 - "Reallocate equipment") - juste AVANT
-                 Recrutement (2026-09-05, retour utilisateur - "si on faisait d'abord l'achat vente
-                 d'équipement, puis le recrutement avec l'assignation des équipements de la stash") -
-                 remplit/vide la réserve de toute la bande ; Recrutement source ensuite ses achats en
-                 priorité depuis cette réserve - voir EndOfGamePageViewModel.EquipmentTrading.cs. -->
+             x:DataType="pres:TradingStepsViewModel"
+             BindingContext="{Binding Trading, x:DataType=local:EndOfGamePageViewModel}">
+            <!-- Achat/Vente d'équipement (livre, étape 9), juste avant le recrutement, qui se sert dans la réserve obtenue :
+                 voir TradingStepsViewModel.EquipmentTrading. -->
             <VerticalStackLayout Spacing="14">
                 <Grid ColumnDefinitions="*,Auto">
                     <Label Grid.Column="0" Text="{loc:Loc EndOfGameEquipmentTradingHeading}" FontAttributes="Bold"/>
-                    <Label Grid.Column="1" Text="{Binding RecruitmentTreasuryDisplay}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                    <Label Grid.Column="1" Text="{Binding RemainingTreasuryDisplay}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                 </Grid>
                 <Label Text="{loc:Loc EndOfGameTreasuryBlockedMessage}" TextColor="{StaticResource AppDanger}" FontSize="12"
                        IsVisible="{Binding IsTreasuryBlocked}"/>
 
-                <!-- Achat : choix libre au picker (commonOnly), rejoint la réserve - pas assigné à un
-                     guerrier ici (PurchasedReserveItems, EquipmentPick sans slot/groupe porteur). -->
+                <!-- Achat : objets communs, versés dans la réserve. -->
                 <Border Style="{StaticResource SectionCardBorderStyle}">
                     <VerticalStackLayout Spacing="6">
                         <Grid ColumnDefinitions="*,Auto">
@@ -41,13 +39,13 @@
                                     <components:ChipView Item="{Binding .}"
                                                           IconGlyph="{Binding Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                           IconFontFamily="RpgAwesome"
-                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowReserveEquipmentDetailCommand}"
-                                                          RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=RemoveReserveEquipmentCommand}"/>
+                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=ShowReserveEquipmentDetailCommand}"
+                                                          RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=RemoveReserveEquipmentCommand}"/>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </FlexLayout>
                         <!-- Marchandage : « Utiliser ici » demande sur quel achat quand il y en a plusieurs. -->
-                        <VerticalStackLayout Spacing="6" IsVisible="{Binding Trading.HasReserveHaggleRows}" BindableLayout.ItemsSource="{Binding Trading.ReserveHaggleRows}">
+                        <VerticalStackLayout Spacing="6" IsVisible="{Binding HasReserveHaggleRows}" BindableLayout.ItemsSource="{Binding ReserveHaggleRows}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="trading:HaggleRow">
                                     <effects:HaggleRowView/>
@@ -57,13 +55,8 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Vente : réserve pré-partie + trouvailles d'Exploration + équipement DÉJÀ porté (livre
-                     des règles - "trade in weapons and equipment... swapped around the warband"), jamais
-                     un achat de cette session. "+" ouvre le picker "classique" de l'app (nouvelle page
-                     poussée modalement, SellEquipmentSelectorPage - retour utilisateur 2026-09-21, "on
-                     utilise le sélecteur qu'on a toujours eu dans l'appli... fin le classique d'un
-                     sélecteur qu'on avait jusque-là"), les lignes confirmées réapparaissent en chips
-                     retirables ici, même idiome que l'Achat ci-dessus. -->
+                <!-- Vente : « + » ouvre le sélecteur (SellEquipmentSelectorPage) ; les ventes confirmées reviennent ici en
+                     puces retirables. -->
                 <Border Style="{StaticResource SectionCardBorderStyle}">
                     <VerticalStackLayout Spacing="6">
                         <Grid ColumnDefinitions="*,Auto">
@@ -76,20 +69,19 @@
                         </Grid>
                         <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding PendingSales}">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="local:SellableEquipmentCandidate">
+                                <DataTemplate x:DataType="trading:SellableEquipmentCandidate">
                                     <components:ChipView Item="{Binding .}"
                                                           NameOverride="{Binding SoldLabel}"
                                                           IconGlyph="{Binding Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                           IconFontFamily="RpgAwesome"
-                                                          RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=RemoveSaleEquipmentCommand}"/>
+                                                          RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=RemoveSaleEquipmentCommand}"/>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </FlexLayout>
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Bilan Achat/Vente (retour utilisateur 2026-09-05 - "il faudrait en dessous un libellé
-                     indiquant combien d'or ça coûte, combien d'or on gagne, et le total"). -->
+                <!-- Bilan : dépensé, gagné, solde. -->
                 <Border Style="{StaticResource SectionCardBorderStyle}">
                     <VerticalStackLayout Spacing="2">
                         <Grid ColumnDefinitions="*,Auto">

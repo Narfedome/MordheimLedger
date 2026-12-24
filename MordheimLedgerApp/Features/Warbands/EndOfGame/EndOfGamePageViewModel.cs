@@ -67,7 +67,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private readonly IWarbandService _warbandService;
     private readonly IHiredSwordPickerService _hiredSwordPicker;
     private readonly IEquipmentPickerService _equipmentPicker;
-    private readonly ISellEquipmentPickerService _sellEquipmentPicker;
     private int _warbandArchetypeId;
 
     /// <summary>OfficialId de l'archétype de la bande qui joue (ex. "warband.skaven-of-clan-eshin") - une
@@ -158,7 +157,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     // avoir un seul solde de trésorerie qu'on ajuste au fur et à mesure des étapes") ------------------
     //
     // Avant ce correctif, chaque étape calculait sa PROPRE version partielle du solde restant
-    // (RareItemPurchaseRemainingTreasury/HiredSwordTreasuryAfter/DramatisPersonaeBaselineTreasury/
+    // (RemainingTreasury/HiredSwordTreasuryAfter/DramatisPersonaeBaselineTreasury/
     // EquippedHenchmanTreasuryAfter), chacune ne tenant compte QUE de ce qui avait déjà été décidé dans
     // SA PROPRE branche - payer 200 CO de corruption à l'étape Prisonniers (tôt dans le wizard) ne
     // faisait pas baisser le solde affiché ensuite à l'étape Achat d'Objets rares (bien plus tard).
@@ -180,21 +179,19 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// ci-dessous) à zéro, jamais un solde partiel isolé.</summary>
     public int EndOfGameTreasuryRemaining => _session.Draft(DraftStage.Final).Treasury;
 
-    /// <summary>Postes de la page après les Mercenaires (recrutement, achats, ventes), contribués au stade
+    /// <summary>Postes de la page après les Mercenaires (recrutement), contribués au stade
     /// Final. Les postes des Mercenaires (soldes, engagement, « Une Poignée d'Or ») viennent de MercenaryStepsViewModel,
-    /// les objets rares et le Marchandage de TradingStepsViewModel.
+    /// les objets rares, l'Achat/Vente et le Marchandage de TradingStepsViewModel.
     /// Règle : Core.Rules.PostBattleTreasury (testée dans RulesTests).</summary>
     private PostBattleTreasuryInput WithRecruitmentTreasury(PostBattleTreasuryInput input) => input with
     {
         HeroRecruitsCost = HeroRecruitRows.Sum(r => r.Count * r.Cost),
         HeroEquipmentCost = HeroEquipmentTotalCost(),
         HenchmanRecruitmentCost = HenchmanRecruitmentTotalCost(),
-        ReservePurchasesCost = PurchasedReserveItems.Sum(p => p.Cost),
-        SalesIncome = PendingSales.Sum(c => c.SellPrice),
     };
 
-    /// <summary>Solde négatif : bandeau « Suivant bloqué » des étapes de la page (Achat/Vente, Héros recruté, équipement des
-    /// Hommes de main, Vétérans). TradingStepsViewModel a le sien, pour les objets rares.</summary>
+    /// <summary>Solde négatif : bandeau « Suivant bloqué » des étapes de la page (Héros recruté, équipement des
+    /// Hommes de main, Vétérans). TradingStepsViewModel a le sien, pour les objets rares et Achat/Vente.</summary>
     public bool IsTreasuryBlocked => EndOfGameTreasuryRemaining < 0;
 
     /// <summary>Notifie tout ce qui dépend de EndOfGameTreasuryRemaining - un seul point d'entrée plutôt
@@ -212,9 +209,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         OnPropertyChanged(nameof(IsTreasuryBlocked));
         Exploration.RefreshTreasury();
         OnPropertyChanged(nameof(RecruitmentTreasuryDisplay));
-        OnPropertyChanged(nameof(PurchasedReserveItemsCost));
-        OnPropertyChanged(nameof(PendingSalesTotal));
-        OnPropertyChanged(nameof(EquipmentTradingNetTotal));
         if (CurrentStepKind == StepKind.Experience) Advances.ApplyExperiencePrefill();
         if (CurrentStepKind == StepKind.LeaderSuccession) BuildLeaderCandidates();
         if (CurrentStepKind == StepKind.TomeOfMagic) _ = Services.UiErrors.RunAsync(Trading.BuildTomeEntriesAsync, nameof(Trading.BuildTomeEntriesAsync));
@@ -531,7 +525,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private readonly LobbySession _lobby;
 
     public EndOfGamePageViewModel(IDetailDialogService detailDialogs, ILibraryReader libraryService,
-        IHiredSwordPickerService hiredSwordPicker, IEquipmentPickerService equipmentPicker, ISellEquipmentPickerService sellEquipmentPicker,
+        IHiredSwordPickerService hiredSwordPicker, IEquipmentPickerService equipmentPicker,
         IWarbandService warbandService, IMutationPickerService mutationPicker,
         LobbySession lobby, PostBattleServices services, IEndOfGameDialogs dialogs, LoadingService loading)
     {
@@ -544,7 +538,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         _libraryService = libraryService;
         _hiredSwordPicker = hiredSwordPicker;
         _equipmentPicker = equipmentPicker;
-        _sellEquipmentPicker = sellEquipmentPicker;
         _warbandService = warbandService;
         _mutationPicker = mutationPicker;
         _session = StartSession(new WarbandSnapshot(0, 0, 0, new List<ReserveLine>()));
@@ -919,9 +912,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             StepKind.Advance => Advances.CanGoNextOnAdvance(CurrentAdvanceRolls ?? Enumerable.Empty<AdvanceRollEntry>()),
             StepKind.ExplorationRoll or StepKind.ExplorationResult => Exploration.CanGoNext(Current.Kind),
             StepKind.AvailableVeterans => ValidateAvailableVeteransStep(),
-            StepKind.RareItems or StepKind.RareItemPurchase => Trading.CanGoNext(Current.Kind),
+            StepKind.RareItems or StepKind.RareItemPurchase or StepKind.EquipmentTrading => Trading.CanGoNext(Current.Kind),
             StepKind.HiredSwords or StepKind.DramatisPersonae or StepKind.PairEngagement or StepKind.PairDuel => Mercenaries.CanGoNext(Current.Kind),
-            StepKind.EquipmentTrading => !IsTreasuryBlocked,
             StepKind.RecruitHeroDetail => ValidateRecruitHeroDetailStep(CurrentRecruitHeroSlot!),
             StepKind.RecruitVeteranTopUp => !IsTreasuryBlocked,
             StepKind.RecruitHenchmenEquipment => !IsTreasuryBlocked,
@@ -953,9 +945,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             case StepKind.EquipmentReallocation:
                 UndoReallocation();
                 break;
-            case StepKind.EquipmentTrading when PendingSales.Count > 0:
-                PendingSales.Clear();
-                NotifyTreasuryChanged();
+            default:
+                Trading.OnLeavingBack(Current.Kind);
                 break;
         }
 
@@ -1072,7 +1063,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // Warrior.HeadCount avant qu'on reclampe DismissCount contre l'effectif RÉEL
             // (voir ApplyDismissalsAsync's own doc).
             new(SaveStepName.Dismissals, c => ApplyDismissalsAsync(c.Sentences)),
-            new(SaveStepName.EquipmentTrading, c => ApplyEquipmentTradingAsync(c.Sentences)),
+            Trading.SaveSteps.Single(s => s.Name == SaveStepName.EquipmentTrading),
             new(SaveStepName.LeaderSuccession, c => ApplyLeaderSuccessionAsync(c.Sentences)),
             new(SaveStepName.Recruitment, c => ApplyRecruitmentAsync(servedReservePicks, c.Sentences)),
             new(SaveStepName.HenchmanRecruitment, c => ApplyHenchmanRecruitmentAsync(topUpPlans, servedReservePicks, c.Sentences)),

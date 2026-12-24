@@ -33,7 +33,7 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
     public ObservableCollection<HaggleRow> RecruitHaggleRows { get; } = new();
 
     /// <summary>Sans achat à réduire, les lignes n'auraient aucun bouton : elles ne sont pas affichées.</summary>
-    public bool HasReserveHaggleRows => ReserveHaggleRows.Count > 0 && SpotsFor(_roster.ReservePurchases).Count > 0;
+    public bool HasReserveHaggleRows => ReserveHaggleRows.Count > 0 && SpotsFor(PurchasedReserveItems).Count > 0;
     public bool HasRecruitHaggleRows => RecruitHaggleRows.Count > 0 && SpotsFor(_roster.RecruitPurchases).Count > 0;
 
     /// <summary>Étape d'achat ouverte : construit les lignes. Elles ne sont reconstruites que si l'état des guerriers ou les
@@ -64,7 +64,7 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
 
             foreach (var entry in RareItemSearchEntries)
                 AddHaggleRow(entry.HaggleRows, usage, () => SpotsFor([entry]));
-            AddHaggleRow(ReserveHaggleRows, usage, () => SpotsFor(_roster.ReservePurchases));
+            AddHaggleRow(ReserveHaggleRows, usage, () => SpotsFor(PurchasedReserveItems));
             AddHaggleRow(RecruitHaggleRows, usage, () => SpotsFor(_roster.RecruitPurchases));
         }
 
@@ -98,7 +98,7 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
     {
         RareItemSearchEntry { IsPurchased: true } entry when RareItemSearchEntries.Contains(entry) =>
             new PurchaseSpot(SpotIdOf(entry), Loc["HaggleStepRareItems"], entry.SelectedItemDisplayName!, entry.EffectiveCost!.Value),
-        EquipmentPick pick when _roster.ReservePurchases.Contains(pick) =>
+        EquipmentPick pick when PurchasedReserveItems.Contains(pick) =>
             pick.Cost > 0 ? new PurchaseSpot(SpotIdOf(pick), Loc["HaggleStepTrading"], pick.Name, pick.Cost) : null,
         EquipmentPick pick when _roster.RecruitPurchases.Contains(pick) && _roster.RecruitPurchaseCost(pick) is > 0 and var cost =>
             new PurchaseSpot(SpotIdOf(pick), Loc["HaggleStepRecruitment"], pick.Name, cost),
@@ -171,7 +171,7 @@ public sealed partial class TradingStepsViewModel : IHaggleHost
     public int HaggleSavingsOn(RareItemSearchEntry entry) => SavingsOn([entry]);
 
     /// <summary>Économie sur les achats pour la réserve : le total de l'étape l'affiche net.</summary>
-    public int ReserveHaggleSavings => SavingsOn(_roster.ReservePurchases);
+    public int ReserveHaggleSavings => SavingsOn(PurchasedReserveItems);
 
     private int SavingsOn(IEnumerable<object> purchases)
     {

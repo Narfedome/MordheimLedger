@@ -30,6 +30,8 @@ public partial class TradingStepsViewModelTests
     private readonly CallRecorder<IPostBattleTradingService> _tradingCalls;
     private readonly ISpellLearningService _spells;
     private readonly CallRecorder<ISpellLearningService> _spellCalls;
+    private readonly IRosterChangeService _rosterChanges;
+    private readonly CallRecorder<IRosterChangeService> _rosterCalls;
     private TradingCatalog _catalog = TradingCatalog.Empty with { WarbandArchetypeId = 1, Equipment = [Bow, Sword, Shade, Map] };
     private EndOfGameSession _session = null!;
 
@@ -37,6 +39,7 @@ public partial class TradingStepsViewModelTests
     {
         _rows = [_karl, _otto, Row(new Warrior { Id = 3, Name = "Lanciers" })];
         (_spells, _spellCalls) = CallRecorder<ISpellLearningService>.Create();
+        (_rosterChanges, _rosterCalls) = CallRecorder<IRosterChangeService>.Create();
         (_trading, _tradingCalls) = CallRecorder<IPostBattleTradingService>.Create();
     }
 
@@ -48,9 +51,11 @@ public partial class TradingStepsViewModelTests
         {
             Warriors = _rows.Select(r => WarriorDraft.From(r.Warrior)).ToList(),
         });
-        var vm = new TradingStepsViewModel(_session, AppText.Instance, _dialogs, _trading, _spells);
+        var vm = new TradingStepsViewModel(_session, AppText.Instance, _dialogs, _trading, _spells, _rosterChanges);
+        foreach (var row in _rows) row.RegisterIn(_session);
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
         foreach (var contributor in vm.ReserveContributors) _session.Register(contributor);
+        foreach (var contributor in vm.EquipmentContributors) _session.Register(contributor);
         // Comme la page : une décision relit ce qui dépend du solde.
         _session.PropertyChanged += (_, _) => vm.RefreshTreasury();
         vm.Load(_warband, _rows, _catalog, _roster);
@@ -332,8 +337,8 @@ public partial class TradingStepsViewModelTests
         var vm = Open(treasury: 34);
         var entry = Find(vm.RareItemSearchEntries[0], Bow);
 
-        Assert.True(vm.IsRareItemPurchaseBlocked);
-        Assert.Equal("Trésorerie restante : -1 CO", vm.RareItemPurchaseRemainingTreasuryDisplay);
+        Assert.True(vm.IsTreasuryBlocked);
+        Assert.Equal("Trésorerie restante : -1 CO", vm.RemainingTreasuryDisplay);
         Assert.False(vm.CanGoNext(StepKind.RareItemPurchase));
 
         entry.WantsToBuy = false;
@@ -348,7 +353,7 @@ public partial class TradingStepsViewModelTests
         var vm = Open(treasury: 35);
         Find(vm.RareItemSearchEntries[0], Bow);
 
-        Assert.False(vm.IsRareItemPurchaseBlocked);
+        Assert.False(vm.IsTreasuryBlocked);
         Assert.True(vm.CanGoNext(StepKind.RareItemPurchase));
     }
 
@@ -677,8 +682,8 @@ public partial class TradingStepsViewModelTests
 
         log.Clear();
         vm.RefreshTreasury();
-        foreach (var name in new[] { nameof(vm.RareItemPurchaseRemainingTreasury), nameof(vm.RareItemPurchaseRemainingTreasuryDisplay),
-                     nameof(vm.IsRareItemPurchaseBlocked) })
+        foreach (var name in new[] { nameof(vm.RemainingTreasury), nameof(vm.RemainingTreasuryDisplay),
+                     nameof(vm.IsTreasuryBlocked) })
             Assert.True(log.Raised(name), name);
     }
 

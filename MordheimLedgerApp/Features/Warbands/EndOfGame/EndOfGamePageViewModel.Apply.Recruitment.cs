@@ -9,8 +9,8 @@ using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-/// <summary>Pipeline de persistance de Fin de Partie (Apply*Async) - Recrutement/Renvoyer/Achat
-/// et Vente d'équipement/Réallocation (étapes 8-9 du livre). Voir EndOfGamePageViewModel.cs's Finish()
+/// <summary>Pipeline de persistance de Fin de Partie (Apply*Async) - Recrutement/Renvoyer/
+/// Réallocation (étapes 8-9 du livre). Voir EndOfGamePageViewModel.cs's Finish()
 /// pour l'ordre d'appel complet du pipeline.
 ///
 /// **Aucune de ces méthodes n'écrit la réserve (WarbandEquipment)** depuis le 2026-09-25 : ce que la
@@ -75,37 +75,6 @@ public partial class EndOfGamePageViewModel
                 ? string.Format(Loc["HistoryWarriorPartlyDismissedSentence"], row.Name, row.EffectiveDismissCount, row.SurvivingHeadCount)
                 : string.Format(Loc["HistoryWarriorDismissedSentence"], row.Name));
         }
-    }
-
-    /// <summary>Étape "Achat/Vente d'équipement" (livre, étape 9 - "Reallocate equipment"). Achat :
-    /// débite le coût (l'objet rejoint la réserve via _session.Draft). Vente : livre des règles -
-    /// "Warriors can automatically sell equipment for half its listed price" - crédite SellPrice (déjà
-    /// calculé sur le candidat) ; seule une vente d'équipement PORTÉ par un guerrier touche la base ici
-    /// (WarriorEquipment, "trade in weapons and equipment... swapped around the warband"), une vente de
-    /// réserve étant déjà retranchée de la réserve finale. Vente partielle d'une ligne portée : supprime
-    /// puis recrée le reliquat (aucune méthode de service de réduction partielle) - ne préserve pas
-    /// BlessingRule sur le reliquat, lacune acceptée (une arme bénie fait rarement partie d'une pile).</summary>
-    private async Task ApplyEquipmentTradingAsync(List<string> sentences)
-    {
-        if (Warband is null) return;
-
-        var netGold = 0;
-        foreach (var pick in PurchasedReserveItems)
-        {
-            netGold -= pick.Cost;
-            sentences.Add(string.Format(Loc["HistoryEquipmentPurchasedSentence"], pick.Name));
-        }
-
-        foreach (var candidate in PendingSales)
-        {
-            if (candidate.CarriedItem is { } carriedItem)
-                await Roster.SellCarriedAsync(carriedItem, candidate.SelectedQuantity);
-
-            netGold += candidate.SellPrice;
-            sentences.Add(string.Format(Loc["HistoryEquipmentSoldSentence"], candidate.SoldLabel, candidate.SellPrice));
-        }
-
-        await Roster.AdjustTreasuryAsync(Warband, netGold);
     }
 
     /// <summary>Étape "Recrutement" (livre, étape 8, suite) - même principe qu'ApplyRecruitmentAsync

@@ -22,7 +22,7 @@ namespace MordheimLedgerApp.Tests;
 /// brouillon final. Couvre ici la réserve, la trésorerie et la pierre magique.
 /// Dans la collection AppText : Injuries_SavedEqualsFinalDraft fixe la langue pour lire l'Historique.</summary>
 [Collection(AppTextCollection.Name)]
-public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<SeededDatabaseFixture>
+public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<SeededDatabaseFixture>
 {
     private const string Language = "en";
 

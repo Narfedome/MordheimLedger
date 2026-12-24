@@ -1,0 +1,215 @@
+using MordheimLedgerApp.Core.Data;
+using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Services;
+using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Save;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.Text;
+using MordheimLedgerApp.Tests.Presentation;
+
+namespace MordheimLedgerApp.Tests;
+
+/// <summary>Groupe Commerce : objets rares, personnages spéciaux et Grimoire.</summary>
+public partial class EndOfGameSaveTests
+{
+    /// <summary>Enregistre les décisions du groupe Commerce de la bande d'exemple (son chef cherche), avec
+    /// 500 CO et 1 pierre. <paramref name="prepare"/> la complète avant l'ouverture. Les Héros tirent leurs
+    /// sorts en Magie Mineure si <paramref name="casters"/>.</summary>
+    private async Task<TradingSaved> SaveTradingAsync(Func<TradingStepsViewModel, Task> decide, Func<Warband, Task>? prepare = null, bool casters = true)
+    {
+        var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
+        warband.Treasury = 500;
+        warband.WyrdstoneShards = 1;
+        await fixture.Warbands.SaveWarbandAsync(warband);
+        if (prepare is not null) await prepare(warband);
+
+        var schools = await fixture.Library.GetMagicSchoolsAsync(Language);
+        var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
+        var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience)).ToList();
+        var roster = new FakeTradingRoster();
+        roster.LivingWarriors.AddRange(warriors.Where(w => w.IsHero).Select(w => new TradingWarrior(w, w.Name,
+            casters ? [schools.Single(s => s.OfficialId == OfficialIds.LesserMagicSchool)] : [])));
+
+        var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
+        var postBattleTrading = new PostBattleTradingService(fixture.Warbands);
+        var trading = new TradingStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(), postBattleTrading,
+            new SpellLearningService(fixture.Warbands));
+        foreach (var contributor in trading.Contributors.Concat(trading.ReserveContributors)) session.Register(contributor);
+        trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, await fixture.Library.GetEquipmentItemsAsync(Language), [])
+        {
+            GetSpellsAsync = async () => await fixture.Library.GetSpellsAsync(Language),
+            GetMagicSchoolsAsync = () => Task.FromResult<IReadOnlyList<MagicSchool>>(schools),
+        }, roster);
+
+        await decide(trading);
+
+        // La réduction de Marchandage est enregistrée avec la bande, par l'étape EndGame du groupe Résultat.
+        var steps = AllSteps([.. trading.SaveSteps, ReserveSaveStep.Create(postBattleTrading, session.Opening),
+            new SaveStep(SaveStepName.EndGame, _ => fixture.Warbands.SaveWarbandAsync(warband))]);
+        var context = new SaveContext
+        {
+            Language = Language,
+            FinalDraft = session.Draft(DraftStage.Final),
+            HaggleSavings = trading.CurrentHaggleSavings(),
+        };
+        await new EndOfGameSave(steps).ApplyAsync(context);
+
+        return new TradingSaved(context.FinalDraft, await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language),
+            await fixture.Warbands.GetWarriorsAsync(warband.Id, Language), context.Sentences);
+    }
+
+    private sealed record TradingSaved(WarbandDraft FinalDraft, WarbandSnapshot Saved, IReadOnlyList<Warrior> Warriors, IReadOnlyList<string> Sentences)
+    {
+        public Warrior Leader => Warriors.Single(w => w.IsLeader);
+    }
+
+    private static RareItemSearchEntry LeaderSearch(TradingStepsViewModel trading) => trading.RareItemSearchEntries.Single(e => e.Hero.Warrior.IsLeader);
+
+    private async Task FindAsync(TradingStepsViewModel trading, string itemOfficialId)
+    {
+        var search = LeaderSearch(trading);
+        search.SelectedItem = await ItemAsync(itemOfficialId);
+        search.Roll = "12";
+    }
+
+    private async Task<RareItemSearchEntry> MeetAsync(TradingStepsViewModel trading, string personaOfficialId)
+    {
+        var search = LeaderSearch(trading);
+        search.SetSearchModeCommand.Execute(true);
+        search.SelectedCharacter = (await fixture.Library.GetDramatisPersonaeAsync(Language)).Single(p => p.OfficialId == personaOfficialId);
+        search.CharacterRoll = "1";
+        return search;
+    }
+
+    /// <summary>Porte-bonheur à 10 CO, Marchandage de 7 CO.</summary>
+    [Fact]
+    public Task Trading_RareItemWithHaggle_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveTradingAsync(async trading =>
+        {
+            await FindAsync(trading, "equipment.lucky-charm");
+            trading.PrepareHaggle();
+            var haggle = LeaderSearch(trading).HaggleRows.Single();
+            haggle.UseCommand.Execute(null);
+            haggle.Usage.Roll = "7";
+        }, async warband =>
+        {
+            var leader = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.IsLeader);
+            var haggle = (await fixture.Library.GetSkillsAsync(Language)).Single(s => s.OfficialId == "skill.academic.haggle");
+            await fixture.Warbands.AddWarriorSkillAsync(leader.Id, haggle);
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal([$"{result.Leader.Name} finds a rare item: Lucky Charm.", "Haggle: 7 gc saved on Lucky Charm."], result.Sentences);
+        Assert.Equal(497, result.Saved.Treasury);
+        var bought = Assert.Single(result.Saved.Reserve);
+        Assert.Equal(("Lucky Charm", 1), (bought.Item.Name, bought.Quantity));
+    });
+
+    /// <summary>Johann payé en or, puis contre l'Ombre cramoisie de la réserve.</summary>
+    [Theory]
+    [InlineData(false, 430, 1, "70 gc")]
+    [InlineData(true, 500, 0, "Crimson Shade")]
+    public Task Trading_PersonaPaidInGoldOrItem_SavedEqualsFinalDraft(bool withItem, int treasury, int shadesLeft, string payment) => InEnglishAsync(async () =>
+    {
+        var result = await SaveTradingAsync(
+            async trading => (await MeetAsync(trading, "persona.johann-the-knife")).WantsToPayWithAlternativeItem = withItem,
+            async warband => await fixture.Warbands.AddWarbandEquipmentAsync(warband.Id, await ItemAsync("equipment.crimson-shade")));
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        var verb = withItem ? "in exchange for" : "for";
+        Assert.Equal([$"{result.Leader.Name} tracks down Johann the Knife, who joins the warband {verb} {payment}."], result.Sentences);
+        Assert.Equal((treasury, shadesLeft), (result.Saved.Treasury, result.Saved.Reserve.Sum(l => l.Quantity)));
+        var johann = result.Warriors.Single(w => w.Name == "Johann the Knife");
+        Assert.Equal(3, johann.Equipment.Sum(e => e.Quantity));
+    });
+
+    /// <summary>Nicodemus est payé d'un éclat de pierre magique, jamais en or.</summary>
+    [Fact]
+    public Task Trading_PersonaPaidInWyrdstone_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveTradingAsync(trading => MeetAsync(trading, "persona.nicodemus-the-cursed-pilgrim"));
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal([$"{result.Leader.Name} tracks down Nicodemus, the Cursed Pilgrim, who joins the warband in exchange for a wyrdstone shard."], result.Sentences);
+        Assert.Equal((500, 0), (result.Saved.Treasury, result.Saved.Wyrdstone));
+    });
+
+    /// <summary>Marquand et Ulli rejoignent la bande ensemble, pour un seul prix de 30 CO.</summary>
+    [Fact]
+    public Task Trading_PersonaPair_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveTradingAsync(trading => MeetAsync(trading, "persona.marquand-volker"));
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal([$"{result.Leader.Name} tracks down Marquand Volker and Ulli Leitpold, who join the warband for 30 gc."], result.Sentences);
+        Assert.Equal(470, result.Saved.Treasury);
+        Assert.Equal(["Marquand Volker", "Ulli Leitpold"], result.Warriors.Where(w => w.IsDramatisPersona).Select(w => w.Name).Order());
+    });
+
+    /// <summary>Un lanceur gagne un sort ; il le connaît déjà, sa difficulté baisse de 1.</summary>
+    [Theory]
+    [InlineData(false, "{0} learns Fires of U'Zhul from the Tome of Magic.", 0)]
+    [InlineData(true, "The Tome of Magic lowers the difficulty of Fires of U'Zhul by 1 for {0}.", 1)]
+    public Task Trading_TomeOfMagic_SavedEqualsFinalDraft(bool alreadyKnown, string sentence, int reduction) => InEnglishAsync(async () =>
+    {
+        var result = await SaveTradingAsync(RollTheTomeAsync, async warband =>
+        {
+            if (!alreadyKnown) return;
+            var leader = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.IsLeader);
+            await fixture.Warbands.AddWarriorSpellAsync(leader.Id, (await fixture.Library.GetSpellsAsync(Language)).Single(s => s.Name == "Fires of U'Zhul"));
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal([$"{result.Leader.Name} finds a rare item: Tome of Magic.", string.Format(sentence, result.Leader.Name)], result.Sentences);
+        var spell = Assert.Single(result.Leader.Spells);
+        Assert.Equal(("Fires of U'Zhul", reduction), (spell.Item.Name, spell.DifficultyReduction));
+        Assert.Equal(290, result.Saved.Treasury);
+    });
+
+    /// <summary>Sans lanceur, le chef qui a Savoir Arcanique apprend la Magie Mineure et son premier sort.</summary>
+    [Fact]
+    public Task Trading_TomeOfMagicWithArcaneLore_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var result = await SaveTradingAsync(RollTheTomeAsync, async warband =>
+        {
+            var leader = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.IsLeader);
+            var arcaneLore = (await fixture.Library.GetSkillsAsync(Language)).Single(s => s.OfficialId == OfficialIds.ArcaneLoreSkill);
+            await fixture.Warbands.AddWarriorSkillAsync(leader.Id, arcaneLore);
+        }, casters: false);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal($"{result.Leader.Name} learns Lesser Magic from the Tome of Magic, and the spell Fires of U'Zhul.", result.Sentences[1]);
+        var lesserMagic = (await fixture.Library.GetMagicSchoolsAsync(Language)).Single(s => s.OfficialId == OfficialIds.LesserMagicSchool);
+        Assert.Equal(lesserMagic.Id, result.Leader.ExtraMagicSchoolId);
+    });
+
+    /// <summary>Le livre reste en réserve, marqué déjà utilisé (l'avertissement s'affiche quand on le donne : inventaire,
+    /// Réallouer, correction), et la Fin de partie suivante n'ouvre plus d'étape Grimoire pour lui.</summary>
+    [Fact]
+    public Task Tome_GivenLater_WarnsAlreadyUsed() => InEnglishAsync(async () =>
+    {
+        var result = await SaveTradingAsync(RollTheTomeAsync);
+
+        var tome = Assert.Single(await fixture.Warbands.GetWarbandEquipmentAsync(result.Leader.WarbandId, Language));
+        Assert.True(tome.IsSpentTome);
+
+        var nextGame = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, result.Leader.WarbandId, Language));
+        var trading = new TradingStepsViewModel(nextGame, AppText.Instance, new FakeEndOfGameDialogs(),
+            new PostBattleTradingService(fixture.Warbands), new SpellLearningService(fixture.Warbands));
+        Assert.Equal(0, trading.TomeAcquiredCount);
+    });
+
+    private async Task RollTheTomeAsync(TradingStepsViewModel trading)
+    {
+        await FindAsync(trading, OfficialIds.TomeOfMagicItem);
+        LeaderSearch(trading).PriceRoll = "10";
+        await trading.BuildTomeEntriesAsync();
+        var tome = trading.TomeEntries.Single();
+        trading.SelectTomeUserCommand.Execute(tome.Users.Single(u => u.Warrior.IsLeader));
+        tome.Roll = "1";
+    }
+}

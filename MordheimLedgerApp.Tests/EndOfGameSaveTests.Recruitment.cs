@@ -202,7 +202,7 @@ public partial class EndOfGameSaveTests
 
         Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
         Assert.Equal(["Magnus"], result.Warriors.Where(w => w.IsLeader).Select(w => w.Name));
-        Assert.Equal([$"Magnus the {captain.Name} joins the warband (recruitment).", "Magnus takes command of the warband."], result.Sentences);
+        Assert.Equal(["Magnus the Mercenary Captain joins the warband (recruitment).", "Magnus takes command of the warband."], result.Sentences);
         Assert.Equal(440, result.Saved.Treasury);
     });
 

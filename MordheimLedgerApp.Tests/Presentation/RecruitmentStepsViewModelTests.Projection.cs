@@ -14,7 +14,7 @@ public partial class RecruitmentStepsViewModelTests
 
     private IEnumerable<WarriorDraft> CreatedWarriors => _session.Draft(DraftStage.AfterRecruitment).Warriors.Where(w => w.WarriorId < 0);
 
-    private int[] LeaderIds => _session.Draft(DraftStage.Final).Warriors.Where(w => w.IsLeader).Select(w => w.WarriorId).ToArray();
+    private string[] LeaderNames => _session.Draft(DraftStage.Final).Warriors.Where(w => w.IsLeader).Select(w => w.CreationKey.Name).ToArray();
 
     /// <summary>Un groupe renvoyé en partie garde son équipement, qui vaut pour une figurine ; renvoyé en entier, il le rend. La Vente et
     /// la liste des chefs possibles, avant le recrutement, déduisent elles-mêmes les renvois.</summary>
@@ -70,7 +70,22 @@ public partial class RecruitmentStepsViewModelTests
         Assert.Equal([(8, 1, 7), (0, 2, 0)], created.Select(w => (w.Experience, w.HeadCount, w.Profile.Leadership)));
         Assert.Equal([(Sword.Id, (int?)null, 1)], created[0].Equipment);
         Assert.Equal([(Axe.Id, (int?)null, 1)], created[1].Equipment);
-        Assert.All(created, w => Assert.True(w.WarriorId < CreatedWarriorDraftIds.DramatisPersona(20)));
+    }
+
+    /// <summary>Un id provisoire par guerrier créé, dans l'ordre des écritures : Exploration, captifs, personnages spéciaux, recrues. Deux
+    /// guerriers de même type et de même nom sont appariés à la base dans cet ordre.</summary>
+    [Fact]
+    public void CreatedWarriorIds_DistinctInTheOrderOfTheWrites()
+    {
+        int[] ids =
+        [
+            CreatedWarriorDraftIds.FreeHiredSword, CreatedWarriorDraftIds.FreeHenchmen, CreatedWarriorDraftIds.CaptiveZombies,
+            CreatedWarriorDraftIds.DramatisPersona(0), CreatedWarriorDraftIds.DramatisPersona(20),
+            CreatedWarriorDraftIds.Recruit(0), CreatedWarriorDraftIds.Recruit(1),
+        ];
+
+        Assert.All(ids.Zip(ids.Skip(1)), pair => Assert.True(pair.First > pair.Second, $"{pair.First} puis {pair.Second}"));
+        Assert.All(ids, id => Assert.True(id < -1000, $"{id} : place des promus"));
     }
 
     /// <summary>Réallouer change l'équipement d'une recrue après son recrutement : c'est celui-là que Terminer écrit, au prix du
@@ -98,8 +113,9 @@ public partial class RecruitmentStepsViewModelTests
         _dialogs.PromptAnswer = "1";
         vm.SplitHenchmanGroupDraftCommand.Execute(group);
 
-        Assert.Equal([(CreatedWarriorDraftIds.Recruit(0), 2), (CreatedWarriorDraftIds.Recruit(1), 1)],
-            CreatedWarriors.Select(w => (w.WarriorId, w.HeadCount)));
+        var created = CreatedWarriors.ToList();
+        Assert.Equal([2, 1], created.Select(w => w.HeadCount));
+        Assert.True(created[0].WarriorId > created[1].WarriorId, $"{created[0].WarriorId} puis {created[1].WarriorId}");
     }
 
     /// <summary>Un chef racheté reprend la tête au Héros qui menait la bande ; la mort d'un autre guerrier n'y change rien.</summary>
@@ -111,11 +127,11 @@ public partial class RecruitmentStepsViewModelTests
         var vm = Open();
 
         RecruitHero(vm, Champion);
-        Assert.Equal([1], LeaderIds);
+        Assert.Equal(["Karl"], LeaderNames);
 
         RecruitHero(vm, Captain);
         KillSpearmen(3);
-        Assert.Equal([CreatedWarriorDraftIds.Recruit(1)], LeaderIds);
+        Assert.Equal(["Capitaine"], LeaderNames);
     }
 
     /// <summary>Le chef dévoré dans la Fosse ne perd pas la règle Chef : il n'y a plus qu'un chef vivant, la recrue. De même s'il a été
@@ -133,6 +149,6 @@ public partial class RecruitmentStepsViewModelTests
         if (isDismissed) _karl.IsDismissed = true;
         else _karl.IsKilledByExploration = true;
 
-        Assert.Equal([1, CreatedWarriorDraftIds.Recruit(0)], LeaderIds);
+        Assert.Equal(["Karl", "Capitaine"], LeaderNames);
     }
 }

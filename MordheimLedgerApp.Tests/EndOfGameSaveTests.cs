@@ -29,8 +29,13 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
     private async Task<EquipmentItem> ItemAsync(string officialId) =>
         (await fixture.Library.GetEquipmentItemsAsync(Language)).First(i => i.OfficialId == officialId);
 
-    private static List<SaveStep> StepsDoingNothing() =>
-        EndOfGameSaveOrder.Names.Select(name => new SaveStep(name, _ => Task.CompletedTask)).ToList();
+    /// <summary>Toutes les étapes de l'enregistrement, dans l'ordre d'EndOfGameSaveOrder : celles du test, complétées par des
+    /// étapes qui ne font rien.</summary>
+    private static List<SaveStep> AllSteps(params IEnumerable<SaveStep> steps)
+    {
+        var stepsByName = steps.ToDictionary(s => s.Name);
+        return EndOfGameSaveOrder.Names.Select(name => stepsByName.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask)).ToList();
+    }
 
     [Fact]
     public async Task Reserve_SavedEqualsFinalDraft()
@@ -46,11 +51,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             draft => draft.Reserve.Add(sword, null, 1, ReserveLineOrigin.Purchase)));
         session.Register(new DelegateDraftContributor(DraftStage.AfterSales,
             draft => draft.Reserve.RemoveByKey(new ReserveLineKey(soldAxe.Id, axe.Id, null, null, ReserveLineOrigin.PreExisting), 1)));
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == SaveStepName.Reserve
-                ? ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)
-                : new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps(ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening));
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -82,11 +83,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         hiredSwordUpkeep.SelectedChoiceLabel = hiredSwordUpkeep.ChoiceLabels[1];
         var personaUpkeep = mercenaries.LivingDramatisPersonaUpkeepEntries.Single();
         personaUpkeep.SelectedChoiceLabel = personaUpkeep.ChoiceLabels[2];
-        var groupSteps = mercenaries.SaveSteps.ToDictionary(s => s.Name);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == SaveStepName.Reserve ? ReserveSaveStep.Create(trading, session.Opening)
-                : groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps([.. mercenaries.SaveSteps, ReserveSaveStep.Create(trading, session.Opening)]);
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -113,10 +110,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         foreach (var contributor in mercenaries.Contributors) session.Register(contributor);
         var upkeep = mercenaries.LivingDramatisPersonaUpkeepEntries.Single();
         upkeep.SelectedChoiceLabel = upkeep.ChoiceLabels[1];
-        var groupSteps = mercenaries.SaveSteps.ToDictionary(s => s.Name);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps(mercenaries.SaveSteps);
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -149,11 +143,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         result.ScenarioWyrdstoneText = "2";
         await result.AddScenarioItemCommand.ExecuteAsync(null);
         result.UsedInBattleEntries.Single().IsUsed = true;
-        var groupSteps = result.SaveSteps.ToDictionary(s => s.Name);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == SaveStepName.Reserve ? ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)
-                : groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps([.. result.SaveSteps, ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)]);
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -194,11 +184,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         pairEntry.CorruptionAmount = (session.Opening.Treasury - 20).ToString();
         aenurEntry.WantsToRecordCorruption = true;
         aenurEntry.CorruptionAmount = "50";
-        var groupSteps = mercenaries.SaveSteps.ToDictionary(s => s.Name);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == SaveStepName.Reserve ? ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)
-                : groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps([.. mercenaries.SaveSteps, ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)]);
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -236,34 +222,32 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         group.OutOfActionCount = 1;
         group.FigureInjuryRolls.Single().ManualRoll = "1";
         var injuries = new InjuryService(fixture.Warbands, fixture.Library);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => name == SaveStepName.WarriorOutcomes
-                ? new SaveStep(name, async _ =>
+        var steps = AllSteps(
+        [
+            new SaveStep(SaveStepName.WarriorOutcomes, async _ =>
+            {
+                foreach (var row in rows)
                 {
-                    foreach (var row in rows)
+                    var changed = false;
+                    if (row.ExperienceGained != 0 && !row.IsDead)
                     {
-                        var changed = false;
-                        if (row.ExperienceGained != 0 && !row.IsDead)
-                        {
-                            row.Warrior.Experience += row.ExperienceGained;
-                            changed = true;
-                        }
-                        if (row.Status != row.Warrior.Status)
-                        {
-                            row.Warrior.Status = row.Status;
-                            changed = true;
-                        }
-                        if (row.InjuryBranchOutcome is { } outcome)
-                            changed |= await injuries.ApplyEffectAsync(row.Warrior, outcome);
-                        var deaths = row.FigureInjuryRolls.Count(f => f.IsDeath);
-                        InjuryService.RemoveDeadFigures(row.Warrior, deaths);
-                        await injuries.FinishWarriorAsync(row.Warrior, changed || deaths > 0);
+                        row.Warrior.Experience += row.ExperienceGained;
+                        changed = true;
                     }
-                })
-                : name == SaveStepName.SicknessLifecycle
-                ? new SaveStep(name, _ => new PostBattleSequenceService(fixture.Warbands).ApplySicknessAsync([], null, devoured.Warrior))
-                : new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+                    if (row.Status != row.Warrior.Status)
+                    {
+                        row.Warrior.Status = row.Status;
+                        changed = true;
+                    }
+                    if (row.InjuryBranchOutcome is { } outcome)
+                        changed |= await injuries.ApplyEffectAsync(row.Warrior, outcome);
+                    var deaths = row.FigureInjuryRolls.Count(f => f.IsDeath);
+                    InjuryService.RemoveDeadFigures(row.Warrior, deaths);
+                    await injuries.FinishWarriorAsync(row.Warrior, changed || deaths > 0);
+                }
+            }),
+            new SaveStep(SaveStepName.SicknessLifecycle, _ => new PostBattleSequenceService(fixture.Warbands).ApplySicknessAsync([], null, devoured.Warrior)),
+        ]);
         var finalDraft = session.Draft(DraftStage.Final);
 
         await new EndOfGameSave(steps).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
@@ -323,12 +307,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         advances.SyncPromotedHeroRows();
         // L'or des Blessures (rançon, combat de gladiateur) est posé sur la bande sans la sauvegarder : EndGame
         // (ResultStepsViewModel) la sauvegarde ensuite, comme à Terminer.
-        var groupSteps = injuries.SaveSteps
-            .Append(new SaveStep(SaveStepName.EndGame, _ => fixture.Warbands.SaveWarbandAsync(warband)))
-            .ToDictionary(s => s.Name);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps([.. injuries.SaveSteps, new SaveStep(SaveStepName.EndGame, _ => fixture.Warbands.SaveWarbandAsync(warband))]);
         var finalDraft = session.Draft(DraftStage.Final);
         var context = new SaveContext { Language = Language, FinalDraft = finalDraft };
 
@@ -642,7 +621,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         })));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         var id = captain.WarriorId;
@@ -676,7 +655,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             draft => draft.Warriors.Add(inBase with { WarriorId = -1, Experience = inBase.Experience + 3 })));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal([$"Guerrier -1 (créé {created.Id}), XP : {inBase.Experience + 3} dans le brouillon, {inBase.Experience} en base."],
@@ -721,7 +700,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft => draft.Reserve.Add(sword, null, 1, ReserveLineOrigin.Purchase)));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal(new[] { $"Réserve, {axe.Name} : 0 dans le brouillon, 1 en base.", $"Réserve, {sword.Name} : 1 dans le brouillon, 0 en base." },
@@ -737,7 +716,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
             draft => draft.TreasuryInput = draft.TreasuryInput with { RareItemsCost = 30 }));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal([$"Trésorerie : {saved.Treasury - 30} dans le brouillon, {saved.Treasury} en base."],
@@ -752,7 +731,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         session.Register(new DelegateDraftContributor(DraftStage.AfterInjuries, draft => draft.Wyrdstone += 2));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal([$"Pierre magique : {saved.Wyrdstone + 2} dans le brouillon, {saved.Wyrdstone} en base."],
@@ -773,7 +752,7 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         }));
         var finalDraft = session.Draft(DraftStage.Final);
 
-        await new EndOfGameSave(StepsDoingNothing()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
+        await new EndOfGameSave(AllSteps()).ApplyAsync(new SaveContext { Language = Language, FinalDraft = finalDraft });
 
         var saved = await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language);
         Assert.Equal(new[] { $"Réserve, {axe.Name} : 0 dans le brouillon, 1 en base.", $"Réserve, {axe.Name}, valeur 3 : 1 dans le brouillon, 0 en base." },
@@ -826,11 +805,8 @@ public class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassFixture<S
         decide(exploration, rows);
         decideCaptives?.Invoke(injuries);
 
-        var groupSteps = exploration.SaveSteps.Concat(injuries.SaveSteps)
-            .Append(ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)).ToDictionary(s => s.Name);
-        var steps = EndOfGameSaveOrder.Names
-            .Select(name => groupSteps.GetValueOrDefault(name) ?? new SaveStep(name, _ => Task.CompletedTask))
-            .ToList();
+        var steps = AllSteps([.. exploration.SaveSteps, .. injuries.SaveSteps,
+            ReserveSaveStep.Create(new PostBattleTradingService(fixture.Warbands), session.Opening)]);
         var finalDraft = session.Draft(DraftStage.Final);
         var context = new SaveContext { Language = Language, FinalDraft = finalDraft };
 

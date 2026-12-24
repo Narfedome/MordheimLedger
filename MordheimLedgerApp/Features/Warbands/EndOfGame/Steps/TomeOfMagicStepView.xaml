@@ -2,12 +2,15 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
+             xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.TomeOfMagicStepView"
-             x:DataType="local:EndOfGamePageViewModel">
-    <!-- Étape : Grimoire (1.6) - voir EndOfGamePageViewModel.TomeOfMagic. Saisie informative : sans jet, aucun sort. -->
+             x:DataType="pres:TradingStepsViewModel"
+             BindingContext="{Binding Trading, x:DataType=local:EndOfGamePageViewModel}">
+    <!-- Étape : Grimoire (1.6) - voir TradingStepsViewModel.TomeOfMagic. Saisie informative : sans jet, aucun sort. -->
     <VerticalStackLayout Spacing="12">
         <VerticalStackLayout Spacing="2">
             <Label Text="{loc:Loc TomeHeading}" FontAttributes="Bold"/>
@@ -16,7 +19,7 @@
 
         <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding TomeEntries}">
             <BindableLayout.ItemTemplate>
-                <DataTemplate x:DataType="local:TomeUseEntry">
+                <DataTemplate x:DataType="trading:TomeUseEntry">
                     <VerticalStackLayout Spacing="10">
                         <!-- Personne ne peut l'utiliser : effet perdu (FAQ). -->
                         <Border Style="{StaticResource SectionCardBorderStyle}" IsVisible="{Binding IsNobody}">
@@ -33,7 +36,7 @@
                                     <Label Text="{Binding UsersLabel}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                                     <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Users}">
                                         <BindableLayout.ItemTemplate>
-                                            <DataTemplate x:DataType="local:TomeUserOption">
+                                            <DataTemplate x:DataType="trading:TomeUserOption">
                                                 <Grid>
                                                     <Border Padding="12,8" StrokeShape="RoundRectangle 8" StrokeThickness="1"
                                                             Stroke="{DynamicResource AppBorder}" BackgroundColor="{DynamicResource AppBackground}"
@@ -62,7 +65,7 @@
                                                     </Border>
                                                     <Button BackgroundColor="Transparent" BorderWidth="0" CornerRadius="8" Padding="0"
                                                             SemanticProperties.Description="{Binding Name}"
-                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=SelectTomeUserCommand}"
+                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=SelectTomeUserCommand}"
                                                             CommandParameter="{Binding .}"/>
                                                 </Grid>
                                             </DataTemplate>
@@ -78,7 +81,7 @@
                                     <Label Text="{loc:Loc TomeListLabel}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                                     <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Lists}">
                                         <BindableLayout.ItemTemplate>
-                                            <DataTemplate x:DataType="local:TomeListOption">
+                                            <DataTemplate x:DataType="trading:TomeListOption">
                                                 <Grid>
                                                     <Border Padding="12,10" StrokeShape="RoundRectangle 8" StrokeThickness="1"
                                                             Stroke="{DynamicResource AppBorder}" BackgroundColor="{DynamicResource AppBackground}"
@@ -92,7 +95,7 @@
                                                     </Border>
                                                     <Button BackgroundColor="Transparent" BorderWidth="0" CornerRadius="8" Padding="0"
                                                             SemanticProperties.Description="{Binding Label}"
-                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=SelectTomeListCommand}"
+                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=SelectTomeListCommand}"
                                                             CommandParameter="{Binding .}"/>
                                                 </Grid>
                                             </DataTemplate>
@@ -113,7 +116,7 @@
                                         </Entry>
                                         <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}"
                                                                       Style="{StaticResource GhostIconButtonStyle}" VerticalOptions="Center"
-                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollTomeCommand}"
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=AutoRollTomeCommand}"
                                                                       CommandParameter="{Binding .}"/>
                                     </Grid>
                                     <Label Text="{Binding ResultText}" FontAttributes="Bold" IsVisible="{Binding HasResolvedSpell}"/>

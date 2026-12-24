@@ -62,7 +62,7 @@ public interface IDetailDialogService
     /// <summary>Always the plain full profile (stat line/equipment/skills) of THIS specific persona, even
     /// if it's one half of a pair (e.g. Ulli &amp; Marquand) - 2026-09-01, user request: the Codex must show
     /// the tapped persona's own sheet directly, not a pair summary. Recruitment-flavored callers
-    /// (DramatisPersonaViewModel.ShowDetails in selector mode, EndOfGamePageViewModel.RareItems.
+    /// (DramatisPersonaViewModel.ShowDetails in selector mode, TradingStepsViewModel.RareItems.
     /// ShowCharacterDetail) call ShowDramatisPersonaPairDetailDialogAsync instead when the target is
     /// paired - see their own doc for the exact split.</summary>
     Task ShowDramatisPersonaDetailDialogAsync(DramatisPersona item);

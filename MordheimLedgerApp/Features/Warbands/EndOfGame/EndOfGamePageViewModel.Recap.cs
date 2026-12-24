@@ -66,12 +66,12 @@ public partial class EndOfGamePageViewModel
     /// vétérans - voir EndOfGamePageViewModel.Recruitment.cs's RemainingVeteranBudget's own doc).</summary>
     public string AvailableVeteransRecapDisplay => string.Format(Loc["EndOfGameRecapVeteransFormat"], VeteranExperienceRoll);
 
-    public bool HasRareItemsRecap => RareItemsWithResults.Count > 0;
+    public bool HasRareItemsRecap => Trading.RareItemsWithResults.Count > 0;
 
-    public IEnumerable<string> RareItemsRecapLines => RareItemsWithResults.Select(e => e.IsSearchingForCharacter
+    public IEnumerable<string> RareItemsRecapLines => Trading.RareItemsWithResults.Select(e => e.IsSearchingForCharacter
         ? string.Format(Loc["EndOfGameRecapRareCharacterFormat"], e.HeroName, e.SelectedCharacterDisplayName ?? e.SelectedCharacter?.Name)
         : string.Format(Loc["EndOfGameRecapRareItemFormat"], e.HeroName, e.SelectedItem?.Name,
-            (e.EffectiveCost ?? 0) - HaggleSavingsAt(RareSpotId(RareItemSearchEntries.IndexOf(e)))));
+            (e.EffectiveCost ?? 0) - Trading.HaggleSavingsOn(e)));
 
     public bool HasDramatisPersonaeRecap => Mercenaries.LivingDramatisPersonaUpkeepEntries.Any(e => e.WillPay.HasValue);
 
@@ -192,7 +192,7 @@ public partial class EndOfGamePageViewModel
                 total += WarbandRatingRules.WarriorContribution(false, 0, 1, hiredSword.BaseRating);
             if (FreeHiredSword is { } freeHiredSword)
                 total += WarbandRatingRules.WarriorContribution(false, 0, 1, freeHiredSword.BaseRating);
-            foreach (var entry in RareItemsWithResults.Where(e => e.IsRecruited))
+            foreach (var entry in Trading.RareItemsWithResults.Where(e => e.IsRecruited))
                 total += WarbandRatingRules.WarriorContribution(false, 0, 1, null, entry.SelectedCharacter!.RatingBonus);
             // Exploration : un Zombie offert rejoint un groupe existant du même type s'il y en a un (et en prend
             // l'expérience, voir ExplorationRewardService), sinon démarre à l'XP de départ de son archétype ; le
@@ -219,7 +219,7 @@ public partial class EndOfGamePageViewModel
         get
         {
             var lines = new List<string>();
-            foreach (var entry in TomeEntries)
+            foreach (var entry in Trading.UsedTomes)
             {
                 if (entry.IsNobody) lines.Add(Loc["HistoryTomeUnusedSentence"]);
                 else if (entry.SelectedUser is { } user && entry.ResolvedSpell is { } spell)

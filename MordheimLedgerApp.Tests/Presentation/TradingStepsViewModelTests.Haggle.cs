@@ -1,0 +1,283 @@
+using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Save;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
+
+namespace MordheimLedgerApp.Tests.Presentation;
+
+/// <summary>Marchandage : une réduction par Héros qui l'a, sur un achat de l'après-bataille au choix.</summary>
+public partial class TradingStepsViewModelTests
+{
+    /// <summary>Marchandage (livre p. 122) : -2D6 CO sur un achat, 1 CO au moins.</summary>
+    private static WarriorSkill Haggle() => new()
+    {
+        Item = new Skill
+        {
+            Id = 72,
+            Name = "Marchandage",
+            Effects = [new SkillEffect { Moment = EffectMoment.Purchase, Kind = EffectKind.Discount, Value = "2D6", MinimumPrice = 1 }],
+        },
+    };
+
+    private TradingStepsViewModel OpenWithHaggle(int treasury = 100)
+    {
+        _karl.Warrior.Skills.Add(Haggle());
+        return Open(treasury);
+    }
+
+    private static HaggleRow Use(HaggleRow row, string roll)
+    {
+        row.UseCommand.Execute(null);
+        row.Usage.Roll = roll;
+        return row;
+    }
+
+    /// <summary>La réduction se place sur chaque genre d'achat : objet rare, achat pour la réserve, équipement d'une recrue.</summary>
+    [Fact]
+    public void Haggle_AppliedToEveryPurchase()
+    {
+        var vm = OpenWithHaggle(100);
+        Find(vm.RareItemSearchEntries[0], Bow);
+        _roster.ReservePurchases.Add(new EquipmentPick(Sword, null));
+        _roster.RecruitPurchases[new EquipmentPick(Shade, null)] = 35;
+        vm.PrepareHaggle();
+
+        var rare = Use(vm.RareItemSearchEntries[0].HaggleRows.Single(), "7");
+        Assert.Equal("Arc elfique : 35 → 28 CO", rare.Subtitle);
+        Assert.Equal(72, _session.Draft(DraftStage.Final).Treasury);
+        Assert.Equal(7, vm.HaggleSavingsOn(vm.RareItemSearchEntries[0]));
+
+        var reserve = Use(vm.ReserveHaggleRows.Single(), "7");
+        Assert.Equal("Épée : 10 → 3 CO", reserve.Subtitle);
+        Assert.Equal(7, vm.ReserveHaggleSavings);
+
+        var recruit = Use(vm.RecruitHaggleRows.Single(), "12");
+        Assert.Equal("Ombre cramoisie : 35 → 23 CO", recruit.Subtitle);
+        Assert.Equal(77, _session.Draft(DraftStage.Final).Treasury);
+        Assert.Equal((0, 0), (vm.HaggleSavingsOn(vm.RareItemSearchEntries[0]), vm.ReserveHaggleSavings));
+    }
+
+    /// <summary>L'économie ne compte qu'au solde final : l'or disponible après l'Exploration ne la connaît pas.</summary>
+    [Fact]
+    public void Haggle_SavingsOnlyInTheFinalTreasury()
+    {
+        var vm = OpenWithHaggle(100);
+        Find(vm.RareItemSearchEntries[0], Bow);
+        vm.PrepareHaggle();
+
+        Use(vm.RareItemSearchEntries[0].HaggleRows.Single(), "7");
+
+        Assert.Equal((65, 72), (_session.Draft(DraftStage.BeforeSales).Treasury, _session.Draft(DraftStage.Final).Treasury));
+    }
+
+    /// <summary>« Utiliser ici » ailleurs déplace la réduction avec son jet ; la ligne quittée dit où elle est.</summary>
+    [Fact]
+    public void Haggle_MovedToAnotherPurchase_KeepsItsRoll()
+    {
+        var vm = OpenWithHaggle(100);
+        Find(vm.RareItemSearchEntries[0], Bow);
+        Find(vm.RareItemSearchEntries[1], Shade);
+        vm.PrepareHaggle();
+        var first = vm.RareItemSearchEntries[0].HaggleRows.Single();
+        var second = vm.RareItemSearchEntries[1].HaggleRows.Single();
+        Assert.Equal("−2D6 CO sur un achat, min. 1 CO", first.Subtitle);
+        Use(first, "7");
+        Assert.Equal("en cours d'utilisation ailleurs", second.Subtitle);
+
+        second.UseCommand.Execute(null);
+
+        Assert.True(first.IsUsedElsewhere);
+        Assert.True(first.CanUseHere);
+        Assert.Equal("Déjà utilisé à l'étape Objets rares, sur Ombre cramoisie. L'utiliser ici le retire de Ombre cramoisie, qui repasse à 35 CO.", first.Warning);
+        Assert.Equal("Ombre cramoisie : 35 → 28 CO", second.Subtitle);
+        Assert.Equal(37, _session.Draft(DraftStage.Final).Treasury);
+
+        second.ReleaseCommand.Execute(null);
+
+        Assert.False(second.IsUsedHere);
+        Assert.Null(first.Warning);
+        Assert.Equal(30, _session.Draft(DraftStage.Final).Treasury);
+    }
+
+    /// <summary>L'achat décoché, la réduction est ignorée ; recoché, elle revient.</summary>
+    [Fact]
+    public void Haggle_PurchaseUnchecked_IgnoredThenBack()
+    {
+        var vm = OpenWithHaggle(100);
+        var entry = Find(vm.RareItemSearchEntries[0], Bow);
+        vm.PrepareHaggle();
+        var row = Use(entry.HaggleRows.Single(), "7");
+
+        entry.WantsToBuy = false;
+
+        Assert.Equal(100, _session.Draft(DraftStage.Final).Treasury);
+        Assert.False(row.CanUseHere);
+        row.UseCommand.Execute(null);
+        entry.WantsToBuy = true;
+        Assert.Equal(72, _session.Draft(DraftStage.Final).Treasury);
+    }
+
+    /// <summary>Les recherches qui disparaissent (promotion annulée) ne déplacent pas une réduction d'un achat à un autre.</summary>
+    [Fact]
+    public void Haggle_SearchRemoved_DiscountStaysOnItsPurchase()
+    {
+        var hans = Row(new Warrior { Name = "Hans", IsHero = true, Initiative = 3 });
+        var peter = Row(new Warrior { Name = "Peter", IsHero = true, Initiative = 3 });
+        var vm = OpenWithHaggle(200);
+        vm.AddSearch(hans);
+        vm.AddSearch(peter);
+        Find(vm.RareItemSearchEntries[2], Bow);
+        Find(vm.RareItemSearchEntries[3], Map).PriceRoll = "1";
+        vm.PrepareHaggle();
+        Use(vm.RareItemSearchEntries[3].HaggleRows.Single(), "7");
+
+        vm.RemoveSearch(hans);
+
+        Assert.Equal(7, vm.HaggleSavingsOn(vm.RareItemSearchEntries[2]));
+        Assert.Equal(186, _session.Draft(DraftStage.Final).Treasury);
+    }
+
+    /// <summary>Une recherche apparue après l'ouverture des lignes (Héros promu) a aussi sa ligne Marchandage, et le jet déjà
+    /// fait est gardé.</summary>
+    [Fact]
+    public void Haggle_SearchAddedLater_GetsItsRow()
+    {
+        var vm = OpenWithHaggle(100);
+        vm.PrepareHaggle();
+        vm.RareItemSearchEntries[0].HaggleRows.Single().Usage.Roll = "7";
+
+        vm.AddSearch(Row(new Warrior { Name = "Hans", IsHero = true, Initiative = 3 }));
+        vm.PrepareHaggle();
+
+        Find(vm.RareItemSearchEntries[2], Bow);
+        Assert.Equal("7", Assert.Single(vm.RareItemSearchEntries[2].HaggleRows).Usage.Roll);
+        Assert.Single(vm.RareItemSearchEntries[0].HaggleRows);
+    }
+
+    /// <summary>Le Héros meurt (retour en arrière) : sa réduction disparaît ; revenu, il la retrouve sur le même achat.</summary>
+    [Fact]
+    public void Haggle_HeroDies_DiscountGoneThenBack()
+    {
+        var vm = OpenWithHaggle(100);
+        Find(vm.RareItemSearchEntries[1], Bow);
+        vm.PrepareHaggle();
+        Use(vm.RareItemSearchEntries[1].HaggleRows.Single(), "7");
+
+        _karl.IsKilledByExploration = true;
+        vm.PrepareHaggle();
+        Assert.Empty(vm.RareItemSearchEntries[1].HaggleRows);
+        Assert.False(vm.RareItemSearchEntries[1].HasHaggleRows);
+        Assert.Equal(65, _session.Draft(DraftStage.Final).Treasury);
+
+        _karl.IsKilledByExploration = false;
+        vm.PrepareHaggle();
+        Assert.Equal("Arc elfique : 35 → 28 CO", vm.RareItemSearchEntries[1].HaggleRows.Single().Subtitle);
+    }
+
+    /// <summary>Deux Marchandages ne se cumulent pas sur le même achat.</summary>
+    [Fact]
+    public void Haggle_TwoHeroes_NotOnTheSamePurchase()
+    {
+        _otto.Warrior.Skills.Add(Haggle());
+        var vm = OpenWithHaggle(100);
+        var entry = Find(vm.RareItemSearchEntries[0], Bow);
+        vm.PrepareHaggle();
+        Assert.Equal(["Marchandage · Karl", "Marchandage · Otto"], entry.HaggleRows.Select(r => r.Title));
+
+        Use(entry.HaggleRows[0], "7");
+
+        Assert.False(entry.HaggleRows[1].CanUseHere);
+        Use(entry.HaggleRows[1], "7");
+        Assert.Equal(72, _session.Draft(DraftStage.Final).Treasury);
+    }
+
+    /// <summary>Plusieurs achats possibles : le joueur choisit dans une liste ; fermer la liste ne change rien.</summary>
+    [Fact]
+    public void Haggle_SeveralPurchases_AsksWhich()
+    {
+        var vm = OpenWithHaggle(100);
+        _roster.ReservePurchases.AddRange([new EquipmentPick(Sword, null), new EquipmentPick(Shade, null)]);
+        vm.PrepareHaggle();
+        var row = vm.ReserveHaggleRows.Single();
+
+        row.UseCommand.Execute(null);
+        Assert.False(row.IsUsedHere);
+        _dialogs.ActionSheetChoice = options =>
+        {
+            Assert.Equal(["Épée · 10 CO", "Ombre cramoisie · 35 CO"], options);
+            return 1;
+        };
+        row.UseCommand.Execute(null);
+
+        Assert.Equal(["Sur quel achat ?", "Sur quel achat ?"], _dialogs.ActionSheetTitles);
+        Assert.Equal("Ombre cramoisie : 35 CO, lancez la réduction", row.Subtitle);
+    }
+
+    /// <summary>Sans achat à réduire, les lignes des étapes Achat et Recrutement ne s'affichent pas ; ce qu'une recrue prend
+    /// dans la réserve n'est pas un achat.</summary>
+    [Fact]
+    public void Haggle_NothingToDiscount_RowsHidden()
+    {
+        var vm = OpenWithHaggle(100);
+        _roster.RecruitPurchases[new EquipmentPick(Sword, null)] = 0;
+        vm.PrepareHaggle();
+        Assert.Equal((false, false), (vm.HasReserveHaggleRows, vm.HasRecruitHaggleRows));
+        var log = new PropertyChangedLog(vm);
+
+        _roster.ReservePurchases.Add(new EquipmentPick(Sword, null));
+        _roster.RecruitPurchases[new EquipmentPick(Shade, null)] = 35;
+        vm.RefreshTreasury();
+
+        Assert.Equal((true, true), (vm.HasReserveHaggleRows, vm.HasRecruitHaggleRows));
+        Assert.True(log.Raised(nameof(vm.HasReserveHaggleRows)));
+        Assert.True(log.Raised(nameof(vm.HasRecruitHaggleRows)));
+    }
+
+    [Fact]
+    public void Haggle_WithoutTheSkill_NoRow()
+    {
+        var vm = Open(100);
+        Find(vm.RareItemSearchEntries[0], Bow);
+        vm.PrepareHaggle();
+
+        Assert.Empty(vm.RareItemSearchEntries[0].HaggleRows);
+        Assert.False(vm.HasReserveHaggleRows);
+    }
+
+    [Fact]
+    public void Haggle_AutoRoll_StaysWithinTheFormula()
+    {
+        var vm = OpenWithHaggle();
+        vm.PrepareHaggle();
+        var row = vm.ReserveHaggleRows.Single();
+
+        for (var i = 0; i < 50; i++)
+        {
+            row.RollDiceCommand.Execute(null);
+            Assert.InRange(row.Usage.RollValue!.Value, 2, 12);
+        }
+    }
+
+    /// <summary>L'économie figée avant l'enregistrement est rendue à la trésorerie, avec sa phrase ; une réduction pas encore jetée
+    /// n'en a pas.</summary>
+    [Fact]
+    public async Task Haggle_Saved_GivesTheGoldBack()
+    {
+        var vm = OpenWithHaggle(100);
+        Find(vm.RareItemSearchEntries[0], Bow);
+        vm.PrepareHaggle();
+        var row = vm.RareItemSearchEntries[0].HaggleRows.Single();
+        row.UseCommand.Execute(null);
+        Assert.Empty(vm.CurrentHaggleSavings());
+        row.Usage.Roll = "7";
+
+        var context = new SaveContext { Language = "fr", FinalDraft = _session.Draft(DraftStage.Final), HaggleSavings = vm.CurrentHaggleSavings() };
+        row.ReleaseCommand.Execute(null);
+        await vm.SaveSteps.Single(s => s.Name == SaveStepName.HaggleSavings).RunAsync(context);
+
+        Assert.Equal(["Marchandage : 7 CO économisées sur Arc elfique."], context.Sentences);
+        Assert.Equal(107, _warband.Treasury);
+    }
+}

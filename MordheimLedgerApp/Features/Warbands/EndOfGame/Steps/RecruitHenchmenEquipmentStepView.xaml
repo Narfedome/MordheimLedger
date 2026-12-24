@@ -2,6 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:createEdit="clr-namespace:MordheimLedgerApp.Features.Warbands.CreateEdit"
@@ -56,9 +57,9 @@
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
                 <!-- Marchandage sur l'équipement acheté pour une recrue (pas celui pris dans la réserve). -->
-                <VerticalStackLayout Spacing="6" IsVisible="{Binding HasRecruitHaggleRows}" BindableLayout.ItemsSource="{Binding RecruitHaggleRows}">
+                <VerticalStackLayout Spacing="6" IsVisible="{Binding Trading.HasRecruitHaggleRows}" BindableLayout.ItemsSource="{Binding Trading.RecruitHaggleRows}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="effects:HaggleRow">
+                        <DataTemplate x:DataType="trading:HaggleRow">
                             <effects:HaggleRowView/>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>

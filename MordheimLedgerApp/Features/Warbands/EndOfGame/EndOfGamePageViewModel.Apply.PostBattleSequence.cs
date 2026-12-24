@@ -1,19 +1,7 @@
-﻿using MordheimLedgerApp.Core.Data;
-using MordheimLedgerApp.Core.Models;
-using MordheimLedgerApp.Core.Models.Library;
-using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Features.Warbands;
-using MordheimLedgerApp.Services;
-using MordheimLedgerApp.Core.Services;
+﻿namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
-
-/// <summary>Pipeline de persistance de Fin de Partie (Apply*Async) - séquence post-bataille
-/// (étapes 5-7 du livre : Vétérans, Objets rares, Francs-Tireurs/Wanderers, Dramatis Personae,
-/// Une Poignée d'Or, Duel). Scindé depuis EndOfGamePageViewModel.Apply.cs (2026-09-23, retour
-/// utilisateur - "on a un view model assez énorme est ce qu'on peut le découper") : pur
-/// déplacement de méthode(s), aucun changement de comportement. Voir
-/// EndOfGamePageViewModel.cs's Finish() pour l'ordre d'appel complet du pipeline.</summary>
+/// <summary>Écriture à Terminer du jet de Disponibilité des Vétérans ; l'ordre du pipeline est dans
+/// EndOfGamePageViewModel.ApplyEndOfGameAsync.</summary>
 public partial class EndOfGamePageViewModel
 {
     /// <summary>Étape "Disponibilité des Vétérans" (livre, étape 5 - EndOfGamePageViewModel.
@@ -29,90 +17,5 @@ public partial class EndOfGamePageViewModel
         if (!int.TryParse(VeteranExperienceRoll, out var pool)) return;
 
         sentences.Add(string.Format(Loc["HistoryAvailableVeteransSentence"], pool));
-    }
-
-    /// <summary>Étapes "Objets rares" + "Achat" (livre, étape 6, scindée en 2 - EndOfGamePageViewModel.
-    /// IsRareItemsStep/IsRareItemPurchaseStep, retour utilisateur 2026-08-28 : jamais d'achat automatique
-    /// sur un jet réussi, une case "Acheter" décidée par le joueur sur une étape séparée) : chaque
-    /// recherche réellement ACHETÉE (RareItemSearchEntry.IsPurchased - jet réussi ET case cochée ET prix
-    /// définitivement connu, le step Achat bloquant Next si le total coché dépasserait la trésorerie) va
-    /// dans l'inventaire de bande NON assigné (IWarbandService.AddWarbandEquipmentAsync, même flux qu'un
-    /// objet trouvé en Exploration - à équiper plus tard via WarbandInventoryDialog), payé (Warband.
-    /// Treasury -= EffectiveCost, prix de base ajusté Gromril/Ithilmar si un matériau est attaché PLUS le
-    /// supplément de prix variable éventuel - voir RareItemSearchEntry.EffectiveCost/HasVariablePrice) et
-    /// emporte la SpecialRule avec elle (MaterialRule, même mécanisme que "Épée Ornée" - Charrette
-    /// Renversée). Une recherche sans objet choisi, ratée, ou décochée ne fait rien pour ce Héros -
-    /// aucune pénalité au livre dans aucun de ces cas.</summary>
-    /// <summary>Étape Achat/Recrutement (EndOfGamePageViewModel.IsRareItemPurchaseStep) - traite les
-    /// deux modes (RareItemSearchEntry.IsSearchingForCharacter) : objets achetés (IsPurchased, inchangé)
-    /// ET personnages recrutés (IsRecruited). Un personnage à frais en or (RareItemSearchEntry.
-    /// HasHireCost - Johann/Veskit/Marianna, PAS Bertha/None ni Nicodemus/Wyrdstone ni Ulli et Marquand/
-    /// Pair) prélève désormais réellement son HireCost sur la trésorerie (2026-09-01, user request),
-    /// SAUF s'il a un objet de paiement alternatif ET que le joueur a coché cette option
-    /// (IsPayingWithAlternativeItem, ex. Johann/Ombre Cramoisie) - dans ce cas un exemplaire de l'objet
-    /// est retiré de l'inventaire de bande à la place (retrait total de la pile, voir DramatisPersona.
-    /// AlternativePaymentItemId's own doc - pas de mécanisme de pile partielle dans cette app). Un
-    /// personnage sans frais (Bertha) reste inséré gratuitement comme avant.</summary>
-    private async Task ApplyRareItemSearchAsync(List<EquipmentItem> localizedEquipment, List<string> sentences)
-    {
-        if (Warband is null) return;
-
-        // Écritures (prix débités, recrutements, partenaire d'une paire) : PostBattleTradingService (Core, testé) -
-        // ici seulement les décisions et l'Historique.
-        var itemCosts = new List<int>();
-        var recruitments = new List<PersonaRecruitment>();
-        foreach (var entry in RareItemSearchEntries.Where(e => e.IsPurchased))
-        {
-            // L'objet entre dans la réserve via ReserveGains (voir _session.Draft), écrite par ReserveSaveStep.
-            var item = entry.SelectedItem!;
-            itemCosts.Add(entry.EffectiveCost!.Value);
-            var displayName = entry.SelectedMaterial is { } material ? $"{item.Name} ({material.Abbreviation})" : item.Name;
-            sentences.Add(string.Format(Loc["HistoryRareItemFoundSentence"], entry.HeroName, displayName));
-        }
-
-        // Même sélection que la réserve (_session.Draft retire déjà ces lignes) - ici seulement l'historique.
-        var alternativePaymentLines = AlternativePaymentLines();
-
-        foreach (var entry in RareItemSearchEntries.Where(e => e.IsRecruited))
-        {
-            var persona = entry.SelectedCharacter!;
-
-            if (entry.HasWyrdstoneCost)
-            {
-                // Nicodemus - "he has no interest in gold... must be paid a wyrdstone shard when he
-                // joins the warband" (2026-09-01, "on a qu'a brancher la wyrstone à son paiement"). Pas
-                // de repli sur l'or : il n'a aucune option de paiement en or, contrairement à Johann.
-                recruitments.Add(new PersonaRecruitment(persona, PersonaPayment.Wyrdstone, entry.EffectiveWyrdstoneCostForShards));
-                sentences.Add(string.Format(Loc["HistoryDramatisPersonaRecruitedWyrdstoneSentence"], entry.HeroName, persona.Name));
-            }
-            else if (!entry.HasHireCost)
-            {
-                recruitments.Add(new PersonaRecruitment(persona, PersonaPayment.None, 0));
-                sentences.Add(string.Format(Loc["HistoryDramatisPersonaRecruitedSentence"], entry.HeroName, persona.Name));
-            }
-            else if (alternativePaymentLines.TryGetValue(entry, out var paymentStash))
-            {
-                // L'objet remis est déjà retiré de la réserve (_session.Draft).
-                recruitments.Add(new PersonaRecruitment(persona, PersonaPayment.None, 0));
-                sentences.Add(string.Format(Loc["HistoryDramatisPersonaRecruitedWithItemSentence"], entry.HeroName, persona.Name, paymentStash.Item.Name));
-            }
-            else
-            {
-                // Repli sur l'or si "payer avec l'objet" était coché mais que l'objet a entre-temps
-                // disparu de l'inventaire (deux Héros cherchant/recrutant le même personnage la même Fin
-                // de Partie, cas limite non bloqué par l'UI) - même comportement que si la case n'avait
-                // jamais été cochée. Couvre aussi Ulli & Marquand (FeeKind.Pair, "30 Couronnes d'Or pour
-                // les deux" - un seul HireCost partagé, jamais doublé) : sentence dédiée nommant les deux
-                // quand persona.PairedWithDramatisPersona est renseigné.
-                recruitments.Add(new PersonaRecruitment(persona, PersonaPayment.Gold, persona.HireCost!.Value));
-                sentences.Add(persona.PairedWithDramatisPersona is { } pairPartner
-                    ? string.Format(Loc["HistoryDramatisPersonaPairRecruitedGoldSentence"], entry.HeroName, persona.Name, pairPartner.Name, persona.HireCost!.Value)
-                    : string.Format(Loc["HistoryDramatisPersonaRecruitedGoldSentence"], entry.HeroName, persona.Name, persona.HireCost!.Value));
-            }
-
-        }
-
-        // "Ulli et Marquand ne se séparent jamais" : le service recrute aussi le partenaire, sans frais de plus.
-        await _services.Trading.ApplyRareItemSearchAsync(Warband, itemCosts, recruitments, localizedEquipment);
     }
 }

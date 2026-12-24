@@ -2,13 +2,16 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
+             xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
              xmlns:peffects="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Effects;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RareItemsStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:TradingStepsViewModel"
+             BindingContext="{Binding Trading, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Objets rares / Personnages spéciaux (livre, étape 6a+7 fusionnées côté recherche -
                  une carte par Héros vivant non Hors de combat (RareItemSearchEntries construite une fois
                  pour tous les Héros dans le constructeur - IsVisible masque ceux Hors de combat plutôt que
@@ -35,7 +38,7 @@
                 <Label Text="{Binding RareItemPurchaseRemainingTreasuryDisplay}" FontAttributes="Bold"/>
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding RareItemSearchEntries}" Spacing="10">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:RareItemSearchEntry">
+                        <DataTemplate x:DataType="trading:RareItemSearchEntry">
                             <Border Style="{StaticResource SectionCardBorderStyle}"
                                     IsVisible="{Binding Hero.CanSearchRareItems}">
                                 <VerticalStackLayout Spacing="8">
@@ -75,7 +78,7 @@
                                                                     Icon="{x:Static icons:SolidFont.MagnifyingGlass}"
                                                                     Text="{loc:Loc EndOfGameCharacterSearchButton}"
                                                                     TextColor="{DynamicResource AppAccent}"
-                                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=SelectCharacterCommand}"
+                                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=SelectCharacterCommand}"
                                                                     CommandParameter="{Binding .}"/>
 
                                         <VerticalStackLayout Spacing="8" IsVisible="{Binding HasSelectedCharacter}">
@@ -84,9 +87,9 @@
                                                                       NameOverride="{Binding SelectedCharacterDisplayName}"
                                                                       IconGlyph="{x:Static icons:RpgFont.RaDuel}"
                                                                       IconFontFamily="RpgAwesome"
-                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowCharacterDetailCommand}"/>
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=ShowCharacterDetailCommand}"/>
                                                 <components:FaIconButtonView Grid.Column="2" Icon="{x:Static icons:SolidFont.Xmark}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ClearCharacterCommand}"
+                                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=ClearCharacterCommand}"
                                                                               CommandParameter="{Binding .}"/>
                                             </Grid>
                                             <Label Text="{Binding CharacterInitiativeDisplay}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
@@ -122,7 +125,7 @@
                                                                 Icon="{x:Static icons:SolidFont.MagnifyingGlass}"
                                                                 Text="{loc:Loc EndOfGameRareItemSearchButton}"
                                                                 TextColor="{DynamicResource AppAccent}"
-                                                                Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=SelectRareItemCommand}"
+                                                                Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=SelectRareItemCommand}"
                                                                 CommandParameter="{Binding .}"/>
 
                                     <VerticalStackLayout Spacing="8" IsVisible="{Binding HasSelectedItem}">
@@ -130,10 +133,10 @@
                                             <components:ChipView Grid.Column="0" Item="{Binding .}" NameOverride="{Binding SelectedItemDisplayName}"
                                                                   IconGlyph="{Binding SelectedItem.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                                   IconFontFamily="RpgAwesome"
-                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowRareItemDetailCommand}"/>
+                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=ShowRareItemDetailCommand}"/>
                                             <Label Grid.Column="1" Text="{Binding RarityDisplay}" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                                             <components:FaIconButtonView Grid.Column="3" Icon="{x:Static icons:SolidFont.Xmark}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ClearRareItemCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=ClearRareItemCommand}"
                                                                           CommandParameter="{Binding .}"/>
                                         </Grid>
 
@@ -146,7 +149,7 @@
                                                     </Entry.Behaviors>
                                                 </Entry>
                                                 <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollRareItemCommand}"
+                                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=AutoRollRareItemCommand}"
                                                                               CommandParameter="{Binding .}"
                                                                               Tooltip="{loc:Loc EndOfGameRoll}"/>
                                             </Grid>

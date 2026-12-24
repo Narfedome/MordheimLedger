@@ -2,6 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
@@ -46,9 +47,9 @@
                             </BindableLayout.ItemTemplate>
                         </FlexLayout>
                         <!-- Marchandage : « Utiliser ici » demande sur quel achat quand il y en a plusieurs. -->
-                        <VerticalStackLayout Spacing="6" IsVisible="{Binding HasReserveHaggleRows}" BindableLayout.ItemsSource="{Binding ReserveHaggleRows}">
+                        <VerticalStackLayout Spacing="6" IsVisible="{Binding Trading.HasReserveHaggleRows}" BindableLayout.ItemsSource="{Binding Trading.ReserveHaggleRows}">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="effects:HaggleRow">
+                                <DataTemplate x:DataType="trading:HaggleRow">
                                     <effects:HaggleRowView/>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>

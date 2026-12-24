@@ -53,7 +53,7 @@ public partial class EndOfGamePageViewModel
     /// <summary>Coût total de l'Achat en cours - affiché sous la section (retour utilisateur 2026-09-05 -
     /// "il faudrait en dessous un libellé indiquant combien d'or ça coûte, combien d'or on gagne, et le
     /// total"). Net des réductions de Marchandage placées sur ces achats, comme la trésorerie restante.</summary>
-    public int PurchasedReserveItemsCost => PurchasedReserveItems.Sum(p => p.Cost) - ReserveHaggleSavings;
+    public int PurchasedReserveItemsCost => PurchasedReserveItems.Sum(p => p.Cost) - Trading.ReserveHaggleSavings;
 
     [RelayCommand]
     private async Task AddReserveEquipment()

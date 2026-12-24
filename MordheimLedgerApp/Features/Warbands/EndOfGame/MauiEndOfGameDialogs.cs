@@ -13,7 +13,8 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// <summary>Dialogs de la Fin de partie dans l'appli. L'indicateur de chargement est celui de la page (même instance,
 /// voir l'enregistrement d'EndOfGamePageViewModel dans MauiProgram) : la page lie son voile dessus.</summary>
 public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPickerService equipmentPicker, IDetailDialogService detailDialogs,
-    ISkillPickerService skillPicker, ISpellPickerService spellPicker, ILibraryReader library, IHiredSwordPickerService hiredSwordPicker)
+    ISkillPickerService skillPicker, ISpellPickerService spellPicker, ILibraryReader library, IHiredSwordPickerService hiredSwordPicker,
+    IDramatisPersonaPickerService dramatisPersonaPicker)
     : IEndOfGameDialogs
 {
     public Task ShowInfoAsync(string title, string message)
@@ -43,6 +44,17 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
 
     public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule) =>
         detailDialogs.ShowEquipmentDetailDialogAsync(item, materialRule);
+
+    public Task<(EquipmentItem Item, SpecialRule? MaterialRule)?> PickRareEquipmentAsync(int warbandArchetypeId,
+        HashSet<int> allowedEquipmentListItemIds, int availableGold) =>
+        equipmentPicker.PickRareEquipmentAsync(warbandArchetypeId, allowedEquipmentListItemIds, availableGold);
+
+    public Task<DramatisPersona?> PickDramatisPersonaAsync(int? warbandArchetypeId, IReadOnlyCollection<int>? excludedDramatisPersonaIds) =>
+        dramatisPersonaPicker.PickDramatisPersonaAsync(warbandArchetypeId, excludedDramatisPersonaIds);
+
+    public Task ShowDramatisPersonaDetailAsync(DramatisPersona persona, bool asPair) => asPair
+        ? detailDialogs.ShowDramatisPersonaPairDetailDialogAsync(persona)
+        : detailDialogs.ShowDramatisPersonaDetailDialogAsync(persona);
 
     public Task<HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(HiredSword hiredSword, IReadOnlyCollection<EquipmentItem> catalogue,
         int? currentChoiceIndex) =>

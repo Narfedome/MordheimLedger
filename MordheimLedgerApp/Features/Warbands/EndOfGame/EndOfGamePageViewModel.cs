@@ -68,19 +68,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private readonly IHiredSwordPickerService _hiredSwordPicker;
     private readonly IEquipmentPickerService _equipmentPicker;
     private readonly ISellEquipmentPickerService _sellEquipmentPicker;
-    private readonly IDramatisPersonaPickerService _dramatisPersonaPicker;
     private int _warbandArchetypeId;
-
-    /// <summary>EquipmentItem ids the warband's unassigned inventory currently owns at least one of -
-    /// passed straight through to each RareItemSearchEntry (see its own doc) to decide whether an
-    /// alternative-payment option (e.g. Johann/Crimson Shade) can even be offered.</summary>
-    private IReadOnlyCollection<int> _ownedEquipmentItemIds = new List<int>();
-
-    /// <summary>DramatisPersona ids currently on cooldown for this warband (2026-09-01, délai de
-    /// re-recherche - voir DramatisPersona.RequiresCooldownBeforeResearch) - passed to
-    /// IDramatisPersonaPickerService.PickDramatisPersonaAsync so the "Personnage spécial" search picker
-    /// never even shows them as an option.</summary>
-    private IReadOnlyCollection<int> _cooldownDramatisPersonaIds = new List<int>();
 
     /// <summary>OfficialId de l'archétype de la bande qui joue (ex. "warband.skaven-of-clan-eshin") - une
     /// branche d'Exploration "conditionnée par la bande" (Core.Rules.ExplorationOutcomeResolver.
@@ -89,15 +77,11 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// conditionnée ne s'applique alors, seule la branche générique.</summary>
     private string _warbandArchetypeOfficialId = string.Empty;
 
-    /// <summary>Catalogue d'équipement dans la langue courante, conservé entre InitializeAsync (où il est
-    /// chargé) et Finish (où ApplyRareItemSearchAsync le consomme).</summary>
-    private List<EquipmentItem> _localizedEquipmentCatalog = new();
-
     /// <summary>Instantané d'ouverture (Opening.Reserve : une ligne PreExisting par ligne WarbandEquipment
     /// réelle, jamais mutée) et contributeurs du brouillon - la réserve de chaque étape est
     /// _session.Draft(stade).Reserve (voir EndOfGamePageViewModel.Reserve.cs) ; Opening.Reserve est aussi la
     /// référence du diff de ReserveSaveStep à Terminer, et est lue directement par "Céder du matériel"
-    /// (SeizedEquipmentItems) et le paiement Dramatis Persona en objet (AlternativePaymentLines),
+    /// (SeizedEquipmentItems) et le paiement Dramatis Persona en objet (groupe Commerce),
     /// volontairement limités au stock d'avant la bataille. Session vide jusqu'à la fin d'InitializeAsync.</summary>
     private EndOfGameSession _session;
 
@@ -196,16 +180,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// ci-dessous) à zéro, jamais un solde partiel isolé.</summary>
     public int EndOfGameTreasuryRemaining => _session.Draft(DraftStage.Final).Treasury;
 
-    /// <summary>Poste de la page jusqu'à l'Exploration (objets rares ; l'or trouvé, la vente de pierres et le prisonnier
-    /// équipé viennent d'ExplorationStepsViewModel), contribué au stade AfterExploration : l'or disponible pour « Une
-    /// Poignée d'Or » (MercenaryStepsViewModel) le compte.</summary>
-    private PostBattleTreasuryInput WithExplorationTreasury(PostBattleTreasuryInput input) => input with
-    {
-        RareItemsCost = RareItemPurchaseTotalCost,
-    };
-
-    /// <summary>Postes de la page après les Mercenaires (recrutement, achats, ventes, Marchandage), contribués au stade
-    /// Final. Les postes des Mercenaires (soldes, engagement, « Une Poignée d'Or ») viennent de MercenaryStepsViewModel.
+    /// <summary>Postes de la page après les Mercenaires (recrutement, achats, ventes), contribués au stade
+    /// Final. Les postes des Mercenaires (soldes, engagement, « Une Poignée d'Or ») viennent de MercenaryStepsViewModel,
+    /// les objets rares et le Marchandage de TradingStepsViewModel.
     /// Règle : Core.Rules.PostBattleTreasury (testée dans RulesTests).</summary>
     private PostBattleTreasuryInput WithRecruitmentTreasury(PostBattleTreasuryInput input) => input with
     {
@@ -214,7 +191,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         HenchmanRecruitmentCost = HenchmanRecruitmentTotalCost(),
         ReservePurchasesCost = PurchasedReserveItems.Sum(p => p.Cost),
         SalesIncome = PendingSales.Sum(c => c.SellPrice),
-        HaggleSavings = HaggleSavings,
     };
 
     /// <summary>Alias générique d'IsRareItemPurchaseBlocked (même flag, EndOfGameTreasuryRemaining &lt; 0)
@@ -233,13 +209,10 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private void NotifyTreasuryChanged()
     {
         // Les lignes Marchandage dépendent des achats (prix, achat retiré) autant que du solde.
-        RefreshHaggleRows();
+        Trading.RefreshTreasury();
         // Règlement « Une Poignée d'Or » (or, saisie, duel) : dépend du solde et de la réserve.
         Mercenaries.RefreshTreasury();
         OnPropertyChanged(nameof(EndOfGameTreasuryRemaining));
-        OnPropertyChanged(nameof(RareItemPurchaseRemainingTreasury));
-        OnPropertyChanged(nameof(RareItemPurchaseRemainingTreasuryDisplay));
-        OnPropertyChanged(nameof(IsRareItemPurchaseBlocked));
         OnPropertyChanged(nameof(IsTreasuryBlocked));
         Exploration.RefreshTreasury();
         OnPropertyChanged(nameof(RecruitmentTreasuryDisplay));
@@ -248,7 +221,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         OnPropertyChanged(nameof(EquipmentTradingNetTotal));
         if (CurrentStepKind == StepKind.Experience) Advances.ApplyExperiencePrefill();
         if (CurrentStepKind == StepKind.LeaderSuccession) BuildLeaderCandidates();
-        if (CurrentStepKind == StepKind.TomeOfMagic) _ = Services.UiErrors.RunAsync(BuildTomeEntriesAsync, nameof(BuildTomeEntriesAsync));
+        if (CurrentStepKind == StepKind.TomeOfMagic) _ = Services.UiErrors.RunAsync(Trading.BuildTomeEntriesAsync, nameof(Trading.BuildTomeEntriesAsync));
         if (CurrentStepKind == StepKind.SingleUse) Result.BuildAfterBattleRolls();
         if (CurrentStepKind == StepKind.RecruitHeroesCount) NotifyLeaderRecruitmentChanged();
     }
@@ -320,10 +293,10 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // contenu affiché À L'INTÉRIEUR de cette étape) utilisait déjà IsFound correctement, seule la
             // condition d'INCLUSION de l'étape elle-même avait été oubliée lors de l'ajout du mode
             // Personnage (2026-08-31).
-            if (HasEligibleHeroesForRareItems) steps.Add(new(StepKind.RareItems));
-            if (RareItemSearchEntries.Any(e => e.IsFound)) steps.Add(new(StepKind.RareItemPurchase));
+            if (Trading.HasEligibleHeroesForRareItems) steps.Add(new(StepKind.RareItems));
+            if (Trading.RareItemsWithResults.Count > 0) steps.Add(new(StepKind.RareItemPurchase));
             // Grimoire (1.6) : seulement si un Grimoire a été acquis pendant cette Fin de partie.
-            if (TomeAcquiredCount > 0) steps.Add(new(StepKind.TomeOfMagic));
+            if (Trading.TomeAcquiredCount > 0) steps.Add(new(StepKind.TomeOfMagic));
             // Dramatis Personae : solde des personnages à frais en or/pierre magique déjà engagés
             // (Johann/Veskit/Marianna/Nicodemus) - voir MercenaryStepsViewModel.
             // Aucun recrutement combiné ici contrairement à Francs-Tireurs (le recrutement d'un Dramatis
@@ -563,7 +536,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
 
     public EndOfGamePageViewModel(IDetailDialogService detailDialogs, ILibraryReader libraryService,
         IHiredSwordPickerService hiredSwordPicker, IEquipmentPickerService equipmentPicker, ISellEquipmentPickerService sellEquipmentPicker,
-        IDramatisPersonaPickerService dramatisPersonaPicker, IWarbandService warbandService, IMutationPickerService mutationPicker,
+        IWarbandService warbandService, IMutationPickerService mutationPicker,
         LobbySession lobby, PostBattleServices services, IEndOfGameDialogs dialogs, LoadingService loading)
     {
         _lobby = lobby;
@@ -576,7 +549,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         _hiredSwordPicker = hiredSwordPicker;
         _equipmentPicker = equipmentPicker;
         _sellEquipmentPicker = sellEquipmentPicker;
-        _dramatisPersonaPicker = dramatisPersonaPicker;
         _warbandService = warbandService;
         _mutationPicker = mutationPicker;
         _session = StartSession(new WarbandSnapshot(0, 0, 0, new List<ReserveLine>()));
@@ -635,8 +607,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 (data.WarbandArchetype, data.LocalizedWarriorArchetypes, data.WarriorArchetypesByOfficialId, data.InjuryCatalog, data.LocalizedHiredSwords);
             var (pitFighterProfile, pitFighterEquipment, dramatisPersonaCatalog, dramatisPersonaStartingEquipmentById) =
                 (data.PitFighterProfile, data.PitFighterEquipment, data.DramatisPersonaCatalog, data.DramatisPersonaStartingEquipmentById);
-            var (ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows) =
-                (data.OwnedEquipmentItemIds, data.CooldownDramatisPersonaIds, data.AllRows);
+            var allRows = data.AllRows;
 
             // Même filtre que WarbandDetailViewModel.AllActiveWarriorRows (voir sa doc) : exclut
             // Mort/Retraité, garde Malade (voir _allActiveWarriorRows's own doc). Ordre forcé Chef
@@ -654,10 +625,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             _warbandArchetypeOfficialId = warbandArchetype.OfficialId ?? string.Empty;
             _warriorArchetypesByOfficialId = warriorArchetypesByOfficialId;
             _session = StartSession(data.Opening);
-            _ownedEquipmentItemIds = ownedEquipmentItemIds;
-            _cooldownDramatisPersonaIds = cooldownDramatisPersonaIds;
             _recruitableWarbandArchetype = warbandArchetype;
-            _localizedEquipmentCatalog = localizedEquipment;
             foreach (var archetype in localizedWarriorArchetypes)
                 RecruitRows.Add(new WarriorRecruitRow(archetype, isEditingWarband: false));
 
@@ -697,6 +665,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             Exploration.Load(Warband, WarriorRows, new ExplorationCatalog(explorationResults, equipmentItemsByOfficialId, specialRulesByOfficialId,
                 warriorArchetypesByOfficialId, data.WarbandArchetypeNamesByOfficialId, _warbandArchetypeOfficialId, localizedEquipment,
                 FindWarriorArchetypeAsync), this);
+            Trading.Load(Warband, WarriorRows, TradingCatalogOf(data), this);
 
             WireUpChangeNotifications();
 
@@ -789,7 +758,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // Réserve d'ouverture sans les objets à usage unique pris au début de partie (voir WarbandSnapshot.LoadAsync).
         var opening = await WarbandSnapshot.LoadAsync(_warbandService, warbandId, language);
         var gameItemUses = warband.GameInProgress ? await _warbandService.GetGameItemUsesAsync(warbandId) : new List<GameItemUse>();
-        var ownedEquipmentItemIds = opening.Reserve.Select(l => l.Item.Id).ToHashSet();
 
         // Délai de re-recherche (2026-09-01, Aenur/Ulli & Marquand - voir DramatisPersona.
         // RequiresCooldownBeforeResearch) - exclut du picker "Personnage spécial" tout personnage
@@ -804,7 +772,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         return new EndOfGameData(warband, explorationResults, localizedEquipment, equipmentItemsByOfficialId, localizedSpecialRules, specialRulesByOfficialId,
             skillIdsByOfficialId, warbandArchetype, warbandArchetypeNamesByOfficialId, localizedWarriorArchetypes, warriorArchetypesByOfficialId,
             injuryCatalog, localizedHiredSwords, pitFighterProfile, pitFighterEquipment, dramatisPersonaCatalog,
-            dramatisPersonaStartingEquipmentById, opening, ownedEquipmentItemIds, cooldownDramatisPersonaIds, allRows, gameItemUses);
+            dramatisPersonaStartingEquipmentById, opening, cooldownDramatisPersonaIds, allRows, gameItemUses);
     }
 
     private sealed record EndOfGameData(
@@ -826,7 +794,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         List<DramatisPersona> DramatisPersonaCatalog,
         Dictionary<int, List<EquipmentQuantityChip>> DramatisPersonaStartingEquipmentById,
         WarbandSnapshot Opening,
-        HashSet<int> OwnedEquipmentItemIds,
         List<int> CooldownDramatisPersonaIds,
         List<WarriorRow> AllRows,
         List<GameItemUse> GameItemUses);
@@ -838,26 +805,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// EndOfGame()).</summary>
     private void WireUpChangeNotifications()
     {
-        // Une entrée par Héros (jamais un Homme de main - "Whenever a Hero wants to buy a rare item") -
-        // construites une fois ici comme WarriorRows, celles des Héros mis Hors de combat restent dans la
-        // collection mais masquées côté XAML (IsOutOfAction, voir HasEligibleHeroesForRareItems) plutôt
-        // que retirées, même principe que ShowsInExperienceStep pour l'étape Expérience. Dramatis
-        // Personae exclus (2026-09-03, retour utilisateur - "les dramatis personae ne peuvent pas
-        // trouver des objets rares/personnages spéciaux, c'est que les héros") : IsHero vaut TRUE pour
-        // eux (même flux Blessures Graves/XP qu'un vrai Héros), mais ce sont des figurines à part, pas
-        // des Héros au sens de cette règle du livre - même limite déjà corrigée pour SurvivingHeroCount
-        // (ExplorationStepsViewModel.SurvivingHeroCount) et connue pour le décompte de tête à la vente de
-        // pierre magique (voir DRAMATIS_PERSONAE_STATUS.md).
-        RareItemSearchEntries = new ObservableCollection<RareItemSearchEntry>(
-            WarriorRows.Where(r => r.Warrior.IsHero && !r.Warrior.IsDramatisPersona).Select(r => new RareItemSearchEntry(r, Loc, _ownedEquipmentItemIds)));
-
-        // L'étape Achat séparée (RareItemPurchase) et son total en direct (RareItemPurchaseRemainingTreasury)
-        // dépendent de IsSuccess/IsCharacterFound/WantsToBuy/PriceRoll de chaque entrée - notifie
-        // StepLabel/IsLastStep (l'étape peut apparaître/disparaître) et le total à chaque changement,
-        // même idiome que la subscription WarriorRows ci-dessus.
-        foreach (var entry in RareItemSearchEntries)
-            entry.PropertyChanged += OnRareItemSearchEntryChanged;
-
         // Le nombre d'étapes dépend de IsOutOfAction (étapes Blessure) et de HasMilestone (étapes
         // Progression) - Steps recalcule ça à chaque accès, mais on rafraîchit quand même StepLabel/
         // IsLastStep tout de suite pour que le joueur voie le compte à jour pendant qu'il coche des
@@ -976,8 +923,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             StepKind.Advance => Advances.CanGoNextOnAdvance(CurrentAdvanceRolls ?? Enumerable.Empty<AdvanceRollEntry>()),
             StepKind.ExplorationRoll or StepKind.ExplorationResult => Exploration.CanGoNext(Current.Kind),
             StepKind.AvailableVeterans => ValidateAvailableVeteransStep(),
-            StepKind.RareItems => ValidateRareItemsStep(),
-            StepKind.RareItemPurchase => ValidateRareItemPurchaseStep(),
+            StepKind.RareItems or StepKind.RareItemPurchase => Trading.CanGoNext(Current.Kind),
             StepKind.HiredSwords or StepKind.DramatisPersonae or StepKind.PairEngagement or StepKind.PairDuel => Mercenaries.CanGoNext(Current.Kind),
             StepKind.EquipmentTrading => !IsTreasuryBlocked,
             StepKind.RecruitHeroDetail => ValidateRecruitHeroDetailStep(CurrentRecruitHeroSlot!),
@@ -1097,13 +1043,16 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // guerriers (équipement, effectif, XP) dont ces deux calculs dépendent. La réserve n'est écrite en
         // base qu'une fois, presque à la fin (étape Reserve) - aucune étape avant elle ne touche plus
         // WarbandEquipment, d'où la fin des contraintes d'ordre liées à la réserve.
-        var context = new SaveContext { Language = LocalizationService.Instance.Language, FinalDraft = _session.Draft(DraftStage.Final) };
+        // Réductions de Marchandage figées de même : les étapes modifient les achats dont elles dépendent.
+        var context = new SaveContext
+        {
+            Language = LocalizationService.Instance.Language,
+            FinalDraft = _session.Draft(DraftStage.Final),
+            HaggleSavings = Trading.CurrentHaggleSavings(),
+        };
         context.Sentences.Add(Result.ResultHistorySentence());
         var topUpPlans = PlanTopUps().ToDictionary(kv => kv.Key, kv => (Plan: kv.Value, Breakdown: GetTopUpBreakdown(kv.Key)));
         var servedReservePicks = ServedReservePicks();
-        // Réductions de Marchandage figées comme la réserve : les étapes ci-dessous modifient les
-        // achats dont elles dépendent.
-        var haggleSavings = CurrentHaggleSavings();
 
         // L'ordre est celui d'EndOfGameSaveOrder.Names (EndOfGameSave le vérifie) ; les contraintes qui en dépendent
         // sont notées à chaque étape.
@@ -1120,8 +1069,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
                 ApplyAvailableVeterans(c.Sentences);
                 return Task.CompletedTask;
             }),
-            new(SaveStepName.RareItemSearch, c => ApplyRareItemSearchAsync(_localizedEquipmentCatalog, c.Sentences)),
-            new(SaveStepName.TomeOfMagic, c => ApplyTomeOfMagicAsync(c.Sentences)),
+            .. Trading.SaveSteps.Where(s => s.Name is SaveStepName.RareItemSearch or SaveStepName.TomeOfMagic),
             // Délais de re-recherche, départs des Vagabonds, soldes, « Une Poignée d'Or », Francs-Tireurs.
             .. Mercenaries.SaveSteps,
             // Doit rester APRÈS WarriorOutcomes : les morts de CETTE bataille réduisent déjà
@@ -1132,11 +1080,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             new(SaveStepName.LeaderSuccession, c => ApplyLeaderSuccessionAsync(c.Sentences)),
             new(SaveStepName.Recruitment, c => ApplyRecruitmentAsync(servedReservePicks, c.Sentences)),
             new(SaveStepName.HenchmanRecruitment, c => ApplyHenchmanRecruitmentAsync(topUpPlans, servedReservePicks, c.Sentences)),
-            new(SaveStepName.HaggleSavings, c =>
-            {
-                ApplyHaggleSavings(haggleSavings, c.Sentences);
-                return Task.CompletedTask;
-            }),
+            Trading.SaveSteps.Single(s => s.Name == SaveStepName.HaggleSavings),
             // Doit rester APRÈS WarriorOutcomes, qui resynchronise Warrior.Status depuis l'étape Blessure (bug du 2026-08-18).
             Injuries.SaveSteps.Single(s => s.Name == SaveStepName.SicknessLifecycle),
             // Réallouer l'équipement : côté Héros seulement (la Réserve est couverte par l'étape Reserve).
@@ -1149,58 +1093,5 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             new(SaveStepName.History, c => _warbandService.AddHistoryEntryAsync(warband.Id, Core.Rules.HistoryText.Join(c.Sentences))),
         ];
         await new EndOfGameSave(steps).ApplyAsync(context);
-    }
-
-    /// <summary>Suivi d'une recherche d'objet rare (étapes Objets rares/Achat) - méthode nommée pour être aussi
-    /// abonnée aux recherches des Héros promus pendant cette Fin de partie (voir EndOfGamePageViewModel.Promotion).</summary>
-    private void OnRareItemSearchEntryChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(RareItemSearchEntry.IsSuccess) or nameof(RareItemSearchEntry.IsCharacterFound))
-        {
-            OnPropertyChanged(nameof(StepLabel));
-            OnPropertyChanged(nameof(IsLastStep));
-            // Bug trouvé par test utilisateur : RareItemsWithResults n'est jamais notifiée sans
-            // cette ligne, donc le BindableLayout de l'étape Achat (bound dessus) ne se rafraîchit
-            // jamais après le chargement initial - la carte de l'étape reste vide même quand une
-            // recherche vient de réussir. Même bug possible côté Personnage depuis que
-            // RareItemsWithResults couvre IsCharacterFound aussi (voir RareItemSearchEntry.IsFound).
-            OnPropertyChanged(nameof(RareItemsWithResults));
-        }
-        // WantsToRecruit/IsCharacterFound/WantsToPayWithAlternativeItem ajoutés 2026-09-01 - un
-        // personnage à frais en or (RareItemSearchEntry.HasHireCost) participe maintenant à ce
-        // même total (EffectiveHireCostForTreasury), même bug potentiel que RareItemsWithResults
-        // ci-dessus s'il manquait ici : la trésorerie restante affichée resterait périmée dès que
-        // le joueur coche/décoche "Recruter" ou bascule le paiement alternatif.
-        if (e.PropertyName is nameof(RareItemSearchEntry.WantsToBuy) or nameof(RareItemSearchEntry.PriceRoll) or nameof(RareItemSearchEntry.IsSuccess)
-            or nameof(RareItemSearchEntry.WantsToRecruit) or nameof(RareItemSearchEntry.IsCharacterFound) or nameof(RareItemSearchEntry.WantsToPayWithAlternativeItem))
-        {
-            OnPropertyChanged(nameof(RareItemPurchaseTotalCost));
-            // Un seul solde de trésorerie pour tout le wizard (2026-09-03, retour utilisateur - voir
-            // EndOfGameTreasuryRemaining/NotifyTreasuryChanged's own doc) : cocher/décocher un achat
-            // ou un recrutement à frais en or ici doit se répercuter partout ailleurs (Francs-Tireurs,
-            // Corruption/Rétention, Homme de main équipé), pas seulement sur cette étape.
-            NotifyTreasuryChanged();
-            // Nicodemus (FeeKind.Wyrdstone) - devise séparée, ne dispute jamais EndOfGameTreasuryRemaining
-            // (2026-09-01, "on a qu'a brancher la wyrstone à son paiement").
-            OnPropertyChanged(nameof(HasWyrdstoneCostEntries));
-            OnPropertyChanged(nameof(RareItemPurchaseTotalWyrdstoneCost));
-            OnPropertyChanged(nameof(RareItemPurchaseRemainingWyrdstoneShards));
-            OnPropertyChanged(nameof(RareItemPurchaseRemainingWyrdstoneShardsDisplay));
-            OnPropertyChanged(nameof(IsRareItemPurchaseWyrdstoneBlocked));
-            // Retour utilisateur (2026-09-02) : "si on a engager la paire, on ne doit pas voir la
-            // case de corruption" - l'étape "Une Poignée d'Or" (case Corruption) suit l'étape
-            // Achat/Recrutement dans l'ordre du wizard (Steps), donc cocher "Recruter" sur un
-            // Marquand/Ulli trouvé ici doit se répercuter dessus - reste notifiée en direct (voir
-            // ShowCorruption, calculée plutôt que figée) au cas où le joueur reviendrait
-            // en arrière après l'avoir déjà vue.
-            Mercenaries.RefreshRoster();
-        }
-        // Basculer Objet/Personnage change quels résultats existent (voir IsFound) - StepLabel
-        // seul suffit ici, RareItemsWithResults est déjà notifiée par la branche IsSuccess/
-        // IsCharacterFound ci-dessus dès que le nouveau mode produit un résultat.
-        if (e.PropertyName is nameof(RareItemSearchEntry.IsSearchingForCharacter))
-        {
-            OnPropertyChanged(nameof(StepLabel));
-        }
     }
 }

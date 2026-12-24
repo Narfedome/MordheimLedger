@@ -9,6 +9,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Tests.Presentation;
@@ -86,6 +87,29 @@ internal sealed class FakeExplorationRoster : IExplorationRoster
     public int? FreeHiredSwordId { get; private set; }
 
     public void FreeHiredSwordChanged(int? hiredSwordId) => FreeHiredSwordId = hiredSwordId;
+}
+
+/// <summary>Ce que la page tiendrait encore pour le Commerce, posé par le test.</summary>
+internal sealed class FakeTradingRoster : ITradingRoster
+{
+    public bool HasPromotedHeroes { get; set; }
+
+    public List<TradingWarrior> LivingWarriors { get; } = new();
+
+    IReadOnlyList<TradingWarrior> ITradingRoster.LivingWarriors => LivingWarriors;
+
+    public List<EquipmentPick> ReservePurchases { get; } = new();
+
+    /// <summary>Équipement des recrues et son prix actuel ; 0 : servi par la réserve.</summary>
+    public Dictionary<EquipmentPick, int> RecruitPurchases { get; } = new();
+
+    IEnumerable<EquipmentPick> ITradingRoster.ReservePurchases => ReservePurchases;
+
+    IEnumerable<EquipmentPick> ITradingRoster.RecruitPurchases => RecruitPurchases.Keys;
+
+    public int RecruitPurchaseCost(EquipmentPick pick) => RecruitPurchases[pick];
+
+    public EffectSubject SubjectFor(WarriorOutcomeRow row) => new(row.Warrior, IsOutOfAction: row.IsOutOfAction, IsDead: row.IsDead);
 }
 
 /// <summary>Partie connectée simulée : le test pose l'état, puis lève <see cref="Changed"/> comme le lobby.</summary>
@@ -194,6 +218,38 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
     public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule)
     {
         ShownDetails.Add(item);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Objet rare choisi, avec son matériau ; aucun par défaut.</summary>
+    public (EquipmentItem Item, SpecialRule? MaterialRule)? PickedRareEquipment { get; set; }
+
+    public List<(int WarbandArchetypeId, HashSet<int> AllowedItemIds, int AvailableGold)> RareEquipmentRequests { get; } = new();
+
+    public Task<(EquipmentItem Item, SpecialRule? MaterialRule)?> PickRareEquipmentAsync(int warbandArchetypeId,
+        HashSet<int> allowedEquipmentListItemIds, int availableGold)
+    {
+        RareEquipmentRequests.Add((warbandArchetypeId, allowedEquipmentListItemIds, availableGold));
+        return Task.FromResult(PickedRareEquipment);
+    }
+
+    /// <summary>Personnage spécial choisi ; aucun par défaut.</summary>
+    public DramatisPersona? PickedDramatisPersona { get; set; }
+
+    public List<(int? WarbandArchetypeId, IReadOnlyCollection<int>? Excluded)> DramatisPersonaRequests { get; } = new();
+
+    public Task<DramatisPersona?> PickDramatisPersonaAsync(int? warbandArchetypeId, IReadOnlyCollection<int>? excludedDramatisPersonaIds)
+    {
+        DramatisPersonaRequests.Add((warbandArchetypeId, excludedDramatisPersonaIds));
+        return Task.FromResult(PickedDramatisPersona);
+    }
+
+    /// <summary>Fiches de personnage ouvertes, dans l'ordre.</summary>
+    public List<(DramatisPersona Persona, bool AsPair)> ShownPersonae { get; } = new();
+
+    public Task ShowDramatisPersonaDetailAsync(DramatisPersona persona, bool asPair)
+    {
+        ShownPersonae.Add((persona, asPair));
         return Task.CompletedTask;
     }
 

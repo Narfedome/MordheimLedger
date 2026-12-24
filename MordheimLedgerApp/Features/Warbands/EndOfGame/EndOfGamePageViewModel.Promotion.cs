@@ -5,8 +5,8 @@ using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Héros promus pendant cette Fin de partie : leurs lignes sont tenues par le groupe Progression
-/// (<see cref="Presentation.EndOfGame.Steps.AdvanceStepsViewModel"/>). La page, qui tient encore les objets rares, leur
-/// attache une recherche d'objet rare et prévient le groupe Exploration, qui les compte comme Héros (un dé d'Exploration
+/// (<see cref="Presentation.EndOfGame.Steps.AdvanceStepsViewModel"/>). La page leur ouvre une
+/// recherche d'objet rare (groupe Commerce) et prévient le groupe Exploration, qui les compte comme Héros (un dé d'Exploration
 /// de plus, résultats qui visent « un de vos Héros »). Pas pour l'Arme bénie : elle vise une ligne d'équipement déjà en base, et celui du
 /// promu n'est copié qu'à l'enregistrement.</summary>
 public partial class EndOfGamePageViewModel
@@ -32,7 +32,6 @@ public partial class EndOfGamePageViewModel
     private void SyncPromotedHeroRows()
     {
         if (!Advances.SyncPromotedHeroRows()) return;
-        OnPropertyChanged(nameof(HasEligibleHeroesForRareItems));
         Exploration.PromotedHeroesChanged(null);
         OnPropertyChanged(nameof(StepLabel));
         OnPropertyChanged(nameof(IsLastStep));
@@ -42,18 +41,12 @@ public partial class EndOfGamePageViewModel
     private void OnPromotedHeroRowAdded(WarriorOutcomeRow row)
     {
         row.PropertyChanged += OnPromotedHeroRowChanged;
-        var search = new RareItemSearchEntry(row, Loc, _ownedEquipmentItemIds);
-        search.PropertyChanged += OnRareItemSearchEntryChanged;
-        RareItemSearchEntries.Add(search);
+        Trading.AddSearch(row);
     }
 
     private void OnPromotedHeroRowRemoved(WarriorOutcomeRow row)
     {
-        foreach (var search in RareItemSearchEntries.Where(s => s.Hero == row).ToList())
-        {
-            search.PropertyChanged -= OnRareItemSearchEntryChanged;
-            RareItemSearchEntries.Remove(search);
-        }
+        Trading.RemoveSearch(row);
         row.PropertyChanged -= OnPromotedHeroRowChanged;
         // Un choix d'Exploration qui le désignait retombe sur « aucun » plutôt que de viser un Héros disparu.
         Exploration.PromotedHeroesChanged(row);

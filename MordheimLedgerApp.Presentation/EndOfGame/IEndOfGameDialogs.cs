@@ -26,6 +26,18 @@ public interface IEndOfGameDialogs
     /// <summary>Fiche d'un objet en lecture seule, avec son matériau.</summary>
     Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule);
 
+    /// <summary>Sélecteur de l'objet qu'un Héros cherche (une seule tuile, avec ses variantes Gromril et Ithilmar) ; null si le
+    /// joueur n'a rien choisi. <paramref name="availableGold"/> est affiché, il ne filtre rien.</summary>
+    Task<(EquipmentItem Item, SpecialRule? MaterialRule)?> PickRareEquipmentAsync(int warbandArchetypeId, HashSet<int> allowedEquipmentListItemIds,
+        int availableGold);
+
+    /// <summary>Sélecteur d'un personnage spécial que la bande peut engager, sans les exclus ; null si le joueur n'a rien
+    /// choisi.</summary>
+    Task<DramatisPersona?> PickDramatisPersonaAsync(int? warbandArchetypeId, IReadOnlyCollection<int>? excludedDramatisPersonaIds);
+
+    /// <summary>Fiche d'un personnage spécial en lecture seule, ou de son duo.</summary>
+    Task ShowDramatisPersonaDetailAsync(DramatisPersona persona, bool asPair);
+
     /// <summary>Lot d'équipement d'un Franc-Tireur qu'on engage (Ogre, Tueur de Trolls) : null = ✕. Sans lots, rien n'est
     /// demandé et l'équipement fixe est renvoyé tel quel.</summary>
     Task<HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(HiredSword hiredSword, IReadOnlyCollection<EquipmentItem> catalogue,

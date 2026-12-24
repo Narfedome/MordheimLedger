@@ -3,11 +3,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
-/// <summary>Un guerrier qui peut utiliser le Grimoire (étape Grimoire, 1.6).</summary>
+/// <summary>Un guerrier vivant de la bande, avec son rôle affiché et les écoles où il tire ses sorts.</summary>
+public sealed record TradingWarrior(Warrior Warrior, string RoleName, IReadOnlyList<MagicSchool> MagicSchools);
+
+/// <summary>Un guerrier qui peut utiliser le Grimoire (étape Grimoire).</summary>
 public partial class TomeUserOption : ObservableObject
 {
     public TomeUserOption(Warrior warrior, string roleName, IReadOnlyList<MagicSchool> ownSchools)
@@ -29,10 +32,10 @@ public partial class TomeUserOption : ObservableObject
 /// <summary>Une liste où tirer le sort (sa propre école ou la Magie Mineure).</summary>
 public partial class TomeListOption : ObservableObject
 {
-    public TomeListOption(MagicSchool school, bool isOwn)
+    public TomeListOption(MagicSchool school, bool isOwn, ILocalizer loc)
     {
         School = school;
-        Label = isOwn ? string.Format(LocalizationService.Instance["TomeOwnListFormat"], school.Name) : school.Name;
+        Label = isOwn ? string.Format(loc["TomeOwnListFormat"], school.Name) : school.Name;
     }
 
     public MagicSchool School { get; }
@@ -47,11 +50,14 @@ public partial class TomeListOption : ObservableObject
 /// sort n'est appris, rien n'est bloqué.</summary>
 public partial class TomeUseEntry : ObservableObject
 {
+    private readonly ILocalizer _loc;
     private readonly IReadOnlyList<Spell> _spells;
     private readonly MagicSchool? _lesserMagic;
 
-    public TomeUseEntry(int index, TomeUseKind kind, IReadOnlyList<TomeUserOption> users, MagicSchool? lesserMagic, IReadOnlyList<Spell> spells)
+    public TomeUseEntry(int index, TomeUseKind kind, IReadOnlyList<TomeUserOption> users, MagicSchool? lesserMagic, IReadOnlyList<Spell> spells,
+        ILocalizer loc)
     {
+        _loc = loc;
         Index = index;
         Kind = kind;
         Users = users;
@@ -70,7 +76,7 @@ public partial class TomeUseEntry : ObservableObject
     public bool IsArcaneLore => Kind == TomeUseKind.LearnLesserMagic;
     public bool ShowLists => Kind == TomeUseKind.ExtraSpell && Lists.Count > 1;
 
-    public string UsersLabel => LocalizationService.Instance[IsArcaneLore ? "TomeUsersArcaneLore" : "TomeUsersWizard"];
+    public string UsersLabel => _loc[IsArcaneLore ? "TomeUsersArcaneLore" : "TomeUsersWizard"];
 
     public TomeUserOption? SelectedUser => Users.FirstOrDefault(u => u.IsSelected);
     public TomeListOption? SelectedList => Lists.FirstOrDefault(l => l.IsSelected);
@@ -92,8 +98,8 @@ public partial class TomeUseEntry : ObservableObject
 
     public string DuplicateText => IsDuplicate && ResolvedSpell is { } spell
         ? spell.Difficulty is { } difficulty
-            ? string.Format(LocalizationService.Instance["SpellRollDuplicateFormat"], spell.Name, difficulty, SpellRules.EffectiveDifficulty(difficulty, 1))
-            : string.Format(LocalizationService.Instance["SpellRollDuplicateNoDifficultyFormat"], spell.Name)
+            ? string.Format(_loc["SpellRollDuplicateFormat"], spell.Name, difficulty, SpellRules.EffectiveDifficulty(difficulty, 1))
+            : string.Format(_loc["SpellRollDuplicateNoDifficultyFormat"], spell.Name)
         : string.Empty;
 
     public string ListName => SelectedList?.School.Name ?? string.Empty;
@@ -103,9 +109,9 @@ public partial class TomeUseEntry : ObservableObject
         foreach (var u in Users) u.IsSelected = ReferenceEquals(u, user);
         Lists.Clear();
         foreach (var school in user.OwnSchools)
-            Lists.Add(new TomeListOption(school, isOwn: true));
+            Lists.Add(new TomeListOption(school, isOwn: true, _loc));
         if (_lesserMagic is not null && Lists.All(l => l.School.Id != _lesserMagic.Id))
-            Lists.Add(new TomeListOption(_lesserMagic, isOwn: false));
+            Lists.Add(new TomeListOption(_lesserMagic, isOwn: false, _loc));
         if (Lists.Count > 0) Lists[0].IsSelected = true;
         NotifyChoiceChanged();
     }

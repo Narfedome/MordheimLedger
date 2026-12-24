@@ -15,7 +15,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// wizard, enregistrées comme contributeurs du brouillon (StartSession), dans l'ordre du livre :
 /// 1. sorties d'avant-Exploration sur la réserve d'origine - "Céder du matériel" (Où est l'Argent ?,
 ///    MercenaryStepsViewModel) et paiement d'un Dramatis Persona en objet (Johann) ;
-/// 2. apports - Exploration, Récompenses du scénario, objets rares achetés (ReserveGains), équipement
+/// 2. apports - Exploration, Récompenses du scénario, objets rares achetés (groupe Commerce), équipement
 ///    rendu par les renvois, achats de l'étape Achat/Vente ;
 /// 3. ventes (PendingSales) ;
 /// 4. recrutement - réserve consommée en priorité par les vétérans (PlanTopUps) puis par les picks
@@ -43,7 +43,7 @@ public partial class EndOfGamePageViewModel
 
     private sealed record ReserveMove(ReserveLineKey? Out, int Quantity, ReserveInflow? In);
 
-    /// <summary>Nouvelle session sur cet instantané, et nouveaux groupes Résultat, Blessures, Exploration et Mercenaires dessus, avec les
+    /// <summary>Nouvelle session sur cet instantané, et nouveaux groupes Résultat, Blessures, Exploration, Mercenaires et Commerce dessus, avec les
     /// décisions de la page et des groupes comme contributeurs du brouillon, dans l'ordre du livre (ceux du groupe Blessures,
     /// qui portent sur ses lignes de guerriers, sont enregistrés au chargement). Trésorerie : scénario, Blessures et captifs
     /// au stade AfterInjuries, gains et dépenses jusqu'à l'Exploration à AfterExploration, Mercenaires à BeforeSales, recrutement
@@ -70,34 +70,29 @@ public partial class EndOfGamePageViewModel
         Injuries = CreateInjuries(session, connected);
         if (Mercenaries is not null) Mercenaries.PropertyChanged -= OnMercenariesPropertyChanged;
         Mercenaries = CreateMercenaries(session, connected);
-        Mercenaries.IsPersonaRecruitedThisGame = id => RareItemSearchEntries.Any(e => e.IsRecruited && e.SelectedCharacter?.Id == id);
+        Mercenaries.IsPersonaRecruitedThisGame = id => Trading.IsPersonaRecruited(id);
         if (Exploration is not null) Exploration.PropertyChanged -= OnExplorationPropertyChanged;
         Exploration = CreateExploration(session);
+        if (Trading is not null) Trading.PropertyChanged -= OnTradingPropertyChanged;
+        Trading = CreateTrading(session);
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(EndOfGameSession.Draft)) NotifyTreasuryChanged();
         };
 
-        session.Register(new DelegateDraftContributor(DraftStage.AfterExploration,
-            draft => draft.TreasuryInput = WithExplorationTreasury(draft.TreasuryInput)));
         foreach (var contributor in Exploration.Contributors)
             session.Register(contributor);
         foreach (var contributor in Mercenaries.Contributors)
             session.Register(contributor);
-        session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
-        {
-            foreach (var paymentLine in AlternativePaymentLines().Values)
-                draft.Reserve.RemoveSource(paymentLine.SourceId!.Value);
-        }));
-        // Apports à la réserve dans l'ordre des étapes : Exploration, scénario (groupe Résultat), objets rares achetés.
+        foreach (var contributor in Trading.Contributors)
+            session.Register(contributor);
+        // Apports à la réserve dans l'ordre des étapes : Exploration, scénario (groupe Résultat), objets rares achetés
+        // (groupe Commerce), renvois, achats.
         session.Register(Exploration.ReserveItemsContributor);
         foreach (var contributor in Result.Contributors)
             session.Register(contributor);
-        session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
-        {
-            foreach (var inflow in RarePurchaseGains())
-                draft.Reserve.Add(inflow, ReserveLineOrigin.RarePurchase);
-        }));
+        foreach (var contributor in Trading.ReserveContributors)
+            session.Register(contributor);
         session.Register(new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
         {
             foreach (var inflow in PendingDismissedEquipment())
@@ -164,21 +159,6 @@ public partial class EndOfGamePageViewModel
         pick.FromReserve && !served.Contains(pick)
             ? EquipmentPricing.CalculateCost(pick.Item.Cost, pick.MaterialRule?.CostMultiplier, pick.IsFree || pick.IsReallocated)
             : pick.Cost;
-
-    /// <summary>Ligne réelle cédée par chaque Dramatis Persona recruté contre un objet plutôt que de l'or
-    /// (Johann) - une pile entière, première ligne de l'objet pas déjà cédée à un autre personnage. Même
-    /// sélection pour la réserve (_session.Draft) et pour l'historique (ApplyRareItemSearchAsync).</summary>
-    private Dictionary<RareItemSearchEntry, ReserveLine> AlternativePaymentLines()
-    {
-        var result = new Dictionary<RareItemSearchEntry, ReserveLine>();
-        foreach (var entry in RareItemSearchEntries.Where(e => e.IsRecruited && !e.HasWyrdstoneCost && e.IsPayingWithAlternativeItem))
-        {
-            var line = _session.Opening.Reserve.FirstOrDefault(w => w.Item.Id == entry.SelectedCharacter!.AlternativePaymentItemId
-                && !result.Values.Contains(w));
-            if (line is not null) result[entry] = line;
-        }
-        return result;
-    }
 
     /// <summary>Une ligne d'équipement d'un groupe existant renforcé : combien il en faut pour les
     /// recrues ajoutées, combien viennent de la réserve (gratuits) et le coût de ce qui reste à acheter.</summary>

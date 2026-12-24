@@ -15,7 +15,7 @@ public enum ReserveLineOrigin { PreExisting, Dismissal, Purchase, Exploration, S
 public sealed record ReserveLineKey(int? SourceId, int ItemId, int? MaterialRuleId, int? FoundValueOverride, ReserveLineOrigin Origin);
 
 /// <summary>Un apport à la réserve pendant la Fin de Partie (Exploration, scénario, objet rare, renvoi,
-/// achat, réallocation) - même forme pour toutes les sources, voir EndOfGamePageViewModel.Gains.cs.</summary>
+/// achat, réallocation) - même forme pour toutes les sources, voir EndOfGamePageViewModel.StartSession.</summary>
 public sealed record ReserveInflow(EquipmentItem Item, SpecialRule? MaterialRule, int Quantity, int? FoundValueOverride = null);
 
 /// <summary>Une ligne de la réserve d'équipement de la bande pendant le wizard Fin de Partie - état de

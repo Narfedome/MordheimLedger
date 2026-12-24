@@ -1,11 +1,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Rules;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame.Effects;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
 /// <summary>Un achat de l'après-bataille sur lequel une réduction peut porter (maquette « Achat avec
 /// Marchandage ») : identifiant stable dans le wizard, étape, objet et prix actuel.</summary>
 public sealed record PurchaseSpot(string Id, string StepName, string ItemName, int Price);
+
+/// <summary>Ce qu'une réduction placée fait économiser sur un achat.</summary>
+public sealed record HaggleSaving(string Item, int Saved);
 
 /// <summary>Une réduction « une fois par après-bataille » d'un Héros (Marchandage) : le jet de dés lui
 /// appartient, pas à l'achat - la déplacer vers un autre achat garde le même jet. Où elle est utilisée est tenu

@@ -185,7 +185,8 @@ namespace MordheimLedgerApp
                 var dialogs = new MauiEndOfGameDialogs(loading, sp.GetRequiredService<IEquipmentPickerService>(),
                     sp.GetRequiredService<IDetailDialogService>(), sp.GetRequiredService<ISkillPickerService>(),
                     sp.GetRequiredService<ISpellPickerService>(), sp.GetRequiredService<ILibraryReader>(),
-                    sp.GetRequiredService<IHiredSwordPickerService>());
+                    sp.GetRequiredService<IHiredSwordPickerService>(), sp.GetRequiredService<IDramatisPersonaPickerService>(),
+                    sp.GetRequiredService<ISellEquipmentPickerService>());
                 return ActivatorUtilities.CreateInstance<EndOfGamePageViewModel>(sp, loading, dialogs);
             });
             builder.Services.AddTransient<EndOfGamePage>();
@@ -232,8 +233,6 @@ namespace MordheimLedgerApp
             builder.Services.AddTransient<DramatisPersonaSelectorPage>();
             builder.Services.AddSingleton<IDramatisPersonaPickerNavigationService, DramatisPersonaPickerNavigationService>();
             builder.Services.AddSingleton<IDramatisPersonaPickerService, DramatisPersonaPickerService>();
-            builder.Services.AddTransient<SellEquipmentSelectorViewModel>();
-            builder.Services.AddTransient<SellEquipmentSelectorPage>();
             builder.Services.AddSingleton<ISellEquipmentPickerNavigationService, SellEquipmentPickerNavigationService>();
             builder.Services.AddSingleton<ISellEquipmentPickerService, SellEquipmentPickerService>();
             builder.Services.AddTransient<MagicSchoolViewModel>();

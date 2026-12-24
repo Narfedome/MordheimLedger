@@ -86,7 +86,7 @@ public partial class EndOfGamePageViewModel
     public string RecruitmentRosterCountDisplay =>
         $"{TotalWarriorCountAfterRecruitment}/{_recruitableWarbandArchetype.MaxWarriors?.ToString() ?? "∞"}";
 
-    /// <summary>Même format que RareItemPurchaseRemainingTreasuryDisplay ("Trésorerie restante : {0} CO") -
+    /// <summary>Même format que RemainingTreasuryDisplay ("Trésorerie restante : {0} CO") -
     /// clé resx partagée plutôt que dupliquée, ce texte n'est pas propre à l'étape Objets rares malgré son
     /// nom.</summary>
     public string RecruitmentTreasuryDisplay => string.Format(Loc["EndOfGameRareItemTreasuryFormat"], EndOfGameTreasuryRemaining);
@@ -218,13 +218,8 @@ public partial class EndOfGamePageViewModel
         OnPropertyChanged(nameof(RecruitmentRosterCountDisplay));
         OnPropertyChanged(nameof(StepLabel));
         OnPropertyChanged(nameof(IsLastStep));
-        // ReallocationCarriers dépend de RecruitedHeroRows (nouvelles recrues) - retour utilisateur
-        // 2026-09-22 : "une nouvelle recrue qui n'est pas affichée" à l'étape Réallouer. ReallocationCarriers
-        // est une propriété "live" (jamais mise en cache), mais MAUI évalue le binding
-        // BindableLayout.ItemsSource UNE SEULE FOIS, tôt (avant même tout recrutement) - sans notification
-        // explicite, l'affichage ne se rafraîchit jamais quand une recrue s'ajoute ensuite (même si la
-        // commande MoveReallocationItem, qui relit la propriété directement en C#, voit bien la recrue).
-        OnPropertyChanged(nameof(ReallocationCarriers));
+        // Une recrue de plus ou de moins est un porteur de Réallouer.
+        Trading.RefreshReallocation();
         foreach (var row in RecruitRows)
         {
             // ExternalHeadCount (affiché par CountDisplay, "X/Y") doit lui aussi refléter un renvoi
@@ -425,7 +420,7 @@ public partial class EndOfGamePageViewModel
         var served = ServedReservePicks();
         return LivingHenchmanTopUps.Where(t => t.AddCount > 0).Sum(t => GetTopUpBreakdown(t).Total)
             + HenchmanRecruitRows.Sum(r => r.HenchmanGroupDrafts.Sum(g => g.Count) * r.Cost)
-            + HenchmanRecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => g.Equipment.Sum(e => RecruitPickCost(e, served)) * g.Count)
+            + HenchmanRecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => g.Equipment.Sum(e => RecruitPicks.Cost(e, served)) * g.Count)
             + HenchmanRecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => MutationPricing.TotalCost(g.Mutations) * g.Count);
     }
 
@@ -436,7 +431,7 @@ public partial class EndOfGamePageViewModel
     private int HeroEquipmentTotalCost()
     {
         var served = ServedReservePicks();
-        return HeroRecruitRows.SelectMany(r => r.NameSlots).Sum(s => s.Equipment.Sum(e => RecruitPickCost(e, served)) + MutationPricing.TotalCost(s.Mutations));
+        return HeroRecruitRows.SelectMany(r => r.NameSlots).Sum(s => Trading.RecruitedWith(s).Sum(e => RecruitPicks.Cost(e, served)) + MutationPricing.TotalCost(s.Mutations));
     }
 
     // --- Équipement : achat pour Héros (WarriorNameSlot, étape RecruitHeroDetail) ET nouveaux groupes
@@ -538,8 +533,8 @@ public partial class EndOfGamePageViewModel
         var items = await _equipmentPicker.PickEquipmentAsync(_recruitableWarbandArchetype.Id, row.Archetype.EquipmentListId, row.Archetype.Id,
             EndOfGameTreasuryRemaining, perUnitCost, destination.Any(p => p.Item.IsFreeDagger), commonOnly: true, reserveQuantities: reserveQuantities, allowCreate: false);
 
-        // Jamais de CHOIX interactif de matériau ici (retour utilisateur 2026-09-21 - même raison que
-        // AddReserveEquipment/EquipmentTrading.cs) : Gromril/Ithilmar sont des améliorations RARES
+        // Jamais de CHOIX interactif de matériau ici (même raison que l'achat pour la réserve,
+        // TradingStepsViewModel.EquipmentTrading) : Gromril/Ithilmar sont des améliorations RARES
         // (SpecialRule.CostMultiplier), jamais proposées par un marchand qui ne vend QUE des Objets
         // Communs (commonOnly: true, comme cette étape) - une recrue en pleine campagne s'équipe au même
         // comptoir que l'Achat, pas de raison de traiter les deux différemment. Un matériau peut malgré
@@ -572,10 +567,7 @@ public partial class EndOfGamePageViewModel
                 };
             }
 
-            // Plus de dialog "fonds insuffisants" ici (retirée 2026-09-23, même correctif que
-            // AddReserveEquipment/EquipmentTrading.cs - elle s'affichait une demi-seconde puis
-            // disparaissait, même course de navigation modale que l'avertissement de limite d'armes
-            // ci-dessous). Tous les objets choisis rejoignent la cible ; un solde négatif bloque Suivant
+            // Tous les objets choisis rejoignent la cible ; un solde négatif bloque Suivant
             // via IsTreasuryBlocked (bandeau dédié dans RecruitHeroDetailStepView.xaml/
             // RecruitHenchmenEquipmentStepView.xaml).
             destination.Add(pick);
@@ -672,7 +664,7 @@ public partial class EndOfGamePageViewModel
     /// (IsTreasuryBlocked, 2026-09-23 - remplace l'ancienne dialog "fonds insuffisants" déclenchée juste
     /// après le picker, qui clignotait/restait bloquée à cause de la course de navigation modale - même
     /// correctif que ShowWeaponLimitWarningIfNeededAsync) : les deux checks restent indépendants, comme
-    /// ValidateRareItemPurchaseStep.</summary>
+    /// à l'achat des objets rares.</summary>
     private bool ValidateRecruitHeroDetailStep(WarriorNameSlot slot)
     {
         var valid = true;

@@ -1,6 +1,8 @@
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.Components;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame;
 
@@ -17,6 +19,21 @@ public interface IEndOfGameDialogs
     /// <summary>Sélecteur d'équipement ; liste vide si le joueur n'a rien choisi.</summary>
     Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted);
 
+    /// <summary>Sélecteur d'équipement à l'achat ; liste vide si le joueur n'a rien choisi. <paramref name="availableGold"/> est
+    /// affiché, <paramref name="commonOnly"/> écarte les objets rares ; chaque arme ou armure dit lesquels des
+    /// <paramref name="carriers"/> peuvent la porter.</summary>
+    Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, int availableGold, bool commonOnly, bool allowCreate,
+        bool alreadyHasFreeDagger, IReadOnlyList<EquipmentCarrier> carriers);
+
+    /// <summary>Saisie d'une valeur ; null si le joueur annule.</summary>
+    Task<string?> ShowPromptAsync(string title, string message, string initialValue);
+
+    /// <summary>Fiche d'un objet précis, avec sa valeur trouvée et sa bénédiction.</summary>
+    Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule, int? foundValueOverride, SpecialRule? blessingRule);
+
+    /// <summary>Sélecteur de vente : les lignes choisies, avec leur quantité ; liste vide si le joueur annule.</summary>
+    Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IReadOnlyList<SellableEquipmentCandidate> candidates);
+
     /// <summary>Matériau et bénédiction de chaque arme : les choix validés, ou null pour « Tout normal ».</summary>
     Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices);
 
@@ -25,6 +42,18 @@ public interface IEndOfGameDialogs
 
     /// <summary>Fiche d'un objet en lecture seule, avec son matériau.</summary>
     Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule);
+
+    /// <summary>Sélecteur de l'objet qu'un Héros cherche (une seule tuile, avec ses variantes Gromril et Ithilmar) ; null si le
+    /// joueur n'a rien choisi. <paramref name="availableGold"/> est affiché, il ne filtre rien.</summary>
+    Task<(EquipmentItem Item, SpecialRule? MaterialRule)?> PickRareEquipmentAsync(int warbandArchetypeId, HashSet<int> allowedEquipmentListItemIds,
+        int availableGold);
+
+    /// <summary>Sélecteur d'un personnage spécial que la bande peut engager, sans les exclus ; null si le joueur n'a rien
+    /// choisi.</summary>
+    Task<DramatisPersona?> PickDramatisPersonaAsync(int? warbandArchetypeId, IReadOnlyCollection<int>? excludedDramatisPersonaIds);
+
+    /// <summary>Fiche d'un personnage spécial en lecture seule, ou de son duo.</summary>
+    Task ShowDramatisPersonaDetailAsync(DramatisPersona persona, bool asPair);
 
     /// <summary>Lot d'équipement d'un Franc-Tireur qu'on engage (Ogre, Tueur de Trolls) : null = ✕. Sans lots, rien n'est
     /// demandé et l'équipement fixe est renvoyé tel quel.</summary>

@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.Input;
-using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
@@ -12,7 +11,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// dismiss him") - toujours présente, juste AVANT Achat/Vente (voir EndOfGamePageViewModel.cs's Steps) :
 /// un guerrier renvoyé restitue tout son équipement à la réserve plutôt que de le perdre, réutilisable
 /// ensuite au choix (vendu à l'étape Achat/Vente ou réattribué gratuitement à une nouvelle recrue à
-/// l'étape Recrutement - voir _session.Draft et BuildSellableCandidates).
+/// l'étape Recrutement - voir _session.Draft et TradingStepsViewModel.EquipmentTrading).
 ///
 /// Héros (HeadCount toujours 1) : case à cocher (WarriorOutcomeRow.IsDismissed). Groupe d'Hommes de main
 /// (HeadCount potentiellement &gt; 1) : stepper -/+ "combien de figurines renvoyer" (0..HeadCount, même

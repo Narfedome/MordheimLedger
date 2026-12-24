@@ -2,12 +2,15 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
+             xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RareItemPurchaseStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:TradingStepsViewModel"
+             BindingContext="{Binding Trading, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Achat des objets rares / Recrutement des personnages trouvés (livre, étapes 6b+7 -
                  séparées de la recherche, retour utilisateur 2026-08-28 : jamais un achat/recrutement
                  automatique sur un jet réussi). Une carte par recherche RÉUSSIE de l'un ou l'autre mode
@@ -15,9 +18,9 @@
                  pas ici. Côté Objet : case "Acheter" décochable (WantsToBuy, coché par défaut) ; si
                  l'objet a un prix variable (HasVariablePrice, ex. "10 CO + 1D6"), un jet de supplément
                  doit être fait avant de connaître le prix réel ("attention au prix variable !").
-                 Trésorerie restante recalculée en direct (RareItemPurchaseRemainingTreasury) ; le bouton
-                 Suivant du wizard reste actif mais ValidateRareItemPurchaseStep bloque le passage si le
-                 total coché dépasserait la trésorerie (IsRareItemPurchaseBlocked, bandeau dédié
+                 Trésorerie restante recalculée en direct (RemainingTreasury) ; le bouton
+                 Suivant du wizard reste actif mais CanGoNext bloque le passage si le
+                 total coché dépasserait la trésorerie (IsTreasuryBlocked, bandeau dédié
                  ci-dessous). Côté Personnage : case "Recruter" décochable (WantsToRecruit, coché par
                  défaut) ; un personnage à frais - en or (RareItemSearchEntry.HasHireCost, ex. Johann/
                  Veskit/Marianna) OU en pierre magique (HasWyrdstoneCost, Nicodemus uniquement - "il n'a
@@ -31,16 +34,16 @@
                  aucune recherche n'a abouti (voir Steps). -->
             <VerticalStackLayout Spacing="12">
                 <Label Text="{loc:Loc EndOfGameRareItemPurchaseHeading}" FontAttributes="Bold"/>
-                <Label Text="{Binding RareItemPurchaseRemainingTreasuryDisplay}" FontAttributes="Bold"/>
+                <Label Text="{Binding RemainingTreasuryDisplay}" FontAttributes="Bold"/>
                 <Label Text="{loc:Loc EndOfGameRareItemPurchaseBlockedMessage}" TextColor="{StaticResource AppDanger}" FontSize="12"
-                       IsVisible="{Binding IsRareItemPurchaseBlocked}"/>
+                       IsVisible="{Binding IsTreasuryBlocked}"/>
                 <Label Text="{Binding RareItemPurchaseRemainingWyrdstoneShardsDisplay}" FontAttributes="Bold"
                        IsVisible="{Binding HasWyrdstoneCostEntries}"/>
                 <Label Text="{loc:Loc EndOfGameRareItemPurchaseWyrdstoneBlockedMessage}" TextColor="{StaticResource AppDanger}" FontSize="12"
                        IsVisible="{Binding IsRareItemPurchaseWyrdstoneBlocked}"/>
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding RareItemsWithResults}" Spacing="10">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:RareItemSearchEntry">
+                        <DataTemplate x:DataType="trading:RareItemSearchEntry">
                             <Border Style="{StaticResource SectionCardBorderStyle}">
                                 <VerticalStackLayout Spacing="8">
                                     <Label Text="{Binding HeroName}" FontAttributes="Bold"/>
@@ -51,7 +54,7 @@
                                                               NameOverride="{Binding SelectedCharacterDisplayName}"
                                                               IconGlyph="{x:Static icons:RpgFont.RaDuel}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowCharacterDetailCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=ShowCharacterDetailCommand}"/>
                                         <Label Grid.Column="1" Text="{loc:Loc EndOfGameCharacterRecruitLabel}" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                                         <CheckBox Grid.Column="2" IsChecked="{Binding WantsToRecruit}" VerticalOptions="Center"/>
                                     </Grid>
@@ -75,7 +78,7 @@
                                             <components:ChipView Grid.Column="0" Item="{Binding .}" NameOverride="{Binding SelectedItemDisplayName}"
                                                                   IconGlyph="{Binding SelectedItem.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                                   IconFontFamily="RpgAwesome"
-                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowRareItemDetailCommand}"/>
+                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=ShowRareItemDetailCommand}"/>
                                             <Label Grid.Column="1" Text="{Binding CostDisplay}" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                                             <CheckBox Grid.Column="2" IsChecked="{Binding WantsToBuy}" VerticalOptions="Center"/>
                                         </Grid>
@@ -87,7 +90,7 @@
                                                 </Entry.Behaviors>
                                             </Entry>
                                             <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollRarePriceCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=AutoRollRarePriceCommand}"
                                                                           CommandParameter="{Binding .}"
                                                                           Tooltip="{loc:Loc EndOfGameRoll}"/>
                                         </Grid>
@@ -97,7 +100,7 @@
                                         <VerticalStackLayout Spacing="6" IsVisible="{Binding WantsToBuy}">
                                             <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding HaggleRows}">
                                                 <BindableLayout.ItemTemplate>
-                                                    <DataTemplate x:DataType="effects:HaggleRow">
+                                                    <DataTemplate x:DataType="trading:HaggleRow">
                                                         <effects:HaggleRowView/>
                                                     </DataTemplate>
                                                 </BindableLayout.ItemTemplate>

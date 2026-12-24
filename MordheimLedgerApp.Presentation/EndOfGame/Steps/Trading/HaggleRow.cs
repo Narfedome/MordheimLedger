@@ -1,9 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Presentation.EndOfGame.Effects;
-using MordheimLedgerApp.Services;
+using MordheimLedgerApp.Presentation.Text;
 
-namespace MordheimLedgerApp.Features.Warbands.EndOfGame.Effects;
+namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
 /// <summary>Ce dont une ligne Marchandage a besoin du wizard : où la réduction est utilisée, les achats qu'elle
 /// peut viser, et les actions qui la déplacent.</summary>
@@ -23,13 +23,13 @@ public partial class HaggleRow : ObservableObject
 {
     private readonly IHaggleHost _host;
     private readonly Func<IReadOnlyList<PurchaseSpot>> _candidates;
-    private readonly LocalizationService _loc;
+    private readonly ILocalizer _loc;
 
     public HaggleUsage Usage { get; }
     public string Title { get; }
     public string? ConditionWarning { get; }
 
-    public HaggleRow(HaggleUsage usage, IHaggleHost host, Func<IReadOnlyList<PurchaseSpot>> candidates, LocalizationService loc)
+    public HaggleRow(HaggleUsage usage, IHaggleHost host, Func<IReadOnlyList<PurchaseSpot>> candidates, ILocalizer loc)
     {
         Usage = usage;
         _host = host;

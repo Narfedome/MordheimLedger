@@ -2007,9 +2007,6 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   <data name="EndOfGameRareItemRarityFormat" xml:space="preserve">
     <value>Rare {0}</value>
   </data>
-  <data name="EndOfGameRareItemBonusFormat" xml:space="preserve">
-    <value>Bonus au jet : +{0}</value>
-  </data>
   <data name="EndOfGameRareItemSuccessFormat" xml:space="preserve">
     <value>Trouvé ! (jet total {0})</value>
   </data>

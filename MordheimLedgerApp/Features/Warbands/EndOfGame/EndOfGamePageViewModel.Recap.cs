@@ -12,9 +12,8 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// nouvelle logique de calcul, sauf ProjectedWarbandRating) - un simple aperçu en lecture seule, jamais
 /// une source de vérité pour Terminer.
 ///
-/// Réallouer l'équipement (dernière étape ajoutée) reste HORS de ce récap : c'est la seule qui ne garde
-/// aucune trace de ses déplacements (juste une mutation en mémoire, voir EndOfGamePageViewModel.
-/// Reallocation.cs), retour utilisateur explicite - "on peut si besoin le faire plus tard".</summary>
+/// Réallouer l'équipement (dernière étape ajoutée) reste HORS de ce récap (voir
+/// TradingStepsViewModel.Reallocation).</summary>
 public partial class EndOfGamePageViewModel
 {
     /// <summary>Butin de l'Exploration (recette Android du 2026-11-05 : pierres magiques et objets trouvés
@@ -66,12 +65,12 @@ public partial class EndOfGamePageViewModel
     /// vétérans - voir EndOfGamePageViewModel.Recruitment.cs's RemainingVeteranBudget's own doc).</summary>
     public string AvailableVeteransRecapDisplay => string.Format(Loc["EndOfGameRecapVeteransFormat"], VeteranExperienceRoll);
 
-    public bool HasRareItemsRecap => RareItemsWithResults.Count > 0;
+    public bool HasRareItemsRecap => Trading.RareItemsWithResults.Count > 0;
 
-    public IEnumerable<string> RareItemsRecapLines => RareItemsWithResults.Select(e => e.IsSearchingForCharacter
+    public IEnumerable<string> RareItemsRecapLines => Trading.RareItemsWithResults.Select(e => e.IsSearchingForCharacter
         ? string.Format(Loc["EndOfGameRecapRareCharacterFormat"], e.HeroName, e.SelectedCharacterDisplayName ?? e.SelectedCharacter?.Name)
         : string.Format(Loc["EndOfGameRecapRareItemFormat"], e.HeroName, e.SelectedItem?.Name,
-            (e.EffectiveCost ?? 0) - HaggleSavingsAt(RareSpotId(RareItemSearchEntries.IndexOf(e)))));
+            (e.EffectiveCost ?? 0) - Trading.HaggleSavingsOn(e)));
 
     public bool HasDramatisPersonaeRecap => Mercenaries.LivingDramatisPersonaUpkeepEntries.Any(e => e.WillPay.HasValue);
 
@@ -120,11 +119,11 @@ public partial class EndOfGamePageViewModel
             ? string.Format(Loc["EndOfGameRecapDismissedWholeGroupFormat"], r.Name, r.SurvivingHeadCount)
             : string.Format(Loc["EndOfGameRecapDismissedPartOfGroupFormat"], r.Name, r.EffectiveDismissCount, r.SurvivingHeadCount);
 
-    public bool HasEquipmentTradingRecap => PurchasedReserveItems.Count > 0 || PendingSales.Count > 0;
+    public bool HasEquipmentTradingRecap => Trading.PurchasedReserveItems.Count > 0 || Trading.PendingSales.Count > 0;
 
-    public IEnumerable<string> EquipmentTradingPurchasedRecapLines => PurchasedReserveItems.Select(p => p.Name);
+    public IEnumerable<string> EquipmentTradingPurchasedRecapLines => Trading.PurchasedReserveItems.Select(p => p.Name);
 
-    public IEnumerable<string> EquipmentTradingSoldRecapLines => PendingSales.Select(c => c.SoldLabel);
+    public IEnumerable<string> EquipmentTradingSoldRecapLines => Trading.PendingSales.Select(c => c.SoldLabel);
 
     public bool HasRecruitmentRecap => RecruitedHeroRows.Any() || RecruitedHenchmanRows.Any() || LivingHenchmanTopUps.Any(t => t.AddCount > 0)
         || Exploration.ExplorationJoinedHeadCount > 0;
@@ -192,7 +191,7 @@ public partial class EndOfGamePageViewModel
                 total += WarbandRatingRules.WarriorContribution(false, 0, 1, hiredSword.BaseRating);
             if (FreeHiredSword is { } freeHiredSword)
                 total += WarbandRatingRules.WarriorContribution(false, 0, 1, freeHiredSword.BaseRating);
-            foreach (var entry in RareItemsWithResults.Where(e => e.IsRecruited))
+            foreach (var entry in Trading.RareItemsWithResults.Where(e => e.IsRecruited))
                 total += WarbandRatingRules.WarriorContribution(false, 0, 1, null, entry.SelectedCharacter!.RatingBonus);
             // Exploration : un Zombie offert rejoint un groupe existant du même type s'il y en a un (et en prend
             // l'expérience, voir ExplorationRewardService), sinon démarre à l'XP de départ de son archétype ; le
@@ -219,7 +218,7 @@ public partial class EndOfGamePageViewModel
         get
         {
             var lines = new List<string>();
-            foreach (var entry in TomeEntries)
+            foreach (var entry in Trading.UsedTomes)
             {
                 if (entry.IsNobody) lines.Add(Loc["HistoryTomeUnusedSentence"]);
                 else if (entry.SelectedUser is { } user && entry.ResolvedSpell is { } spell)

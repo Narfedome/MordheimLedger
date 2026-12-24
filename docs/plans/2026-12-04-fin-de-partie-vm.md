@@ -516,17 +516,17 @@ revenant), Réallouer (annulé en revenant), Grimoire, Marchandage, comme avant.
   `HaggleSavings`, `EquipmentReallocation` ; `SaveContext` gagne `HaggleSavings` figé.
 - `IEndOfGameDialogs` gagne : `PickRareEquipmentAsync`, `PickDramatisPersonaAsync`, `PickSaleAsync` (signatures actuelles).
 
-- [ ] **Étape 1 : tests** : `Sales_ClearedOnBack` ; `Reallocation_UndoneOnBack` ; `RecruitPickFromReserve_NoLongerCovered_BecomesPaid` (point de revue 2) ;
+- [x] **Étape 1 : tests** : `Sales_ClearedOnBack` ; `Reallocation_UndoneOnBack` ; `RecruitPickFromReserve_NoLongerCovered_BecomesPaid` (point de revue 2) ;
   `Haggle_AppliedToEveryPurchase` ; `Tome_GivenLater_WarnsAlreadyUsed` ; `DramatisPersona_NeverACarrier`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 19 : vues et égalité
 
 **Fichiers :** `Steps/RareItemsStepView.xaml`, `RareItemPurchaseStepView.xaml`, `EquipmentTradingStepView.xaml`,
 `EquipmentReallocationStepView.xaml`, `TomeOfMagicStepView.xaml`, `SellEquipmentSelectorPage.xaml` ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `Trading_SavedEqualsFinalDraft`** (achat d'un objet rare marchandé, vente, Réallouer d'un Héros vers la réserve) ; `Differences` vide.
-- [ ] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
+- [x] **Étape 1 : test `Trading_SavedEqualsFinalDraft`** (achat d'un objet rare marchandé, vente, Réallouer d'un Héros vers la réserve) ; `Differences` vide.
+- [x] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
 
 ---
 

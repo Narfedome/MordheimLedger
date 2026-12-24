@@ -234,3 +234,38 @@ Revue tranche 8, tour 2 (commits 6dcee31..8f3b7b1) : les trois points traités ;
 Revue tranche 8 : convergée en 2 tours, niveau eleve.
 Tranche 8 : E2E rejoués sur le code corrigé, 9 réussis, 1 ignoré ; diff relu par l'utilisateur.
 Tranche 8 : fusionnée, 2 tours de revue, niveau eleve
+Tranche 9, contrôles : tâches 18 et 19 partagent TradingStepsViewModel et les six vues ; 18 déplace, donc doit déjà rebrancher les vues pour compiler, 19 garde l'égalité brouillon/base, XamlC et l'E2E : concordant avec cette répartition.
+Tâche 18 : ses tests concordent avec le code demandé, sauf `RecruitPickFromReserve_NoLongerCovered_BecomesPaid`, qui porte sur ConsumeRecruitment/RecruitPickCost, code de Recrutement (tranche 10).
+Décision : la tâche 18 est coupée en 18a (objets rares, personnages spéciaux, Grimoire, Marchandage) et 18b (Achat/Vente, Réallouer), parce que 1 700 lignes déplacées d'un coup se relisent mal. Si c'est faux : une revue de tâche en plus.
+Décision : le Recrutement reste dans la page (PlanTopUps, ConsumeRecruitment, picks des recrues) ; le Commerce le lit par une interface provisoire ITradingRoster, et les recrues de Réallouer par une petite interface de Presentation que WarriorNameSlot implémente, parce que la tranche 10 les déplace. RecruitPickCost passe en règle pure dans Presentation pour porter le test du plan. Si c'est faux : une interface à retirer en tranche 10.
+Décision : le brouillon projette aussi ce que le Commerce écrit sur les guerriers (sort du Grimoire, équipement vendu ou déplacé, Dramatis Personae recrutés) et la pierre versée à Nicodemus, sous la même condition qu'en tranche 8 (aucun effet visible), parce que le garde-fou compare la bande entière. Si c'est faux : quelques lignes de projection en trop.
+Tâche 18a : relecture Spec, 1 Important (carte « Gratuit » alors que l'or est prélevé), 2 Préexistants.
+Décision : les 2 Préexistants (personnage introuvable recruté après une progression d'Initiative ; réduction d'un Héros mort qui bloque l'achat) sont corrigés dans ce tour au lieu d'une issue, parce que le premier fait diverger la base du brouillon figé, ce que le jalon doit empêcher, et que le second vit dans le code qu'on vient de déplacer. Si c'est faux : deux petits correctifs de plus à relire.
+Tâche 18a : tour de correction 1/3 (3 traités, 0 ouvert, commits e134a94..31bdccc)
+Tâche 18a : mineur : RemoveSearch ne notifie pas RareItemsWithResults, la carte d'un promu annulé peut rester affichée (préexistant) ; porté dans le brief de 18b.
+Tâche 18a : mineur : OncePerPostBattleLedger.IsTakenByOther (Core) n'est plus appelée que par ses tests ; à retirer en 18b.
+Tâche 18a : terminée (commits 69be96a..31bdccc, revue nette)
+Tâche 18b : relecture Spec, 1 Important (vente d'un groupe : prisonnier équipé de l'Exploration oublié), 1 Jugement (renommage RareItemPurchase… en RemainingTreasury/IsTreasuryBlocked).
+Décision : le renommage est gardé, parce que l'Achat/Vente partage ce solde et que l'ancien nom serait faux. Si c'est faux : cinq liaisons à renommer.
+Tâche 18b : mineur : bénédiction perdue par la réserve ou une recrue ; objet utilisé en bataille non consommé s'il est déplacé ou vendu en partie ; fiche du Récap qui montre les objets vendus ; deux phrases pour un objet passé par la réserve (préexistants).
+Tâche 18b : mineur : un vétéran paie l'équipement que son groupe vient de vendre (préexistant, tranche 10).
+Tâche 18b : tour de correction 1/3 (1 traité, 0 ouvert, commits 9b478a1..187c4b9)
+Tâche 18b : terminée (commits 6a0f898..187c4b9, revue nette)
+Tâche 19 : mineur (Jugement) : HasBonus, BonusDisplay et HasHaggleRows (RareItemSearchEntry) ne sont lus que par des tests ; retirés avec les corrections de la revue de tranche.
+Tâche 19 : mineur (Jugement) : StepLabel de la page notifié sans lecteur, dans plusieurs partials. Décision : reporté à la tranche 11, qui défait la page, parce qu'il ne gêne rien. Si c'est faux : une propriété morte de plus pendant deux tranches.
+Tâche 19 : terminée (commits 187c4b9..965bf0d, 2 constats notés)
+Tranche 9, tour 1, Sécurité : 0 Important, 1 Préexistant (DiceFormula ne borne ni le nombre de dés ni les faces : une compétence importée avec « 2000000000D6 » fige l'appli). À proposer en correctif séparé sur master.
+Tranche 9, E2E (coordinateur, émulateur r8test) : 9 réussis, 1 ignoré (9 min 4).
+Tranche 9, tour 1, Spec : 0 Important, 1 Préexistant nouveau (équipement d'un Franc-Tireur vendable, solde refusée ensuite : la base diverge du brouillon), mineurs confirmés.
+Tranche 9, tour 1, Standards : 1 Important (doublures CallRecorder des services Core dans les tests d'étapes), 2 Nit, 5 Jugement.
+Décision : un Franc-Tireur ou un Dramatis Persona n'est plus vendeur, ni le Franc-Tireur porteur à l'Achat, parce que le livre l'interdit (« cannot sell the Hired Sword's weapons or equipment », et rien ne s'achète pour lui) et que cela règle la divergence à la source. Si c'est faux : un filtre à retirer.
+Tranche 9 : écarté, à confirmer par l'utilisateur à la relecture : CallRecorder. Décision : le motif reste, parce que toutes les tranches l'emploient pour l'ordre et les arguments des écritures et que EndOfGameSaveTests couvre l'effet sur une vraie base. Si c'est faux : une passe sur six fichiers de tests.
+
+Tranche 9, tour 1 : corrections 921a834..d4aaf16 (Francs-Tireurs et Dramatis Personae ni vendeurs ni porteurs, code mort, doublon, renvois, assertion).
+Tranche 9, tour 2 : 0 Important, 0 Nit, 0 Jugement sur les trois axes ; la revue a convergé, niveau eleve.
+Tranche 9 : mineur : liste d'équipement d'un type de guerrier Personnalisé ignorée par le Commerce (lu, pas reproduit) ; Réallouer affiche une pile de réserve sans sa quantité (préexistants).
+Tranche 9, essai manuel : la valeur de bande du récap ne compte qu'une moitié du duo Marquand et Ulli (106 projetés pour 136 réels) ; pas de phrase d'Historique pour un objet donné à une recrue (préexistants, master fait pareil).
+Tranche 9, essai manuel : 1 Important, régression de la tranche : le nom saisi pour un Héros recruté n'est plus enregistré (liaison générée en lecture seule à cause de IRecruitedHero.Name). Tour de correction 2, brief tour-2.md.
+Tranche 9 : correction b0310dc (membres d'IRecruitedHero renommés, garde-fou ObservablePropertyNamesTests) ; la création d'une bande perdait aussi le nom d'un Héros ; master n'est pas touché.
+Tranche 9, tour 3 : 0 Important, 1 Nit (corrigé) ; la revue a convergé en 3 tours, niveau eleve.
+Tranche 9, essai manuel : nom d'un Héros enregistré à la création d'une bande et au recrutement de Fin de partie, affiché à Réallouer.

@@ -27,7 +27,7 @@ public interface IEquipmentPickerService
     /// SelectAnimal to reuse this same picker pre-filtered to EquipmentCategory.Animal instead of a
     /// separate Animal-only picker. singleSelect: true restricts the picker to at most one tile at a
     /// time (see EquipmentItemViewModel.SingleSelectMode) - used by the End of Game wizard's "Objets
-    /// rares" step (EndOfGamePageViewModel.RareItems.cs), where a Hero is nominating exactly ONE item
+    /// rares" step (TradingStepsViewModel.RareItems), where a Hero is nominating exactly ONE item
     /// to attempt a 2D6 search roll against ("You may also only make one roll for each Hero"), not doing
     /// a normal multi-item purchase. rareSearchMode: true alongside singleSelect for that same step -
     /// hides common ranged weapons/armour, which have no search path there (see EquipmentItemViewModel.
@@ -61,7 +61,7 @@ public interface IEquipmentPickerService
         IReadOnlyDictionary<int, (int Quantity, SpecialRule? MaterialRule)>? reserveQuantities = null, bool allowCreate = true, bool equipmentListOnly = false, bool unrestricted = false,
         Warrior? forWarrior = null, IReadOnlyList<EquipmentCarrier>? carriers = null);
 
-    /// <summary>Dédié à l'étape "Objets rares" (EndOfGamePageViewModel.RareItems.cs) - contrairement à
+    /// <summary>Dédié à l'étape "Objets rares" (TradingStepsViewModel.RareItems) - contrairement à
     /// PickEquipmentAsync, renvoie aussi le MaterialRule choisi (2026-09-23, retour utilisateur - "on
     /// pourrait directement proposer les armes en ithilmar et les armes en gromril à l'achat plutôt que
     /// d'avoir un sélecteur neutre et devoir cliquer sur une chip"). Réutilise la même page/VM

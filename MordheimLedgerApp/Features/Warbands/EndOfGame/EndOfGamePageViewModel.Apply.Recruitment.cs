@@ -1,17 +1,14 @@
 using MordheimLedgerApp.Core.Models;
-using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
-using MordheimLedgerApp.Features.Warbands;
-using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-/// <summary>Pipeline de persistance de Fin de Partie (Apply*Async) - Recrutement/Renvoyer/Achat
-/// et Vente d'équipement/Réallocation (étapes 8-9 du livre). Voir EndOfGamePageViewModel.cs's Finish()
-/// pour l'ordre d'appel complet du pipeline.
+/// <summary>Pipeline de persistance de Fin de Partie (Apply*Async) - Recrutement/Renvoyer
+/// (étape 8 du livre ; ventes et réallocation, étape 9 : TradingStepsViewModel). Voir
+/// EndOfGamePageViewModel.cs's ApplyEndOfGameAsync pour l'ordre d'appel complet du pipeline.
 ///
 /// **Aucune de ces méthodes n'écrit la réserve (WarbandEquipment)** depuis le 2026-09-25 : ce que la
 /// réserve gagne ou perd (renvois, achats, ventes, consommation au recrutement, réallocation) est déjà
@@ -21,7 +18,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// l'état de la base, pour que Terminer débite exactement ce que le wizard a affiché.</summary>
 public partial class EndOfGamePageViewModel
 {
-    /// <summary>Écritures du recrutement, des renvois, des ventes et de la réallocation (Core, testé).</summary>
+    /// <summary>Écritures du recrutement et des renvois (Core, testé).</summary>
     private IRosterChangeService Roster => _services.Roster;
 
     /// <summary>Étape "Recrutement" (livre, étape 8) - transforme WarriorRecruitRow/WarriorNameSlot
@@ -29,7 +26,7 @@ public partial class EndOfGamePageViewModel
     /// Warrior, au même moment que tout le reste de ce wizard (Terminer) - jamais avant, voir la doc de
     /// classe d'EndOfGamePageViewModel.Recruitment.cs pour pourquoi (refus explicite de l'utilisateur
     /// d'un mécanisme "recruter puis annuler"). Toujours une recrue NEUVE. Chaque pick coûte son
-    /// RecruitPickCost - 0 s'il est réellement servi par la réserve (servedReservePicks, figé en tête de
+    /// RecruitPicks.Cost - 0 s'il est réellement servi par la réserve (servedReservePicks, figé en tête de
     /// Finish), vient de Réallouer (IsReallocated) ou est la dague gratuite (IsFree), sinon plein tarif.</summary>
     private async Task ApplyRecruitmentAsync(HashSet<EquipmentPick> servedReservePicks, List<string> sentences)
     {
@@ -44,7 +41,7 @@ public partial class EndOfGamePageViewModel
                 await Roster.RecruitAsync(Warband.Id, new RecruitDraft(row.Archetype, name, 1,
                     slot.Equipment.Select(p => (p.Item, p.MaterialRule)).ToList(), slot.Mutations.ToList()));
                 // Mutations achetées au recrutement (Possédés/Mutants - livre, "+ the cost of mutations").
-                totalCost += row.Cost + slot.Equipment.Sum(p => RecruitPickCost(p, servedReservePicks)) + MutationPricing.TotalCost(slot.Mutations);
+                totalCost += row.Cost + Trading.RecruitedWith(slot).Sum(p => RecruitPicks.Cost(p, servedReservePicks)) + MutationPricing.TotalCost(slot.Mutations);
 
                 sentences.Add(string.Format(Loc["HistoryRecruitedSentence"], name, row.Archetype.Name));
             }
@@ -77,43 +74,12 @@ public partial class EndOfGamePageViewModel
         }
     }
 
-    /// <summary>Étape "Achat/Vente d'équipement" (livre, étape 9 - "Reallocate equipment"). Achat :
-    /// débite le coût (l'objet rejoint la réserve via _session.Draft). Vente : livre des règles -
-    /// "Warriors can automatically sell equipment for half its listed price" - crédite SellPrice (déjà
-    /// calculé sur le candidat) ; seule une vente d'équipement PORTÉ par un guerrier touche la base ici
-    /// (WarriorEquipment, "trade in weapons and equipment... swapped around the warband"), une vente de
-    /// réserve étant déjà retranchée de la réserve finale. Vente partielle d'une ligne portée : supprime
-    /// puis recrée le reliquat (aucune méthode de service de réduction partielle) - ne préserve pas
-    /// BlessingRule sur le reliquat, lacune acceptée (une arme bénie fait rarement partie d'une pile).</summary>
-    private async Task ApplyEquipmentTradingAsync(List<string> sentences)
-    {
-        if (Warband is null) return;
-
-        var netGold = 0;
-        foreach (var pick in PurchasedReserveItems)
-        {
-            netGold -= pick.Cost;
-            sentences.Add(string.Format(Loc["HistoryEquipmentPurchasedSentence"], pick.Name));
-        }
-
-        foreach (var candidate in PendingSales)
-        {
-            if (candidate.CarriedItem is { } carriedItem)
-                await Roster.SellCarriedAsync(carriedItem, candidate.SelectedQuantity);
-
-            netGold += candidate.SellPrice;
-            sentences.Add(string.Format(Loc["HistoryEquipmentSoldSentence"], candidate.SoldLabel, candidate.SellPrice));
-        }
-
-        await Roster.AdjustTreasuryAsync(Warband, netGold);
-    }
-
     /// <summary>Étape "Recrutement" (livre, étape 8, suite) - même principe qu'ApplyRecruitmentAsync
     /// (Héros). Groupes existants renforcés : équipement et coût total repris de topUpPlans (PlanTopUps +
     /// GetTopUpBreakdown, figés en tête de Finish - la même source que l'aperçu). Figer le coût règle au
     /// passage un double compte : la surtaxe d'XP (GroupExperience) relue ici APRÈS
     /// ApplyWarriorOutcomesAsync incluait deux fois l'XP de cette partie, déjà ajoutée au guerrier. Nouveau
-    /// groupe : chaque pick coûte RecruitPickCost × effectif (0 si servi par la réserve/IsFree).</summary>
+    /// groupe : chaque pick coûte RecruitPicks.Cost × effectif (0 si servi par la réserve/IsFree).</summary>
     private async Task ApplyHenchmanRecruitmentAsync(IReadOnlyDictionary<ExistingHenchmanTopUp, (List<TopUpEquipmentPlan> Plan, HenchmanTopUpCostBreakdown Breakdown)> topUpPlans,
         HashSet<EquipmentPick> servedReservePicks, List<string> sentences)
     {
@@ -139,44 +105,12 @@ public partial class EndOfGamePageViewModel
                 // Équipement enregistré PAR MODÈLE (« Épée x1 » pour un groupe de 3), payé pour chaque modèle.
                 await Roster.RecruitAsync(Warband.Id, new RecruitDraft(row.Archetype, name, group.Count,
                     group.Equipment.Select(p => (p.Item, p.MaterialRule)).ToList(), group.Mutations.ToList()));
-                totalCost += group.Count * (row.Cost + group.Equipment.Sum(p => RecruitPickCost(p, servedReservePicks)) + MutationPricing.TotalCost(group.Mutations));
+                totalCost += group.Count * (row.Cost + group.Equipment.Sum(p => RecruitPicks.Cost(p, servedReservePicks)) + MutationPricing.TotalCost(group.Mutations));
 
                 sentences.Add(string.Format(Loc["HistoryRecruitedSentence"], name, row.Archetype.Name));
             }
         }
 
         await Roster.AdjustTreasuryAsync(Warband, -totalCost);
-    }
-
-    /// <summary>Étape "Réallouer l'équipement" (livre, étape 9) - côté Héros uniquement : leur
-    /// Warrior.Equipment a été muté en mémoire pendant la session (voir EndOfGamePageViewModel.
-    /// Reallocation.cs). Diffe chaque ligne courante contre son instantané d'origine
-    /// (WarriorOutcomeRow.OriginalEquipmentIds/OriginalEquipmentQuantities) : un id d'origine absent OU à
-    /// Quantity réduite = tout ou partie parti ailleurs (Remove, puis Add du reliquat) ; un id NÉGATIF =
-    /// arrivé d'ailleurs (Add). Les recrues sont déjà traitées par ApplyRecruitmentAsync, la Réserve par
-    /// ReserveSaveStep (déplacements _reallocationReserveMoves) - seule la phrase d'historique des objets
-    /// rangés en réserve est émise ici.</summary>
-    private async Task ApplyEquipmentReallocationAsync(List<string> sentences)
-    {
-        if (Warband is null) return;
-
-        // Un Héros mort cette bataille n'a jamais été porteur à l'étape Réallouer (voir ReallocationCarriers) :
-        // rien à synchroniser pour lui.
-        foreach (var row in WarriorRows.Where(r => r.IsHero && !r.IsDead))
-        {
-            var arrivedLines = await Roster.ApplyEquipmentChangesAsync(row.Warrior,
-                row.OriginalEquipmentIds.ToDictionary(id => id, id => row.OriginalEquipmentQuantities[id]));
-            foreach (var arrived in arrivedLines)
-            {
-                sentences.Add(string.Format(Loc["HistoryEquipmentReallocatedSentence"], arrived.NameDisplay, row.Name));
-            }
-        }
-
-        foreach (var move in _reallocationReserveMoves.Where(m => m.In is not null))
-        {
-            var inflow = move.In!;
-            var name = inflow.MaterialRule?.Abbreviation is { Length: > 0 } abbr ? $"{inflow.Item.Name} ({abbr})" : inflow.Item.Name;
-            sentences.Add(string.Format(Loc["HistoryEquipmentReallocatedSentence"], name, Loc["EndOfGameEquipmentTradingStashSource"]));
-        }
     }
 }

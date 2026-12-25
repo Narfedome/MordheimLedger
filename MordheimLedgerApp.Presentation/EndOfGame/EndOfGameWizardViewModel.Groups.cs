@@ -180,7 +180,7 @@ public sealed partial class EndOfGameWizardViewModel
         switch (CurrentStepKind)
         {
             case StepKind.Experience:
-                Advances.ApplyExperiencePrefill();
+                Advances.RefreshExperiencePrefill();
                 break;
             case StepKind.LeaderSuccession:
                 Recruitment.BuildLeaderCandidates();

@@ -187,7 +187,7 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
         var steps = Steps;
         _lastStepIndex = IndexIn(steps) + offset;
         _step = steps[_lastStepIndex];
-        PrepareEffects();
+        PrepareStep();
         // Les vues d'étape restent en mémoire : ce qui dépend de saisies faites ailleurs se relit à chaque passage.
         NotifyTreasuryChanged();
         Exploration.RefreshWyrdstoneSale();
@@ -218,9 +218,10 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
         OnPropertyChanged(nameof(PrimaryButtonCommand));
     }
 
-    /// <summary>Effets de compétences et d'objets que l'étape propose. Ses lignes gardent ce que le joueur a coché ou utilisé quand il
-    /// y revient.</summary>
-    private void PrepareEffects()
+    /// <summary>Ce que l'étape propose à l'arrivée : effets de compétences et d'objets, jets des objets à usage unique, XP pré-remplie.
+    /// Ses lignes gardent ce que le joueur a coché, utilisé ou saisi quand il y revient. Pendant que l'étape est
+    /// ouverte, aucun champ où le joueur peut être en train de taper n'est reconstruit.</summary>
+    private void PrepareStep()
     {
         switch (CurrentStepKind)
         {
@@ -229,6 +230,9 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
                 break;
             case StepKind.SingleUse:
                 Result.BuildAfterBattleRolls();
+                break;
+            case StepKind.Experience:
+                Advances.ApplyExperiencePrefill();
                 break;
             case StepKind.ExplorationRoll:
                 Exploration.PrepareRollStep();

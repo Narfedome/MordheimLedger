@@ -57,4 +57,69 @@ public partial class EndOfGameWizardViewModelTests
         Assert.Equal("12", otto.Roll);
         Assert.Empty(wizard.FinalDraft.Warriors.Single(w => w.WarriorId == _otto.Id).Equipment);
     }
+
+    /// <summary>Karl, chef vainqueur : 2 XP proposés, survie comprise.</summary>
+    [Fact]
+    public async Task ClearedExperience_StaysEmpty_ThenTakesWhatIsTyped()
+    {
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.Experience);
+        var karl = RowOf(wizard, _karl);
+        Assert.Equal("2", karl.ExperienceGainedText);
+        Assert.Equal(22, wizard.FinalDraft.Warriors.Single(w => w.WarriorId == _karl.Id).Experience);
+
+        karl.ExperienceGainedText = "";
+        Assert.Equal(("", 0), (karl.ExperienceGainedText, karl.ExperienceGained));
+        Assert.Equal(20, wizard.FinalDraft.Warriors.Single(w => w.WarriorId == _karl.Id).Experience);
+
+        karl.ExperienceGainedText = "3";
+        Assert.Equal("3", karl.ExperienceGainedText);
+    }
+
+    /// <summary>Quitter l'étape avec un champ vide ne donne rien ; y revenir le propose de nouveau, comme à la première arrivée.</summary>
+    [Fact]
+    public async Task ClearedExperience_ProposedAgainWhenComingBack()
+    {
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.Experience);
+        RowOf(wizard, _karl).ExperienceGainedText = "";
+        RowOf(wizard, _otto).ExperienceGainedText = "5";
+
+        await wizard.NextCommand.ExecuteAsync(null);
+        Assert.Equal("", RowOf(wizard, _karl).ExperienceGainedText);
+
+        await wizard.BackCommand.ExecuteAsync(null);
+        Assert.Equal((StepKind.Experience, "2", "5"),
+            (wizard.CurrentStepKind, RowOf(wizard, _karl).ExperienceGainedText, RowOf(wizard, _otto).ExperienceGainedText));
+    }
+
+    /// <summary>Marc annonce sa victoire pendant l'étape : le bonus de chef vainqueur quitte le champ que le joueur n'a pas touché.</summary>
+    [Fact]
+    public async Task ResultReceivedDuringExperience_UpdatesAnUntouchedField()
+    {
+        StartConnectedGame();
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.Experience);
+        Assert.Equal("2", RowOf(wizard, _karl).ExperienceGainedText);
+
+        _connected.SharedResult = new GameResult("marc", "marc");
+        _connected.RaiseChanged();
+
+        Assert.Equal("1", RowOf(wizard, _karl).ExperienceGainedText);
+    }
+
+    /// <summary>Le même message n'écrit pas dans un champ que le joueur vient de vider.</summary>
+    [Fact]
+    public async Task ResultReceivedDuringExperience_LeavesAClearedFieldAlone()
+    {
+        StartConnectedGame();
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.Experience);
+        RowOf(wizard, _karl).ExperienceGainedText = "";
+
+        _connected.SharedResult = new GameResult("marc", "marc");
+        _connected.RaiseChanged();
+
+        Assert.Equal(("", "1"), (RowOf(wizard, _karl).ExperienceGainedText, RowOf(wizard, _otto).ExperienceGainedText));
+    }
 }

@@ -72,8 +72,17 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
     }
 
     /// <summary>Pose le pré-remplissage de chaque guerrier de l'étape Expérience. Appelé à chaque arrivée sur l'étape :
-    /// un champ que le joueur a modifié n'est jamais écrasé (voir WarriorOutcomeRow.AppliedExperiencePrefillText).</summary>
-    public void ApplyExperiencePrefill()
+    /// un champ que le joueur a modifié n'est jamais écrasé (voir WarriorOutcomeRow.AppliedExperiencePrefillText), un champ laissé
+    /// vide est proposé de nouveau.</summary>
+    public void ApplyExperiencePrefill() =>
+        ApplyExperiencePrefill(row => ExperiencePrefill.IsUntouched(row.ExperienceGainedText, row.AppliedExperiencePrefillText));
+
+    /// <summary>Le même, pendant que l'étape est ouverte (résultat reçu en partie connectée) : un champ vide est peut-être celui que le
+    /// joueur vient d'effacer pour y taper autre chose, seul un champ qui vaut encore la proposition la suit.</summary>
+    public void RefreshExperiencePrefill() =>
+        ApplyExperiencePrefill(row => row.ExperienceGainedText == (row.AppliedExperiencePrefillText ?? string.Empty));
+
+    private void ApplyExperiencePrefill(Func<WarriorOutcomeRow, bool> isUntouched)
     {
         var underdog = UnderdogBonus;
         foreach (var row in _rows.Where(r => r.ShowsInExperienceStep))
@@ -89,11 +98,10 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
                 : string.Format(Loc["EndOfGameXpPrefillTipFormat"], string.Join(", ", parts));
 
             var text = prefill.Total > 0 ? prefill.Total.ToString() : string.Empty;
-            if (ExperiencePrefill.IsUntouched(row.ExperienceGainedText, row.AppliedExperiencePrefillText))
-            {
-                row.ExperienceGainedText = text;
-                row.AppliedExperiencePrefillText = text;
-            }
+            if (!isUntouched(row)) continue;
+            // La proposition d'abord : écrire le champ prévient la session, qui relit aussitôt cette ligne.
+            row.AppliedExperiencePrefillText = text;
+            row.ExperienceGainedText = text;
         }
         OnPropertyChanged(nameof(ExperienceUnderdogHint));
     }

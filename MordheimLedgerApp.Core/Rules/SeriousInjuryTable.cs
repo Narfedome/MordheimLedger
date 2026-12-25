@@ -71,7 +71,7 @@ public static class SeriousInjuryTable
     /// pure one-time event, no ongoing state). User feedback 2026-08-27: these shouldn't clutter the
     /// Blessures chip list the way a real permanent condition (Bras amputé, Œil crevé) does. The
     /// WarriorInjury row itself is still created/kept (History log, catalog integrity) - only the
-    /// roster chip is hidden, see WarriorRosterBuilder.</summary>
+    /// roster chip is hidden, see WarriorRow.InjuryChips.</summary>
     public static bool HidesRosterChip(int roll) => roll is 36 or 56 or 61;
 
     /// <summary>Arm Wound (23), Smashed Leg (25) and Madness (24) each cover TWO distinct permanent

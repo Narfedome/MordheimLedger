@@ -81,7 +81,7 @@ public sealed partial class ExplorationStepsViewModel
     }
 
     /// <summary>Le stock ou l'effectif a changé (dés d'Exploration, scénario, morts) : la vue de la vente, mise en cache, et
-    /// le récapitulatif se relisent. Appelée aussi par la page, à chaque changement d'étape et de pierres du scénario.</summary>
+    /// le récapitulatif se relisent. Appelée aussi par l'assistant, à chaque changement d'étape et de pierres du scénario.</summary>
     public void RefreshWyrdstoneSale()
     {
         OnPropertyChanged(nameof(FoundThisGameWyrdstoneShards));

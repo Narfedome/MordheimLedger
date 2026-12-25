@@ -69,7 +69,7 @@ public class ExplorationResult
     /// stat (e.g. Puits/Toughness, Taverne/Leadership) - the wizard shows a roll field (plus, for Puits,
     /// a Hero picker - see StatTestTargetsLeader) instead of (or alongside) the usual sub-roll, computes
     /// pass/fail itself (comparing an already-known stat to an already-entered roll is arithmetic, not a
-    /// decision made for the player - see EndOfGameWizardViewModel), and picks the Outcome whose
+    /// decision made for the player - see ExplorationStepsViewModel), and picks the Outcome whose
     /// StatTestPass matches. Null = no stat test, the vast majority of entries.</summary>
     public ExplorationStatField? StatTestField { get; set; }
 

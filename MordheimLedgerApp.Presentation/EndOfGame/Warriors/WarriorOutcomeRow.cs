@@ -112,7 +112,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>Montant fixe accordé par une branche d'Exploration ciblant TOUJOURS le chef, sans jet ni
     /// choix du joueur (Traînard, branche Possédés - "le chef gagne +1 Expérience", voir
-    /// ExplorationOutcome.GrantsLeaderExperience) - renseigné par EndOfGameWizardViewModel sur la seule
+    /// ExplorationOutcome.GrantsLeaderExperience) - renseigné par ExplorationStepsViewModel sur la seule
     /// ligne dont Warrior.IsLeader est vrai quand cette branche se résout (0 pour tout autre guerrier),
     /// même idiome que DistributedExplorationExperience mais sans steppeur puisqu'il n'y a rien à
     /// répartir.</summary>

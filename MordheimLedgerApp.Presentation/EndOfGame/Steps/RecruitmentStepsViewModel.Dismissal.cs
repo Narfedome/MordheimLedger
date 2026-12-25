@@ -32,7 +32,7 @@ public sealed partial class RecruitmentStepsViewModel
     [RelayCommand]
     private Task ShowDismissedEquipmentDetail(DismissedEquipmentChip chip) => Dialogs.ShowEquipmentDetailAsync(chip.Item, chip.MaterialRule);
 
-    /// <summary>Équipement rendu, au stade BeforeSales. La page l'enregistre à sa place, après les objets rares achetés et avant
+    /// <summary>Équipement rendu, au stade BeforeSales. L'assistant l'enregistre à sa place, après les objets rares achetés et avant
     /// les achats du groupe Commerce.</summary>
     public IDraftContributor DismissalContributor => new DelegateDraftContributor(DraftStage.BeforeSales, draft =>
     {

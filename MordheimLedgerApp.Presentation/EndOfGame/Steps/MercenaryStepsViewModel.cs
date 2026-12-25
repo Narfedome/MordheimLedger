@@ -367,7 +367,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
     public bool HasFistfulOfCrownsStep => FistfulOfCrownsEntries.Any(e => e.IsActive);
 
-    /// <summary>Personnage engagé par une recherche « Personnage spécial » réussie de cette Fin de partie, posé par la page :
+    /// <summary>Personnage engagé par une recherche « Personnage spécial » réussie de cette Fin de partie, posé par l'assistant :
     /// sa corruption n'est pas proposée.</summary>
     public Func<int, bool> IsPersonaRecruitedThisGame { get; set; } = _ => false;
 

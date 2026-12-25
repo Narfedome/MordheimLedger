@@ -15,8 +15,8 @@ namespace MordheimLedgerApp.Converters
     /// construisait une DEUXIÈME instance de ResultStepView, dont le Picker n'a alors plus le temps de se
     /// stabiliser avant d'être affiché (masquant/perdant la sélection déjà correcte de la première
     /// instance). Avec le cache, ce second appel renvoie la MÊME instance (déjà correctement affichée),
-    /// donc ContentView.Content ne change même pas de référence - rien à reconstruire. Chaque étape ne
-    /// garde son état que dans EndOfGameWizardViewModel (source unique partagée par toutes les étapes) -
+    /// donc ContentView.Content ne change même pas de référence - rien à reconstruire. L'état
+    /// d'une étape vit dans son groupe (XxxStepsViewModel) et l'étape courante dans EndOfGameWizardViewModel, jamais dans la vue -
     /// réutiliser l'instance de vue ne change rien à ça, juste une économie de reconstruction.</summary>
     public sealed class StepViewConverter : IValueConverter
     {

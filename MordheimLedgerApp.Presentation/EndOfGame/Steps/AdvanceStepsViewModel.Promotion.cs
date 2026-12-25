@@ -37,10 +37,10 @@ public sealed partial class AdvanceStepsViewModel
     public int PromotedDraftIdOf(WarriorOutcomeRow promotedRow) =>
         PromotedDraftId(_promotedHeroRows.Single(kv => ReferenceEquals(kv.Value, promotedRow)).Key);
 
-    /// <summary>Ligne d'un Héros promu créée : la page y attache sa recherche d'objet rare.</summary>
+    /// <summary>Ligne d'un Héros promu créée : l'assistant y attache sa recherche d'objet rare.</summary>
     public event Action<WarriorOutcomeRow>? PromotedHeroRowAdded;
 
-    /// <summary>Ligne d'un Héros promu retirée (promotion annulée ou refaite) : la page retire ce qui la désignait.</summary>
+    /// <summary>Ligne d'un Héros promu retirée (promotion annulée ou refaite) : l'assistant retire ce qui la désignait.</summary>
     public event Action<WarriorOutcomeRow>? PromotedHeroRowRemoved;
 
     /// <summary>Crée la ligne de chaque Héros promu, retire celles d'une promotion annulée ou refaite en revenant en

@@ -368,7 +368,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
     // --- Enregistrement -----------------------------------------------------------------------------------------------
 
     /// <summary>Partie progression de l'écriture d'un guerrier (XP, progressions, promotion), celle du groupe Progression
-    /// (AdvanceStepsViewModel.ApplyProgressionAsync), posée par la page : elle passe avant ses Blessures, dans la même
+    /// (AdvanceStepsViewModel.ApplyProgressionAsync), posée par l'assistant : elle passe avant ses Blessures, dans la même
     /// boucle, pour garder l'ordre des phrases d'Historique. Renvoie vrai si le guerrier a changé.</summary>
     public Func<WarriorOutcomeRow, SaveContext, Task<bool>> ApplyProgressionAsync { get; set; } = (_, _) => Task.FromResult(false);
 

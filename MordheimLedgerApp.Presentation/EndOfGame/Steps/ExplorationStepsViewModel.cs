@@ -939,10 +939,10 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     private readonly IDraftContributor _reserveItems;
 
     /// <summary>AfterExploration : or, pierres et leur vente, prisonnier équipé et XP d'Exploration. BeforeSales : objets trouvés, à
-    /// enregistrer après les sorties de réserve d'avant l'Exploration (la page tient encore cet ordre).</summary>
+    /// enregistrer après les sorties de réserve d'avant l'Exploration (l'assistant tient cet ordre).</summary>
     public override IEnumerable<IDraftContributor> Contributors => [_afterExploration];
 
-    /// <summary>Objets trouvés versés dans la réserve au stade BeforeSales ; la page l'enregistre à sa place, après les
+    /// <summary>Objets trouvés versés dans la réserve au stade BeforeSales ; l'assistant l'enregistre à sa place, après les
     /// paiements en objet des Mercenaires, qui ne portent que sur la réserve d'avant la bataille.</summary>
     public IDraftContributor ReserveItemsContributor => _reserveItems;
 

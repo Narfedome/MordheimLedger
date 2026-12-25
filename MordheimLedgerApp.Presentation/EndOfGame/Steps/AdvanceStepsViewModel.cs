@@ -271,6 +271,7 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
             opening.Equipment, CharacteristicProfile.Of(promoted))
         {
             CreationKey = (promoted.WarriorArchetypeId, promoted.Name),
+            IsWarbandHero = PromotionRules.IsWarbandHero(promoted),
             RatingTraits = WarriorRatingTraits.Of(promoted),
         };
         draft.Warriors.Add(AdvanceDraftProjection.Apply(hero, heroRoll));

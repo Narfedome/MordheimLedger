@@ -19,7 +19,7 @@ public class AdvanceStepsViewModelTests
     private readonly FakeAdvanceRoster _roster = new();
     private readonly IAdvancementService _advancement;
     private readonly IWarbandService _warbands;
-    private PromotionContext _promotion = new(1, [SkillCategory.Combat, SkillCategory.Strength, SkillCategory.Speed]);
+    private PromotionContext _promotion = new(() => 1, [SkillCategory.Combat, SkillCategory.Strength, SkillCategory.Speed]);
     private EndOfGameSession _session = null!;
 
     public AdvanceStepsViewModelTests()
@@ -159,7 +159,7 @@ public class AdvanceStepsViewModelTests
     [Fact]
     public void Promotion_HeroCapCountsPromotionsThisGame()
     {
-        _promotion = new PromotionContext(5, [SkillCategory.Combat, SkillCategory.Strength]);
+        _promotion = new PromotionContext(() => 5, [SkillCategory.Combat, SkillCategory.Strength]);
         var first = Row(Henchmen(id: 22));
         var second = Row(Henchmen(id: 23));
         var vm = Open([first, second]);
@@ -218,6 +218,7 @@ public class AdvanceStepsViewModelTests
         Assert.Equal(1, promoted.HeadCount);
         Assert.Equal(2, promoted.Experience);
         Assert.Equal([Leap.Id], promoted.SkillIds);
+        Assert.Equal((true, false), (promoted.CountsTowardHeroLimit, remainder.CountsTowardHeroLimit));
         Assert.Equal([(Sword.Id, (int?)null, 1)], promoted.Equipment);
         Assert.Equal(["Gardes", "Otto"], vm.AllOutcomeRows.Select(r => r.Name));
     }

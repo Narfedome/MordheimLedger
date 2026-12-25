@@ -51,6 +51,8 @@ public class EndOfGameRosterTests
     private readonly Warrior _dead = new() { Id = 7, Name = "Mort", IsHero = true, Status = WarriorStatus.Dead };
     private readonly Warrior _retired = new() { Id = 8, Name = "Parti", IsHero = true, Status = WarriorStatus.Retired };
 
+    /// <summary>Autres guerriers de la bande, après les huit d'office.</summary>
+    private readonly List<Warrior> _others = new();
     private readonly List<ExplorationResult> _explorationResults = new();
     private string _warbandOfficialId = "warband.reiklanders";
     private EndOfGameGroups _groups = null!;
@@ -66,7 +68,7 @@ public class EndOfGameRosterTests
         var loc = AppText.Instance;
         var opening = new WarbandSnapshot(_warband.Id, _warband.Treasury, 0, [])
         {
-            Warriors = [.. new[] { _guards, _otto, _grom, _karl, _klaus, _marksmen }.Select(WarriorDraft.From)],
+            Warriors = [.. new[] { _guards, _otto, _grom, _karl, _klaus, _marksmen, _dead, _retired }.Concat(_others).Select(WarriorDraft.From)],
         };
         var session = new EndOfGameSession(opening);
         _groups = new EndOfGameGroups(
@@ -84,6 +86,7 @@ public class EndOfGameRosterTests
             Saved(_guards, "Garde"), Saved(_otto, "Bosco"), Saved(_grom, "Ogre"),
             new RosterWarrior(_karl, "Capitaine", [LeaderChip], [LesserMagic], []),
             Saved(_klaus, "Bosco"), Saved(_marksmen, "Garde"), Saved(_dead, "Bosco"), Saved(_retired, "Bosco"),
+            .. _others.Select(w => Saved(w, "Bosco")),
         ];
         var archetypes = new Dictionary<string, WarriorArchetype> { ["warrior.captain"] = Captain, ["warrior.guard"] = Guard };
         var data = new EndOfGameData(_warband, opening, warriors, new Dictionary<string, int>(), PitFighter, [Trident], ResultCatalog.Empty, InjuryCatalog.Empty,
@@ -91,7 +94,7 @@ public class EndOfGameRosterTests
             MercenaryCatalog.Empty with { HiredSwords = [Ogre, Elf] },
             new RecruitmentCatalog(new WarbandArchetype { Id = 3, MaxWarriors = 15 }, [Captain, Bosun, Guard]), TradingCatalog.Empty);
 
-        var roster = new EndOfGameRoster(loc, _groups);
+        var roster = new EndOfGameRoster(loc, session, _groups);
         roster.Load(data);
         _groups.Injuries.Load(_warband, roster.WarriorRows, data.Injuries, roster);
         foreach (var contributor in _groups.Injuries.Contributors) session.Register(contributor);
@@ -152,14 +155,152 @@ public class EndOfGameRosterTests
     [Fact]
     public void RatingBeforeGame_CountsTheAbsentWarrior() => Assert.Equal(104, Open().RatingBeforeGame);
 
-    /// <summary>Héros engagés (Karl, Otto, Grom), et les listes de compétences des types de Héros de la bande.</summary>
+    /// <summary>Un promu choisit parmi les listes de compétences des types de Héros de la bande.</summary>
     [Fact]
-    public void Promotion_StartsFromTheEngagedHeroes()
-    {
-        var promotion = Open().Promotion;
+    public void Promotion_OffersTheSkillListsOfTheHeroes() =>
+        Assert.Equal([SkillCategory.Combat, SkillCategory.Speed], Open().Promotion.HeroSkillCategories);
 
-        Assert.Equal(3, promotion.StartingHeroCount);
-        Assert.Equal([SkillCategory.Combat, SkillCategory.Speed], promotion.HeroSkillCategories);
+    // --- Limite de 6 Héros -----------------------------------------------------------------------------------------------
+
+    /// <summary>Complète la bande jusqu'à ce nombre de Héros : Karl, Otto et Klaus en sont.</summary>
+    private void HaveHeroes(int count)
+    {
+        for (var i = 3; i < count; i++)
+            _others.Add(new Warrior { Id = 20 + i, Name = $"Héros {i + 1}", IsHero = true, WarriorArchetypeId = Bosun.Id });
+    }
+
+    /// <summary>Le groupe franchit un palier et tire « Ce gars est doué » (10).</summary>
+    private static AdvanceRollEntry RollPromotion(EndOfGameRoster roster, Warrior group)
+    {
+        var row = roster.RowOf(group)!;
+        row.ExperienceGainedText = "1";
+        var entry = row.AdvanceRolls.Single();
+        entry.ManualRoll = "10";
+        return entry;
+    }
+
+    /// <summary>Cinq Héros, et Grom l'Ogre.</summary>
+    [Fact]
+    public void Promotion_HiredSwordTakesNoHeroPlace()
+    {
+        _klaus.Status = WarriorStatus.Active;
+        HaveHeroes(5);
+
+        Assert.True(RollPromotion(Open(), _guards).CanPromote);
+    }
+
+    [Fact]
+    public void Promotion_DramatisPersonaTakesNoHeroPlace()
+    {
+        _klaus.Status = WarriorStatus.Active;
+        _grom.IsHero = false;
+        HaveHeroes(5);
+        _others.Add(new Warrior { Id = 40, Name = "Bertha", IsHero = true, DramatisPersonaId = 2 });
+
+        Assert.True(RollPromotion(Open(), _guards).CanPromote);
+    }
+
+    /// <summary>Cinq Héros engagés et Klaus, Indisponible.</summary>
+    [Fact]
+    public void Promotion_AbsentHeroKeepsHisPlace()
+    {
+        _grom.IsHero = false;
+        HaveHeroes(6);
+
+        Assert.False(RollPromotion(Open(), _guards).CanPromote);
+    }
+
+    [Fact]
+    public void Promotion_SixLivingHeroes_IsRefused()
+    {
+        _klaus.Status = WarriorStatus.Active;
+        _grom.IsHero = false;
+        HaveHeroes(6);
+
+        var promotion = RollPromotion(Open(), _guards);
+
+        Assert.False(promotion.CanPromote);
+        Assert.Equal(0, _groups.Advances.PromotionCount);
+    }
+
+    /// <summary>Le promu prend la dernière place.</summary>
+    [Fact]
+    public void Promotion_TwoWithFiveHeroes_SecondIsRefused()
+    {
+        _grom.IsHero = false;
+        HaveHeroes(5);
+        var roster = Open();
+
+        var first = RollPromotion(roster, _guards);
+        var second = RollPromotion(roster, _marksmen);
+
+        Assert.Equal((true, false, 1), (first.CanPromote, second.CanPromote, roster.PromotionCount));
+    }
+
+    private static void Kill(WarriorOutcomeRow hero)
+    {
+        hero.IsOutOfAction = true;
+        hero.ManualRoll = "11";
+    }
+
+    [Fact]
+    public void Promotion_HeroDeadThisGame_FreesHisPlace()
+    {
+        HaveHeroes(6);
+        var roster = Open();
+        Kill(roster.RowOf(_otto)!);
+
+        Assert.True(RollPromotion(roster, _guards).CanPromote);
+    }
+
+    /// <summary>Un second œil perdu force la retraite : il quitte la bande sans mourir.</summary>
+    [Fact]
+    public void Promotion_HeroRetiredByHisInjury_FreesHisPlace()
+    {
+        HaveHeroes(6);
+        _otto.Injuries.Add(new WarriorInjury { Item = new Injury { Id = 9, Name = "Œil crevé", RollRange = "31" } });
+        var roster = Open();
+        roster.RowOf(_otto)!.IsOutOfAction = true;
+        roster.RowOf(_otto)!.ManualRoll = "31";
+
+        Assert.True(RollPromotion(roster, _guards).CanPromote);
+    }
+
+    /// <summary>Retour à l'étape Blessure après un jet refusé, puis encore après la promotion acceptée : celle-ci reste, mais la
+    /// suivante est refusée.</summary>
+    [Fact]
+    public void Promotion_FollowsACorrectedInjury()
+    {
+        HaveHeroes(6);
+        var roster = Open();
+        var promotion = RollPromotion(roster, _guards);
+        var log = new PropertyChangedLog(promotion);
+        Assert.Equal((false, 0), (promotion.CanPromote, roster.PromotionCount));
+
+        Kill(roster.RowOf(_otto)!);
+
+        Assert.True(log.Raised(nameof(promotion.CanPromote)));
+        Assert.Equal((true, 1), (promotion.CanPromote, roster.PromotionCount));
+
+        roster.RowOf(_otto)!.ManualRoll = "41";
+
+        Assert.Equal((true, 1), (promotion.CanPromote, roster.PromotionCount));
+        Assert.False(RollPromotion(roster, _marksmen).CanPromote);
+    }
+
+    /// <summary>Jet refusé, puis disparu avec son palier (XP corrigée) : la place libérée ensuite n'est pas pour lui.</summary>
+    [Fact]
+    public void Promotion_OfARollThatIsGone_TakesNoPlace()
+    {
+        HaveHeroes(6);
+        var roster = Open();
+        RollPromotion(roster, _guards);
+        roster.RowOf(_guards)!.ExperienceGainedText = "0";
+
+        Kill(roster.RowOf(_otto)!);
+
+        Assert.Equal(0, roster.PromotionCount);
+        Assert.True(RollPromotion(roster, _marksmen).CanPromote);
     }
 
     // --- Morts de la partie ----------------------------------------------------------------------------------------------

@@ -1192,8 +1192,16 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
             AdvanceRolls.Add(entry);
         }
         while (AdvanceRolls.Count > MilestoneCount)
-            AdvanceRolls.RemoveAt(AdvanceRolls.Count - 1);
+            RemoveLastRoll(AdvanceRolls);
         NotifyPromotionsChanged();
+    }
+
+    /// <summary>Palier perdu : son jet disparaît, et la place de Héros d'une promotion avec lui.</summary>
+    private static void RemoveLastRoll(ObservableCollection<AdvanceRollEntry> rolls)
+    {
+        var last = rolls[^1];
+        rolls.RemoveAt(rolls.Count - 1);
+        last.ManualRoll = string.Empty;
     }
 
     private void OnAdvanceChanged()
@@ -1226,7 +1234,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
             ExplorationAdvanceRolls.Add(entry);
         }
         while (ExplorationAdvanceRolls.Count > ExplorationMilestoneCount)
-            ExplorationAdvanceRolls.RemoveAt(ExplorationAdvanceRolls.Count - 1);
+            RemoveLastRoll(ExplorationAdvanceRolls);
         NotifyPromotionsChanged();
     }
 }

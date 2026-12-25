@@ -21,6 +21,12 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
     /// <summary>Chef de la bande (règle Chef).</summary>
     public bool IsLeader { get; init; }
 
+    /// <summary>Héros de la bande au sens de la limite de 6 (PromotionRules.IsWarbandHero), quel que soit son statut.</summary>
+    public bool IsWarbandHero { get; init; }
+
+    /// <summary>Prend une des 6 places de Héros, d'après son statut dans ce brouillon.</summary>
+    public bool CountsTowardHeroLimit => PromotionRules.CountsTowardHeroLimit(IsWarbandHero, Status);
+
     /// <summary>Ce que la valeur de bande lit du guerrier.</summary>
     public required WarriorRatingTraits RatingTraits { get; init; }
 
@@ -36,6 +42,7 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
             .GroupBy(s => s.Item.Id).ToDictionary(g => g.Key, g => g.Sum(s => s.DifficultyReduction)),
         CreationKey = (warrior.WarriorArchetypeId, warrior.Name),
         IsLeader = warrior.IsLeader,
+        IsWarbandHero = PromotionRules.IsWarbandHero(warrior),
         RatingTraits = WarriorRatingTraits.Of(warrior),
     };
 

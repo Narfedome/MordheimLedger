@@ -282,7 +282,7 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
         var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
         var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
         var session = new EndOfGameSession(await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, Language));
-        var promotion = new PromotionContext(warriors.Count(w => w.IsHero), [SkillCategory.Combat, SkillCategory.Strength, SkillCategory.Speed]);
+        var promotion = new PromotionContext(() => warriors.Count(w => w.IsHero), [SkillCategory.Combat, SkillCategory.Strength, SkillCategory.Speed]);
         var rows = warriors.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, promotion: promotion,
             injuryCatalog: injuryCatalog)).ToList();
         var roster = new FakeInjuryRoster

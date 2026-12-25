@@ -56,7 +56,7 @@ public partial class RecruitmentStepsViewModelTests
         var row = Row(new Warrior { Name = name, IsHero = true, Leadership = 7, WarriorArchetypeId = Spearman.Id });
         _roster.PromotedHeroRows.Add(row);
         var draftId = _roster.PromotedDraftIds[row] = -_roster.PromotedHeroRows.Count;
-        var hero = WarriorDraft.From(new Warrior { Id = draftId, Name = name, Leadership = leadership, Experience = experience, WarriorArchetypeId = Spearman.Id });
+        var hero = WarriorDraft.From(new Warrior { Id = draftId, Name = name, IsHero = true, Leadership = leadership, Experience = experience, WarriorArchetypeId = Spearman.Id });
         _session.Register(new DelegateDraftContributor(DraftStage.AfterExperience, draft => draft.Warriors.Add(hero)));
         vm.BuildLeaderCandidates();
         return row;

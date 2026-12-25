@@ -15,7 +15,7 @@ public class AdvanceRollEntryTests
     private static AdvanceRollEntry Entry(bool isHero, int headCount = 3) =>
         new(Loc, 1, isHero, new Warrior { Id = 22, Name = "Gardes", IsHero = isHero, HeadCount = isHero ? 1 : headCount },
             new ObservableCollection<AdvanceRollEntry>(),
-            promotion: new PromotionContext(1, [SkillCategory.Combat, SkillCategory.Strength, SkillCategory.Speed]));
+            promotion: new PromotionContext(() => 1, [SkillCategory.Combat, SkillCategory.Strength, SkillCategory.Speed]));
 
     [Fact]
     public void IsResolved_OnceTheRollGivesAResult()

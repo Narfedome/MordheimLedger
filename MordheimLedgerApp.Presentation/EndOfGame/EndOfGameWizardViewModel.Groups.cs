@@ -55,7 +55,7 @@ public sealed partial class EndOfGameWizardViewModel
             new MercenaryStepsViewModel(_session, _loc, _dialogs, _warbands, _services.Sequence, _connected),
             new RecruitmentStepsViewModel(_session, _loc, _dialogs, _services.Roster, _services.LeaderSuccession, _warbands));
         Mercenaries.IsPersonaRecruitedThisGame = Trading.IsPersonaRecruited;
-        _roster = new EndOfGameRoster(_loc, _groups);
+        _roster = new EndOfGameRoster(_loc, _session, _groups);
         // En dernier : il relit les décisions de tous les autres groupes et ne contribue pas au brouillon.
         Recap = new RecapStepsViewModel(_session, _loc, _dialogs, _warbands, _groups);
 

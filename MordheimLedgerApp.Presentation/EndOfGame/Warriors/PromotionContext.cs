@@ -14,28 +14,40 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 public sealed class PromotionContext
 {
     private readonly List<AdvanceRollEntry> _promotions = new();
+    private readonly Func<int> _heroCount;
+    private int _announcedHeroCount;
 
-    public PromotionContext(int startingHeroCount, IEnumerable<SkillCategory> heroSkillCategories)
+    /// <param name="heroCount">Héros de la bande après les Blessures, sans les promus de cette Fin de partie. Relu à chaque
+    /// question : une blessure corrigée en revenant en arrière le change.</param>
+    public PromotionContext(Func<int> heroCount, IEnumerable<SkillCategory> heroSkillCategories)
     {
-        StartingHeroCount = startingHeroCount;
+        _heroCount = heroCount;
+        _announcedHeroCount = heroCount();
         var categories = heroSkillCategories.Distinct().OrderBy(c => c).ToList();
         HeroSkillCategories = categories.Count > 0 ? categories : Enum.GetValues<SkillCategory>().ToList();
     }
-
-    public int StartingHeroCount { get; }
 
     public IReadOnlyList<SkillCategory> HeroSkillCategories { get; }
 
     /// <summary>Jets de Promotion acceptés, dans l'ordre où ils ont été obtenus.</summary>
     public IReadOnlyList<AdvanceRollEntry> Promotions => _promotions;
 
-    /// <summary>Raised whenever a Promotion is accepted or withdrawn.</summary>
+    /// <summary>Raised whenever a Promotion is accepted or withdrawn, or the number of Heroes changes.</summary>
     public event Action? Changed;
 
     /// <summary>Une promotion déjà acceptée le reste ; une nouvelle n'est possible que s'il reste une place
     /// en comptant les promotions déjà obtenues dans cette Fin de partie.</summary>
     public bool CanPromote(AdvanceRollEntry entry) =>
-        _promotions.Contains(entry) || StartingHeroCount + _promotions.Count < PromotionRules.MaxHeroes;
+        _promotions.Contains(entry) || PromotionRules.CanPromoteToHero(_heroCount() + _promotions.Count);
+
+    /// <summary>Une issue de Blessure a changé : si une place s'est libérée ou reprise, les jets de Promotion se relisent.</summary>
+    public void RefreshHeroCount()
+    {
+        var count = _heroCount();
+        if (count == _announcedHeroCount) return;
+        _announcedHeroCount = count;
+        Changed?.Invoke();
+    }
 
     internal void SetPromotion(AdvanceRollEntry entry, bool accepted)
     {

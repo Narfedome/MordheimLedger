@@ -74,7 +74,7 @@ public class RecapStepsViewModelTests
             Warriors = _warriors.Select(WarriorDraft.From).ToList(),
         });
         var engaged = _warriors.Where(w => w.Status == WarriorStatus.Active).ToList();
-        var promotion = new PromotionContext(2, [SkillCategory.Combat, SkillCategory.Shooting]);
+        var promotion = new PromotionContext(() => 2, [SkillCategory.Combat, SkillCategory.Shooting]);
         var rows = engaged.Select(w => new WarriorOutcomeRow(AppText.Instance, w, "Type", w.GainsExperience, promotion: promotion)).ToList();
         var connected = new FakeConnectedGame();
         var sequence = CallRecorder<IPostBattleSequenceService>.Create().Service;

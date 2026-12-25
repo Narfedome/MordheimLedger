@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
@@ -27,6 +28,11 @@ public class RecapStepsViewModelTests
 
     private static readonly EquipmentItem Sword = new() { Id = 1, Name = "Épée", Cost = 10, Category = EquipmentCategory.MeleeWeapon };
     private static readonly EquipmentItem Charm = new() { Id = 2, Name = "Porte-bonheur", Cost = 35, Rarity = 6 };
+    private static readonly EquipmentItem Tome = new() { Id = 5, Name = "Grimoire", OfficialId = OfficialIds.TomeOfMagicItem, Cost = 200, Rarity = 12 };
+    private static readonly SpecialRule Gromril = new() { Id = 50, Name = "Gromril", CostMultiplier = 4, Abbreviation = "G" };
+    private static readonly MagicSchool LesserMagic = new() { Id = 81, Name = "Magie Mineure", OfficialId = OfficialIds.LesserMagicSchool };
+    private static readonly Spell Fire = new() { Id = 91, Name = "Feux d'U'Zhul", MagicSchoolId = 81, RollValue = 1, Difficulty = 7 };
+    private static readonly WarriorArchetype Vampire = new() { Id = 11, Name = "Vampire", Cost = 110, IsHero = true, IsLeader = true, CanBeRehiredAfterDeath = true };
     private static readonly WarriorArchetype Champion = new() { Id = 10, Name = "Champion", Cost = 35, IsHero = true, MaxCount = 3 };
     private static readonly WarriorArchetype Guard = new() { Id = 20, Name = "Garde", Cost = 25 };
     private static readonly WarriorArchetype Zombie = new() { Id = 21, Name = "Zombie", OfficialId = "warrior.undead.zombie" };
@@ -51,6 +57,7 @@ public class RecapStepsViewModelTests
     private readonly List<GameItemUse> _uses = new();
     private readonly FakeEndOfGameDialogs _dialogs = new();
     private readonly FakeRecruitmentRoster _recruitmentRoster = new();
+    private readonly FakeTradingRoster _tradingRoster = new();
     private readonly IWarbandService _warbands;
     private readonly CallRecorder<IWarbandService> _warbandCalls;
 
@@ -102,17 +109,21 @@ public class RecapStepsViewModelTests
         mercenaries.Load(_warband, new MercenaryCatalog([Ogre, Elf], [Johann, Aenur], FistfulRuleId, new Dictionary<int, List<EquipmentQuantityChip>>(), [Sword]),
             new FakeMercenaryRoster(engaged));
         _recruitmentRoster.ActiveWarriors.AddRange(engaged);
-        _recruitmentRoster.SurvivingLeader ??= _karl;
-        recruitment.Load(_warband, rows, new RecruitmentCatalog(new WarbandArchetype { Id = 3, Name = "Mercenaires", MaxWarriors = 15 }, [Champion, Guard]),
+        if (_recruitmentRoster.LeaderDeadThisGame is null) _recruitmentRoster.SurvivingLeader ??= _karl;
+        recruitment.Load(_warband, rows, new RecruitmentCatalog(new WarbandArchetype { Id = 3, Name = "Mercenaires", MaxWarriors = 15 }, [Vampire, Champion, Guard]),
             _recruitmentRoster, trading.RecruitedWith);
         var resultRoster = new FakeResultRoster();
         resultRoster.Warriors.AddRange(engaged);
         result.Load(_warband, new ResultCatalog([Sword, Charm], [], _uses), resultRoster);
         exploration.Load(_warband, rows, new ExplorationCatalog(_explorationResults, new Dictionary<string, EquipmentItem> { ["equipment.sword"] = Sword },
-            new Dictionary<string, SpecialRule>(), new Dictionary<string, WarriorArchetype> { [Zombie.OfficialId!] = Zombie },
+            new Dictionary<string, SpecialRule> { ["rule.gromril-weapon"] = Gromril }, new Dictionary<string, WarriorArchetype> { [Zombie.OfficialId!] = Zombie },
             new Dictionary<string, string>(), "warband.reiklanders", [Sword], (_, _) => Task.FromResult<WarriorArchetype?>(null)),
             new FakeExplorationRoster { SurvivingLeader = _karl, EligibleHiredSwords = { Elf } });
-        trading.Load(_warband, rows, new TradingCatalog(3, [Sword, Charm], []), new FakeTradingRoster(), recruitment);
+        trading.Load(_warband, rows, new TradingCatalog(3, [Sword, Charm, Tome], [])
+        {
+            GetSpellsAsync = () => Task.FromResult<IReadOnlyList<Spell>>([Fire]),
+            GetMagicSchoolsAsync = () => Task.FromResult<IReadOnlyList<MagicSchool>>([LesserMagic]),
+        }, _tradingRoster, recruitment);
         return new RecapStepsViewModel(session, AppText.Instance, _dialogs, _warbands,
             new EndOfGameGroups(result, injuries, advances, exploration, trading, mercenaries, recruitment));
     }
@@ -243,6 +254,24 @@ public class RecapStepsViewModelTests
         Assert.Equal(["Pierre magique : 2 éclat(s)", "Or : 5 CO"], vm.ExplorationLootRecapLines);
     }
 
+    /// <summary>Nom, matériau et quantité jetée.</summary>
+    [Fact]
+    public void ExplorationLoot_FoundItem()
+    {
+        DoubleThreeGives(new ExplorationOutcome
+        {
+            Kind = ExplorationOutcomeKind.Item,
+            EquipmentItemOfficialId = "equipment.sword",
+            MaterialRuleOfficialId = "rule.gromril-weapon",
+            ItemQuantityFormula = "D3",
+        });
+        var vm = Open();
+        RollDoubleThree(vm);
+        vm.Exploration.ExplorationItemQuantity = "2";
+
+        Assert.Equal(["Pierre magique : 2 éclat(s)", "Épée (G) ×2"], vm.ExplorationLootRecapLines);
+    }
+
     [Fact]
     public void RareItems_BoughtItemAndFoundCharacter()
     {
@@ -289,6 +318,18 @@ public class RecapStepsViewModelTests
         Assert.Equal([line], vm.PairEngagementRecapLines);
     }
 
+    /// <summary>Le personnage est dans la bande : elle paie pour le garder.</summary>
+    [Fact]
+    public void PairEngagement_Retention()
+    {
+        _warriors.Add(new Warrior { Id = 11, Name = "Aenur", IsHero = true, DramatisPersonaId = Aenur.Id });
+        var vm = Open();
+
+        vm.Mercenaries.ActiveFistfulOfCrownsEntries.Single().RetentionAmount = "40";
+
+        Assert.Equal(["Aenur : rétention de 40 CO"], vm.PairEngagementRecapLines);
+    }
+
     [Fact]
     public void HiredSwords_UpkeepsThenHiredThenFree()
     {
@@ -322,6 +363,82 @@ public class RecapStepsViewModelTests
         Assert.True(vm.HasRosterChangesRecap);
         Assert.Equal(["Aenur quitte la bande (Vagabond) - une nouvelle recherche sera nécessaire pour la prochaine bataille.", "Porte-bonheur · Karl : consommé."],
             vm.RosterChangesRecapLines);
+    }
+
+    /// <summary>Otto lit le Grimoire acheté : un sort de sa liste, la Magie Mineure ici, ou celui que Savoir Arcanique lui ouvre.</summary>
+    [Theory]
+    [InlineData(false, "Otto apprend Feux d'U'Zhul grâce au Grimoire.")]
+    [InlineData(true, "Otto apprend la Magie Mineure grâce au Grimoire, et le sort Feux d'U'Zhul.")]
+    public async Task RosterChanges_TomeSpell(bool arcaneLore, string line)
+    {
+        if (arcaneLore) _otto.Skills.Add(new WarriorSkill { Item = new Skill { Id = 73, Name = "Savoir Arcanique", OfficialId = OfficialIds.ArcaneLoreSkill } });
+        _tradingRoster.LivingWarriors.Add(new TradingWarrior(_otto, "Type", arcaneLore ? [] : [LesserMagic]));
+        var vm = Open();
+        await BuyTomeAsync(vm);
+        Assert.False(vm.HasRosterChangesRecap);
+
+        vm.Trading.TomeEntries.Single().Roll = "1";
+
+        Assert.Equal([line], vm.RosterChangesRecapLines);
+    }
+
+    [Fact]
+    public async Task RosterChanges_TomeNobodyCanRead()
+    {
+        _tradingRoster.LivingWarriors.Add(new TradingWarrior(_otto, "Type", []));
+        var vm = Open();
+        await BuyTomeAsync(vm);
+
+        Assert.Equal(["Personne ne peut utiliser le Grimoire : il rejoint la réserve sans effet."], vm.RosterChangesRecapLines);
+    }
+
+    private static async Task BuyTomeAsync(RecapStepsViewModel vm)
+    {
+        var search = vm.Trading.RareItemSearchEntries[0];
+        search.SelectedItem = Tome;
+        search.Roll = "12";
+        await vm.Trading.BuildTomeEntriesAsync();
+    }
+
+    [Fact]
+    public void RosterChanges_NewLeader()
+    {
+        var vm = OpenWithDeadLeader();
+
+        Assert.Equal(["Otto prend la tête de la bande."], vm.RosterChangesRecapLines);
+    }
+
+    /// <summary>Plus aucun Héros vivant : le joueur archive la bande.</summary>
+    [Fact]
+    public void RosterChanges_ArchivedWarband()
+    {
+        _warriors.Remove(_otto);
+        var vm = OpenWithDeadLeader();
+        Assert.False(vm.HasRosterChangesRecap);
+
+        vm.Recruitment.ToggleArchiveWarbandCommand.Execute(null);
+
+        Assert.Equal(["La bande est archivée."], vm.RosterChangesRecapLines);
+    }
+
+    private RecapStepsViewModel OpenWithDeadLeader()
+    {
+        _recruitmentRoster.LeaderDeadThisGame = _karl;
+        var vm = Open();
+        RowOf(vm, _karl).IsKilledInDuel = true;
+        vm.Recruitment.BuildLeaderCandidates();
+        return vm;
+    }
+
+    /// <summary>Un Vampire racheté reprend la tête à Karl.</summary>
+    [Fact]
+    public void RosterChanges_RehiredLeader()
+    {
+        var vm = Open();
+
+        vm.Recruitment.IncrementRecruitCommand.Execute(vm.Recruitment.HeroRecruitRows.Single(r => r.Archetype == Vampire));
+
+        Assert.Equal(["Le Vampire reprend la tête de la bande : Karl perd la règle Chef."], vm.RosterChangesRecapLines);
     }
 
     [Theory]
@@ -358,7 +475,7 @@ public class RecapStepsViewModelTests
         var vm = Open();
         vm.Recruitment.VeteranExperienceRoll = "9";
         vm.Recruitment.IncrementHenchmanTopUpCommand.Execute(vm.Recruitment.ExistingHenchmanTopUps.Single());
-        vm.Recruitment.IncrementRecruitCommand.Execute(vm.Recruitment.HeroRecruitRows.Single());
+        vm.Recruitment.IncrementRecruitCommand.Execute(vm.Recruitment.HeroRecruitRows.Single(r => r.Archetype == Champion));
         var guard = vm.Recruitment.HenchmanRecruitRows.Single();
         for (var i = 0; i < 2; i++) vm.Recruitment.IncrementHenchmanGroupCommand.Execute(guard);
         guard.HenchmanGroupDrafts.Single().Name = "Recrues";

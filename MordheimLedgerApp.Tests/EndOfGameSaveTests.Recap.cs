@@ -2,6 +2,7 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
+using MordheimLedgerApp.Presentation.Text;
 
 namespace MordheimLedgerApp.Tests;
 
@@ -158,6 +159,117 @@ public partial class EndOfGameSaveTests
 
         Assert.Equal([WarriorStatus.Retired, WarriorStatus.Retired], result.Warriors.Where(w => w.IsDramatisPersona).Select(w => w.Status));
     });
+
+    // --- Par l'assistant, avec le Codex de la bande ------------------------------------------------------------------------
+
+    /// <summary>Joue une partie tranquille où seules les étapes de <paramref name="decisions"/> changent quelque chose.</summary>
+    private async Task<PlayedGame> AssertWizardRatingSavedAsync(Warband warband, Decisions decisions, int expected)
+    {
+        var all = QuietGame();
+        foreach (var (step, decide) in decisions) all[step] = decide;
+
+        var game = await PlayFullGameAsync(warband, Language, all);
+
+        Assert.Equal((expected, expected), (game.ProjectedRating, game.SavedRating));
+        Assert.Empty(WarbandDraftComparison.Differences(game.FinalDraft, game.Saved));
+        return game;
+    }
+
+    private async Task<Warband> CreateInGameAsync(WarbandArchetype archetype)
+    {
+        var warband = await fixture.Warbands.CreateWarbandAsync("The Night Watch", archetype);
+        warband.GameInProgress = true;
+        await fixture.Warbands.SaveWarbandAsync(warband);
+        return warband;
+    }
+
+    /// <summary>Johann le Couteau (bonus 60, solde 30 CO) : payé, il compte ; refusé, il quitte la bande.</summary>
+    [Theory]
+    [InlineData(1, 123, -30)]
+    [InlineData(2, 63, 0)]
+    public async Task Rating_DramatisPersonaUpkeep_EqualsSaved(int choice, int rating, int treasury)
+    {
+        var warband = await CreateSampleInGameAsync(Language);
+        var johann = (await fixture.Library.GetDramatisPersonaeAsync(Language)).Single(p => p.OfficialId == "persona.johann-the-knife");
+        await fixture.Warbands.RecruitDramatisPersonaAsync(warband.Id, johann, johann.Name, [], []);
+
+        var game = await AssertWizardRatingSavedAsync(warband, new Decisions
+        {
+            {
+                StepKind.DramatisPersonae, w =>
+                {
+                    var upkeep = w.Mercenaries.LivingDramatisPersonaUpkeepEntries.Single();
+                    upkeep.SelectedChoiceLabel = upkeep.ChoiceLabels[choice];
+                }
+            },
+        }, rating);
+
+        Assert.Equal(treasury, game.Saved.Treasury - warband.Treasury);
+    }
+
+    /// <summary>Morts-Vivants : un Vampire (5 + 20 XP) et un captif tué, relevé en Zombie (5).</summary>
+    [Fact]
+    public async Task Rating_CaptiveTurnedIntoAZombie_EqualsSaved()
+    {
+        var undead = (await fixture.Library.GetWarbandArchetypesAsync(Language)).Single(a => a.OfficialId == "warband.undead");
+        var vampire = (await fixture.Library.GetWarriorArchetypesAsync(undead.Id, Language)).Single(a => a.OfficialId == "warrior.undead.vampire");
+        var warband = await CreateInGameAsync(undead);
+        await fixture.Warbands.RecruitWarriorAsync(warband.Id, vampire, "Vlad");
+
+        await AssertWizardRatingSavedAsync(warband, new Decisions
+        {
+            {
+                StepKind.Captives, w =>
+                {
+                    w.Injuries.HasCapturedEnemies = true;
+                    w.Injuries.CapturedEnemyCount = 1;
+                    w.Injuries.CapturedEnemies.Single().SelectedFateLabel = AppText.Instance["CapturedEnemyFateKilledForZombie"];
+                }
+            },
+        }, 30);
+    }
+
+    /// <summary>Un chef sans XP (5) et un groupe de deux Grandes créatures à 3 XP, rejoint par une troisième : 3 × (20 + 3).</summary>
+    [Fact]
+    public async Task Rating_LargeCreaturesReinforced_EqualsSaved()
+    {
+        var archetype = new WarbandArchetype { Name = "Corsairs", StartingTreasury = 500 };
+        await fixture.Library.SaveWarbandArchetypeAsync(archetype, Language);
+        await fixture.Library.SaveWarriorArchetypeAsync(
+            new WarriorArchetype { WarbandArchetypeId = archetype.Id, Name = "Bosun", IsHero = true, IsLeader = true, GainsExperience = true }, Language);
+        await fixture.Library.SaveWarriorArchetypeAsync(
+            new WarriorArchetype { WarbandArchetypeId = archetype.Id, Name = "Kraken", IsLargeCreature = true, Cost = 50, GainsExperience = true }, Language);
+        var types = await fixture.Library.GetWarriorArchetypesAsync(archetype.Id, Language);
+        var warband = await CreateInGameAsync(archetype);
+        await fixture.Warbands.RecruitWarriorAsync(warband.Id, types.Single(t => t.Name == "Bosun"), "Rolf");
+        var krakens = await fixture.Warbands.RecruitWarriorAsync(warband.Id, types.Single(t => t.Name == "Kraken"), "Krakens", headCount: 2);
+        krakens.Experience = 3;
+        await fixture.Warbands.SaveWarriorAsync(krakens);
+
+        await AssertWizardRatingSavedAsync(warband, new Decisions
+        {
+            { StepKind.RecruitVeteranTopUp, w => w.Recruitment.IncrementHenchmanTopUpCommand.Execute(w.Recruitment.ExistingHenchmanTopUps.Single()) },
+        }, 74);
+    }
+
+    /// <summary>Gunther, Indisponible depuis la partie d'avant, reste le chef : le sacrifice du Traînard (double 4) lui donne 1 XP.</summary>
+    [Fact]
+    public async Task Rating_ExplorationExperienceOfAnUnavailableLeader_EqualsSaved()
+    {
+        var warband = await CreateSampleInGameAsync(Language);
+        var gunther = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.IsLeader);
+        (gunther.Status, gunther.SickGamesRemaining) = (WarriorStatus.Sick, 1);
+        await fixture.Warbands.SaveWarriorAsync(gunther);
+
+        await AssertWizardRatingSavedAsync(warband, new Decisions
+        {
+            { StepKind.ExplorationRoll, w => RollExploration(w, "4", "4", "1") },
+            {
+                StepKind.ExplorationResult, w => w.Exploration.SelectWarbandBranchCommand.Execute(
+                    w.Exploration.WarbandBranchOptions.Single(o => o.Outcome.GrantsLeaderExperience > 0))
+            },
+        }, 64);
+    }
 
     /// <summary>Les phrases de toutes les étapes forment une seule entrée d'Historique, chacune ponctuée.</summary>
     [Fact]

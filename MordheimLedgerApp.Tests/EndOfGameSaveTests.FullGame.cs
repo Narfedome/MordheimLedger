@@ -77,7 +77,15 @@ public partial class EndOfGameSaveTests
 
     private static WarriorOutcomeRow RowOf(EndOfGameWizardViewModel wizard, string warrior) => wizard.WarriorRows.Single(r => r.Warrior.Name == warrior);
 
-    /// <summary>« Tous », sans palier franchi sauf pour ceux que le test nomme.</summary>
+    /// <summary>Une partie où rien ne se passe : des dés d'Exploration tous différents, 7 PX de vétérans, aucune XP.</summary>
+    private static Decisions QuietGame() => new()
+    {
+        { StepKind.Experience, w => GainExperience(w) },
+        { StepKind.ExplorationRoll, w => RollExploration(w, w.Exploration.ExplorationDice.Select((_, i) => $"{i + 1}").ToArray()) },
+        { StepKind.AvailableVeterans, w => w.Recruitment.VeteranExperienceRoll = "7" },
+    };
+
+    /// <summary>L'XP saisie pour les guerriers nommés, 0 pour les autres (l'assistant en propose une à chacun).</summary>
     private static void GainExperience(EndOfGameWizardViewModel wizard, params (string Warrior, string Experience)[] gains)
     {
         foreach (var row in wizard.WarriorRows.Where(r => !r.IsDead)) row.ExperienceGainedText = "0";

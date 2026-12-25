@@ -78,6 +78,38 @@ public class EndOfGameLoaderTests(SeededDatabaseFixture fixture) : IClassFixture
         Assert.Equal(haggle.Id, data.SkillIdsByOfficialId["skill.academic.haggle"]);
     }
 
+    /// <summary>L'Ombre cramoisie que Klaus a prise au début de la partie ; hors partie, les objets notés ne se consomment pas.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Load_ItemsTakenForTheGame_OnlyWhileItIsPlayed(bool gameInProgress)
+    {
+        var warband = await CreateSampleAsync();
+        warband.GameInProgress = gameInProgress;
+        await fixture.Warbands.SaveWarbandAsync(warband);
+        var klaus = (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.Name == "Klaus");
+        var shade = (await fixture.Library.GetEquipmentItemsAsync(Language)).Single(i => i.OfficialId == "equipment.crimson-shade");
+        await fixture.Warbands.ReplaceGameItemUsesAsync(warband.Id, [new GameItemUse { WarbandId = warband.Id, WarriorId = klaus.Id, EquipmentItemId = shade.Id }]);
+
+        var data = await LoadAsync(warband);
+
+        (int?, int)[] expected = gameInProgress ? [(klaus.Id, shade.Id)] : [];
+        Assert.Equal(expected, data.Result.GameItemUses.Select(u => ((int?)u.WarriorId, u.EquipmentItemId)));
+    }
+
+    /// <summary>Aenur vient de repartir : la bande ne peut pas le rechercher tout de suite.</summary>
+    [Fact]
+    public async Task Load_PersonaOnCooldown_IsGivenToTheRareItemSearch()
+    {
+        var warband = await CreateSampleAsync();
+        var aenur = (await fixture.Library.GetDramatisPersonaeAsync(Language)).Single(p => p.OfficialId == "persona.aenur-the-sword-of-twilight");
+        await fixture.Warbands.AddDramatisPersonaCooldownAsync(warband.Id, aenur.Id);
+
+        var data = await LoadAsync(warband);
+
+        Assert.Equal([aenur.Id], data.Trading.CooldownPersonaIds);
+    }
+
     /// <summary>L'adversaire de Vendu aux Fosses et son équipement de départ.</summary>
     [Fact]
     public async Task Load_PitFighter_WithHisStartingEquipment()

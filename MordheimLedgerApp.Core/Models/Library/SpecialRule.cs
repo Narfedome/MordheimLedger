@@ -81,6 +81,6 @@ public class SpecialRule : IPublished
     /// whatever band that spellcaster belongs to - not expressible as a list of WarbandArchetype ids).
     /// False for every rule but this one so far - added 2026-08-28 rather than generalizing into a full
     /// "target kind" concept, since only one rule needs it. Renders as its own "Haine : {0}" chip, same
-    /// as a WarbandArchetype target - see WarbandDetailViewModel.BuildSpecialRuleChips/BuildRuleHatredChips.</summary>
+    /// as a WarbandArchetype target - see WarriorRosterBuilder.</summary>
     public bool HatredTargetsSpellcasters { get; set; }
 }

@@ -791,7 +791,6 @@ public class ExplorationStepsViewModelTests
         Assert.Equal("D6", vm.StatTestRollPlaceholder);
         Assert.Equal(3, vm.StatTestStatValue);
         Assert.Equal(Loc["EndOfGameStatFieldToughness"], vm.StatTestFieldLabel);
-        Assert.Equal(string.Empty, vm.StatTestHeroDisplayPrefix);
 
         Assert.False(vm.CanGoNext(StepKind.ExplorationResult));
         Assert.Equal(Required, vm.StatTestError);

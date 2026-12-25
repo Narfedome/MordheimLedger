@@ -21,7 +21,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     public string Name => Warrior.Name;
 
     /// <summary>Instantané des ids WarriorEquipment RÉELLEMENT en base pour ce guerrier, capturé UNE FOIS
-    /// à la construction (avant toute interaction du joueur) - permet à WarbandDetailViewModel.EndOfGame.
+    /// à la construction (avant toute interaction du joueur) - permet à TradingStepsViewModel.
     /// ApplyEquipmentReallocationAsync de savoir, après une session de Réallouer l'équipement qui mute
     /// Warrior.Equipment directement en mémoire, ce qui a été RETIRÉ (id présent ici mais absent de
     /// Warrior.Equipment maintenant) - un id ajouté par Réallouer est toujours négatif (synthétique,
@@ -38,7 +38,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>The archetype's name (e.g. "Zombie", "Capitaine") shown instead of a plain Héros/Homme
     /// de main label on every step of this wizard - same value as WarriorRow.RoleName, passed in by
-    /// the caller (WarbandDetailViewModel.EndOfGame already has it resolved for the roster).</summary>
+    /// the caller (WarriorRosterBuilder already resolved it).</summary>
     public string ArchetypeName { get; }
 
     /// <summary>Copie de Warrior.GainsExperience (donc, en amont, WarriorArchetype.GainsExperience -
@@ -326,7 +326,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     }
 
     /// <summary>Le jet/la classification (mort ou non) vivent dans Core.Rules, sans dépendance à la
-    /// localisation - cette résolution de clé -> texte affiché reste ici côté tête MAUI (WarriorOutcomeRow
+    /// localisation - cette résolution de clé -> texte affiché reste ici (WarriorOutcomeRow
     /// a déjà accès aux textes via _loc, comme pour SelectedStatusLabel).</summary>
     private void ResolveInjuryResult(int roll)
     {
@@ -466,8 +466,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// <summary>Nom résolu de la cible finale - vide tant qu'elle n'est pas résolue (à la frappe pour
     /// une portée en texte libre, via PickHatredWarbandArchetypeCommand pour la portée 6). Pas de préfixe
     /// "Haine :" ici (voir WarriorHatred.Name) - purement informatif pour ce wizard, le préfixe
-    /// s'applique à l'affichage en chip une fois la partie enregistrée (WarbandDetailViewModel.
-    /// BuildSpecialRuleChips's cousin, voir InjuryStepsViewModel.ApplyWarriorOutcomesAsync).</summary>
+    /// s'applique à l'affichage en chip une fois la partie enregistrée (WarriorRosterBuilder,
+    /// voir InjuryStepsViewModel.ApplyWarriorOutcomesAsync).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SummaryText))]
     [NotifyPropertyChangedFor(nameof(HasHatredTarget))]
@@ -551,8 +551,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>Règle(s) spéciale(s) que la branche résolue accorde de façon permanente (Folie 24 ->
     /// Stupidité/Frénésie, voir Injury.SpecialRules) - prévisualisée en direct dans le wizard via
-    /// InjuryCatalogLookup, la même résolution par jet que WarbandDetailViewModel.EndOfGame.
-    /// GetOrCreateInjuryAsync fera à l'enregistrement. Vide pour 23/25 (aucune SpecialRule attachée à
+    /// InjuryCatalogLookup, la même résolution par jet que InjuryService.
+    /// ResolveInjuryAsync fera à l'enregistrement. Vide pour 23/25 (aucune SpecialRule attachée à
     /// ces branches) et tant que le sous-jet n'est pas encore saisi/valide.</summary>
     public IReadOnlyList<SpecialRule> InjuryBranchSpecialRules
     {
@@ -699,7 +699,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     public bool ShowSoldToThePits => Warrior.IsHero && int.TryParse(ManualRoll, out var roll) && roll == 65;
 
     /// <summary>Profil du Gladiateur ("Pit Fighter", catalogue Franc-Tireur/HiredSword) résolu une seule
-    /// fois à l'ouverture du wizard (voir WarbandDetailViewModel.EndOfGame.EndOfGame) et transmis à
+    /// fois à l'ouverture du wizard (voir EndOfGameLoader) et transmis à
     /// chaque ligne - null si cette entrée du catalogue n'a jamais été seedée (ne devrait pas arriver en
     /// pratique). Affiché en StatRowView à côté du profil de ce guerrier pour la comparaison de la
     /// fiche officielle.</summary>
@@ -841,7 +841,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     partial void OnIsKilledByExplorationChanged(bool value) => NotifyDeathStateChanged();
 
     /// <summary>Héros qui a raté le test d'Endurance du Puits (Exploration) : Malade à Terminer
-    /// (ApplySicknessLifecycleAsync) - posé/retiré par EndOfGameWizardViewModel.SyncPostInjuryDeaths, pour le récap.</summary>
+    /// (PostBattleSequenceService.ApplySicknessAsync) - posé/retiré par EndOfGameWizardViewModel.SyncPostInjuryDeaths, pour le récap.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SummaryText))]
     private bool isSickenedByExploration;
@@ -940,13 +940,13 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>XP accordée par un résultat "Survie Miraculeuse contre Toute Attente" (66, Héros
     /// uniquement - voir Core.Rules.SeriousInjuryEffectTable.GainExperience) - jusqu'ici appliquée
-    /// directement à Warrior.Experience à l'enregistrement (WarbandDetailViewModel.EndOfGame.
-    /// ApplySeriousInjuryEffectAsync) sans jamais être reflétée ici, donc invisible pour MilestoneCount/
+    /// directement à Warrior.Experience à l'enregistrement (InjuryService.
+    /// RecordInjuryAsync) sans jamais être reflétée ici, donc invisible pour MilestoneCount/
     /// AdvanceRolls : un guerrier franchissant un palier grâce à ce seul bonus n'obtenait jamais son jet
     /// de Progression (retour utilisateur 2026-09-04 - "si avec ce px on atteint un advance... on a pas
     /// de sélection de skill"). Compte le jet principal ET chaque sous-jet "Blessures multiples" tombant
     /// sur 66 - peut cumuler plusieurs +1 si plusieurs sous-jets tombent sur ce résultat, même principe
-    /// cumulatif que le reste de la table (voir ApplySeriousInjuryEffectAsync.GainExperience).</summary>
+    /// cumulatif que le reste de la table (voir SeriousInjuryEffectKind.GainExperience).</summary>
     public int SeriousInjuryBonusExperience =>
         RollExperience(ManualRoll) + MultipleInjuryRolls.Sum(sub => RollExperience(sub.ManualRoll));
 
@@ -993,14 +993,6 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// Blessures, puis XP de la bataille (bonus de Survie miraculeuse compris). Un guerrier mort garde son XP saisie : le
     /// brouillon l'ignore tant qu'il est mort, elle revient s'il ne l'est plus.</summary>
     public IReadOnlyList<IDraftContributor> Contributors { get; }
-
-    /// <summary>Publie la ligne dans le brouillon : ses contributeurs, et chaque saisie qui change l'issue du guerrier
-    /// prévient la session.</summary>
-    public void RegisterIn(EndOfGameSession session)
-    {
-        foreach (var contributor in Contributors) session.Register(contributor);
-        DecisionsChanged += (_, _) => session.NotifyDecisionsChanged();
-    }
 
     /// <summary>Une saisie a changé l'issue du guerrier (statut, effectif, XP).</summary>
     public event EventHandler? DecisionsChanged;
@@ -1062,8 +1054,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>Catalogue Injury complet (SpecialRules déjà résolues, voir LibraryService.
     /// GetInjuriesAsync), chargé une seule fois à l'ouverture du wizard - permet à
-    /// InjuryBranchSpecialRules de prévisualiser la même résolution que GetOrCreateInjuryAsync fera à
-    /// l'enregistrement (WarbandDetailViewModel.EndOfGame), sans attendre la sauvegarde pour afficher
+    /// InjuryBranchSpecialRules de prévisualiser la même résolution que InjuryService.ResolveInjuryAsync fera à
+    /// l'enregistrement, sans attendre la sauvegarde pour afficher
     /// la chip de règle (demande explicite de l'utilisateur 2026-08-25 : "il faut mettre le chip plutôt
     /// que du texte").</summary>
     private readonly IReadOnlyList<Injury> _injuryCatalog;

@@ -17,7 +17,7 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 /// Mechanized (2026-08-24): ResultText/IsSkillResult stay purely descriptive (still driven by
 /// TryGetTextKey, used for the flavor-text subtitle), but Outcome/ResolvedField now resolve the
 /// structured shape (see Core.Rules.AdvanceOutcome) and drive an actual +1 to the target
-/// characteristic, applied by WarbandDetailViewModel.EndOfGame at Save. A Henchman promotion result
+/// characteristic, applied by AdvanceWriter at Save. A Henchman promotion result
 /// (10-12, see HenchmanAdvanceTable.IsPromotion) expands this same card in place with the 2 skill
 /// tables + the promoted Hero's immediate Advance roll (NestedHeroRoll) - a NESTED AdvanceRollEntry
 /// rather than a new WizardStep, deliberately, per the hazard already documented on
@@ -238,7 +238,7 @@ public partial class AdvanceRollEntry : ObservableObject
     }
 
     /// <summary>Compétence(s) choisie(s) pour ce jet - rattachée(s) au guerrier par
-    /// WarbandDetailViewModel.EndOfGame à l'enregistrement, voir PickAdvanceSkill.</summary>
+    /// AdvanceWriter à l'enregistrement, voir PickAdvanceSkill.</summary>
     public ObservableCollection<Skill> SelectedSkills { get; } = new();
     public string SelectedSkillsText => string.Join(", ", SelectedSkills.Select(s => s.Name));
 
@@ -320,9 +320,8 @@ public partial class AdvanceRollEntry : ObservableObject
 
     /// <summary>Le nouveau Héros en mémoire (voir EntityMapping.CloneAsPromotedHero), construit dès que
     /// les 2 catégories de compétences sont choisies - c'est aussi l'objet que
-    /// WarbandDetailViewModel.EndOfGame insère tel quel en base à l'enregistrement (voir
-    /// ApplyWarriorOutcomesAsync), pas juste un aperçu jetable : évite de reconstruire le clone une
-    /// deuxième fois avec le risque de désynchronisation que ça implique.</summary>
+    /// AdvancementService.PromoteHenchmanAsync insère tel quel en base à l'enregistrement, pas juste
+    /// un aperçu jetable : évite de reconstruire le clone une deuxième fois avec le risque de désynchronisation que ça implique.</summary>
     public Warrior? PromotedWarriorPreview { get; private set; }
 
     /// <summary>Jet de Progression immédiat du guerrier promu - un AdvanceRollEntry IMBRIQUÉ (pas une
@@ -420,8 +419,8 @@ public partial class AdvanceRollEntry : ObservableObject
     }
 
     /// <summary>La caractéristique finalement retenue pour ce résultat +1 - null tant qu'elle n'est pas
-    /// déterminée (sous-jet/choix manquant). Appliquée par WarbandDetailViewModel.EndOfGame.
-    /// ApplyWarriorOutcomesAsync à l'enregistrement, jamais directement ici (le Warrior vivant n'est
+    /// déterminée (sous-jet/choix manquant). Appliquée par AdvanceWriter
+    /// à l'enregistrement, jamais directement ici (le Warrior vivant n'est
     /// muté qu'au Save, comme le reste de ce wizard).</summary>
     public CharacteristicField? ResolvedField { get; private set; }
 

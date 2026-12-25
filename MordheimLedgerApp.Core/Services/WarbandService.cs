@@ -273,8 +273,8 @@ public class WarbandService : IWarbandService
 
     /// <summary>DramatisPersona ids currently "on cooldown" for this warband - see Models.Library.
     /// DramatisPersona.RequiresCooldownBeforeResearch's own doc. Consumed by the "Personnage spécial"
-    /// search picker (excludes these) and by WarbandDetailViewModel.EndOfGame (clears/sets rows at Apply
-    /// time).</summary>
+    /// search picker (excludes these) and at the end of a game (MercenaryStepsViewModel clears
+    /// them, PostBattleSequenceService sets them).</summary>
     public async Task<List<int>> GetDramatisPersonaCooldownIdsAsync(int warbandId)
     {
         await _db.Initialization;

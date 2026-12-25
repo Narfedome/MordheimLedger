@@ -122,9 +122,6 @@
                                 <Label Grid.Column="2" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}">
                                     <Label.FormattedText>
                                         <FormattedString>
-                                            <!-- Vide quand un Picker affiche déjà le nom choisi (Puits) -
-                                                 voir StatTestHeroDisplayPrefix. -->
-                                            <Span Text="{Binding StatTestHeroDisplayPrefix}"/>
                                             <Span Text="{Binding StatTestFieldLabel}"/>
                                             <Span Text=" "/>
                                             <Span Text="{Binding StatTestStatValue}"/>

@@ -36,7 +36,7 @@ que de réinventer :
 mécaniques (§ ci-dessous n'existe que dans l'historique de conversation, pas ce fichier - retenir la
 conclusion), une partie du code de règles vivait dans la tête MAUI (`MordheimLedgerApp/Services/`,
 `Features/Warbands/CreateEdit/`) plutôt que dans Core, donc hors de portée de
-`MordheimLedgerApp.Tests` qui ne référence que Core. Déplacé vers `MordheimLedgerApp.Core/Rules/` :
+`MordheimLedgerApp.Tests`, qui ne référence que Core et (depuis) Presentation. Déplacé vers `MordheimLedgerApp.Core/Rules/` :
 `WeaponLimits`, `ExperienceMilestones`, `SeriousInjuryTable`, `HenchmanInjuryTable`,
 `HeroAdvanceTable`, `HenchmanAdvanceTable`, et une nouvelle `RecruitmentRules` (extraite de la
 logique jusque-là inline dans `WarbandEditDialogViewModel.IncrementWarrior`/`UpdateRecruitability`/
@@ -46,8 +46,8 @@ résolvaient jusque-là le texte affiché directement via `LocalizationService.I
 précisément pourquoi elles vivaient dans la tête MAUI (Core doit rester sans dépendance de
 localisation). Scindé : Core garde le jet de dés + la classification pure (`IsDeath`/`IsSkill`/
 validité du jet) et expose une **clé de ressource** (`TryGetTextKey`, ex. `"InjurySerious34"`) plutôt
-que le texte résolu ; `EndOfGameDialogViewModel` (seul consommateur) résout cette clé via
-`LocalizationService` lui-même. Effet de bord positif : ce découpage rend explicite, pour n'importe
+que le texte résolu ; la Fin de partie (`Presentation/EndOfGame/`, lignes de guerrier et de jet) résout cette clé via
+`ILocalizer`. Effet de bord positif : ce découpage rend explicite, pour n'importe
 quelle règle du livre, si elle est déjà appliquée (testée dans `RulesTests.cs`) ou seulement décrite
 en texte libre pour le joueur.
 
@@ -73,8 +73,8 @@ Armure légère + deux Gourdins/Épées/Haches mélangés ou une Arme à deux ma
 Haches ou une Arme à deux mains). Pas de table en plus : `HiredSwordEquipmentEntity.ChoiceIndex` (null = fixe, k = lot k),
 déclarée comme `GroupColumn` de la jointure dans `OfficialContentSchema` - la synchro, l'empreinte (suffixe `@k`) et le format
 d'échange (`<clé>@k`) recopient le groupe et gardent les doublons. Règle : `Core/Rules/HiredSwordLoadouts` (fixe + lot, choix
-absent ou hors bornes = premier lot) ; les trois engagements (assistant, Fin de partie, Exploration) passent par elle et par
-`BaseViewModel.ChooseHiredSwordLoadoutAsync` (liste d'action, ✕ = pas engagé, rien demandé sans lots), lot affiché et
+absent ou hors bornes = premier lot) ; les trois engagements (assistant, Fin de partie, Exploration) passent par elle, l'assistant par
+`BaseViewModel.ChooseHiredSwordLoadoutAsync`, les deux autres par `IEndOfGameDialogs.ChooseHiredSwordLoadoutAsync` (liste d'action, ✕ = pas engagé, rien demandé sans lots), lot affiché et
 modifiable par `Components/HiredSwordLoadout/HiredSwordLoadoutView`. `RecruitHiredSwordAsync` groupe les doublons en une
 ligne « x2 » comme les Dramatis Personae (deux Épées en donnaient une). Lots éditables dans le Codex ; dans le récap, une puce par lot (« Épée + Hache », maquette du 2026-12-18), qui ouvre la fiche de l'objet ou, pour un lot mélangé, une fiche à un onglet par objet (`EquipmentLotDetailDialog`, contenu partagé avec la fiche d'objet par `EquipmentItemDetailView`).
 Les Francs-Tireurs déjà engagés gardent leur équipement.
@@ -473,7 +473,7 @@ brouillon, `SaveStep`), jamais dans la page.** Tests : groupes dans `Tests/Prese
 `EndOfGameSaveTests*` (dont deux parties complètes jouées par l'assistant, Historique compris), mutation avec
 `stryker-presentation.json`.
 
-**Tests de mutation (Stryker.NET 5.1, 2026-11-11)** : `MordheimLedgerApp.Tests/stryker-config.json` mute les 5 services de la Fin de partie + `InjuryCatalogLookup` (95,38 %, les survivants restants sont équivalents). Local : `dotnet tool install -g dotnet-stryker` puis `dotnet stryker` depuis `MordheimLedgerApp.Tests` (~30 min ; `--since:master` pour les seuls fichiers modifiés), rapport dans `StrykerOutput/` (ignoré par git). CI : job « Mutation (Stryker) » de `.github/workflows/ci.yml` sur chaque PR, après les tests, en `--since` sur la branche cible, résumé markdown dans la page du check + rapport HTML en artefact ; casse sous 80 %. `coverage-analysis: off` (la capture de couverture rate l'async : faux « NoCoverage »). Les fichiers de requêtes sqlite-net (`AppDatabase*.cs`, `LibraryService`, `WarbandService`, `TranslationResolver`) portent `// Stryker disable all` : un mutant dans un arbre d'expression fait échouer le seed (« Cannot compile: Conditional ») et donne des scores faux. Service ajouté au mutate = l'ajouter aussi au `test-case-filter`.
+**Tests de mutation (Stryker.NET 5.1, 2026-11-11)** : `MordheimLedgerApp.Tests/stryker-config.json` mute les 5 services de la Fin de partie + `InjuryCatalogLookup` (95,38 %, les survivants restants sont équivalents). Local : `dotnet tool install -g dotnet-stryker` puis `dotnet stryker` depuis `MordheimLedgerApp.Tests` (~30 min ; `--since:master` pour les seuls fichiers modifiés), rapport dans `StrykerOutput/` (ignoré par git). CI : job « Mutation (Stryker) » de `.github/workflows/ci.yml` sur chaque PR, après les tests, en `--since` sur la branche cible, résumé markdown dans la page du check + rapport HTML en artefact ; casse sous 80 %. Presentation a son job, « Mutation (Presentation, …) » (`stryker-presentation.json`), en trois parts : guerriers, commerce, reste ; un motif ajouté au `mutate` de ce fichier s'ajoute aussi à la part « reste ». `coverage-analysis: off` (la capture de couverture rate l'async : faux « NoCoverage »). Les fichiers de requêtes sqlite-net (`AppDatabase*.cs`, `LibraryService`, `WarbandService`, `TranslationResolver`) portent `// Stryker disable all` : un mutant dans un arbre d'expression fait échouer le seed (« Cannot compile: Conditional ») et donne des scores faux. Service ajouté au mutate = l'ajouter aussi au `test-case-filter`.
 
 **Tests de bout en bout (branche `feature/e2e-tests`, 2026-11-12)** : `MordheimLedgerApp.UITests` (xUnit + Appium.WebDriver, pilote UiAutomator2), en local seulement (choix de l'utilisateur, pas dans la CI) et ignorés sans `MORDHEIM_E2E=1` - mode d'emploi dans son `README.md`. Chaque test part d'une installation neuve (données effacées) avec les visites guidées coupées par l'extra d'Intent `mordheim_e2e` (`Services/E2EMode`, lu dans `MainActivity`). Repérage par `AutomationId` (exposé par MAUI comme identifiant de ressource Android, indépendant de la langue) : boutons du gabarit de formulaire, accueil, liste, assistant, ✓ des sélecteurs du Codex, lancement de partie, Historique, dés d'Exploration, et `AutoRollButton` sur les 39 boutons de dé. **L'APK doit embarquer ses assemblies** (`-p:EmbedAssembliesIntoApk=true`) : en Debug, le Fast Deployment les range dans les données de l'appli, que chaque test efface (crash « No assemblies found »). Scénarios : création d'une bande, partie complète sur la bande d'exemple (~2 min).
 

@@ -105,6 +105,7 @@ jobs:
   mutation-presentation:
     # En trois parts : une grosse PR (plus de 3 000 mutants) dépasse 2 h d'un seul tenant. « reste » reprend le mutate de
     # stryker-presentation.json moins les deux autres parts : un nouveau fichier y tombe tout seul. Le seuil vaut par part.
+    # Un motif ajouté au mutate de stryker-presentation.json s'ajoute aussi à la part « reste » : -m remplace celui du fichier.
     name: Mutation (Presentation, ${{ matrix.part }})
     needs: tests
     if: github.event_name != 'push'
@@ -138,11 +139,11 @@ jobs:
       run:
         working-directory: MordheimLedgerApp.Tests
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # --since compare avec la branche cible
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -172,7 +173,7 @@ jobs:
 
       - name: Rapport HTML
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rapport-mutation-presentation-${{ matrix.part }}
           path: MordheimLedgerApp.Tests/StrykerOutput/**/reports/

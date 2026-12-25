@@ -49,7 +49,7 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
         if (data is null) return;
         _warband = data.Warband;
         StartSession(data.Opening);
-        LoadGroups(data.Warband, data);
+        LoadGroups(data);
         // La page est déjà liée : toutes ses liaisons se relisent une fois le chargement fini.
         OnPropertyChanged(nameof(WarriorRows));
         OnPropertyChanged(string.Empty);

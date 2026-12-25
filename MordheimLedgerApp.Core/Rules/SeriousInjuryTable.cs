@@ -6,7 +6,7 @@ namespace MordheimLedgerApp.Core.Rules;
 /// flavor/reference text - deliberately does not mutate any Warrior stat itself (see the roadmap's
 /// "no rules engine in V1" boundary, also documented on Models/WarriorStatus.cs): the resulting
 /// text becomes (find-or-create) a Library Injury linked onto the Warrior (see
-/// WarbandDetailViewModel.EndOfGame). Status IS auto-derived from the roll though (see IsDeath) - the
+/// InjuryService.ResolveInjuryAsync). Status IS auto-derived from the roll though (see IsDeath) - the
 /// 11-15 results are unambiguously "Mort", so the End of Game wizard sets WarriorStatus.Dead itself
 /// instead of asking the player to also pick it by hand. TryGetTextKey returns a localization resource
 /// key rather than resolved text - Core stays MAUI/localization-free, the caller (App layer) resolves

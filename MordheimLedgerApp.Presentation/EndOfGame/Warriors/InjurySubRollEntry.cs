@@ -404,7 +404,7 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
     }
 
     /// <summary>True si le jet actuellement saisi est un résultat de mort (Héros 11-15, Homme de main
-    /// 1-2) - utilisé par WarbandDetailViewModel.EndOfGame pour compter les figurines perdues dans un
+    /// 1-2) - utilisé par WarriorOutcomeRow.FigureDeathCount pour compter les figurines perdues dans un
     /// groupe d'Hommes de main (voir WarriorOutcomeRow.FigureInjuryRolls), et depuis 2026-09-04 aussi
     /// pour un sous-jet "Blessures multiples" tombant lui-même sur la Mort (jusque-là non appliqué du
     /// tout pour ce cas précis - un vrai manque, pas seulement Rancune/Branche/Vendu aux Fosses).</summary>

@@ -70,8 +70,9 @@ public sealed partial class EndOfGameWizardViewModel
         foreach (var contributor in contributors) _session.Register(contributor);
     }
 
-    private void LoadGroups(Warband warband, EndOfGameData data)
+    private void LoadGroups(EndOfGameData data)
     {
+        var warband = data.Warband;
         _roster.Load(data);
         // Statut, effectif et XP de chaque guerrier, puis ce que ses Blessures y changent ; les Progressions ensuite : un promu part de
         // l'XP de son groupe après la bataille.

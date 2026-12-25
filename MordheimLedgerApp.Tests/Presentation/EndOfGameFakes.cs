@@ -60,6 +60,17 @@ internal sealed class FakeInjuryRoster : IInjuryRoster
     public EffectSubject SubjectFor(WarriorOutcomeRow row) => new(row.Warrior, IsOutOfAction: row.IsOutOfAction, IsDead: row.IsDead);
 }
 
+internal static class WarriorOutcomeRowSession
+{
+    /// <summary>Publie une ligne dans le brouillon comme le font l'assistant (contributeurs) et le groupe Blessures (saisies), pour un
+    /// test qui ouvre un autre groupe seul.</summary>
+    public static void RegisterIn(this WarriorOutcomeRow row, EndOfGameSession session)
+    {
+        foreach (var contributor in row.Contributors) session.Register(contributor);
+        row.DecisionsChanged += (_, _) => session.NotifyDecisionsChanged();
+    }
+}
+
 /// <summary>Résultat de la partie posé par le test.</summary>
 internal sealed class FakeAdvanceRoster : IAdvanceRoster
 {

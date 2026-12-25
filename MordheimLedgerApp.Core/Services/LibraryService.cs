@@ -509,8 +509,7 @@ public class LibraryService : ILibraryService
     }
 
     /// <summary>Same pattern as LoadEquipmentSpecialRulesAsync - rules permanently granted by an Injury
-    /// (e.g. Stupidity/Frenzy from Madness, 24), merged into the carrying Warrior's own SpecialRules chip
-    /// list by WarriorRosterBuilder.</summary>
+    /// (e.g. Stupidity/Frenzy from Madness, 24), shown in the Injury's own recap.</summary>
     private async Task<Dictionary<int, List<SpecialRule>>> LoadInjurySpecialRulesAsync(string languageCode)
     {
         var rulesById = (await GetSpecialRulesAsync(languageCode)).ToDictionary(r => r.Id);

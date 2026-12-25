@@ -194,7 +194,6 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     [NotifyPropertyChangedFor(nameof(StatTestTesterWarning))]
     [NotifyPropertyChangedFor(nameof(HasStatTestTesterWarning))]
     [NotifyPropertyChangedFor(nameof(ShowStatTestRoll))]
-    [NotifyPropertyChangedFor(nameof(StatTestHeroDisplayPrefix))]
     [NotifyPropertyChangedFor(nameof(StatTestFieldLabel))]
     [NotifyPropertyChangedFor(nameof(StatTestRollPlaceholder))]
     [NotifyPropertyChangedFor(nameof(ShowDoubleRollCheck))]
@@ -581,12 +580,9 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
     [NotifyPropertyChangedFor(nameof(StatTestSickHero))]
     [NotifyPropertyChangedFor(nameof(StatTestLeaderUnavailable))]
     [NotifyPropertyChangedFor(nameof(ShowStatTestRoll))]
-    [NotifyPropertyChangedFor(nameof(StatTestHeroDisplayPrefix))]
     [NotifyPropertyChangedFor(nameof(StatTestTesterWarning))]
     [NotifyPropertyChangedFor(nameof(HasStatTestTesterWarning))]
     private WarriorOutcomeRow? statTestHero;
-
-    public string StatTestHeroDisplayPrefix => !ShowStatTestHeroPicker && StatTestHero is not null ? $"{StatTestHero.Name} - " : string.Empty;
 
     [ObservableProperty]
     private string statTestRoll = string.Empty;

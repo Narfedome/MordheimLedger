@@ -66,7 +66,7 @@ public class RecapStepsViewModelTests
         (_warbands, _warbandCalls) = CallRecorder<IWarbandService>.Create();
     }
 
-    /// <summary>Tous les groupes sur la même session, branchés comme la page.</summary>
+    /// <summary>Tous les groupes sur la même session, branchés comme dans l'assistant.</summary>
     private RecapStepsViewModel Open(params ReserveLine[] reserve)
     {
         var session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, _warband.Treasury, 0, reserve)
@@ -92,13 +92,13 @@ public class RecapStepsViewModelTests
         var recruitment = new RecruitmentStepsViewModel(session, AppText.Instance, _dialogs, rosterChanges,
             CallRecorder<ILeaderSuccessionService>.Create().Service, _warbands);
 
-        IDraftContributor[] pageOrder =
+        IDraftContributor[] wizardOrder =
         [
             .. exploration.Contributors, .. mercenaries.Contributors, .. trading.Contributors, exploration.ReserveItemsContributor,
             .. result.Contributors, .. trading.ReserveContributors, recruitment.DismissalContributor, .. trading.EquipmentContributors,
             .. recruitment.Contributors,
         ];
-        foreach (var contributor in pageOrder) session.Register(contributor);
+        foreach (var contributor in wizardOrder) session.Register(contributor);
 
         injuries.Load(_warband, rows, new InjuryCatalog([], _ => Task.FromResult<IReadOnlyList<WarbandArchetype>>([]), null,
             IsUndeadWarband: false, IsPossessedWarband: false), new FakeInjuryRoster { SurvivingLeader = _karl, Henchmen = [_guards] });
@@ -198,7 +198,7 @@ public class RecapStepsViewModelTests
         Assert.Equal(["Karl : aucun changement", "Otto : aucun changement", "Gardes : +3 PX, Hans promu Héros", "Hans : aucun changement"], Summaries(vm));
     }
 
-    /// <summary>Otto rate le test du Puits ; la page reporte l'issue sur sa ligne.</summary>
+    /// <summary>Otto rate le test du Puits ; l'assistant reporte l'issue sur sa ligne.</summary>
     [Fact]
     public void Recap_FailedWell_ShowsUnavailable()
     {
@@ -547,15 +547,29 @@ public class RecapStepsViewModelTests
     public void Refresh_RereadsEverySectionAndWarriorLine()
     {
         var vm = Open();
-        var recap = new List<string?>();
-        var otto = new List<string?>();
-        vm.PropertyChanged += (_, e) => recap.Add(e.PropertyName);
-        RowOf(vm, _otto).PropertyChanged += (_, e) => otto.Add(e.PropertyName);
+        var recap = new PropertyChangedLog(vm);
+        var lines = vm.WarriorRows.Select(r => new PropertyChangedLog(r)).ToList();
 
         vm.Refresh();
 
-        Assert.Equal([string.Empty], recap);
-        Assert.Equal([nameof(WarriorOutcomeRow.SummaryText)], otto);
+        string[] shown =
+        [
+            nameof(vm.WarriorRows), nameof(vm.ProjectedWarbandRatingDisplay), nameof(vm.AvailableVeteransRecapDisplay),
+            nameof(vm.HasExplorationLootRecap), nameof(vm.ExplorationLootRecapLines), nameof(vm.ExplorationJoinRecapLines),
+            nameof(vm.HasRareItemsRecap), nameof(vm.RareItemsRecapLines),
+            nameof(vm.HasDramatisPersonaeRecap), nameof(vm.DramatisPersonaeRecapLines),
+            nameof(vm.HasPairEngagementRecap), nameof(vm.PairEngagementRecapLines),
+            nameof(vm.HasHiredSwordsRecap), nameof(vm.HiredSwordsRecapLines),
+            nameof(vm.HasRosterChangesRecap), nameof(vm.RosterChangesRecapLines),
+            nameof(vm.HasDismissedWarriorsRecap), nameof(vm.DismissedWarriorsRecapLines),
+            nameof(vm.HasEquipmentTradingRecap), nameof(vm.EquipmentTradingPurchasedRecapLines), nameof(vm.EquipmentTradingSoldRecapLines),
+            nameof(vm.HasRecruitmentRecap), nameof(vm.RecruitedHeroesRecapLines), nameof(vm.RecruitedHenchmenRecapLines), nameof(vm.VeteranTopUpsRecapLines),
+            // Groupes dont la vue lit une propriété à travers le récapitulatif.
+            nameof(vm.Result), nameof(vm.Injuries), nameof(vm.Exploration), nameof(vm.Trading), nameof(vm.Recruitment),
+        ];
+        Assert.All(shown, name => Assert.True(recap.Raised(name), name));
+        Assert.Equal(3, lines.Count);
+        Assert.All(lines, line => Assert.True(line.Raised(nameof(WarriorOutcomeRow.SummaryText))));
     }
 
     [Fact]

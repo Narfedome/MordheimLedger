@@ -93,8 +93,9 @@ public class MaterialChoicesTests
     public void Choice_MaterialSelected_PricedAndNotified()
     {
         var sword = new MaterialChoice(Sword, [Gromril], Blessing, Normal);
-        var changes = new List<string?>();
-        sword.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        // Prix lu à chaque annonce : la vue ne relit jamais celui de l'ancien matériau.
+        var costRead = new Dictionary<string, int>();
+        sword.PropertyChanged += (_, e) => costRead[e.PropertyName ?? string.Empty] = sword.SelectedCost;
 
         sword.Select(sword.Options[1]);
 
@@ -102,9 +103,9 @@ public class MaterialChoicesTests
         Assert.True(sword.HasMaterial);
         Assert.Equal(30, sword.SelectedCost);
         Assert.Equal($"30 {AppText.Instance["LibGoldCrownsAbbr"]}", sword.CostDisplay);
-        Assert.Equal(
+        Assert.All(
             [nameof(MaterialChoice.SelectedMaterial), nameof(MaterialChoice.HasMaterial), nameof(MaterialChoice.SelectedCost), nameof(MaterialChoice.CostDisplay)],
-            changes);
+            name => Assert.Equal(30, costRead.GetValueOrDefault(name)));
     }
 
     [Fact]

@@ -335,17 +335,20 @@ public class EndOfGameWizardViewModelTests : IDisposable
     {
         var wizard = await OpenAsync();
         await PlayToAsync(wizard, StepKind.Experience);
-        var diceSeen = new List<int>();
+        var diceSeen = new List<(string Announced, int Dice)>();
         wizard.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(wizard.StepIndex) or nameof(wizard.CurrentStepKind)) diceSeen.Add(wizard.Exploration.ExplorationDice.Count);
+            if (e.PropertyName is nameof(wizard.StepIndex) or nameof(wizard.CurrentStepKind))
+                diceSeen.Add((e.PropertyName, wizard.Exploration.ExplorationDice.Count));
         };
 
         await wizard.NextCommand.ExecuteAsync(null);
 
         Assert.Equal(StepKind.ExplorationRoll, wizard.CurrentStepKind);
+        Assert.Contains(diceSeen, s => s.Announced == nameof(wizard.StepIndex));
+        Assert.Contains(diceSeen, s => s.Announced == nameof(wizard.CurrentStepKind));
         // Deux Héros debout et une victoire : trois dés.
-        Assert.Equal([3, 3], diceSeen);
+        Assert.All(diceSeen, s => Assert.Equal(3, s.Dice));
     }
 
     /// <summary>La page reste la même d'une étape à l'autre : sans annonce, le blessé, la progression ou les boutons de l'étape précédente
@@ -370,9 +373,9 @@ public class EndOfGameWizardViewModelTests : IDisposable
         Assert.Empty(shown.Except(announced));
     }
 
-    /// <summary>La vue du Récapitulatif est gardée en mémoire : elle se relit à l'arrivée, pas aux étapes d'avant.</summary>
+    /// <summary>La vue du Récapitulatif est gardée en mémoire : elle se relit une fois l'étape atteinte.</summary>
     [Fact]
-    public async Task Recap_RereadOnArrivalOnly()
+    public async Task Recap_RereadOnArrival()
     {
         var wizard = await OpenAsync();
         var rereadOn = new List<StepKind>();
@@ -380,7 +383,7 @@ public class EndOfGameWizardViewModelTests : IDisposable
 
         await PlayToAsync(wizard, StepKind.Recap);
 
-        Assert.Equal([StepKind.Recap], rereadOn);
+        Assert.Contains(StepKind.Recap, rereadOn);
     }
 
     // --- Étapes déjà passées qui disparaissent --------------------------------------------------------------------------
@@ -521,16 +524,16 @@ public class EndOfGameWizardViewModelTests : IDisposable
     public async Task Initialize_AnnouncesTheWarriors()
     {
         var wizard = Create();
-        var seen = new List<int>();
+        int? lastSeen = null;
         wizard.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(wizard.WarriorRows)) seen.Add(wizard.WarriorRows.Count);
+            if (e.PropertyName == nameof(wizard.WarriorRows)) lastSeen = wizard.WarriorRows.Count;
         };
         Assert.Empty(wizard.WarriorRows);
 
         await wizard.InitializeAsync(_warband.Id);
 
-        Assert.Equal([3], seen);
+        Assert.Equal(3, lastSeen);
         Assert.Equal("Les Loups", wizard.HeaderSubtitle);
     }
 

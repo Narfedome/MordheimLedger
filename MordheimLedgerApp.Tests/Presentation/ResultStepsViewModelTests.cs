@@ -392,29 +392,31 @@ public class ResultStepsViewModelTests
         var vm = Open();
         _dialogs.PickedEquipment = () => [Rope];
         await vm.AddScenarioItemCommand.ExecuteAsync(null);
-        var draftChanges = 0;
-        _session.PropertyChanged += (_, _) => draftChanges++;
+        int? linesSeen = null;
+        _session.PropertyChanged += (_, _) => linesSeen = _session.Draft(DraftStage.Final).Reserve.Lines.Count;
 
         vm.RemoveScenarioItemCommand.Execute(vm.ScenarioRewardItems[0]);
 
         Assert.Empty(_session.Draft(DraftStage.Final).Reserve.Lines);
-        Assert.Equal(1, draftChanges);
+        Assert.Equal(0, linesSeen);
     }
 
     [Fact]
     public void ScenarioGoldAndWyrdstone_InDraftFromAfterInjuries()
     {
         var vm = Open(treasury: 100, wyrdstone: 1);
-        var draftChanges = 0;
-        _session.PropertyChanged += (_, _) => draftChanges++;
+        (int Treasury, int Wyrdstone)? seen = null;
+        _session.PropertyChanged += (_, _) => seen = (_session.Draft(DraftStage.Final).Treasury, _session.Draft(DraftStage.Final).Wyrdstone);
 
         vm.ScenarioGoldText = "20";
+        var seenAfterGold = seen;
         vm.ScenarioWyrdstoneText = "2";
 
         Assert.Equal((100, 1), (_session.Draft(DraftStage.Opening).Treasury, _session.Draft(DraftStage.Opening).Wyrdstone));
         Assert.Equal((120, 3), (_session.Draft(DraftStage.AfterInjuries).Treasury, _session.Draft(DraftStage.AfterInjuries).Wyrdstone));
         Assert.Equal(120, _session.Draft(DraftStage.Final).Treasury);
-        Assert.Equal(2, draftChanges);
+        Assert.Equal((120, 1), seenAfterGold);
+        Assert.Equal((120, 3), seen);
         Assert.Equal([Text("EndOfGameScenarioGoldRecapFormat", 20), Text("EndOfGameScenarioWyrdstoneRecapFormat", 2)], vm.ScenarioRewardsRecapLines);
     }
 

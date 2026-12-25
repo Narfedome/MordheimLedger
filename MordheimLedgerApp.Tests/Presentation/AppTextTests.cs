@@ -38,14 +38,16 @@ public class AppTextTests
     {
         var text = AppText.Instance;
         var previous = text.Language;
-        var raised = new List<string?>();
-        PropertyChangedEventHandler handler = (_, e) => raised.Add(e.PropertyName);
+        var next = previous == "fr" ? "en" : "fr";
+        // Langue lue à chaque annonce : une liaison qui se relit trouve déjà la nouvelle.
+        var languageRead = new Dictionary<string, string>();
+        PropertyChangedEventHandler handler = (_, e) => languageRead[e.PropertyName ?? string.Empty] = text.Language;
         text.PropertyChanged += handler;
         try
         {
-            text.Language = previous == "fr" ? "en" : "fr";
+            text.Language = next;
 
-            Assert.Equal(new List<string?> { "Item[]", "Language", "Culture" }, raised);
+            Assert.All(["Item[]", "Language", "Culture"], name => Assert.Equal(next, languageRead.GetValueOrDefault(name)));
         }
         finally
         {

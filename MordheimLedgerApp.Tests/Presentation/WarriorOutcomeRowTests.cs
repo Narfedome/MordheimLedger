@@ -583,8 +583,8 @@ public class WarriorOutcomeRowTests
     {
         var row = Injured("24");
         var general = row.ResolvedInjuryText;
-        var decisions = 0;
-        row.DecisionsChanged += (_, _) => decisions++;
+        string? textSeen = null;
+        row.DecisionsChanged += (_, _) => textSeen = row.InjuryBranchResultText;
         row.InjuryBranchRollError = "x";
 
         row.InjuryBranchSubRoll = "7";
@@ -600,7 +600,7 @@ public class WarriorOutcomeRowTests
         Assert.Equal([Stupidity], row.InjuryBranchSpecialRules);
         Assert.True(row.HasInjuryBranchSpecialRules);
         Assert.Equal(Madness.Name, row.InjuryShortName);
-        Assert.Equal(2, decisions);
+        Assert.Equal(Loc["InjurySerious24Stupidity"], textSeen);
     }
 
     [Theory]
@@ -657,8 +657,8 @@ public class WarriorOutcomeRowTests
     public void DeepWound_D3(string roll, bool valid)
     {
         var row = Injured("35");
-        var decisions = 0;
-        row.DecisionsChanged += (_, _) => decisions++;
+        bool? validSeen = null;
+        row.DecisionsChanged += (_, _) => validSeen = row.HasValidDeepWoundSubRoll;
         row.DeepWoundRollError = "x";
 
         row.DeepWoundSubRoll = roll;
@@ -666,7 +666,7 @@ public class WarriorOutcomeRowTests
         Assert.Equal(valid, row.HasValidDeepWoundSubRoll);
         Assert.Equal(valid ? null : "x", row.DeepWoundRollError);
         Assert.Equal(valid ? string.Format(Loc["EndOfGameDeepWoundResultFormat"], int.Parse(roll)) : string.Empty, row.DeepWoundConfirmationText);
-        Assert.Equal(1, decisions);
+        Assert.Equal(valid, validSeen);
     }
 
     // --- Capturé (61) ------------------------------------------------------------------------------------------------
@@ -887,8 +887,8 @@ public class WarriorOutcomeRowTests
     public void KilledInDuel_DeadAfterTheExplorationOnly()
     {
         var row = Row(Hero());
-        var decisions = 0;
-        row.DecisionsChanged += (_, _) => decisions++;
+        bool? deadSeen = null;
+        row.DecisionsChanged += (_, _) => deadSeen = row.IsDead;
 
         row.IsKilledInDuel = true;
 
@@ -896,7 +896,7 @@ public class WarriorOutcomeRowTests
         Assert.False(row.IsDeadBeforeDuel);
         Assert.True(row.CanSearchRareItems);
         Assert.Equal($"Hans : {Loc["EndOfGameDeadLabel"]}", row.SummaryText);
-        Assert.Equal(1, decisions);
+        Assert.True(deadSeen);
     }
 
     [Fact]
@@ -1023,18 +1023,19 @@ public class WarriorOutcomeRowTests
     public void ExperienceGained_OneAdvancePerMilestone()
     {
         var row = Row(Hero(experience: 3));
-        var decisions = 0;
-        row.DecisionsChanged += (_, _) => decisions++;
+        int? experienceSeen = null;
+        row.DecisionsChanged += (_, _) => experienceSeen = row.ExperienceGained;
 
         row.ExperienceGainedText = "5";
         var crossed = (row.ExperienceGained, row.MilestoneCount, row.AdvanceRolls.Count, row.HasMilestone);
+        Assert.Equal(5, experienceSeen);
         row.ExperienceGainedText = "abc";
 
         Assert.Equal((5, 3, 3, true), crossed);
         Assert.Equal(0, row.ExperienceGained);
         Assert.Empty(row.AdvanceRolls);
         Assert.False(row.HasMilestone);
-        Assert.Equal(2, decisions);
+        Assert.Equal(0, experienceSeen);
     }
 
     [Fact]

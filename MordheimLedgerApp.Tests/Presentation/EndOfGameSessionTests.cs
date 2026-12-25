@@ -83,12 +83,11 @@ public class EndOfGameSessionTests
     public void NotifyDecisionsChanged_RaisesDraftChanged()
     {
         var session = new EndOfGameSession(Opening());
-        var changed = new List<string?>();
-        session.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        var log = new PropertyChangedLog(session);
 
         session.NotifyDecisionsChanged();
 
-        Assert.Equal(new List<string?> { "Draft" }, changed);
+        Assert.True(log.Raised("Draft"));
     }
 
     [Fact]

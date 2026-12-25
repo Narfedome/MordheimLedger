@@ -1751,7 +1751,7 @@ public class ExplorationStepsViewModelTests
         nameof(ExplorationStepsViewModel.WyrdstoneSaleTableRows),
     ];
 
-    /// <summary>La vue de la vente est mise en cache : elle se relit quand l'Exploration change, quand la page signale un
+    /// <summary>La vue de la vente est mise en cache : elle se relit quand l'Exploration change, quand l'assistant signale un
     /// changement d'effectif ou de scénario, et quand le joueur change son choix, que le solde de la page suit.</summary>
     [Fact]
     public void WyrdstoneSale_ViewRefreshed_WhenStockOrChoiceChanges()
@@ -1759,8 +1759,7 @@ public class ExplorationStepsViewModelTests
         _warband.WyrdstoneShards = 2;
         var vm = Open(TwoHeroes());
         vm.PrepareRollStep();
-        var decisions = 0;
-        _session.PropertyChanged += (_, _) => decisions++;
+        var session = new PropertyChangedLog(_session);
 
         var notified = Notifications(vm);
         Roll(vm, 6, 5);
@@ -1771,18 +1770,28 @@ public class ExplorationStepsViewModelTests
         Assert.Empty(SaleProperties.Except(notified));
 
         notified.Clear();
-        decisions = 0;
+        session.Clear();
         vm.IncrementShardsToSellCommand.Execute(null);
         Assert.Empty(SaleProperties.Except(notified));
         Assert.True(vm.HasWyrdstoneSale);
+        Assert.True(session.Raised(nameof(EndOfGameSession.Draft)));
+
+        session.Clear();
         vm.DecrementShardsToSellCommand.Execute(null);
-        Assert.Equal((0, 2), (vm.ShardsToSell, decisions));
+        Assert.Equal(0, vm.ShardsToSell);
         Assert.False(vm.HasWyrdstoneSale);
+        Assert.True(session.Raised(nameof(EndOfGameSession.Draft)));
 
         // Sous zéro et au-delà du stock (2 + 2 pierres) : rien ne change.
+        session.Clear();
         vm.DecrementShardsToSellCommand.Execute(null);
-        Sell(vm, 5);
-        Assert.Equal((4, 6), (vm.ShardsToSell, decisions));
+        Assert.Equal(0, vm.ShardsToSell);
+        Assert.False(session.Raised(nameof(EndOfGameSession.Draft)));
+        Sell(vm, 4);
+        session.Clear();
+        vm.IncrementShardsToSellCommand.Execute(null);
+        Assert.Equal(4, vm.ShardsToSell);
+        Assert.False(session.Raised(nameof(EndOfGameSession.Draft)));
     }
 
     [Fact]

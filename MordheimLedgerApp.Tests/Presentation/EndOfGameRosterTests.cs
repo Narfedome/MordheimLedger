@@ -55,7 +55,7 @@ public class EndOfGameRosterTests
     private string _warbandOfficialId = "warband.reiklanders";
     private EndOfGameGroups _groups = null!;
 
-    /// <summary>Tous les groupes sur la même session et sur ce roster, comme la page.</summary>
+    /// <summary>Tous les groupes sur la même session et sur ce roster, comme dans l'assistant.</summary>
     private EndOfGameRoster Open()
     {
         var dialogs = new FakeEndOfGameDialogs();

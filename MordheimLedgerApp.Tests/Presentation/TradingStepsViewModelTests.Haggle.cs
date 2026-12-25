@@ -299,7 +299,7 @@ public partial class TradingStepsViewModelTests
         Assert.Equal(107, _warband.Treasury);
     }
 
-    /// <summary>Placer, jeter, retirer : la page relit le solde à chaque fois, et la ligne tout ce qu'elle affiche.</summary>
+    /// <summary>Placer, jeter, retirer : l'assistant relit le solde à chaque fois, et la ligne tout ce qu'elle affiche.</summary>
     [Fact]
     public void Haggle_EveryDecision_RefreshesTheBalanceAndTheRow()
     {

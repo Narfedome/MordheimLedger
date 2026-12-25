@@ -355,3 +355,5 @@ Correction : l'utilisateur ne veut pas de blocage au-delà de 6 Héros au recrut
 Correctif limite-heros : niveau normal, 2 tours de revue (tour 1 : 2 Important traités, promotion d'un groupe anéanti et avertissement de création sans test ; tour 2 : 0 Important), commits 44d80b5..fa2a1bd.
 Limite-heros : mineur : le bloc XAML ambre (icône + texte) est répété dans deux écrans de plus, motif déjà présent partout ; laissé.
 Limite-heros : à trancher par l'utilisateur : groupe promu, anéanti, puis rétabli après une autre promotion = 7 Héros par promotions, sans message.
+Limite-heros : CI de la PR 137 rouge (mutation « guerriers » 74,3 %, « reste » 79,07 %), tests ajoutés (4278583), 92,0 % et 91,5 % en local ; relecture Standards : 0 Important.
+Décision : l'utilisateur veut le même avertissement quand des promotions dépassent 6 Héros par un retour en arrière (6714764, retouches 079cb0a). Relecture Standards et Spec : 0 Important, 4 Nits corrigés. Vu sur l'émulateur : rien à 6, « 7 Héros… » sur la carte de promotion du groupe rétabli.

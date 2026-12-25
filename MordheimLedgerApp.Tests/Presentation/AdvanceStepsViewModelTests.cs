@@ -12,7 +12,7 @@ namespace MordheimLedgerApp.Tests.Presentation;
 /// <summary>Groupe Progression : XP pré-remplie de l'étape Expérience, jets de Progression (compétence, sort,
 /// promotion) et ce qu'ils publient dans le brouillon.</summary>
 [Collection(AppTextCollection.Name)]
-public class AdvanceStepsViewModelTests
+public partial class AdvanceStepsViewModelTests
 {
     private readonly Warband _warband = new() { Id = 7, Name = "Les Loups", WarbandArchetypeId = 3, Treasury = 100 };
     private readonly FakeEndOfGameDialogs _dialogs = new();
@@ -56,7 +56,8 @@ public class AdvanceStepsViewModelTests
     private WarriorOutcomeRow Row(Warrior warrior, IEnumerable<MagicSchool>? schools = null) =>
         new(Loc, warrior, warrior.IsHero ? "Capitaine" : "Gardes", gainsExperience: true, schools, _promotion);
 
-    private AdvanceStepsViewModel Open(IReadOnlyList<WarriorOutcomeRow> rows, int ratingBeforeGame = 0)
+    private AdvanceStepsViewModel Open(IReadOnlyList<WarriorOutcomeRow> rows, int ratingBeforeGame = 0,
+        IReadOnlyDictionary<string, int>? skillIds = null)
     {
         _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, _warband.Treasury, 0, new List<ReserveLine>())
         {
@@ -64,7 +65,7 @@ public class AdvanceStepsViewModelTests
         });
         foreach (var contributor in rows.SelectMany(r => r.Contributors)) _session.Register(contributor);
         var vm = new AdvanceStepsViewModel(_session, Loc, _dialogs, _advancement, _warbands);
-        vm.Load(_warband, rows, new AdvanceCatalog(_promotion, new Dictionary<string, int>(), ratingBeforeGame), _roster);
+        vm.Load(_warband, rows, new AdvanceCatalog(_promotion, skillIds ?? new Dictionary<string, int>(), ratingBeforeGame), _roster);
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
         return vm;
     }

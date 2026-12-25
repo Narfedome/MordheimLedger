@@ -14,3 +14,18 @@ internal sealed class PropertyChangedLog
 
     public void Clear() => _names.Clear();
 }
+
+/// <summary>Ce que la vue affiche d'une propriété : sa valeur, relue à chaque annonce et seulement là.</summary>
+internal sealed class Displayed<T>
+{
+    public Displayed(INotifyPropertyChanged source, string name, Func<T> read)
+    {
+        Value = read();
+        source.PropertyChanged += (_, e) =>
+        {
+            if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == name) Value = read();
+        };
+    }
+
+    public T Value { get; private set; }
+}

@@ -347,3 +347,5 @@ Tranche 11 : mineur : Jugements présentés à l'utilisateur dans la PR : `Recap
 Tranche 11 : mineur : Préexistant laissé : D66 lancé en ligne dans `InjuryStepsViewModel.Effects.cs:31` alors que `SeriousInjuryTable.RollDice()` existe.
 Tranche 11, tour 1 : Important et Nits corrigés (c205d42, 22aeb04, a03f2c1), check.sh vert (1728 et 450), XamlC sans erreur.
 Tranche 11, tour 2 : 0 constat sur les trois axes, revue convergée. Reste l'E2E et la partie connectée.
+Tranche 11 : E2E Android, 9 réussis, 1 ignoré, 0 échec (lancés sur 7a9a73c, avant les corrections du tour 1).
+Tranche 11 : essai à la main sur c6d4b9d (émulateur). Partie connectée avec un hôte simulé sur le PC : valeur adverse pré-remplie, résultat reçu, captif déclaré, Suivant bloqué, rançon payée des deux côtés, partie terminée chez l'hôte ; 310 CO et valeur 68, comme au récapitulatif. Retour Android demande confirmation. Solde de Franc-Tireur sans or refusée. Quatre Fins de partie en tout, rappel « Soutenir le projet » à la troisième hors mode E2E. Aucun plantage.

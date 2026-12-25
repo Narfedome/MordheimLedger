@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Exchange;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
@@ -28,7 +29,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
     private readonly IPostBattleSequenceService _sequence;
     private readonly IConnectedGame _connected;
     private readonly IDraftContributor _contributor;
-    private readonly IDraftContributor _departures;
+    private readonly IDraftContributor _rosterChanges;
     private Warband? _warband;
     private MercenaryCatalog _catalog = MercenaryCatalog.Empty;
     private IMercenaryRoster _roster = EmptyRoster.Instance;
@@ -42,7 +43,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
         _sequence = sequence;
         _connected = connected;
         _contributor = new DelegateDraftContributor(DraftStage.BeforeSales, Contribute);
-        _departures = new DelegateDraftContributor(DraftStage.Final, ContributeDepartures);
+        _rosterChanges = new DelegateDraftContributor(DraftStage.Final, ContributeRosterChanges);
     }
 
     /// <summary>Pose la bande, le catalogue et les guerriers, puis construit les cartes de soldes et d'« Une Poignée
@@ -59,7 +60,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
     private Warband Warband => _warband ?? throw new InvalidOperationException("MercenaryStepsViewModel.Load n'a pas été appelé.");
 
-    public override IEnumerable<IDraftContributor> Contributors => [_contributor, _departures];
+    public override IEnumerable<IDraftContributor> Contributors => [_contributor, _rosterChanges];
 
     public override bool CanGoNext(StepKind kind) => kind switch
     {
@@ -122,10 +123,10 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
             draft.Reserve.RemoveSource(line.SourceId!.Value);
     }
 
-    /// <summary>Guerriers qui quittent la bande, comme l'écriture : vagabonds repartis et soldes refusées (Retired, sans
-    /// leur équipement, WarriorDepartureService), meneur tué par le premier duel perdu. Le nouveau Franc-Tireur n'est pas
-    /// dans le brouillon.</summary>
-    private void ContributeDepartures(WarbandDraft draft)
+    /// <summary>Effectif, comme l'écriture : vagabonds repartis et soldes refusées (Retired, sans
+    /// leur équipement, WarriorDepartureService), meneur tué par le premier duel perdu ; puis le Franc-Tireur engagé, avec son
+    /// équipement de départ.</summary>
+    private void ContributeRosterChanges(WarbandDraft draft)
     {
         var leaving = _roster.EngagedWarriors.Where(IsDepartingWanderer)
             .Concat(LivingDramatisPersonaUpkeepEntries.Where(e => e.WillPay != true).Select(e => e.Warrior))
@@ -134,7 +135,17 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
             draft.UpdateWarrior(warrior.Id, w => w with { Status = WarriorStatus.Retired, Equipment = [] });
         if (DuelLoser is { } loser)
             draft.UpdateWarrior(loser.Id, w => w with { Status = WarriorStatus.Dead });
+        if (SelectedNewHiredSword is not { } hiredSword) return;
+        draft.Warriors.Add(WarriorDraft.From(hiredSword.ToWarrior(NewHiredSwordName.Trim())) with
+        {
+            WarriorId = CreatedWarriorDraftIds.HiredSword,
+            Equipment = NewHiredSwordEquipment(hiredSword).GroupBy(i => i.Id).Select(g => (g.Key, (int?)null, g.Count())).ToList(),
+        });
     }
+
+    /// <summary>Équipement de départ du Franc-Tireur engagé, lot au choix compris.</summary>
+    private List<EquipmentItem> NewHiredSwordEquipment(HiredSword hiredSword) =>
+        HiredSwordLoadouts.StartingEquipment(hiredSword, NewHiredSwordLoadout?.ChoiceIndex, _catalog.Equipment);
 
     /// <summary>Or des soldes payées et de l'engagement d'un nouveau Franc-Tireur ; une solde en pierre magique ne
     /// compte pas (PostBattleTreasury).</summary>
@@ -525,9 +536,8 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
         if (SelectedNewHiredSword is { } hiredSword)
         {
-            var startingEquipment = HiredSwordLoadouts.StartingEquipment(hiredSword, NewHiredSwordLoadout?.ChoiceIndex, _catalog.Equipment);
             var name = NewHiredSwordName.Trim();
-            await _sequence.HireAsync(Warband, hiredSword, name, startingEquipment);
+            await _sequence.HireAsync(Warband, hiredSword, name, NewHiredSwordEquipment(hiredSword));
             sentences.Add(string.Format(Loc["HistoryHiredSwordHiredSentence"], name, hiredSword.Name));
         }
     }

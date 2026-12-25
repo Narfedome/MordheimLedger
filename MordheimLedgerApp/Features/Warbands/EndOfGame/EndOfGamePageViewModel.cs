@@ -129,7 +129,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         SyncPostInjuryDeaths();
         NotifyRosterChanged();
         if (Current.Kind == StepKind.InjuryRecap) Injuries.RefreshInjuryRecap();
-        if (Current.Kind == StepKind.Recap) NotifyRecapChanged();
+        if (Current.Kind == StepKind.Recap) Recap.Refresh();
     }
 
     /// <summary>IsExplorationAdvance distingue les DEUX passages possibles par StepKind.Advance pour un
@@ -917,7 +917,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // Objets à usage unique (en dernier sur les guerriers), puis fin de la partie.
             .. Result.SaveSteps.Where(s => s.Name is SaveStepName.SingleUse or SaveStepName.EndGame),
             Recruitment.SaveSteps.Single(s => s.Name == SaveStepName.ArchiveWarband),
-            new(SaveStepName.History, c => _warbandService.AddHistoryEntryAsync(warband.Id, Core.Rules.HistoryText.Join(c.Sentences))),
+            .. Recap.SaveSteps,
         ];
         await new EndOfGameSave(steps).ApplyAsync(context);
     }

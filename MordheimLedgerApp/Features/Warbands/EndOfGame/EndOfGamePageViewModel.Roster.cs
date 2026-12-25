@@ -28,9 +28,6 @@ public partial class EndOfGamePageViewModel
     private bool IsDeadThisBattle(Warrior warrior) =>
         WarriorRows.FirstOrDefault(r => ReferenceEquals(r.Warrior, warrior))?.IsDead == true;
 
-    /// <summary>Guerriers engagés dans cette bataille et toujours en vie après les Blessures.</summary>
-    private IEnumerable<WarriorOutcomeRow> LivingWarriorRows => WarriorRows.Where(r => !r.IsDead);
-
     /// <summary>Le chef de bande s'il a survécu à cette bataille (engagé ou non) - null s'il vient d'y
     /// mourir : aucun bonus de chef (XP de Traînard/Prisonniers sacrifié, test de Bâtiment Éventré, duel
     /// d'Une Poignée d'Or) ne doit plus lui revenir.</summary>

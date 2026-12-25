@@ -1,4 +1,6 @@
 ﻿using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recap;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
@@ -33,7 +35,16 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// jamais figé. RemoveByKey reste tolérant par sécurité.</summary>
 public partial class EndOfGamePageViewModel
 {
-    /// <summary>Nouvelle session sur cet instantané, et nouveaux groupes Résultat, Blessures, Exploration, Mercenaires, Commerce et Recrutement dessus, avec les
+    private RecapStepsViewModel _recap = null!;
+
+    /// <summary>Groupe Récapitulatif, lu par la vue Récap ; notifié : réaffecté à chaque nouvelle session (StartSession).</summary>
+    public RecapStepsViewModel Recap
+    {
+        get => _recap;
+        private set => SetProperty(ref _recap, value);
+    }
+
+    /// <summary>Nouvelle session sur cet instantané, et nouveaux groupes Résultat, Blessures, Exploration, Mercenaires, Commerce, Recrutement et Récap dessus, avec les
     /// décisions de la page et des groupes comme contributeurs du brouillon, dans l'ordre du livre (ceux du groupe Blessures,
     /// qui portent sur ses lignes de guerriers, sont enregistrés au chargement). Trésorerie : scénario, Blessures et captifs
     /// au stade AfterInjuries, gains et dépenses jusqu'à l'Exploration à AfterExploration, Mercenaires à BeforeSales, recrutement
@@ -67,6 +78,9 @@ public partial class EndOfGamePageViewModel
         Trading = CreateTrading(session);
         if (Recruitment is not null) Recruitment.PropertyChanged -= OnRecruitmentPropertyChanged;
         Recruitment = CreateRecruitment(session);
+        // En dernier : il relit les décisions de tous les autres groupes et ne contribue pas au brouillon.
+        Recap = new RecapStepsViewModel(session, Loc, _dialogs, _warbandService,
+            new RecapGroups(Result, Injuries, Advances, Exploration, Trading, Mercenaries, Recruitment));
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(EndOfGameSession.Draft)) NotifyTreasuryChanged();

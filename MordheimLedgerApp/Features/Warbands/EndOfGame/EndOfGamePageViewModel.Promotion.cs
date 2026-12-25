@@ -18,9 +18,6 @@ public partial class EndOfGamePageViewModel
     /// <summary>WarriorRows + lignes des Héros promus : tout ce qui peut porter un jet de Progression.</summary>
     private IEnumerable<WarriorOutcomeRow> AllOutcomeRows => Advances.AllOutcomeRows;
 
-    /// <summary>Lignes du récapitulatif : chaque guerrier, puis chaque Héros promu (ce que l'Exploration lui apporte).</summary>
-    public List<WarriorOutcomeRow> RecapWarriorRows => AllOutcomeRows.ToList();
-
     /// <summary>Promotions dont le Héros est déjà constitué (nom et deux listes choisis).</summary>
     private IEnumerable<(AdvanceRollEntry Entry, Warrior Hero)> PromotedHeroes => Advances.PromotedHeroes;
 

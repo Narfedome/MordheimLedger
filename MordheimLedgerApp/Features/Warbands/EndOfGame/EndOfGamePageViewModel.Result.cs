@@ -11,8 +11,8 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Groupe Résultat (vainqueur, récompenses du scénario, objets à usage unique) : sa logique vit dans
 /// <see cref="ResultStepsViewModel"/> (Presentation). La page le construit sur sa session, lui fournit les guerriers
-/// (<see cref="IResultRoster"/>, provisoire) et relaie ses notifications. Les vues d'étape lisent <see cref="Result"/> ;
-/// seule la fiche d'un objet du scénario (dialog de l'appli) et la vue Récap lisent encore la page.</summary>
+/// (<see cref="IResultRoster"/>, provisoire). Les vues d'étape lisent <see cref="Result"/> ; seule la fiche d'un objet du
+/// scénario (dialog de l'appli) passe encore par la page.</summary>
 public partial class EndOfGamePageViewModel : IResultRoster
 {
     private ResultStepsViewModel _result = null!;
@@ -37,8 +37,8 @@ public partial class EndOfGamePageViewModel : IResultRoster
         private set => SetProperty(ref _result, value);
     }
 
-    /// <summary>Nouveau groupe Résultat sur la session courante ; ses notifications sont relayées telles quelles (mêmes
-    /// noms que les propriétés lues par la vue Récap, ci-dessous). Le résultat par défaut est posé par son constructeur,
+    /// <summary>Nouveau groupe Résultat sur la session courante ; les pierres du scénario font relire la vente de
+    /// l'Exploration. Le résultat par défaut est posé par son constructeur,
     /// avant la première liaison de la vue Résultat.</summary>
     private ResultStepsViewModel CreateResult(EndOfGameSession session, IConnectedGame connected)
     {
@@ -49,7 +49,6 @@ public partial class EndOfGamePageViewModel : IResultRoster
 
     private void OnResultPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        OnPropertyChanged(e.PropertyName);
         if (e.PropertyName == nameof(ResultStepsViewModel.ScenarioWyrdstoneText)) Exploration.RefreshWyrdstoneSale();
     }
 
@@ -66,12 +65,4 @@ public partial class EndOfGamePageViewModel : IResultRoster
 
     [RelayCommand]
     private Task ShowScenarioItemDetail(EquipmentPick pick) => _detailDialogs.ShowEquipmentDetailDialogAsync(pick.Item, pick.MaterialRule);
-
-    // --- Lus par la vue Récap (groupe Récap pas encore extrait) -------------------------------------------------------
-
-    public string SelectedResult => Result.SelectedResult;
-
-    public bool HasScenarioRewardsRecap => Result.HasScenarioRewardsRecap;
-
-    public IEnumerable<string> ScenarioRewardsRecapLines => Result.ScenarioRewardsRecapLines;
 }

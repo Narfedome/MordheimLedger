@@ -6,8 +6,10 @@
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RecapStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:RecapStepsViewModel"
+             BindingContext="{Binding Recap, x:DataType=local:EndOfGamePageViewModel}">
             <!-- Étape : Récapitulatif (pas une étape du livre - relecture avant d'enregistrer) -->
             <VerticalStackLayout Spacing="8">
                 <Label Text="{loc:Loc EndOfGameRecapHeading}" FontAttributes="Bold"/>
@@ -18,7 +20,7 @@
                                 <FormattedString>
                                     <Span Text="{loc:Loc EndOfGameResultPh}"/>
                                     <Span Text=" : "/>
-                                    <Span Text="{Binding SelectedResult}"/>
+                                    <Span Text="{Binding Result.SelectedResult}"/>
                                 </FormattedString>
                             </Label.FormattedText>
                         </Label>
@@ -35,7 +37,7 @@
                         </Label>
                         <Label Text="{Binding ProjectedWarbandRatingDisplay}" FontAttributes="Bold"/>
                         <Label Text="{Binding Injuries.SummaryCapturedEnemiesText}" IsVisible="{Binding Injuries.HasCapturedEnemies}"/>
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecapWarriorRows}" Spacing="4">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding WarriorRows}" Spacing="4">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="warriors:WarriorOutcomeRow">
                                     <Label Text="{Binding SummaryText}" FontSize="13"/>
@@ -45,10 +47,8 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Sections ajoutées le 2026-09-22 (retour utilisateur - "un récap de toutes les étapes
-                     qu'on a fait") : chacune réutilise telle quelle une donnée déjà exposée par l'étape
-                     correspondante, voir EndOfGamePageViewModel.Recap.cs. Réallouer l'équipement reste
-                     hors de ce récap (aucune trace de ses déplacements gardée pour l'instant). -->
+                <!-- Une section par étape, qui relit ses décisions (RecapStepsViewModel). Réallouer l'équipement n'y figure
+                     pas. -->
                 <Border Style="{StaticResource SectionCardBorderStyle}" IsVisible="{Binding HasExplorationLootRecap}">
                     <VerticalStackLayout Spacing="2">
                         <Label Text="{loc:Loc EndOfGameRecapExplorationLootHeading}" FontSize="12" FontAttributes="Bold" TextColor="{DynamicResource AppTextMuted}"/>
@@ -159,10 +159,10 @@
                 </Border>
 
                 <!-- Or/pierres magiques/objets du scénario - l'XP figure déjà sur la ligne de chaque guerrier. -->
-                <Border Style="{StaticResource SectionCardBorderStyle}" IsVisible="{Binding HasScenarioRewardsRecap}">
+                <Border Style="{StaticResource SectionCardBorderStyle}" IsVisible="{Binding Result.HasScenarioRewardsRecap}">
                     <VerticalStackLayout Spacing="2">
                         <Label Text="{loc:Loc EndOfGameScenarioRewardsHeading}" FontSize="12" FontAttributes="Bold" TextColor="{DynamicResource AppTextMuted}"/>
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ScenarioRewardsRecapLines}" Spacing="2">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Result.ScenarioRewardsRecapLines}" Spacing="2">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
                                     <Label Text="{Binding .}" FontSize="13"/>

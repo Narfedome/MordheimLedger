@@ -21,6 +21,9 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
     /// <summary>Chef de la bande (règle Chef).</summary>
     public bool IsLeader { get; init; }
 
+    /// <summary>Ce que la valeur de bande lit du guerrier.</summary>
+    public required WarriorRatingTraits RatingTraits { get; init; }
+
     public static WarriorDraft From(Warrior warrior) => new(warrior.Id, warrior.Status, warrior.Experience, warrior.HeadCount,
         warrior.Injuries.Select(i => i.Item.Id).ToList(),
         warrior.Skills.Select(s => s.Item.Id).ToList(),
@@ -33,6 +36,7 @@ public sealed record WarriorDraft(int WarriorId, WarriorStatus Status, int Exper
             .GroupBy(s => s.Item.Id).ToDictionary(g => g.Key, g => g.Sum(s => s.DifficultyReduction)),
         CreationKey = (warrior.WarriorArchetypeId, warrior.Name),
         IsLeader = warrior.IsLeader,
+        RatingTraits = WarriorRatingTraits.Of(warrior),
     };
 
     /// <summary>Un sort appris, comme SpellLearningService l'écrit : déjà connu, il ne s'ajoute pas, sa difficulté baisse de 1,

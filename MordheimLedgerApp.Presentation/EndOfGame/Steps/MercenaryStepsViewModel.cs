@@ -97,6 +97,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
         {
             _settling = false;
         }
+        if (!IsTreasuryBlocked) ClearInsufficientFunds();
         OnPropertyChanged(nameof(WantsDuel));
         OnPropertyChanged(nameof(DuelEntries));
         OnPropertyChanged(nameof(LostAnyDuel));
@@ -284,9 +285,15 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
     {
         if (e.PropertyName != nameof(HiredSwordUpkeepEntry.SelectedChoiceLabel)) return;
         // Une solde de moins peut suffire à payer le reste : le manque d'or se revérifie au prochain Suivant.
+        ClearInsufficientFunds();
+        DecisionsChanged();
+    }
+
+    /// <summary>Sous une solde payée, le seul message possible est le manque d'or.</summary>
+    private void ClearInsufficientFunds()
+    {
         foreach (var entry in PaidHiredSwordUpkeepEntries) entry.ChoiceError = null;
         NewHiredSwordAffordError = null;
-        DecisionsChanged();
     }
 
     private bool ValidateHiredSwordsStep()

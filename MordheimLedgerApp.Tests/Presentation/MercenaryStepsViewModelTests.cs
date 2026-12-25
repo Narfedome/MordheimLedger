@@ -645,6 +645,36 @@ public class MercenaryStepsViewModelTests
         Assert.True(vm.CanGoNext(StepKind.HiredSwords));
     }
 
+    /// <summary>Une solde au-dessus des moyens, seule ou avec l'engagement d'un Ogre : le joueur revient vendre du matériel, le message part dès
+    /// que l'or suffit, pas avant.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HiredSwords_InsufficientFunds_ClearedOnceEquipmentIsSold(bool hiresAnOgre)
+    {
+        _hiredSwords.Add(new HiredSword { Id = 4, Name = "Ranger", HireCost = 40, Upkeep = 15 });
+        _engaged.Add(new Warrior { Id = 22, Name = "Lorn", HiredSwordId = 4, IsHero = true });
+        var vm = Open(treasury: 10);
+        var lorn = vm.HiredSwordUpkeepEntries.Single();
+        lorn.SelectedChoiceLabel = lorn.ChoiceLabels[1];
+        if (hiresAnOgre)
+        {
+            vm.SelectedNewHiredSwordOption = vm.AvailableHiredSwordRecruitOptions[1];
+            vm.NewHiredSwordName = "Brok";
+        }
+        var sold = 4;
+        _session.Register(new DelegateDraftContributor(DraftStage.AfterSales, draft => draft.TreasuryInput = draft.TreasuryInput with { SalesIncome = sold }));
+        Assert.False(vm.CanGoNext(StepKind.HiredSwords));
+
+        vm.RefreshTreasury();
+        Assert.Equal(AppText.Instance["WarbandsInsufficientFundsMessage"], hiresAnOgre ? vm.NewHiredSwordAffordError : lorn.ChoiceError);
+
+        sold = 500;
+        _session.NotifyDecisionsChanged();
+        vm.RefreshTreasury();
+        Assert.Equal((null, null), (lorn.ChoiceError, vm.NewHiredSwordAffordError));
+    }
+
     [Fact]
     public void Final_RefusedUpkeepsAndDepartingWanderers_LeaveWithoutTheirEquipment()
     {

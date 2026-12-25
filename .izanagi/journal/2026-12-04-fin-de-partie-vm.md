@@ -342,3 +342,8 @@ Tâche 23b : terminée (commits 7b9242c..b0dd93c, 2 constats notés)
 Tâche 23c : mineur : Nit, des commentaires renvoient à la mauvaise classe (InjuryChipGroup.cs:9 et SeriousInjuryTable.cs:74 → WarriorRow ; ExplorationResult.cs:72 et WarriorOutcomeRow.cs:115 → ExplorationStepsViewModel).
 Tâche 23c : l'Historique attendu a été relevé sur 64c67a4, phrases identiques mot pour mot.
 Tâche 23c : terminée (commits 410e3fa..7a9a73c, 2 constats notés)
+Tranche 11, tour 1 : Sécurité 0 Important, 1 Nit (borne d'une valeur importée absente du brouillon) ; Standards 1 Important (tests qui figent le nombre d'annonces), 3 Nit (commentaires), 3 Jugement ; Spec 1 Important (case du plan cochée par le coordinateur avant l'E2E et la partie connectée : décochée, les deux essais sont en cours). Aucun changement visible imprévu.
+Tranche 11 : mineur : Jugements présentés à l'utilisateur dans la PR : `RecapStepsViewModel` réécrit l'exclusion et la somme de `WarbandRatingRules.Total` ; commandes de détail presque identiques (`EndOfGameWizardViewModel.Details.cs`) ; montage des groupes recopié dans trois fichiers de tests.
+Tranche 11 : mineur : Préexistant laissé : D66 lancé en ligne dans `InjuryStepsViewModel.Effects.cs:31` alors que `SeriousInjuryTable.RollDice()` existe.
+Tranche 11, tour 1 : Important et Nits corrigés (c205d42, 22aeb04, a03f2c1), check.sh vert (1728 et 450), XamlC sans erreur.
+Tranche 11, tour 2 : 0 constat sur les trois axes, revue convergée. Reste l'E2E et la partie connectée.

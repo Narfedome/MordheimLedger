@@ -198,6 +198,11 @@ Décision de l'utilisateur, après la tranche 11 :
    les Francs-Tireurs (https://mordheimer.net/docs/campaigns/hired-swords) ni les Dramatis Personae ; un Indisponible compte, un
    mort de la partie libère sa place. Au-delà, une promotion est refusée, un recrutement seulement averti (message ambre qui cite
    l'auteur) ; des promotions qui dépassent la limite par un retour en arrière sont averties de même.
+22. 2026-12-25 — Quatre changements visibles faits pendant les tranches sont gardés (accord de l'utilisateur sur les trois premiers) :
+   un chef renvoyé ouvre « Nouveau chef » dans la même Fin de partie, et le message « reprend la tête » suit tout chef recruté quand
+   un autre la tient ; l'équipement des Francs-Tireurs et des Dramatis Personae ne se vend pas et ils ne portent aucun achat ; la
+   valeur projetée du récapitulatif est celle qui sera enregistrée (solde refusée retirée, duo compté en entier) ; un promu dévoré
+   par la Fosse ne compte plus dans l'effectif du recrutement ni dans le barème de vente de pierre magique.
 
 ### Au choix du constructeur
 

@@ -3,7 +3,6 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
-using MordheimLedgerApp.Presentation.Warbands;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame;
 

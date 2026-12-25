@@ -8,7 +8,6 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
-using MordheimLedgerApp.Features.Warbands.EndOfGame;
 using MordheimLedgerApp.Features.Warbands.Inventory;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.Text;

@@ -160,6 +160,22 @@ public partial class AdvanceRollEntry : ObservableObject
         RecomputeCharacteristicResolution();
     }
 
+    private readonly Func<bool> _isGroupDead = () => false;
+
+    /// <summary>Le groupe qui a fait ce jet a été anéanti : sa promotion est mise de côté (voir PromotionContext).</summary>
+    public bool IsGroupDead => _isGroupDead();
+
+    /// <summary>Lu à chaque question : une blessure se corrige en revenant en arrière.</summary>
+    public Func<bool> GroupDeathSource { init => _isGroupDead = value; }
+
+    /// <summary>Une place libérée ou le groupe revenu peut rendre la promotion possible.</summary>
+    public void RefreshPromotion()
+    {
+        if (_promotion is null) return;
+        if (IsPromotionResult) _promotion.SetPromotion(this, _promotion.CanPromote(this));
+        OnPropertyChanged(nameof(CanPromote));
+    }
+
     /// <summary>Texte descriptif du résultat une fois résolu - purement informatif, voir
     /// HeroAdvanceTable/HenchmanAdvanceTable.</summary>
     [ObservableProperty]
@@ -517,12 +533,7 @@ public partial class AdvanceRollEntry : ObservableObject
         _promotion = promotion;
         _suppressPromotion = suppressPromotion;
         if (promotion is not null)
-            promotion.Changed += () =>
-            {
-                // Une place libérée (autre promotion retirée) peut rendre la sienne possible, et inversement.
-                if (IsPromotionResult) promotion.SetPromotion(this, promotion.CanPromote(this));
-                OnPropertyChanged(nameof(CanPromote));
-            };
+            promotion.Changed += RefreshPromotion;
         SelectedSkills.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(SelectedSkillsText));

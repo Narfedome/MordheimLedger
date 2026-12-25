@@ -283,7 +283,7 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
     }
 
     /// <summary>Le promu n'existe pas encore en base : id provisoire négatif, d'après l'ordre des promotions.</summary>
-    private int PromotedDraftId(AdvanceRollEntry promotion) => -(_catalog.Promotion.Promotions.ToList().IndexOf(promotion) + 1);
+    private int PromotedDraftId(AdvanceRollEntry promotion) => -_catalog.Promotion.RankOf(promotion);
 
     /// <summary>Progressions gagnées par l'XP d'Exploration ; pour un promu, l'XP que l'Exploration lui donne et les paliers
     /// qu'elle lui fait franchir (écrits avec sa promotion).</summary>

@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.Text;
 
@@ -13,4 +14,18 @@ public static class HeroLimitNotice
         recruitsAHero && PromotionRules.ExceedsHeroLimit(heroCount)
             ? string.Format(loc["RecruitHeroLimitFormat"], heroCount, PromotionRules.MaxHeroes)
             : string.Empty;
+
+    /// <summary>À la création d'une bande, ou rouverte pour édition : ses promus sont alors rangés sous leur type d'Homme de
+    /// main.</summary>
+    public static string ForRecruits(ILocalizer loc, IEnumerable<WarriorRecruitRow> rows)
+    {
+        var heroes = rows.SelectMany(r => r.NameSlots).Where(TakesAHeroPlace).ToList();
+        return TextFor(loc, heroes.Any(h => h.ExistingWarrior is null), heroes.Count);
+    }
+
+    private static bool TakesAHeroPlace(WarriorNameSlot slot)
+    {
+        var warrior = slot.ExistingWarrior ?? slot.Row.Archetype.ToWarrior(slot.Name);
+        return PromotionRules.CountsTowardHeroLimit(PromotionRules.IsWarbandHero(warrior), warrior.Status);
+    }
 }

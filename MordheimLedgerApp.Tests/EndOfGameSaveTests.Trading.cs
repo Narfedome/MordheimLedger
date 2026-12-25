@@ -393,7 +393,7 @@ public partial class EndOfGameSaveTests
         var equipment = await fixture.Library.GetEquipmentItemsAsync(Language);
         var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
         var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
-        var promotion = new PromotionContext(() => warriors.Count(w => w.IsHero), [SkillCategory.Combat, SkillCategory.Shooting]);
+        var promotion = new PromotionContext(() => HeroPlaces(warriors), [SkillCategory.Combat, SkillCategory.Shooting]);
         // Comme la page : un guerrier Indisponible ne joue pas la bataille, il n'a pas de ligne.
         var engaged = warriors.Where(w => w.Status == WarriorStatus.Active).ToList();
         var rows = engaged.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, promotion: promotion,

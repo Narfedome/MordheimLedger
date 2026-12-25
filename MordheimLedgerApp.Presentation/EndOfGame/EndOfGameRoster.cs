@@ -37,7 +37,7 @@ public sealed class EndOfGameRoster(ILocalizer loc, EndOfGameSession session, En
         var engaged = _warriors.Where(w => w.Warrior.Status == WarriorStatus.Active).ToList();
         Promotion = new PromotionContext(() => session.Draft(DraftStage.AfterInjuries).Warriors.Count(w => w.CountsTowardHeroLimit),
             _warriorArchetypes.Where(a => a.IsHero).SelectMany(a => a.AllowedSkillCategories));
-        session.PropertyChanged += (_, _) => Promotion.RefreshHeroCount();
+        session.PropertyChanged += (_, _) => Promotion.RefreshHeroPlaces();
         WarriorRows = engaged.Select(w => new WarriorOutcomeRow(loc, w.Warrior, w.RoleName, w.Warrior.GainsExperience, w.MagicSchools, Promotion,
             data.Injuries.Injuries, data.PitFighterProfile, data.PitFighterEquipment, w.SpecialRules)).ToList();
     }

@@ -349,3 +349,7 @@ Tranche 11, tour 1 : Important et Nits corrigés (c205d42, 22aeb04, a03f2c1), ch
 Tranche 11, tour 2 : 0 constat sur les trois axes, revue convergée. Reste l'E2E et la partie connectée.
 Tranche 11 : E2E Android, 9 réussis, 1 ignoré, 0 échec (lancés sur 7a9a73c, avant les corrections du tour 1).
 Tranche 11 : essai à la main sur c6d4b9d (émulateur). Partie connectée avec un hôte simulé sur le PC : valeur adverse pré-remplie, résultat reçu, captif déclaré, Suivant bloqué, rançon payée des deux côtés, partie terminée chez l'hôte ; 310 CO et valeur 68, comme au récapitulatif. Retour Android demande confirmation. Solde de Franc-Tireur sans or refusée. Quatre Fins de partie en tout, rappel « Soutenir le projet » à la troisième hors mode E2E. Aucun plantage.
+Correction : l'utilisateur ne veut pas de blocage au-delà de 6 Héros au recrutement, seulement un avertissement qui cite l'auteur du jeu.
+Correctif limite-heros : niveau normal, 2 tours de revue (tour 1 : 2 Important traités, promotion d'un groupe anéanti et avertissement de création sans test ; tour 2 : 0 Important), commits 44d80b5..fa2a1bd.
+Limite-heros : mineur : le bloc XAML ambre (icône + texte) est répété dans deux écrans de plus, motif déjà présent partout ; laissé.
+Limite-heros : à trancher par l'utilisateur : groupe promu, anéanti, puis rétabli après une autre promotion = 7 Héros par promotions, sans message.

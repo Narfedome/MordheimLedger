@@ -271,6 +271,53 @@ public partial class EndOfGameSaveTests
         }, 64);
     }
 
+    /// <summary>Otto, promu des Guerriers à l'étape Expérience, tombe malade au Puits (double 1) : absent la prochaine partie, il compte
+    /// toujours. Dévoré par la Fosse (six 1), il ne compte plus : 5 + 2 XP de moins.</summary>
+    [Theory]
+    [InlineData(false, 67, WarriorStatus.Sick)]
+    [InlineData(true, 60, WarriorStatus.Dead)]
+    public async Task Rating_PromotedHeroLostInExploration_EqualsSaved(bool isDevoured, int rating, WarriorStatus status)
+    {
+        var warband = await CreateSampleInGameAsync(Language);
+        var skill = (await fixture.Library.GetSkillsAsync(Language)).First(s => s.Category == SkillCategory.Combat);
+
+        var game = await AssertWizardRatingSavedAsync(warband, new Decisions
+        {
+            {
+                StepKind.Experience, async w =>
+                {
+                    GainExperience(w);
+                    await PromoteAsync(w.WarriorRows, w.Advances, _wizardDialogs, "Warriors", "Otto", skill);
+                }
+            },
+            {
+                StepKind.ExplorationRoll, w =>
+                {
+                    while (isDevoured && w.Exploration.ExplorationDice.Count < 6) w.Exploration.IncrementExplorationDiceCommand.Execute(null);
+                    RollExploration(w, w.Exploration.ExplorationDice.Select((_, i) => isDevoured || i < 2 ? "1" : $"{i}").ToArray());
+                }
+            },
+            {
+                StepKind.ExplorationResult, w =>
+                {
+                    if (isDevoured)
+                    {
+                        w.Exploration.SelectedSentHeroOption = w.Exploration.SentHeroOptions.Single(o => o.DisplayName == "Otto");
+                        w.Exploration.ExplorationSubRoll = "1";
+                    }
+                    else
+                    {
+                        w.Exploration.SelectedStatTestHeroOption = w.Exploration.StatTestHeroOptions.Single(o => o.DisplayName == "Otto");
+                        w.Exploration.StatTestRoll = "6";
+                    }
+                }
+            },
+        }, rating);
+
+        Assert.Equal(status, game.FinalDraft.Warriors.Single(w => w.CreationKey.Name == "Otto").Status);
+        Assert.Equal(status, (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.Name == "Otto").Status);
+    }
+
     /// <summary>Les phrases de toutes les étapes forment une seule entrée d'Historique, chacune ponctuée.</summary>
     [Fact]
     public Task History_OneEntryWithEverySentence() => InEnglishAsync(async () =>

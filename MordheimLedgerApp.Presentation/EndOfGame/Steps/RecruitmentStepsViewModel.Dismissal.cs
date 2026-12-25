@@ -41,8 +41,8 @@ public sealed partial class RecruitmentStepsViewModel
     });
 
     /// <summary>Un renvoi libère une place et enrichit la réserve ; un groupe mort ou renvoyé en entier n'est plus à renforcer. Relu de
-    /// même quand le guerrier revient.</summary>
-    private void OnDeparturesChanged()
+    /// même quand le guerrier revient. Appelée aussi par l'assistant pour un Héros promu, qui n'a pas de ligne ici.</summary>
+    public void RefreshDepartures()
     {
         OnPropertyChanged(nameof(RecoveredDismissedEquipmentChips));
         RefreshEligibility();

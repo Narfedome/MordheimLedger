@@ -25,6 +25,7 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
     private IAdvanceRoster? _roster;
     private readonly IDraftContributor _afterExperience;
     private readonly IDraftContributor _afterExploration;
+    private readonly IDraftContributor _final;
     private readonly AdvanceWriter _writer;
 
     public AdvanceStepsViewModel(EndOfGameSession session, ILocalizer loc, IEndOfGameDialogs dialogs, IAdvancementService advancement,
@@ -34,6 +35,7 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
         _writer = new AdvanceWriter(advancement, warbands, loc);
         _afterExperience = new DelegateDraftContributor(DraftStage.AfterExperience, draft => ContributeAdvances(draft, r => r.AdvanceRolls));
         _afterExploration = new DelegateDraftContributor(DraftStage.AfterExploration, ContributeExplorationAdvances);
+        _final = new DelegateDraftContributor(DraftStage.Final, ContributePromotedHeroLosses);
     }
 
     public void Load(Warband warband, IReadOnlyList<WarriorOutcomeRow> rows, AdvanceCatalog catalog, IAdvanceRoster roster)
@@ -247,9 +249,10 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
 
     // --- Brouillon --------------------------------------------------------------------------------------------------
 
-    /// <summary>Progressions de la bataille au stade AfterExperience, celles de l'Exploration au stade AfterExploration. À
+    /// <summary>Progressions de la bataille au stade AfterExperience, celles de l'Exploration au stade AfterExploration, un
+    /// promu perdu à l'Exploration au stade Final, comme les autres guerriers. À
     /// enregistrer après les lignes des guerriers : un promu part de l'XP de son groupe après la bataille.</summary>
-    public override IEnumerable<IDraftContributor> Contributors => [_afterExperience, _afterExploration];
+    public override IEnumerable<IDraftContributor> Contributors => [_afterExperience, _afterExploration, _final];
 
     /// <summary>Comme l'écriture (AdvanceWriter) : un guerrier mort ne progresse pas, un jet sans résultat est ignoré, une
     /// promotion constituée ajoute le promu et retire une figure de son groupe, qui fait le jet du reste du groupe.</summary>
@@ -309,6 +312,20 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
                     w = AdvanceDraftProjection.Apply(w, advance);
                 return w;
             });
+        }
+    }
+
+    /// <summary>Promu dévoré par la Fosse ou malade du Puits, comme PostBattleSequenceService.ApplySicknessAsync : il n'a pas d'Id en
+    /// base, les contributions des guerriers engagés ne l'atteignent pas. Son XP reste, écrite avec sa promotion.</summary>
+    private void ContributePromotedHeroLosses(WarbandDraft draft)
+    {
+        foreach (var (entry, hero) in PromotedHeroes)
+        {
+            if (PromotedHeroRowFor(entry, hero) is not { } row) continue;
+            if (row.IsKilledByExploration)
+                draft.UpdateWarrior(PromotedDraftId(entry), w => w with { Status = WarriorStatus.Dead });
+            else if (row.IsSickenedByExploration)
+                draft.UpdateWarrior(PromotedDraftId(entry), w => w with { Status = WarriorStatus.Sick });
         }
     }
 

@@ -147,4 +147,94 @@ public partial class EndOfGameWizardViewModelTests
 
         Assert.Equal(("Karl, Otto", null), (choices.Value, sent.Value));
     }
+
+    /// <summary>Joue jusqu'au résultat d'Exploration avec Hans, promu des Gardes à la Progression, et un double 3.</summary>
+    private async Task<EndOfGameWizardViewModel> PlayToExplorationWithHansAsync()
+    {
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.ExplorationResult, new Decisions
+        {
+            [StepKind.Experience] = w => RowOf(w, _guards).ExperienceGainedText = "3",
+            [StepKind.Advance] = w =>
+            {
+                var promotion = w.CurrentAdvanceRolls!.Single();
+                promotion.ManualRoll = "10";
+                promotion.PromotedWarriorName = "Hans";
+                promotion.SelectedPromotionCategoryLabel1 = promotion.SkillCategoryOptions[0];
+                promotion.SelectedPromotionCategoryLabel2 = promotion.SkillCategoryOptions[1];
+                ChooseWeaponSkill(promotion.NestedHeroRoll!);
+                promotion.NestedHenchmanRoll!.ManualRoll = "2";
+            },
+            [StepKind.ExplorationRoll] = w =>
+            {
+                foreach (var (die, roll) in w.Exploration.ExplorationDice.Zip(["3", "3", "1", "2"])) die.ManualRoll = roll;
+            },
+        });
+        return wizard;
+    }
+
+    private static WarriorStatus HansInTheFinalDraft(EndOfGameWizardViewModel wizard) =>
+        wizard.FinalDraft.Warriors.Single(w => w.CreationKey.Name == "Hans").Status;
+
+    /// <summary>Hans dévoré par la Fosse sort de la bande : effectif, barème de la vente et effectif du recrutement (4 figurines, puis 3).
+    /// Le jet changé, il revient.</summary>
+    [Fact]
+    public async Task PromotedHeroDevouredByThePit_LeavesTheWarband_UntilUndone()
+    {
+        DoubleThreeGives(
+            new ExplorationOutcome { SubRollMin = 1, SubRollMax = 1, Kind = ExplorationOutcomeKind.None, CausesDeath = true },
+            new ExplorationOutcome { SubRollMin = 2, SubRollMax = 6, Kind = ExplorationOutcomeKind.None }).RequiresSentHero = true;
+        _guards.HeadCount = 2;
+        var wizard = await PlayToExplorationWithHansAsync();
+        var headCount = new Displayed<string>(wizard.Recruitment, nameof(wizard.Recruitment.RecruitmentRosterCountDisplay),
+            () => wizard.Recruitment.RecruitmentRosterCountDisplay);
+        Assert.Equal("4/15", headCount.Value);
+
+        wizard.Exploration.SelectedSentHeroOption = wizard.Exploration.SentHeroOptions.Single(o => o.DisplayName == "Hans");
+        wizard.Exploration.ExplorationSubRoll = "1";
+        Assert.Equal((WarriorStatus.Dead, "3/15"), (HansInTheFinalDraft(wizard), headCount.Value));
+        await wizard.NextCommand.ExecuteAsync(null);
+        wizard.Exploration.IncrementShardsToSellCommand.Execute(null);
+        Assert.Equal((StepKind.WyrdstoneSale, 45), (wizard.CurrentStepKind, wizard.Exploration.WyrdstoneSaleValue));
+
+        await wizard.BackCommand.ExecuteAsync(null);
+        wizard.Exploration.ExplorationSubRoll = "2";
+        Assert.Equal((WarriorStatus.Active, "4/15", 40), (HansInTheFinalDraft(wizard), headCount.Value, wizard.Exploration.WyrdstoneSaleValue));
+    }
+
+    /// <summary>Hans dévoré, puis sa promotion annulée : le Garde n'a jamais quitté son groupe, personne ne manque.</summary>
+    [Fact]
+    public async Task PromotedHeroDevouredThenUnpromoted_NobodyMissing()
+    {
+        DoubleThreeGives(new ExplorationOutcome { SubRollMin = 1, SubRollMax = 6, Kind = ExplorationOutcomeKind.None, CausesDeath = true }).RequiresSentHero = true;
+        var wizard = await PlayToExplorationWithHansAsync();
+        var headCount = new Displayed<string>(wizard.Recruitment, nameof(wizard.Recruitment.RecruitmentRosterCountDisplay),
+            () => wizard.Recruitment.RecruitmentRosterCountDisplay);
+        wizard.Exploration.SelectedSentHeroOption = wizard.Exploration.SentHeroOptions.Single(o => o.DisplayName == "Hans");
+        wizard.Exploration.ExplorationSubRoll = "1";
+        Assert.Equal("4/15", headCount.Value);
+
+        await wizard.BackCommand.ExecuteAsync(null);
+        await wizard.BackCommand.ExecuteAsync(null);
+        wizard.CurrentAdvanceRolls!.Single().ManualRoll = "2";
+        await wizard.NextCommand.ExecuteAsync(null);
+
+        Assert.Equal("5/15", headCount.Value);
+    }
+
+    /// <summary>Hans rate le test du Puits : Indisponible au brouillon final, et plus si le jet change.</summary>
+    [Fact]
+    public async Task PromotedHeroSickenedByTheWell_Unavailable_UntilUndone()
+    {
+        DoubleThreeGives(new ExplorationOutcome { StatTestPass = false, Kind = ExplorationOutcomeKind.None, CausesSickness = true }).StatTestField = ExplorationStatField.Toughness;
+        _guards.Toughness = 3;
+        var wizard = await PlayToExplorationWithHansAsync();
+
+        wizard.Exploration.SelectedStatTestHeroOption = wizard.Exploration.StatTestHeroOptions.Single(o => o.DisplayName == "Hans");
+        wizard.Exploration.StatTestRoll = "6";
+        Assert.Equal(WarriorStatus.Sick, HansInTheFinalDraft(wizard));
+
+        wizard.Exploration.StatTestRoll = "1";
+        Assert.Equal(WarriorStatus.Active, HansInTheFinalDraft(wizard));
+    }
 }

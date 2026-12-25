@@ -63,7 +63,7 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
     private void OnWarriorChanged(object? sender, PropertyChangedEventArgs e)
     {
         // Annoncé à chaque renvoi (DismissCount), à chaque mort et à chaque promotion.
-        if (e.PropertyName == nameof(WarriorOutcomeRow.EffectiveDismissCount)) OnDeparturesChanged();
+        if (e.PropertyName == nameof(WarriorOutcomeRow.EffectiveDismissCount)) RefreshDepartures();
     }
 
     private Warband Warband => _warband ?? throw new InvalidOperationException("RecruitmentStepsViewModel.Load n'a pas été appelé.");
@@ -111,11 +111,12 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
         + _roster.JoinedHeadCount;
 
     /// <summary>Figurines déjà dans la bande, malades comprises, sans les morts de la bataille ni les renvoyés. Un promu de la
-    /// partie, qui n'a pas encore son guerrier, est compté avec son groupe. Francs-Tireurs et
+    /// partie, qui n'a pas encore son guerrier, est compté avec son groupe, sauf dévoré par la Fosse. Francs-Tireurs et
     /// Dramatis Personae ne comptent pas dans les maximums du livre.</summary>
     private int RosterHeadCount(Func<Warrior, bool> filter) => _roster.ActiveWarriors
         .Where(w => !w.IsHiredSword && !w.IsDramatisPersona && filter(w))
-        .Sum(w => _rows.FirstOrDefault(r => ReferenceEquals(r.Warrior, w)) is { } row ? row.SurvivingHeadCount - row.EffectiveDismissCount : w.HeadCount);
+        .Sum(w => _rows.FirstOrDefault(r => ReferenceEquals(r.Warrior, w)) is { } row ? row.SurvivingHeadCount - row.EffectiveDismissCount : w.HeadCount)
+        - _roster.PromotedHeroRows.Count(r => r.IsDead && filter(r.Warrior));
 
     /// <summary>Effectif de ce type dans la bande avant les recrues, comparé à MaxCount.</summary>
     private int ExistingCountForArchetype(int warriorArchetypeId) =>

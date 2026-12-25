@@ -154,9 +154,16 @@ public sealed partial class EndOfGameWizardViewModel
             if (e.PropertyName == nameof(RecruitmentStepsViewModel.RecruitedHenchmanRows)) Trading.RefreshReallocation();
         };
         // Un Héros promu fait sa recherche d'objet rare, comme les autres Héros.
-        Advances.PromotedHeroRowAdded += row => Trading.AddSearch(row);
+        Advances.PromotedHeroRowAdded += row =>
+        {
+            Trading.AddSearch(row);
+            row.PropertyChanged += OnPromotedHeroChanged;
+        };
         Advances.PromotedHeroRowRemoved += row =>
         {
+            row.PropertyChanged -= OnPromotedHeroChanged;
+            // Dévoré puis jamais promu : sa figurine est de retour dans le groupe.
+            if (row.IsDead) Recruitment.RefreshDepartures();
             Trading.RemoveSearch(row);
             // Un choix d'Exploration qui le désignait retombe sur « aucun ».
             Exploration.PromotedHeroesChanged(row);
@@ -216,6 +223,13 @@ public sealed partial class EndOfGameWizardViewModel
         if (e.PropertyName != nameof(WarriorOutcomeRow.IsDead)) return;
         NotifyRosterChanged();
         NotifyTreasuryChanged();
+    }
+
+    /// <summary>Même chose pour un Héros promu, que le Recrutement ne suit pas lui-même.</summary>
+    private void OnPromotedHeroChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(WarriorOutcomeRow.IsDead)) Recruitment.RefreshDepartures();
+        OnWarriorChanged(sender, e);
     }
 
     private void NotifyRosterChanged()

@@ -483,6 +483,12 @@ public partial class EndOfGameRosterTests
         Assert.Equal("Hans", promoted.Name);
         Assert.Equal(-1, roster.PromotedDraftIdOf(promoted));
         Assert.DoesNotContain(promoted, roster.WarriorRows);
+
+        // Dévoré par la Fosse, il ne cherche plus d'objet rare.
+        promoted.IsKilledByExploration = true;
+        Assert.False(roster.HasPromotedHeroes);
+        promoted.IsKilledByExploration = false;
+        Assert.True(roster.HasPromotedHeroes);
     }
 
     // --- Sujets des effets -----------------------------------------------------------------------------------------------

@@ -93,7 +93,8 @@ public sealed class EndOfGameRoster(ILocalizer loc, EndOfGameSession session, En
 
     public int PromotionCount => groups.Advances.PromotionCount;
 
-    public bool HasPromotedHeroes => groups.Advances.PromotedHeroes.Any();
+    public bool HasPromotedHeroes => groups.Advances.PromotedHeroes
+        .Any(p => groups.Advances.PromotedHeroRowFor(p.Entry, p.Hero) is not { IsDead: true });
 
     public IEnumerable<WarriorOutcomeRow> PromotedHeroRows => groups.Advances.PromotedHeroRows;
 

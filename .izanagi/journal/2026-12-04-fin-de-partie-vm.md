@@ -339,3 +339,6 @@ Tâche 23b : tour de correction 1/3 (3 traités, 0 ouvert, commits 6a6908b..b0dd
 Tâche 23b : mineur : Jugement, présenté à l'utilisateur dans la PR : une embauche déjà choisie, puis un retour pour saisir une corruption que l'or ne couvre plus avec elle, arrête le joueur à Achat/Vente sans nommer l'embauche ; il peut vendre ou retirer le montant.
 Tâche 23b : mineur : Nit, le message « pas assez d'or » sous une solde reste affiché après une vente qui la couvre ; corrigé en 23c.
 Tâche 23b : terminée (commits 7b9242c..b0dd93c, 2 constats notés)
+Tâche 23c : mineur : Nit, des commentaires renvoient à la mauvaise classe (InjuryChipGroup.cs:9 et SeriousInjuryTable.cs:74 → WarriorRow ; ExplorationResult.cs:72 et WarriorOutcomeRow.cs:115 → ExplorationStepsViewModel).
+Tâche 23c : l'Historique attendu a été relevé sur 64c67a4, phrases identiques mot pour mot.
+Tâche 23c : terminée (commits 410e3fa..7a9a73c, 2 constats notés)

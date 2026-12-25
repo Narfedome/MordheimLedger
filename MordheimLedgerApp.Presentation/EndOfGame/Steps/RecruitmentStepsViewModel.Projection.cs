@@ -32,11 +32,14 @@ public sealed partial class RecruitmentStepsViewModel
         if (rehiredLeaderId is { } rehired && LivingLeaders(draft) > 1) Lead(draft, rehired, draft.Warriors.Select(w => w.WarriorId).ToList());
     }
 
-    /// <summary>Une mort décidée après les Blessures (Fosse, duel) n'entre dans le brouillon qu'au stade Final : elle se lit sur la
-    /// ligne du guerrier.</summary>
     private int LivingLeaders(WarbandDraft draft) => draft.Warriors.Count(w => w.IsLeader
         && w.Status is not (WarriorStatus.Dead or WarriorStatus.Retired)
-        && !_rows.Any(r => r.Warrior.Id == w.WarriorId && r.IsDead));
+        && !IsDeadOnItsRow(w));
+
+    /// <summary>Une mort décidée après les Blessures (Fosse, duel) n'entre dans le brouillon qu'au stade Final : elle se lit sur la
+    /// ligne du guerrier, engagé ou promu de la partie.</summary>
+    private bool IsDeadOnItsRow(WarriorDraft warrior) => _rows.Any(r => r.IsDead && r.Warrior.Id == warrior.WarriorId)
+        || _roster.PromotedHeroRows.Any(r => r.IsDead && _roster.PromotedDraftIdOf(r) == warrior.WarriorId);
 
     /// <summary>Comme RosterChangeService.DismissAsync : le nombre est ramené à l'effectif du brouillon, dont une promotion a pu retirer
     /// une figurine.</summary>

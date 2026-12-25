@@ -282,6 +282,8 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             OnPropertyChanged(nameof(RosterCountDisplay));
             OnPropertyChanged(nameof(RemainingTreasuryDisplay));
             OnPropertyChanged(nameof(RecruitedRows));
+            OnPropertyChanged(nameof(HeroLimitNoticeText));
+            OnPropertyChanged(nameof(HasHeroLimitNotice));
             OnPropertyChanged(nameof(RecruitedHiredSwordRows));
             OnPropertyChanged(nameof(HasRecruitedHiredSwords));
             // Le nombre d'étapes suit HasRecruitedHiredSwords (voir StepCount) - dernier Franc-Tireur retiré
@@ -308,6 +310,19 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
                 row.CanIncrement = RecruitmentRules.CanRecruit(row.Count, row.Archetype.MaxCount, total,
                     Archetype.MaxWarriors, IsExistingWarband, RemainingTreasury, row.Cost);
         }
+
+        /// <summary>Ambre : cette recrue porte la bande au-delà de 6 Héros. Un emplacement par Héros, promus d'une bande rouverte
+        /// compris (rangés sous leur type d'Homme de main) ; les Francs-Tireurs ont leurs propres lignes.</summary>
+        public string HeroLimitNoticeText
+        {
+            get
+            {
+                var heroes = RecruitRows.SelectMany(r => r.NameSlots).ToList();
+                return HeroLimitNotice.TextFor(Loc, heroes.Any(h => h.ExistingWarrior is null), heroes.Count);
+            }
+        }
+
+        public bool HasHeroLimitNotice => HeroLimitNoticeText.Length > 0;
 
         /// <summary>Onglet Guerriers : effectif minimum de la bande, présence au bon nombre de chaque type
         /// "obligatoire" (MinCount &gt; 0, ex. le meneur unique d'une bande - voir WarriorArchetype.

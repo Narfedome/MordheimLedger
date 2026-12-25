@@ -65,4 +65,19 @@ public sealed partial class RecruitmentStepsViewModel
             : null;
         return RecruitHeroDetailError is null && !IsTreasuryBlocked;
     }
+
+    // --- Limite de 6 Héros ------------------------------------------------------------------------------------------------
+
+    /// <summary>Ambre : la bande dépasse la limite avec ces recrues, morts, renvoyés et promus de la partie pris en compte.</summary>
+    public string HeroLimitNoticeText => HeroLimitNotice.TextFor(Loc, RecruitedHeroes.Count > 0, HeroCount());
+
+    public bool HasHeroLimitNotice => HeroLimitNoticeText.Length > 0;
+
+    private int HeroCount() => Session.Draft(DraftStage.AfterRecruitment).Warriors.Count(w => w.CountsTowardHeroLimit && !IsDeadOnItsRow(w));
+
+    private void RefreshHeroLimit()
+    {
+        OnPropertyChanged(nameof(HeroLimitNoticeText));
+        OnPropertyChanged(nameof(HasHeroLimitNotice));
+    }
 }

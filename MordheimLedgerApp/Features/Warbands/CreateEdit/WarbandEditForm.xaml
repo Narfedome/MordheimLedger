@@ -167,6 +167,12 @@
                         </components:WarriorRecruitListView.Behaviors>
                     </components:WarriorRecruitListView>
                 </Border>
+                <!-- Plus de 6 Héros (FAQ) : avertissement, jamais un blocage. -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasHeroLimitNotice}">
+                    <Label Grid.Column="0" Text="{x:Static icons:SolidFont.TriangleExclamation}" FontFamily="FontSolid" FontSize="12"
+                           TextColor="{DynamicResource AppWarning}" VerticalOptions="Start" Margin="0,2,0,0"/>
+                    <Label Grid.Column="1" Text="{Binding HeroLimitNoticeText}" FontSize="13" TextColor="{DynamicResource AppWarning}"/>
+                </Grid>
                 <Label Text="{Binding WarriorsError}" FontSize="11" TextColor="{StaticResource AppDanger}"
                        IsVisible="{Binding WarriorsError, Converter={StaticResource IsNotNullConverter}}"/>
             </VerticalStackLayout>

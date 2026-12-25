@@ -12,6 +12,8 @@ public static class PromotionRules
 
     public static bool CanPromoteToHero(int currentHeroCount) => currentHeroCount < MaxHeroes;
 
+    public static bool ExceedsHeroLimit(int heroCount) => heroCount > MaxHeroes;
+
     /// <summary>Un Héros de la bande : ni Franc-Tireur (https://mordheimer.net/docs/campaigns/hired-swords), ni Dramatis Persona
     /// (décision de l'utilisateur), ni guerrier passé à l'adversaire.</summary>
     public static bool IsWarbandHero(Warrior warrior) =>

@@ -809,6 +809,12 @@ public class RulesTests
         Assert.False(PromotionRules.CanPromoteToHero(currentHeroCount));
     }
 
+    [Theory]
+    [InlineData(6, false)]
+    [InlineData(7, true)]
+    public void PromotionRules_ExceedsHeroLimit(int heroCount, bool expected) =>
+        Assert.Equal(expected, PromotionRules.ExceedsHeroLimit(heroCount));
+
     /// <summary>Ni Franc-Tireur, ni Dramatis Persona, ni guerrier passé à l'adversaire, ni Homme de main.</summary>
     [Fact]
     public void PromotionRules_WarbandHero()

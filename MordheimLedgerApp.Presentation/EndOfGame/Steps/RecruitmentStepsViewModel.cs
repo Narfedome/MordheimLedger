@@ -171,13 +171,14 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
 
     /// <summary>Le brouillon ou l'étape a changé : ce qui dépend du solde se relit (le « + » des types à recruter compris), comme le coût
     /// des renforts, qui suit la réserve et les ventes, l'équipement rendu, qui suit les objets
-    /// consommés, et les messages sur le chef, qui dépendent des morts.</summary>
+    /// consommés, et les messages sur le chef et la limite de Héros, qui dépendent des morts.</summary>
     public void RefreshTreasury()
     {
         OnPropertyChanged(nameof(IsTreasuryBlocked));
         OnPropertyChanged(nameof(RecruitmentTreasuryDisplay));
         OnPropertyChanged(nameof(RecoveredDismissedEquipmentChips));
         RefreshLeaderRecruitment();
+        RefreshHeroLimit();
         RefreshHenchmanTopUps();
         RefreshCanIncrement();
     }
@@ -199,6 +200,7 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
         OnPropertyChanged(nameof(RecruitedHenchmanRows));
         OnPropertyChanged(nameof(RecruitmentRosterCountDisplay));
         RefreshLeaderRecruitment();
+        RefreshHeroLimit();
         foreach (var row in RecruitRows)
             row.ExternalHeadCount = ExistingCountForArchetype(row.Archetype.Id);
         RefreshCanIncrement();

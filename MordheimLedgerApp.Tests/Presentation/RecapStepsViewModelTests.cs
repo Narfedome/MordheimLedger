@@ -318,6 +318,18 @@ public class RecapStepsViewModelTests
         Assert.Equal([line], vm.PairEngagementRecapLines);
     }
 
+    [Fact]
+    public void PairEngagement_DuelWon()
+    {
+        var vm = Open();
+        var aenur = vm.Mercenaries.ActiveFistfulOfCrownsEntries.Single();
+        aenur.WantsToRecordCorruption = true;
+        aenur.CorruptionAmount = "900";
+        aenur.WonDuel = true;
+
+        Assert.Equal(["Aenur : duel - Le meneur a gagné le duel"], vm.PairEngagementRecapLines);
+    }
+
     /// <summary>Le personnage est dans la bande : elle paie pour le garder.</summary>
     [Fact]
     public void PairEngagement_Retention()
@@ -362,6 +374,17 @@ public class RecapStepsViewModelTests
 
         Assert.True(vm.HasRosterChangesRecap);
         Assert.Equal(["Aenur quitte la bande (Vagabond) - une nouvelle recherche sera nécessaire pour la prochaine bataille.", "Porte-bonheur · Karl : consommé."],
+            vm.RosterChangesRecapLines);
+    }
+
+    /// <summary>Corrompu par l'adversaire : il repart, mais l'Historique dit qu'il a combattu contre la bande.</summary>
+    [Fact]
+    public void RosterChanges_CorruptedWanderer()
+    {
+        _warriors.Add(new Warrior { Id = 11, Name = "Aenur", IsHero = true, DramatisPersonaId = Aenur.Id, IsHostileThisBattle = true });
+        var vm = Open();
+
+        Assert.Equal(["Aenur a combattu pour l'adversaire cette bataille (corrompu·e via Une Poignée d'Or) - une nouvelle recherche sera nécessaire pour la prochaine bataille."],
             vm.RosterChangesRecapLines);
     }
 
@@ -466,6 +489,35 @@ public class RecapStepsViewModelTests
         Assert.True(vm.HasEquipmentTradingRecap);
         Assert.Equal(["Épée"], vm.EquipmentTradingPurchasedRecapLines);
         Assert.Equal(["Porte-bonheur × 2"], vm.EquipmentTradingSoldRecapLines);
+    }
+
+    [Fact]
+    public async Task EquipmentTrading_SaleAlone_ShowsTheSection()
+    {
+        var vm = Open(new ReserveLine(Charm, null, 2, ReserveLineOrigin.PreExisting, sourceId: 11));
+        _dialogs.Sell = lines => lines.Single().SelectedQuantity = 1;
+        await vm.Trading.AddSaleEquipmentCommand.ExecuteAsync(null);
+
+        Assert.True(vm.HasEquipmentTradingRecap);
+        Assert.Empty(vm.EquipmentTradingPurchasedRecapLines);
+    }
+
+    /// <summary>Une seule sorte de recrue suffit à montrer la section.</summary>
+    [Theory]
+    [InlineData("hero")]
+    [InlineData("group")]
+    [InlineData("top-up")]
+    public void Recruitment_OneKindAlone_ShowsTheSection(string kind)
+    {
+        var vm = Open();
+        vm.Recruitment.VeteranExperienceRoll = "9";
+        Assert.False(vm.HasRecruitmentRecap);
+
+        if (kind == "hero") vm.Recruitment.IncrementRecruitCommand.Execute(vm.Recruitment.HeroRecruitRows.Single(r => r.Archetype == Champion));
+        else if (kind == "group") vm.Recruitment.IncrementHenchmanGroupCommand.Execute(vm.Recruitment.HenchmanRecruitRows.Single());
+        else vm.Recruitment.IncrementHenchmanTopUpCommand.Execute(vm.Recruitment.ExistingHenchmanTopUps.Single());
+
+        Assert.True(vm.HasRecruitmentRecap);
     }
 
     [Fact]

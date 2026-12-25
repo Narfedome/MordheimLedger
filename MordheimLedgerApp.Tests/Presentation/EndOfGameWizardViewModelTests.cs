@@ -348,6 +348,41 @@ public class EndOfGameWizardViewModelTests : IDisposable
         Assert.Equal([3, 3], diceSeen);
     }
 
+    /// <summary>La page reste la même d'une étape à l'autre : sans annonce, le blessé, la progression ou les boutons de l'étape précédente
+    /// resteraient affichés.</summary>
+    [Fact]
+    public async Task Next_AnnouncesEverythingThePageShows()
+    {
+        var wizard = await OpenAsync();
+        var announced = new HashSet<string?>();
+        wizard.PropertyChanged += (_, e) => announced.Add(e.PropertyName);
+
+        await wizard.NextCommand.ExecuteAsync(null);
+
+        string[] shown =
+        [
+            nameof(wizard.StepIndex), nameof(wizard.CurrentStepKind), nameof(wizard.CurrentInjuryWarrior), nameof(wizard.CurrentPitFightOutcome),
+            nameof(wizard.CurrentPitFightSubRoll), nameof(wizard.IsPitFightMainOccurrence), nameof(wizard.InjuryProgressLabel),
+            nameof(wizard.CurrentAdvanceWarrior), nameof(wizard.CurrentAdvanceRolls), nameof(wizard.AdvanceProgressLabel),
+            nameof(wizard.CurrentRecruitHeroSlot), nameof(wizard.RecruitHeroProgressLabel), nameof(wizard.DuelLeaderRow),
+            nameof(wizard.CanGoBack), nameof(wizard.IsLastStep), nameof(wizard.PrimaryButtonText), nameof(wizard.PrimaryButtonCommand),
+        ];
+        Assert.Empty(shown.Except(announced));
+    }
+
+    /// <summary>La vue du Récapitulatif est gardée en mémoire : elle se relit à l'arrivée, pas aux étapes d'avant.</summary>
+    [Fact]
+    public async Task Recap_RereadOnArrivalOnly()
+    {
+        var wizard = await OpenAsync();
+        var rereadOn = new List<StepKind>();
+        wizard.Recap.PropertyChanged += (_, _) => rereadOn.Add(wizard.CurrentStepKind);
+
+        await PlayToAsync(wizard, StepKind.Recap);
+
+        Assert.Equal([StepKind.Recap], rereadOn);
+    }
+
     // --- Étapes déjà passées qui disparaissent --------------------------------------------------------------------------
 
     /// <summary>Habits de soie du chef hors de combat : l'étape des objets à usage unique existe, jusqu'à ce que le chef meure plus loin.

@@ -76,6 +76,7 @@ public partial class AdvanceStepsViewModelTests
 
         var request = _dialogs.SkillRequests.Single();
         Assert.Equal(("Otto", false), (request.Warrior!.Name, request.IsSpellcaster));
+        Assert.Equal([SkillCategory.Combat, SkillCategory.Strength], request.Categories);
     }
 
     [Fact]

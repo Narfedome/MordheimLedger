@@ -507,14 +507,14 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
     public List<IReadOnlyCollection<int>?> ExcludedSkillRequests { get; } = new();
 
     /// <summary>Ce que chaque ouverture du sélecteur de compétences autorise, dans l'ordre.</summary>
-    public List<(Warrior? Warrior, IReadOnlyList<int> ExtraSkillIds, bool SingleSelect, bool IsSpellcaster)> SkillRequests { get; } = new();
+    public List<(Warrior? Warrior, IReadOnlyList<SkillCategory>? Categories, IReadOnlyList<int> ExtraSkillIds, bool SingleSelect, bool IsSpellcaster)> SkillRequests { get; } = new();
 
     public Task<IReadOnlyList<Skill>> PickSkillAsync(int warbandArchetypeId, int? warriorArchetypeId = null,
         IReadOnlyList<SkillCategory>? allowedCategories = null, IReadOnlyList<int>? extraAllowedSkillIds = null, bool singleSelect = false,
         Warrior? forWarrior = null, bool forWarriorIsSpellcaster = false, IReadOnlyCollection<int>? excludedSkillIds = null)
     {
         ExcludedSkillRequests.Add(excludedSkillIds);
-        SkillRequests.Add((forWarrior, extraAllowedSkillIds ?? [], singleSelect, forWarriorIsSpellcaster));
+        SkillRequests.Add((forWarrior, allowedCategories, extraAllowedSkillIds ?? [], singleSelect, forWarriorIsSpellcaster));
         return Task.FromResult(PickedSkills());
     }
 

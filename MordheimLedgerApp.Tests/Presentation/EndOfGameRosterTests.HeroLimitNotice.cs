@@ -25,6 +25,15 @@ public partial class EndOfGameRosterTests : IDisposable
         return (guards, RollPromotion(roster, _marksmen));
     }
 
+    /// <summary>Promu constitué, son jet et celui du reste du groupe faits.</summary>
+    private static void Complete(AdvanceRollEntry promotion, string name)
+    {
+        Constitute(promotion, name);
+        promotion.NestedHeroRoll!.ManualRoll = "6";
+        promotion.NestedHeroRoll.ManualSubRoll = "1";
+        promotion.NestedHenchmanRoll!.ManualRoll = "5";
+    }
+
     [Fact]
     public void HeroLimitNotice_GroupBackAlive_OnBothPromotions()
     {
@@ -35,9 +44,13 @@ public partial class EndOfGameRosterTests : IDisposable
             (guards.HasHeroLimitNotice, marksmen.HasHeroLimitNotice, guards.HeroLimitNoticeText, marksmen.HeroLimitNoticeText));
 
         Survive(roster.RowOf(_guards)!);
+        Complete(guards, "Hans");
+        Complete(marksmen, "Udo");
 
         Assert.Equal((true, true, SevenHeroes, SevenHeroes),
             (guards.HasHeroLimitNotice, marksmen.HasHeroLimitNotice, guards.HeroLimitNoticeText, marksmen.HeroLimitNoticeText));
+        Assert.True(_groups.Advances.CanGoNextOnAdvance(roster.RowOf(_guards)!.AdvanceRolls));
+        Assert.True(_groups.Advances.CanGoNextOnAdvance(roster.RowOf(_marksmen)!.AdvanceRolls));
     }
 
     private static (Displayed<bool> Shown, Displayed<string> Text) NoticeOnTheCard(AdvanceRollEntry promotion) =>
@@ -79,10 +92,7 @@ public partial class EndOfGameRosterTests : IDisposable
         var roster = Open();
         Kill(roster.RowOf(_otto)!);
         var promotion = RollPromotion(roster, _guards);
-        Constitute(promotion, "Hans");
-        promotion.NestedHeroRoll!.ManualRoll = "6";
-        promotion.NestedHeroRoll.ManualSubRoll = "1";
-        promotion.NestedHenchmanRoll!.ManualRoll = "5";
+        Complete(promotion, "Hans");
 
         roster.RowOf(_otto)!.ManualRoll = "41";
 

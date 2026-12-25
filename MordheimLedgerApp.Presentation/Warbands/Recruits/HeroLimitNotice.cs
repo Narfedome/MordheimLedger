@@ -12,7 +12,7 @@ public static class HeroLimitNotice
     /// <param name="heroCount">Héros de la bande qui comptent dans la limite, recrues et promus compris.</param>
     public static string TextFor(ILocalizer loc, bool addsAHero, int heroCount) =>
         addsAHero && PromotionRules.ExceedsHeroLimit(heroCount)
-            ? string.Format(loc["RecruitHeroLimitFormat"], heroCount, PromotionRules.MaxHeroes)
+            ? string.Format(loc["HeroLimitFormat"], heroCount, PromotionRules.MaxHeroes)
             : string.Empty;
 
     /// <summary>À la création d'une bande, ou rouverte pour édition : ses promus sont alors rangés sous leur type d'Homme de

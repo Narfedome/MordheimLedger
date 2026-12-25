@@ -1,5 +1,4 @@
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
-using MordheimLedgerApp.Presentation.Text;
 
 namespace MordheimLedgerApp.Tests.Presentation;
 
@@ -15,26 +14,16 @@ public partial class AdvanceStepsViewModelTests
     [InlineData("", "Valeur adverse non saisie au début de partie : l'outsider est à ajouter vous-même.", "1", "Pré-rempli : survie 1.")]
     public void Underdog_ExplainedAndPrefilled(string opponentRatings, string hint, string prefilled, string tip)
     {
-        var text = AppText.Instance;
-        var previous = text.Language;
-        try
-        {
-            text.Language = "fr";
-            _warband.OpponentRatings = opponentRatings.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
-            var row = Row(Hero());
-            var vm = Open([row], ratingBeforeGame: 100);
-            var announced = new PropertyChangedLog(vm);
+        _warband.OpponentRatings = opponentRatings.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
+        var row = Row(Hero());
+        var vm = Open([row], ratingBeforeGame: 100);
+        var announced = new PropertyChangedLog(vm);
 
-            vm.ApplyExperiencePrefill();
+        vm.ApplyExperiencePrefill();
 
-            Assert.Equal(hint, vm.ExperienceUnderdogHint);
-            Assert.True(announced.Raised(nameof(AdvanceStepsViewModel.ExperienceUnderdogHint)));
-            Assert.Equal((prefilled, tip), (row.ExperienceGainedText, row.ExperiencePrefillTip));
-        }
-        finally
-        {
-            text.Language = previous;
-        }
+        Assert.Equal(hint, vm.ExperienceUnderdogHint);
+        Assert.True(announced.Raised(nameof(AdvanceStepsViewModel.ExperienceUnderdogHint)));
+        Assert.Equal((prefilled, tip), (row.ExperienceGainedText, row.ExperiencePrefillTip));
     }
 
     [Fact]

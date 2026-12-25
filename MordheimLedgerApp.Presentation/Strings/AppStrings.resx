@@ -3600,6 +3600,9 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   <data name="RecruitLeaderRehireNextGameFormat" xml:space="preserve">
     <value>Le livre permet de racheter un {0} seulement après la prochaine partie.</value>
   </data>
+  <data name="HeroLimitFormat" xml:space="preserve">
+    <value>{0} Héros dans la bande : le maximum est de {1} (Tuomas Pirinen, auteur du jeu, FAQ de Mordheim).</value>
+  </data>
   <data name="RecruitLeaderReplacesActingFormat" xml:space="preserve">
     <value>Le {0} reprend la tête de la bande : {1} perd la règle Chef.</value>
   </data>

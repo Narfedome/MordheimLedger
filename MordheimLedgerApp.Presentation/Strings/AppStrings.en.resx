@@ -3600,6 +3600,9 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   <data name="RecruitLeaderRehireNextGameFormat" xml:space="preserve">
     <value>The rulebook only allows buying a new {0} after the next game.</value>
   </data>
+  <data name="HeroLimitFormat" xml:space="preserve">
+    <value>{0} Heroes in the warband: the maximum is {1} (Tuomas Pirinen, the game's author, Mordheim FAQ).</value>
+  </data>
   <data name="RecruitLeaderReplacesActingFormat" xml:space="preserve">
     <value>The {0} takes command back: {1} loses the Leader rule.</value>
   </data>

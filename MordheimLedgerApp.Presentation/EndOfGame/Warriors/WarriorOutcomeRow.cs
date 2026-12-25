@@ -914,6 +914,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     private void NotifyDeathStateChanged()
     {
         NotifyDecisionsChanged();
+        foreach (var advance in AdvanceRolls.Concat(ExplorationAdvanceRolls)) advance.RefreshPromotion();
         OnPropertyChanged(nameof(IsDead));
         OnPropertyChanged(nameof(IsDeadFromInjuries));
         OnPropertyChanged(nameof(IsDeadBeforeDuel));
@@ -1185,6 +1186,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
             // découplent, voir Warrior.IsHiredSword.
             var entry = new AdvanceRollEntry(_loc, AdvanceRolls.Count + 1, Warrior.IsHero || Warrior.IsHiredSword, Warrior, AdvanceRolls, IsSpellcaster, _promotion)
             {
+                GroupDeathSource = () => IsDead,
                 // Nouveau chef qui apprend la magie : sort au choix à sa toute première progression (1.6).
                 OffersSuccessorSpell = Warrior.HasPendingSuccessorSpell && Warrior.IsHero && AdvanceRolls.Count == 0
             };
@@ -1192,8 +1194,16 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
             AdvanceRolls.Add(entry);
         }
         while (AdvanceRolls.Count > MilestoneCount)
-            AdvanceRolls.RemoveAt(AdvanceRolls.Count - 1);
+            RemoveLastRoll(AdvanceRolls);
         NotifyPromotionsChanged();
+    }
+
+    /// <summary>Palier perdu : son jet disparaît, et la place de Héros d'une promotion avec lui.</summary>
+    private static void RemoveLastRoll(ObservableCollection<AdvanceRollEntry> rolls)
+    {
+        var last = rolls[^1];
+        rolls.RemoveAt(rolls.Count - 1);
+        last.ManualRoll = string.Empty;
     }
 
     private void OnAdvanceChanged()
@@ -1220,13 +1230,14 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
         {
             var entry = new AdvanceRollEntry(_loc, ExplorationAdvanceRolls.Count + 1, Warrior.IsHero || Warrior.IsHiredSword, Warrior, ExplorationAdvanceRolls, IsSpellcaster, _promotion)
             {
+                GroupDeathSource = () => IsDead,
                 OffersSuccessorSpell = Warrior.HasPendingSuccessorSpell && Warrior.IsHero && AdvanceRolls.Count == 0 && ExplorationAdvanceRolls.Count == 0
             };
             entry.PropertyChanged += (_, _) => OnAdvanceChanged();
             ExplorationAdvanceRolls.Add(entry);
         }
         while (ExplorationAdvanceRolls.Count > ExplorationMilestoneCount)
-            ExplorationAdvanceRolls.RemoveAt(ExplorationAdvanceRolls.Count - 1);
+            RemoveLastRoll(ExplorationAdvanceRolls);
         NotifyPromotionsChanged();
     }
 }

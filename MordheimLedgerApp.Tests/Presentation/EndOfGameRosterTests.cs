@@ -21,7 +21,7 @@ namespace MordheimLedgerApp.Tests.Presentation;
 /// <summary>Les guerriers de la Fin de partie, vus par les groupes d'étapes. La base rend la bande en désordre : des Gardes, Otto
 /// (Héros), Grom (Ogre), Karl (chef), Klaus (Héros Indisponible), des Tireurs, puis un mort et un parti.</summary>
 [Collection(AppTextCollection.Name)]
-public class EndOfGameRosterTests
+public partial class EndOfGameRosterTests
 {
     private static readonly WarriorArchetype Captain = new()
     {
@@ -51,6 +51,8 @@ public class EndOfGameRosterTests
     private readonly Warrior _dead = new() { Id = 7, Name = "Mort", IsHero = true, Status = WarriorStatus.Dead };
     private readonly Warrior _retired = new() { Id = 8, Name = "Parti", IsHero = true, Status = WarriorStatus.Retired };
 
+    /// <summary>Autres guerriers de la bande, après les huit d'office.</summary>
+    private readonly List<Warrior> _others = new();
     private readonly List<ExplorationResult> _explorationResults = new();
     private string _warbandOfficialId = "warband.reiklanders";
     private EndOfGameGroups _groups = null!;
@@ -66,7 +68,7 @@ public class EndOfGameRosterTests
         var loc = AppText.Instance;
         var opening = new WarbandSnapshot(_warband.Id, _warband.Treasury, 0, [])
         {
-            Warriors = [.. new[] { _guards, _otto, _grom, _karl, _klaus, _marksmen }.Select(WarriorDraft.From)],
+            Warriors = [.. new[] { _guards, _otto, _grom, _karl, _klaus, _marksmen, _dead, _retired }.Concat(_others).Select(WarriorDraft.From)],
         };
         var session = new EndOfGameSession(opening);
         _groups = new EndOfGameGroups(
@@ -84,6 +86,7 @@ public class EndOfGameRosterTests
             Saved(_guards, "Garde"), Saved(_otto, "Bosco"), Saved(_grom, "Ogre"),
             new RosterWarrior(_karl, "Capitaine", [LeaderChip], [LesserMagic], []),
             Saved(_klaus, "Bosco"), Saved(_marksmen, "Garde"), Saved(_dead, "Bosco"), Saved(_retired, "Bosco"),
+            .. _others.Select(w => Saved(w, "Bosco")),
         ];
         var archetypes = new Dictionary<string, WarriorArchetype> { ["warrior.captain"] = Captain, ["warrior.guard"] = Guard };
         var data = new EndOfGameData(_warband, opening, warriors, new Dictionary<string, int>(), PitFighter, [Trident], ResultCatalog.Empty, InjuryCatalog.Empty,
@@ -91,7 +94,7 @@ public class EndOfGameRosterTests
             MercenaryCatalog.Empty with { HiredSwords = [Ogre, Elf] },
             new RecruitmentCatalog(new WarbandArchetype { Id = 3, MaxWarriors = 15 }, [Captain, Bosun, Guard]), TradingCatalog.Empty);
 
-        var roster = new EndOfGameRoster(loc, _groups);
+        var roster = new EndOfGameRoster(loc, session, _groups);
         roster.Load(data);
         _groups.Injuries.Load(_warband, roster.WarriorRows, data.Injuries, roster);
         foreach (var contributor in _groups.Injuries.Contributors) session.Register(contributor);
@@ -152,14 +155,234 @@ public class EndOfGameRosterTests
     [Fact]
     public void RatingBeforeGame_CountsTheAbsentWarrior() => Assert.Equal(104, Open().RatingBeforeGame);
 
-    /// <summary>Héros engagés (Karl, Otto, Grom), et les listes de compétences des types de Héros de la bande.</summary>
+    /// <summary>Un promu choisit parmi les listes de compétences des types de Héros de la bande.</summary>
     [Fact]
-    public void Promotion_StartsFromTheEngagedHeroes()
-    {
-        var promotion = Open().Promotion;
+    public void Promotion_OffersTheSkillListsOfTheHeroes() =>
+        Assert.Equal([SkillCategory.Combat, SkillCategory.Speed], Open().Promotion.HeroSkillCategories);
 
-        Assert.Equal(3, promotion.StartingHeroCount);
-        Assert.Equal([SkillCategory.Combat, SkillCategory.Speed], promotion.HeroSkillCategories);
+    // --- Limite de 6 Héros -----------------------------------------------------------------------------------------------
+
+    /// <summary>Complète la bande jusqu'à ce nombre de Héros : Karl, Otto et Klaus en sont.</summary>
+    private void HaveHeroes(int count)
+    {
+        for (var i = 3; i < count; i++)
+            _others.Add(new Warrior { Id = 20 + i, Name = $"Héros {i + 1}", IsHero = true, WarriorArchetypeId = Bosun.Id });
+    }
+
+    /// <summary>Le groupe franchit un palier et tire « Ce gars est doué » (10).</summary>
+    private static AdvanceRollEntry RollPromotion(EndOfGameRoster roster, Warrior group)
+    {
+        var row = roster.RowOf(group)!;
+        row.ExperienceGainedText = "1";
+        var entry = row.AdvanceRolls.Single();
+        entry.ManualRoll = "10";
+        return entry;
+    }
+
+    /// <summary>Cinq Héros, et Grom l'Ogre.</summary>
+    [Fact]
+    public void Promotion_HiredSwordTakesNoHeroPlace()
+    {
+        _klaus.Status = WarriorStatus.Active;
+        HaveHeroes(5);
+
+        Assert.True(RollPromotion(Open(), _guards).CanPromote);
+    }
+
+    [Fact]
+    public void Promotion_DramatisPersonaTakesNoHeroPlace()
+    {
+        _klaus.Status = WarriorStatus.Active;
+        _grom.IsHero = false;
+        HaveHeroes(5);
+        _others.Add(new Warrior { Id = 40, Name = "Bertha", IsHero = true, DramatisPersonaId = 2 });
+
+        Assert.True(RollPromotion(Open(), _guards).CanPromote);
+    }
+
+    /// <summary>Cinq Héros engagés et Klaus, Indisponible.</summary>
+    [Fact]
+    public void Promotion_AbsentHeroKeepsHisPlace()
+    {
+        _grom.IsHero = false;
+        HaveHeroes(6);
+
+        Assert.False(RollPromotion(Open(), _guards).CanPromote);
+    }
+
+    [Fact]
+    public void Promotion_SixLivingHeroes_IsRefused()
+    {
+        _klaus.Status = WarriorStatus.Active;
+        _grom.IsHero = false;
+        HaveHeroes(6);
+
+        var promotion = RollPromotion(Open(), _guards);
+
+        Assert.False(promotion.CanPromote);
+        Assert.Equal(0, _groups.Advances.PromotionCount);
+    }
+
+    /// <summary>Le promu prend la dernière place.</summary>
+    [Fact]
+    public void Promotion_TwoWithFiveHeroes_SecondIsRefused()
+    {
+        _grom.IsHero = false;
+        HaveHeroes(5);
+        var roster = Open();
+
+        var first = RollPromotion(roster, _guards);
+        var second = RollPromotion(roster, _marksmen);
+
+        Assert.Equal((true, false, 1), (first.CanPromote, second.CanPromote, roster.PromotionCount));
+    }
+
+    /// <summary>Nom et deux listes : le promu existe.</summary>
+    private static void Constitute(AdvanceRollEntry promotion, string name)
+    {
+        promotion.PromotedWarriorName = name;
+        promotion.SelectedPromotionCategoryLabel1 = promotion.SkillCategoryOptions[0];
+        promotion.SelectedPromotionCategoryLabel2 = promotion.SkillCategoryOptions[1];
+    }
+
+    private static void Kill(WarriorOutcomeRow hero)
+    {
+        hero.IsOutOfAction = true;
+        hero.ManualRoll = "11";
+    }
+
+    [Fact]
+    public void Promotion_HeroDeadThisGame_FreesHisPlace()
+    {
+        HaveHeroes(6);
+        var roster = Open();
+        Kill(roster.RowOf(_otto)!);
+
+        Assert.True(RollPromotion(roster, _guards).CanPromote);
+    }
+
+    /// <summary>Un second œil perdu force la retraite : il quitte la bande sans mourir.</summary>
+    [Fact]
+    public void Promotion_HeroRetiredByHisInjury_FreesHisPlace()
+    {
+        HaveHeroes(6);
+        _otto.Injuries.Add(new WarriorInjury { Item = new Injury { Id = 9, Name = "Œil crevé", RollRange = "31" } });
+        var roster = Open();
+        roster.RowOf(_otto)!.IsOutOfAction = true;
+        roster.RowOf(_otto)!.ManualRoll = "31";
+
+        Assert.True(RollPromotion(roster, _guards).CanPromote);
+    }
+
+    /// <summary>Retour à l'étape Blessure après un jet refusé, puis encore après la promotion acceptée : celle-ci reste, mais la
+    /// suivante est refusée.</summary>
+    [Fact]
+    public void Promotion_FollowsACorrectedInjury()
+    {
+        HaveHeroes(6);
+        var roster = Open();
+        var promotion = RollPromotion(roster, _guards);
+        var log = new PropertyChangedLog(promotion);
+        Assert.Equal((false, 0), (promotion.CanPromote, roster.PromotionCount));
+
+        Kill(roster.RowOf(_otto)!);
+
+        Assert.True(log.Raised(nameof(promotion.CanPromote)));
+        Assert.Equal((true, 1), (promotion.CanPromote, roster.PromotionCount));
+
+        roster.RowOf(_otto)!.ManualRoll = "41";
+
+        Assert.Equal((true, 1), (promotion.CanPromote, roster.PromotionCount));
+        Assert.False(RollPromotion(roster, _marksmen).CanPromote);
+    }
+
+    /// <summary>Jet refusé, puis disparu avec son palier (XP corrigée) : la place libérée ensuite n'est pas pour lui.</summary>
+    [Fact]
+    public void Promotion_OfARollThatIsGone_TakesNoPlace()
+    {
+        HaveHeroes(6);
+        var roster = Open();
+        RollPromotion(roster, _guards);
+        roster.RowOf(_guards)!.ExperienceGainedText = "0";
+
+        Kill(roster.RowOf(_otto)!);
+
+        Assert.Equal(0, roster.PromotionCount);
+        Assert.True(RollPromotion(roster, _marksmen).CanPromote);
+    }
+
+    private static void Survive(WarriorOutcomeRow group)
+    {
+        foreach (var figure in group.FigureInjuryRolls) figure.ManualRoll = "6";
+    }
+
+    /// <summary>Retour aux Blessures : les Gardes, qui ont donné un promu, meurent tous. Le promu ne compte plus nulle part.</summary>
+    [Fact]
+    public void Promotion_GroupWipedOutSince_FreesThePlace()
+    {
+        _grom.IsHero = false;
+        HaveHeroes(5);
+        var roster = Open();
+        Constitute(RollPromotion(roster, _guards), "Hans");
+        _groups.Advances.SyncPromotedHeroRows();
+        var refused = RollPromotion(roster, _marksmen);
+        var heroesOnTheField = _groups.Exploration.SurvivingHeroCount;
+        Assert.False(refused.CanPromote);
+
+        WipeOut(roster.RowOf(_guards)!);
+        _groups.Advances.SyncPromotedHeroRows();
+
+        Assert.Equal((true, 1), (refused.CanPromote, roster.PromotionCount));
+        Assert.Equal(heroesOnTheField, _groups.Exploration.SurvivingHeroCount);
+        Assert.False(roster.HasPromotedHeroes);
+        Assert.Empty(roster.PromotedHeroRows);
+    }
+
+    /// <summary>Blessure corrigée : le promu revient tel qu'il était. Les Tireurs ont pris la 6e place entre-temps ; deux promotions
+    /// acceptées le restent, et la suivante est refusée.</summary>
+    [Fact]
+    public void Promotion_GroupBackAlive_ReturnsBesideTheOneAcceptedSince()
+    {
+        _grom.IsHero = false;
+        HaveHeroes(5);
+        var crossbows = new Warrior { Id = 50, Name = "Arbalètes", HeadCount = 2, Experience = 1, WarriorArchetypeId = Guard.Id };
+        _others.Add(crossbows);
+        var roster = Open();
+        var guards = RollPromotion(roster, _guards);
+        Constitute(guards, "Hans");
+        WipeOut(roster.RowOf(_guards)!);
+        var marksmen = RollPromotion(roster, _marksmen);
+        Constitute(marksmen, "Udo");
+        _groups.Advances.SyncPromotedHeroRows();
+        Assert.Equal(["Udo"], roster.PromotedHeroRows.Select(r => r.Name));
+
+        Survive(roster.RowOf(_guards)!);
+        _groups.Advances.SyncPromotedHeroRows();
+
+        Assert.Equal((true, true, 2), (guards.CanPromote, marksmen.CanPromote, roster.PromotionCount));
+        Assert.Equal([("Udo", -2), ("Hans", -1)], roster.PromotedHeroRows.Select(r => (r.Name, roster.PromotedDraftIdOf(r))));
+        Assert.False(RollPromotion(roster, crossbows).CanPromote);
+    }
+
+    /// <summary>Un jet refusé avant la mort de son groupe ne prend pas la place qui se libère ensuite : il la redemande au retour du
+    /// groupe.</summary>
+    [Fact]
+    public void Promotion_RefusedThenGroupWipedOut_AsksAgainWhenBackAlive()
+    {
+        HaveHeroes(6);
+        var roster = Open();
+        var guards = RollPromotion(roster, _guards);
+        WipeOut(roster.RowOf(_guards)!);
+        Kill(roster.RowOf(_otto)!);
+        var marksmen = RollPromotion(roster, _marksmen);
+
+        Survive(roster.RowOf(_guards)!);
+        Assert.Equal((false, true, 1), (guards.CanPromote, marksmen.CanPromote, roster.PromotionCount));
+
+        WipeOut(roster.RowOf(_guards)!);
+        marksmen.ManualRoll = "5";
+        Survive(roster.RowOf(_guards)!);
+        Assert.Equal((true, 1), (guards.CanPromote, roster.PromotionCount));
     }
 
     // --- Morts de la partie ----------------------------------------------------------------------------------------------
@@ -252,9 +475,7 @@ public class EndOfGameRosterTests
         group.ExperienceGainedText = "1";
         var promotion = group.AdvanceRolls.Single();
         promotion.ManualRoll = "10";
-        promotion.PromotedWarriorName = "Hans";
-        promotion.SelectedPromotionCategoryLabel1 = promotion.SkillCategoryOptions[0];
-        promotion.SelectedPromotionCategoryLabel2 = promotion.SkillCategoryOptions[1];
+        Constitute(promotion, "Hans");
         _groups.Advances.SyncPromotedHeroRows();
 
         Assert.Equal((1, true), (roster.PromotionCount, roster.HasPromotedHeroes));

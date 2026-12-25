@@ -49,7 +49,7 @@ public partial class EndOfGameSaveTests
         var trading = new TradingStepsViewModel(session, AppText.Instance, _tradingDialogs, postBattleTrading,
             new SpellLearningService(fixture.Warbands), new RosterChangeService(fixture.Warbands));
         var advances = new AdvanceStepsViewModel(session, AppText.Instance, new FakeEndOfGameDialogs(), new AdvancementService(fixture.Warbands), fixture.Warbands);
-        advances.Load(warband, rows, new AdvanceCatalog(new PromotionContext(6, []), new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
+        advances.Load(warband, rows, new AdvanceCatalog(new PromotionContext(() => 6, []), new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
         foreach (var contributor in rows.SelectMany(r => r.Contributors).Concat(advances.Contributors)) session.Register(contributor);
         advanceLeader?.Invoke(rows.Single(r => r.Warrior.IsLeader));
         foreach (var contributor in trading.Contributors.Concat(trading.ReserveContributors).Concat(trading.EquipmentContributors)) session.Register(contributor);
@@ -393,7 +393,7 @@ public partial class EndOfGameSaveTests
         var equipment = await fixture.Library.GetEquipmentItemsAsync(Language);
         var injuryCatalog = await fixture.Library.GetInjuriesAsync(Language);
         var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
-        var promotion = new PromotionContext(warriors.Count(w => w.IsHero), [SkillCategory.Combat, SkillCategory.Shooting]);
+        var promotion = new PromotionContext(() => HeroPlaces(warriors), [SkillCategory.Combat, SkillCategory.Shooting]);
         // Comme la page : un guerrier Indisponible ne joue pas la bataille, il n'a pas de ligne.
         var engaged = warriors.Where(w => w.Status == WarriorStatus.Active).ToList();
         var rows = engaged.Select(w => new WarriorOutcomeRow(AppText.Instance, w, w.Name, w.GainsExperience, promotion: promotion,

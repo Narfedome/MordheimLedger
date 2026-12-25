@@ -192,6 +192,13 @@ Choix de Claude, à contrôler :
 20. La fiche récapitulative d'un guerrier (`WarriorRecapDialog`) reste dans l'appli, ouverte par `IEndOfGameDialogs` comme les
    autres dialogs : elle ne décide rien.
 
+Décision de l'utilisateur, après la tranche 11 :
+
+21. 2026-12-25 — Une bande a au maximum 6 Héros (Tuomas Pirinen, auteur du jeu, https://mordheimer.net/docs/faqs), sans compter
+   les Francs-Tireurs (https://mordheimer.net/docs/campaigns/hired-swords) ni les Dramatis Personae ; un Indisponible compte, un
+   mort de la partie libère sa place. Au-delà, une promotion est refusée, un recrutement seulement averti (message ambre qui cite
+   l'auteur) ; des promotions qui dépassent la limite par un retour en arrière sont averties de même.
+
 ### Au choix du constructeur
 
 - Les noms exacts des classes (`EndOfGameSession`, `XxxStepsViewModel`…), des interfaces et des stades du brouillon.

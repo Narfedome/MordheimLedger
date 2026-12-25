@@ -8,5 +8,5 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 /// (outsider).</summary>
 public sealed record AdvanceCatalog(PromotionContext Promotion, IReadOnlyDictionary<string, int> SkillIdsByOfficialId, int RatingBeforeGame)
 {
-    public static readonly AdvanceCatalog Empty = new(new PromotionContext(0, []), new Dictionary<string, int>(), 0);
+    public static readonly AdvanceCatalog Empty = new(new PromotionContext(() => 0, []), new Dictionary<string, int>(), 0);
 }

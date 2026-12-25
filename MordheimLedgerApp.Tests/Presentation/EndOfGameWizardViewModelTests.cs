@@ -21,7 +21,7 @@ namespace MordheimLedgerApp.Tests.Presentation;
 /// (Héros) et trois Gardes ; aucun ne franchit de palier avec son XP de la partie. L'enregistrement en base est dans
 /// EndOfGameSaveTests.Wizard.</summary>
 [Collection(AppTextCollection.Name)]
-public class EndOfGameWizardViewModelTests : IDisposable
+public partial class EndOfGameWizardViewModelTests : IDisposable
 {
     private const int FistfulRuleId = 900;
 

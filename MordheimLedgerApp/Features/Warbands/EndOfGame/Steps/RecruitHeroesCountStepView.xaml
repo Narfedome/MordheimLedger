@@ -29,6 +29,12 @@
                         </Grid>
                         <Label Text="{Binding Recruitment.LeaderRehireInfoText}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"
                                IsVisible="{Binding Recruitment.HasLeaderRehireInfo}"/>
+                        <!-- Plus de 6 Héros (FAQ) : même message ambre, jamais un blocage. -->
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding Recruitment.HasHeroLimitNotice}">
+                            <Label Grid.Column="0" Text="{x:Static icons:SolidFont.TriangleExclamation}" FontFamily="FontSolid" FontSize="12"
+                                   TextColor="{DynamicResource AppWarning}" VerticalOptions="Start" Margin="0,2,0,0"/>
+                            <Label Grid.Column="1" Text="{Binding Recruitment.HeroLimitNoticeText}" FontSize="13" TextColor="{DynamicResource AppWarning}"/>
+                        </Grid>
                     </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>

@@ -12,21 +12,25 @@ namespace MordheimLedgerApp.Tests.Presentation;
 /// <summary>Groupe Progression : XP pré-remplie de l'étape Expérience, jets de Progression (compétence, sort,
 /// promotion) et ce qu'ils publient dans le brouillon.</summary>
 [Collection(AppTextCollection.Name)]
-public class AdvanceStepsViewModelTests
+public partial class AdvanceStepsViewModelTests : IDisposable
 {
     private readonly Warband _warband = new() { Id = 7, Name = "Les Loups", WarbandArchetypeId = 3, Treasury = 100 };
     private readonly FakeEndOfGameDialogs _dialogs = new();
     private readonly FakeAdvanceRoster _roster = new();
     private readonly IAdvancementService _advancement;
     private readonly IWarbandService _warbands;
-    private PromotionContext _promotion = new(1, [SkillCategory.Combat, SkillCategory.Strength, SkillCategory.Speed]);
+    private PromotionContext _promotion = new(() => 1, [SkillCategory.Combat, SkillCategory.Strength, SkillCategory.Speed]);
     private EndOfGameSession _session = null!;
+    private readonly string _previousLanguage = AppText.Instance.Language;
 
     public AdvanceStepsViewModelTests()
     {
+        AppText.Instance.Language = "fr";
         (_advancement, _) = CallRecorder<IAdvancementService>.Create();
         (_warbands, _) = CallRecorder<IWarbandService>.Create();
     }
+
+    public void Dispose() => AppText.Instance.Language = _previousLanguage;
 
     private static ILocalizer Loc => AppText.Instance;
 
@@ -56,7 +60,8 @@ public class AdvanceStepsViewModelTests
     private WarriorOutcomeRow Row(Warrior warrior, IEnumerable<MagicSchool>? schools = null) =>
         new(Loc, warrior, warrior.IsHero ? "Capitaine" : "Gardes", gainsExperience: true, schools, _promotion);
 
-    private AdvanceStepsViewModel Open(IReadOnlyList<WarriorOutcomeRow> rows, int ratingBeforeGame = 0)
+    private AdvanceStepsViewModel Open(IReadOnlyList<WarriorOutcomeRow> rows, int ratingBeforeGame = 0,
+        IReadOnlyDictionary<string, int>? skillIds = null)
     {
         _session = new EndOfGameSession(new WarbandSnapshot(_warband.Id, _warband.Treasury, 0, new List<ReserveLine>())
         {
@@ -64,7 +69,7 @@ public class AdvanceStepsViewModelTests
         });
         foreach (var contributor in rows.SelectMany(r => r.Contributors)) _session.Register(contributor);
         var vm = new AdvanceStepsViewModel(_session, Loc, _dialogs, _advancement, _warbands);
-        vm.Load(_warband, rows, new AdvanceCatalog(_promotion, new Dictionary<string, int>(), ratingBeforeGame), _roster);
+        vm.Load(_warband, rows, new AdvanceCatalog(_promotion, skillIds ?? new Dictionary<string, int>(), ratingBeforeGame), _roster);
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
         return vm;
     }
@@ -74,27 +79,18 @@ public class AdvanceStepsViewModelTests
     [Fact]
     public void ExperiencePrefill_SurvivalAndWinningLeader()
     {
-        var text = AppText.Instance;
-        var previous = text.Language;
-        try
-        {
-            text.Language = "en";
-            var leader = Row(Hero(isLeader: true));
-            var henchmen = Row(Henchmen());
-            var vm = Open([leader, henchmen]);
-            _roster.IsVictory = true;
+        AppText.Instance.Language = "en";
+        var leader = Row(Hero(isLeader: true));
+        var henchmen = Row(Henchmen());
+        var vm = Open([leader, henchmen]);
+        _roster.IsVictory = true;
 
-            vm.ApplyExperiencePrefill();
+        vm.ApplyExperiencePrefill();
 
-            Assert.Equal("2", leader.ExperienceGainedText);
-            Assert.Equal("1", henchmen.ExperienceGainedText);
-            Assert.Equal("Pre-filled: survival 1, winning leader 1.", leader.ExperiencePrefillTip);
-            Assert.Equal("Pre-filled: survival 1.", henchmen.ExperiencePrefillTip);
-        }
-        finally
-        {
-            text.Language = previous;
-        }
+        Assert.Equal("2", leader.ExperienceGainedText);
+        Assert.Equal("1", henchmen.ExperienceGainedText);
+        Assert.Equal("Pre-filled: survival 1, winning leader 1.", leader.ExperiencePrefillTip);
+        Assert.Equal("Pre-filled: survival 1.", henchmen.ExperiencePrefillTip);
     }
 
     // --- Progression ------------------------------------------------------------------------------------------------
@@ -159,7 +155,7 @@ public class AdvanceStepsViewModelTests
     [Fact]
     public void Promotion_HeroCapCountsPromotionsThisGame()
     {
-        _promotion = new PromotionContext(5, [SkillCategory.Combat, SkillCategory.Strength]);
+        _promotion = new PromotionContext(() => 5, [SkillCategory.Combat, SkillCategory.Strength]);
         var first = Row(Henchmen(id: 22));
         var second = Row(Henchmen(id: 23));
         var vm = Open([first, second]);
@@ -218,6 +214,7 @@ public class AdvanceStepsViewModelTests
         Assert.Equal(1, promoted.HeadCount);
         Assert.Equal(2, promoted.Experience);
         Assert.Equal([Leap.Id], promoted.SkillIds);
+        Assert.Equal((true, false), (promoted.CountsTowardHeroLimit, remainder.CountsTowardHeroLimit));
         Assert.Equal([(Sword.Id, (int?)null, 1)], promoted.Equipment);
         Assert.Equal(["Gardes", "Otto"], vm.AllOutcomeRows.Select(r => r.Name));
     }

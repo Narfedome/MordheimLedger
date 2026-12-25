@@ -26,7 +26,7 @@ public sealed partial class AdvanceStepsViewModel
             .Where(e => e.PromotedWarriorPreview is not null)
             .Select(e => (e, e.PromotedWarriorPreview!));
 
-    /// <summary>Promotions acceptées dans cette Fin de partie.</summary>
+    /// <summary>Promotions acceptées dans cette Fin de partie, sans celles d'un groupe anéanti depuis.</summary>
     public int PromotionCount => _catalog.Promotion.Promotions.Count;
 
     /// <summary>Ligne du Héros promu par cette entrée, si elle correspond toujours à son aperçu actuel.</summary>
@@ -43,8 +43,8 @@ public sealed partial class AdvanceStepsViewModel
     /// <summary>Ligne d'un Héros promu retirée (promotion annulée ou refaite) : l'assistant retire ce qui la désignait.</summary>
     public event Action<WarriorOutcomeRow>? PromotedHeroRowRemoved;
 
-    /// <summary>Crée la ligne de chaque Héros promu, retire celles d'une promotion annulée ou refaite en revenant en
-    /// arrière - appelée à chaque changement d'étape. Vrai si une ligne a été ajoutée ou retirée.</summary>
+    /// <summary>Crée la ligne de chaque Héros promu, retire celles d'une promotion annulée ou refaite, ou dont le groupe
+    /// est mort, en revenant en arrière - appelée à chaque changement d'étape. Vrai si une ligne a été ajoutée ou retirée.</summary>
     public bool SyncPromotedHeroRows()
     {
         var current = PromotedHeroes.ToList();

@@ -17,7 +17,7 @@ namespace MordheimLedgerApp.Presentation.EndOfGame;
 /// <summary>Les guerriers de la Fin de partie, et qui est encore dans la bande : chaque groupe d'étapes les lit ici, par
 /// l'interface qui dit ce dont il a besoin. Rien n'y est copié : une mort se lit sur la ligne du guerrier et un promu dans son groupe,
 /// donc un jet changé en revenant en arrière se voit partout.</summary>
-public sealed class EndOfGameRoster(ILocalizer loc, EndOfGameGroups groups)
+public sealed class EndOfGameRoster(ILocalizer loc, EndOfGameSession session, EndOfGameGroups groups)
     : IResultRoster, IInjuryRoster, IAdvanceRoster, IExplorationRoster, ITradingRoster, IMercenaryRoster, IRecruitmentRoster
 {
     private IReadOnlyList<RosterWarrior> _warriors = [];
@@ -35,8 +35,9 @@ public sealed class EndOfGameRoster(ILocalizer loc, EndOfGameGroups groups)
         _warbandOfficialId = data.Exploration.WarbandArchetypeOfficialId is { Length: > 0 } officialId ? officialId : null;
 
         var engaged = _warriors.Where(w => w.Warrior.Status == WarriorStatus.Active).ToList();
-        Promotion = new PromotionContext(engaged.Count(w => w.Warrior.IsHero),
+        Promotion = new PromotionContext(() => session.Draft(DraftStage.AfterInjuries).Warriors.Count(w => w.CountsTowardHeroLimit),
             _warriorArchetypes.Where(a => a.IsHero).SelectMany(a => a.AllowedSkillCategories));
+        session.PropertyChanged += (_, _) => Promotion.RefreshHeroPlaces();
         WarriorRows = engaged.Select(w => new WarriorOutcomeRow(loc, w.Warrior, w.RoleName, w.Warrior.GainsExperience, w.MagicSchools, Promotion,
             data.Injuries.Injuries, data.PitFighterProfile, data.PitFighterEquipment, w.SpecialRules)).ToList();
     }
@@ -44,9 +45,9 @@ public sealed class EndOfGameRoster(ILocalizer loc, EndOfGameGroups groups)
     /// <summary>Une ligne par guerrier engagé dans cette bataille : un Indisponible n'en a pas.</summary>
     public IReadOnlyList<WarriorOutcomeRow> WarriorRows { get; private set; } = [];
 
-    /// <summary>Partagé par toutes les promotions de la partie. Le plafond part des Héros engagés : un Héros Indisponible n'y compte
-    /// pas.</summary>
-    public PromotionContext Promotion { get; private set; } = new(0, []);
+    /// <summary>Partagé par toutes les promotions de la partie. Le plafond part des Héros de la bande après les Blessures,
+    /// Indisponibles compris, sans Francs-Tireurs ni Dramatis Personae (<see cref="PromotionRules"/>).</summary>
+    public PromotionContext Promotion { get; private set; } = new(() => 0, []);
 
     /// <summary>Valeur de la bande avant la partie, comme sur sa fiche : l'outsider se mesure à elle.</summary>
     public int RatingBeforeGame => WarbandRatingRules.Total(ActiveWarriors);

@@ -809,6 +809,32 @@ public class RulesTests
         Assert.False(PromotionRules.CanPromoteToHero(currentHeroCount));
     }
 
+    [Theory]
+    [InlineData(6, false)]
+    [InlineData(7, true)]
+    public void PromotionRules_ExceedsHeroLimit(int heroCount, bool expected) =>
+        Assert.Equal(expected, PromotionRules.ExceedsHeroLimit(heroCount));
+
+    /// <summary>Ni Franc-Tireur, ni Dramatis Persona, ni guerrier passé à l'adversaire, ni Homme de main.</summary>
+    [Fact]
+    public void PromotionRules_WarbandHero()
+    {
+        Assert.True(PromotionRules.IsWarbandHero(new Warrior { IsHero = true }));
+        Assert.False(PromotionRules.IsWarbandHero(new Warrior { IsHero = false }));
+        Assert.False(PromotionRules.IsWarbandHero(new Warrior { IsHero = true, HiredSwordId = 3 }));
+        Assert.False(PromotionRules.IsWarbandHero(new Warrior { IsHero = true, DramatisPersonaId = 3 }));
+        Assert.False(PromotionRules.IsWarbandHero(new Warrior { IsHero = true, IsHostileThisBattle = true }));
+    }
+
+    [Theory]
+    [InlineData(true, WarriorStatus.Active, true)]
+    [InlineData(true, WarriorStatus.Sick, true)]
+    [InlineData(true, WarriorStatus.Dead, false)]
+    [InlineData(true, WarriorStatus.Retired, false)]
+    [InlineData(false, WarriorStatus.Active, false)]
+    public void PromotionRules_CountsTowardHeroLimit(bool isWarbandHero, WarriorStatus status, bool expected) =>
+        Assert.Equal(expected, PromotionRules.CountsTowardHeroLimit(isWarbandHero, status));
+
     // --- SpellRules -------------------------------------------------------------------------------
 
     [Fact]

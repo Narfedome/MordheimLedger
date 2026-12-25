@@ -57,8 +57,7 @@
                             </FlexLayout>
                         </VerticalStackLayout>
                         <!-- Règles spéciales de combat (2026-09-04, retour utilisateur) - même commande
-                             partagée que Vendu aux Fosses ("Ce guerrier"), voir EndOfGamePageViewModel.
-                             Injury.cs. -->
+                             partagée que Vendu aux Fosses ("Ce guerrier"), voir InjuryStepsViewModel. -->
                         <components:ChipListView HeaderText="{loc:Loc WarriorsSpecialRulesHeading}"
                                                   ItemsSource="{Binding DuelLeaderRow.SpecialRules}"
                                                   IconGlyph="{x:Static icons:SolidFont.Scroll}"

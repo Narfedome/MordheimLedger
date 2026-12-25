@@ -32,7 +32,7 @@
         <!-- Résultat "Compétence" (voir AdvanceOutcome.Kind == Skill) : choix direct dans la
              Bibliothèque, ou (Héros sorcier, ShowSpellOption) tirage 1D6 d'un sort permanent à la place -
              "OU" entre les 2 boutons, mutuellement exclusifs (choisir l'un efface l'autre, voir
-             EndOfGamePageViewModel.PickAdvanceSkill/PickAdvanceSpell). La puce du résultat choisi
+             AdvanceStepsViewModel.PickAdvanceSkill/PickAdvanceSpell). La puce du résultat choisi
              s'affiche SOUS les boutons (pas à côté) une fois l'un des deux tranché - voir
              ShowSkillOrSpellButtons, qui masque alors les boutons entièrement. Rattaché au guerrier à
              l'enregistrement du wizard, pas tout de suite. -->

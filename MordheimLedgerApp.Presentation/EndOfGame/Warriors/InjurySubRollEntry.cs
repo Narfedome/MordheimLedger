@@ -8,10 +8,10 @@ using MordheimLedgerApp.Presentation.Text;
 namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 /// <summary>Shape shared by WarriorOutcomeRow's main roll and InjurySubRollEntry for the "Vendu aux
-/// Fosses" (65) gladiator duel state (WonPitFight/SoldToPitsRerollRoll) - lets EndOfGamePageViewModel
+/// Fosses" (65) gladiator duel state (WonPitFight/SoldToPitsRerollRoll) - lets EndOfGameWizardViewModel
 /// bind/validate the PitFight step against whichever occurrence is current (the main roll, or one
 /// specific "Blessures multiples" sub-roll) without a big if/else per property. See
-/// EndOfGamePageViewModel.CurrentPitFightOutcome (2026-09-04, retour utilisateur - "à chaque blessure
+/// EndOfGameWizardViewModel.CurrentPitFightOutcome (2026-09-04, retour utilisateur - "à chaque blessure
 /// on refait un D66 avec le sous-jet adéquat", extending Vendu aux Fosses to sub-rolls too).</summary>
 public interface IPitFightOutcome
 {
@@ -86,7 +86,7 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
     public bool IsOutsidePitRerollRange => IsPitFightReroll && int.TryParse(ManualRoll, out var roll) && (roll < 11 || roll > 35);
 
     /// <summary>Même principe que WarriorOutcomeRow.RollError, posé uniquement par
-    /// EndOfGamePageViewModel.Next si ce jet est encore vide/invalide à ce moment-là.</summary>
+    /// EndOfGameWizardViewModel.Next si ce jet est encore vide/invalide à ce moment-là.</summary>
     [ObservableProperty]
     private string? rollError;
 
@@ -252,7 +252,7 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
     [NotifyPropertyChangedFor(nameof(HasHatredTarget))]
     private WarbandArchetype? hatredTargetWarbandArchetype;
 
-    /// <summary>Appelée par EndOfGamePageViewModel.Injury.PickSubHatredWarbandArchetype une fois le
+    /// <summary>Appelée par InjuryStepsViewModel.PickSubHatredWarbandArchetype une fois le
     /// dialog résolu (portée 6 uniquement).</summary>
     public void SetHatredTarget(WarbandArchetype archetype)
     {
@@ -326,7 +326,7 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
 
     /// <summary>Même principe que WarriorOutcomeRow.ShowSoldToThePits, pour un sous-jet "Blessures
     /// multiples" qui tombe lui-même sur "Vendu aux Fosses" (65) - déclenche sa propre étape de combat de
-    /// gladiateur (EndOfGamePageViewModel.Steps, une étape PAR occurrence plutôt qu'une seule pour tout
+    /// gladiateur (EndOfGameWizardViewModel.Steps, une étape PAR occurrence plutôt qu'une seule pour tout
     /// le guerrier, 2026-09-04 retour utilisateur).</summary>
     public bool ShowSoldToThePits => IsHero && int.TryParse(ManualRoll, out var roll) && roll == 65;
 
@@ -364,7 +364,7 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
     }
 
     /// <summary>Ce jet coûte-t-il la vie au guerrier, tel que Terminer l'appliquera
-    /// (EndOfGamePageViewModel.ApplyWarriorOutcomesAsync) : Mort, Capturé non racheté (considéré perdu), ou
+    /// (InjuryStepsViewModel.ApplyWarriorOutcomesAsync) : Mort, Capturé non racheté (considéré perdu), ou
     /// combat de gladiateur perdu dont la relance est elle-même mortelle. Permet au wizard de traiter le
     /// guerrier comme mort DÈS l'étape Blessure (plus d'XP, plus de renvoi...) plutôt qu'à Terminer
     /// seulement - voir WarriorOutcomeRow.IsDead.</summary>

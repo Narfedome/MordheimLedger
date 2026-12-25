@@ -6,7 +6,7 @@ namespace MordheimLedgerApp.Features.Warbands;
 /// the same catalog Injury (e.g. two separate "Vieille blessure" results) into a single chip labeled
 /// "Vieille blessure x2" instead of one chip per instance (user feedback 2026-08-27). Representative is
 /// an arbitrary member of the group - fine since ShowInjuryDetail only needs its Item (the catalog row,
-/// identical for every member of the group) to open the detail popup. See WarbandDetailViewModel.ToRow
+/// identical for every member of the group) to open the detail popup. See WarriorRosterBuilder
 /// for the grouping (and the filtering of SeriousInjuryTable.HidesRosterChip results before it).</summary>
 public sealed class InjuryChipGroup
 {

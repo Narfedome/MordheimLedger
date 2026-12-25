@@ -48,7 +48,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>Copie de WarriorRow.MagicSchools (bande entière, déjà vide côté appelant pour tout
     /// guerrier dont l'archétype n'est pas IsSpellcaster - voir WarriorRow) - consommée par
-    /// EndOfGamePageViewModel.PickAdvanceSpell (tirage 1D6 sur ces écoles, même mécanisme que
+    /// AdvanceStepsViewModel.PickAdvanceSpell (tirage 1D6 sur ces écoles, même mécanisme que
     /// WarriorEditDialogViewModel.AddSpell). IsSpellcaster (passé à chaque AdvanceRollEntry créé par ce
     /// row, pour ShowSpellOption) en est directement dérivé.</summary>
     public IReadOnlyList<MagicSchool> MagicSchools { get; }
@@ -59,8 +59,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// l'étape Expérience - retiré de la liste plutôt que juste grisé/désactivé.</summary>
     public bool ShowsInExperienceStep => !IsDeadFromInjuries && GainsExperience;
 
-    /// <summary>Saisie libre du PX gagné cette partie (scénario + survie + bonus outsider - non calculé,
-    /// voir la doc de classe d'EndOfGamePageViewModel) - texte plutôt qu'int pour que le champ parte
+    /// <summary>Saisie libre du PX gagné cette partie (scénario + survie + bonus outsider,
+    /// proposé par AdvanceStepsViewModel.ApplyExperiencePrefill) - texte plutôt qu'int pour que le champ parte
     /// vide au lieu d'afficher "0" par défaut, même motif que ManualRoll plus bas.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SummaryText))]
@@ -84,7 +84,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     public int ExperienceGained => int.TryParse(ExperienceGainedText, out var xp) ? xp : 0;
 
     /// <summary>Astuce sous le total d'XP (1.6) : d'où vient le pré-remplissage (« Pré-rempli : survie 1, chef
-    /// vainqueur 1, outsider 2. »). Vide si rien n'a été pré-rempli. Voir EndOfGamePageViewModel.ApplyExperiencePrefill.</summary>
+    /// vainqueur 1, outsider 2. »). Vide si rien n'a été pré-rempli. Voir AdvanceStepsViewModel.ApplyExperiencePrefill.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasExperiencePrefillTip))]
     private string experiencePrefillTip = string.Empty;
@@ -112,7 +112,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>Montant fixe accordé par une branche d'Exploration ciblant TOUJOURS le chef, sans jet ni
     /// choix du joueur (Traînard, branche Possédés - "le chef gagne +1 Expérience", voir
-    /// ExplorationOutcome.GrantsLeaderExperience) - renseigné par EndOfGamePageViewModel sur la seule
+    /// ExplorationOutcome.GrantsLeaderExperience) - renseigné par EndOfGameWizardViewModel sur la seule
     /// ligne dont Warrior.IsLeader est vrai quand cette branche se résout (0 pour tout autre guerrier),
     /// même idiome que DistributedExplorationExperience mais sans steppeur puisqu'il n'y a rien à
     /// répartir.</summary>
@@ -199,7 +199,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>OutOfActionCount change (case cochée/décochée pour un Héros, stepper +/- pour un groupe
     /// d'Hommes de main) : ce guerrier n'a plus d'étape Blessure dans le wizard si la valeur retombe à 0
-    /// (voir EndOfGamePageViewModel.Steps), donc plus rien à y montrer. Héros et groupe divergent
+    /// (voir EndOfGameWizardViewModel.Steps), donc plus rien à y montrer. Héros et groupe divergent
     /// ensuite : un Héros efface son unique jet (ManualRoll/InjuryResultText/Blessures multiples/statut
     /// dérivé) ; un groupe resynchronise juste FigureInjuryRolls sur le nouveau compte (peut aussi
     /// grandir, contrairement au cas Héros qui ne vaut jamais plus que 1).</summary>
@@ -246,7 +246,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     private string manualRoll = string.Empty;
 
     /// <summary>Message affiché sous le champ ManualRoll si le joueur essaie de passer à l'étape
-    /// suivante (EndOfGamePageViewModel.Next) sans jet valide - jamais posé par une simple frappe,
+    /// suivante (EndOfGameWizardViewModel.Next) sans jet valide - jamais posé par une simple frappe,
     /// seulement par cette validation ; effacé dès que le jet redevient valide (ci-dessous), pas
     /// seulement au prochain essai de Suivant.</summary>
     [ObservableProperty]
@@ -467,7 +467,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// une portée en texte libre, via PickHatredWarbandArchetypeCommand pour la portée 6). Pas de préfixe
     /// "Haine :" ici (voir WarriorHatred.Name) - purement informatif pour ce wizard, le préfixe
     /// s'applique à l'affichage en chip une fois la partie enregistrée (WarbandDetailViewModel.
-    /// BuildSpecialRuleChips's cousin, voir EndOfGamePageViewModel.Apply.ApplyWarriorOutcomesAsync).</summary>
+    /// BuildSpecialRuleChips's cousin, voir InjuryStepsViewModel.ApplyWarriorOutcomesAsync).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SummaryText))]
     [NotifyPropertyChangedFor(nameof(HasHatredTarget))]
@@ -490,7 +490,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     [NotifyPropertyChangedFor(nameof(HasHatredTarget))]
     private WarbandArchetype? hatredTargetWarbandArchetype;
 
-    /// <summary>Appelée par EndOfGamePageViewModel.Injury.PickHatredWarbandArchetype une fois le dialog
+    /// <summary>Appelée par InjuryStepsViewModel.PickHatredWarbandArchetype une fois le dialog
     /// résolu (portée 6 uniquement - les autres se résolvent à la frappe, voir
     /// OnHatredTargetFreeTextInputChanged).</summary>
     public void SetHatredTarget(WarbandArchetype archetype)
@@ -578,7 +578,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// <summary>Résolu depuis ManualRoll+InjuryBranchSubRoll (voir Core.Rules.SeriousInjuryEffectTable.
     /// TryGetBranchSubRollOutcome) - null tant que le sous-jet n'est pas encore saisi/valide, ainsi que
     /// pour la branche grave (1) qui reste hors Palier 1 (aucun effet mécanisé, cf. la doc de la
-    /// table). Consommé par EndOfGamePageViewModel.Apply.ApplyWarriorOutcomesAsync pour appliquer
+    /// table). Consommé par InjuryStepsViewModel.ApplyWarriorOutcomesAsync pour appliquer
     /// l'effet réel.</summary>
     public SeriousInjuryOutcome? InjuryBranchOutcome =>
         int.TryParse(ManualRoll, out var roll) && int.TryParse(InjuryBranchSubRoll, out var subRoll) &&
@@ -618,7 +618,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>True dès que le sous-jet est un 1D3 valide (1-3) - sert à la fois à valider avant de
     /// continuer (ValidateInjuryStep) et à résoudre le nombre réel de parties manquées appliqué à la
-    /// sauvegarde (voir EndOfGamePageViewModel.Apply.ApplyWarriorOutcomesAsync).</summary>
+    /// sauvegarde (voir InjuryStepsViewModel.ApplyWarriorOutcomesAsync).</summary>
     public bool HasValidDeepWoundSubRoll => int.TryParse(DeepWoundSubRoll, out var subRoll) && subRoll is >= 1 and <= 3;
 
     /// <summary>Confirmation affichée sous le sous-jet une fois valide, ex. "2 parties manquées" -
@@ -659,7 +659,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 
     /// <summary>Coché si le joueur choisit de payer une rançon pour récupérer ce guerrier - décoché
     /// (par défaut) signifie "perdu" (voir Core.Rules... non, pas de table Core ici, la logique est
-    /// trop simple pour le justifier : voir EndOfGamePageViewModel.Apply.ApplyWarriorOutcomesAsync).</summary>
+    /// trop simple pour le justifier : voir InjuryStepsViewModel.ApplyWarriorOutcomesAsync).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SummaryText))]
     private bool isRansomed;
@@ -779,7 +779,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     public ObservableCollection<InjurySubRollEntry> FigureInjuryRolls { get; } = new();
 
     /// <summary>Relances proposées sur le jet de Blessure grave (Increvable) - construites une fois à l'entrée de
-    /// l'étape par EndOfGamePageViewModel.Effects.cs.</summary>
+    /// l'étape par InjuryStepsViewModel.</summary>
     public ObservableCollection<EffectActionRow> InjuryEffectActions { get; } = new();
     public bool HasInjuryEffectActions => InjuryEffectActions.Count > 0;
     public bool HasPreparedInjuryEffects { get; set; }
@@ -828,20 +828,20 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// <summary>Mort avant l'étape Une Poignée d'Or/Duel : Blessures puis Exploration.</summary>
     public bool IsDeadBeforeDuel => IsDeadFromInjuries || IsKilledByExploration;
 
-    /// <summary>Héros envoyé dans la Fosse et dévoré (Exploration, voir EndOfGamePageViewModel.
-    /// PitDevouredHero) - posé/retiré en direct par EndOfGamePageViewModel.SyncPostInjuryDeaths.</summary>
+    /// <summary>Héros envoyé dans la Fosse et dévoré (Exploration, voir ExplorationStepsViewModel.
+    /// PitDevouredHero) - posé/retiré en direct par EndOfGameWizardViewModel.SyncPostInjuryDeaths.</summary>
     [ObservableProperty]
     private bool isKilledByExploration;
 
-    /// <summary>Chef de bande vaincu en duel par Ulli &amp; Marquand (EndOfGamePageViewModel.WantsDuel sans
-    /// WonDuel) - posé/retiré en direct par EndOfGamePageViewModel.SyncPostInjuryDeaths.</summary>
+    /// <summary>Chef de bande vaincu en duel par Ulli &amp; Marquand (MercenaryStepsViewModel.WantsDuel sans
+    /// WonDuel) - posé/retiré en direct par EndOfGameWizardViewModel.SyncPostInjuryDeaths.</summary>
     [ObservableProperty]
     private bool isKilledInDuel;
 
     partial void OnIsKilledByExplorationChanged(bool value) => NotifyDeathStateChanged();
 
     /// <summary>Héros qui a raté le test d'Endurance du Puits (Exploration) : Malade à Terminer
-    /// (ApplySicknessLifecycleAsync) - posé/retiré par EndOfGamePageViewModel.SyncPostInjuryDeaths, pour le récap.</summary>
+    /// (ApplySicknessLifecycleAsync) - posé/retiré par EndOfGameWizardViewModel.SyncPostInjuryDeaths, pour le récap.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SummaryText))]
     private bool isSickenedByExploration;
@@ -966,11 +966,11 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// ExperienceGained + SeriousInjuryBonusExperience) plutôt que depuis Warrior.Experience directement -
     /// évite de recompter/refaire jeter un palier déjà traité par MilestoneCount ci-dessus. Nécessaire
     /// parce que l'Exploration (chapitre "Revenus") a lieu APRÈS la Progression dans la séquence
-    /// officielle du livre (voir la doc de classe d'EndOfGamePageViewModel) : un palier uniquement
+    /// officielle du livre : un palier uniquement
     /// atteint grâce à cet XP-là ne peut être détecté qu'une fois l'Exploration résolue, jamais pendant la
     /// Progression elle-même. Réutilise exactement la même mécanique (ExperienceMilestones,
     /// AdvanceRollEntry, HeroAdvanceTable/HenchmanAdvanceTable) via une deuxième carte Progression
-    /// insérée après l'étape Exploration - voir EndOfGamePageViewModel.Steps/
+    /// insérée après l'étape Exploration - voir EndOfGameWizardViewModel.Steps/
     /// WizardStep.IsExplorationAdvance.</summary>
     public int ExplorationMilestoneCount => WarriorOutcomeRules.ExplorationMilestonesCrossed(Warrior.IsHero,
         Warrior.Experience + ExperienceGained + SeriousInjuryBonusExperience, ExplorationBonusExperience);
@@ -983,7 +983,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// n'en dit rien explicitement).</summary>
     public string RollPlaceholder => _loc[Warrior.IsHero ? "EndOfGameRollPh" : "EndOfGameHenchmanRollPh"];
 
-    /// <summary>Ligne d'un Héros promu pendant cette Fin de partie (voir EndOfGamePageViewModel.Promotion) : son
+    /// <summary>Ligne d'un Héros promu pendant cette Fin de partie (voir AdvanceStepsViewModel.PromotedHeroRows) : son
     /// XP de bataille et sa promotion sont déjà annoncées sur la ligne du groupe, la sienne ne montre que ce que
     /// l'Exploration lui apporte.</summary>
     public bool IsPromotedHero { get; init; }

@@ -270,7 +270,7 @@ public sealed class LobbySession
     {
         if (Connection is null) return;
         // Plus personne pour répondre : les échanges de captifs en cours passent à la table (la Fin de partie garde le
-        // registre, voir EndOfGamePageViewModel.Connected) - recette du 2026-12-11.
+        // registre, voir InjuryStepsViewModel) - recette du 2026-12-11.
         Captures?.GameClosed();
         Detach();
         // Fin annoncée avant le rafraîchissement : la fiche sait encore qu'elle jouait cette partie.

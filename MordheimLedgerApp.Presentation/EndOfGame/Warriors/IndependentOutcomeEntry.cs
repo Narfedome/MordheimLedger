@@ -25,7 +25,7 @@ public partial class IndependentOutcomeEntry : ObservableObject
     public ExplorationOutcome Outcome { get; }
 
     /// <summary>Nom de l'objet/or/pierre magique affiché en en-tête de ligne - résolu une fois à la
-    /// construction (voir EndOfGamePageViewModel.ResolveIndependentOutcomeLabel), pas recalculé ici.</summary>
+    /// construction (voir ExplorationStepsViewModel.ResolveIndependentOutcomeLabel), pas recalculé ici.</summary>
     public string Label { get; }
 
     public bool IsAuto => Outcome.SubRollMin is null;

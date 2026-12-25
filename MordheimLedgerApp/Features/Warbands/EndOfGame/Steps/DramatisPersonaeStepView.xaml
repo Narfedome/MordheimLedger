@@ -11,7 +11,7 @@
              BindingContext="{Binding Mercenaries, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Dramatis Personae (solde des personnages à frais récurrents déjà engagés - en or
                  pour Johann/Veskit/Marianna, en pierre magique pour Nicodemus, voir
-                 EndOfGamePageViewModel.DramatisPersonae.cs). Même carte/Picker Payer-Renvoyer que
+                 MercenaryStepsViewModel). Même carte/Picker Payer-Renvoyer que
                  Francs-Tireurs ci-dessus, sans le bloc recrutement (déjà couvert par la recherche
                  "Personnage spécial"). UpkeepCostDisplay (pas UpkeepCost brut) pour que la devise soit
                  lisible ("1 pierre magique" plutôt qu'un "1" ambigu). -->

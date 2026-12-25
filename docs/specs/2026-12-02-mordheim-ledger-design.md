@@ -183,6 +183,15 @@ Choix de Claude, à contrôler :
    avant le commerce, sur l'or d'après l'Exploration. Les recrutements, achats et ventes qui suivent ne font plus basculer
    la dette en saisie ou en duel ; ils sont limités par l'or qui reste après elle.
 
+Écarts tranchés pendant l'exécution (tranche 11, 2026-12-25) :
+
+18. La partie connectée arrive dans l'assistant par une fabrique `Func<int, IConnectedGame>` : elle dépend de l'id de la bande,
+   connu seulement à l'ouverture.
+19. Les guerriers de la Fin de partie (lignes, promus, morts, chef survivant) sont tenus par une classe à part,
+   `EndOfGameRoster`, qui répond aux interfaces de guerriers de tous les groupes ; ni la page ni l'assistant ne les implémentent.
+20. La fiche récapitulative d'un guerrier (`WarriorRecapDialog`) reste dans l'appli, ouverte par `IEndOfGameDialogs` comme les
+   autres dialogs : elle ne décide rien.
+
 ### Au choix du constructeur
 
 - Les noms exacts des classes (`EndOfGameSession`, `XxxStepsViewModel`…), des interfaces et des stades du brouillon.

@@ -10,7 +10,7 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// recrutement, qui reste couvert par ShowWarriorArchetypeDetailDialogAsync/
 /// RecruitmentStepsViewModel.ShowWarriorDetail - voir la distinction dans le plan) -
 /// ouvert en tapant la chip nom d'un guerrier sur plusieurs étapes du wizard Fin de Partie (Renvoyer,
-/// Vétérans, Hors de combat, Blessure, Progression, Expérience - EndOfGamePageViewModel.
+/// Vétérans, Hors de combat, Blessure, Progression, Expérience - EndOfGameWizardViewModel.
 /// ShowWarriorRecapCommand). 2026-09-23, retour utilisateur - "plutôt que d'avoir un label ou une chip
 /// non interagissable, ça serait top de pouvoir cliquer sur une chip qui nous révèle le détail du
 /// personnage". Structure calquée sur HiredSwordDetailDialogViewModel (le récap "profil de combat" le

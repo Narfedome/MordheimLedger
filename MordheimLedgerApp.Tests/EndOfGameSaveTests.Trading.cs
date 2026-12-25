@@ -360,7 +360,7 @@ public partial class EndOfGameSaveTests
 
     // --- Fin de partie entière -------------------------------------------------------------------------------------------
 
-    /// <summary>Tous les groupes extraits sur une même session, enregistrés dans l'ordre de la page (EndOfGamePageViewModel.StartSession
+    /// <summary>Tous les groupes extraits sur une même session, enregistrés dans l'ordre de l'assistant (EndOfGameWizardViewModel.StartSession
     /// puis InitializeAsync) : la bande d'exemple avec 500 CO, dont le chef a Marchandage et trois arcs, et quatre épées en
     /// réserve. Avec <c>actingLeaderTypeOfficialId</c>, ce chef est un successeur de ce type.</summary>
     private sealed record FullGame(EndOfGameSession Session, IReadOnlyList<WarriorOutcomeRow> Rows, InjuryStepsViewModel Injuries,

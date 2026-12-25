@@ -199,8 +199,7 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
 
     /// <summary>Le Capitaine gagne 3 XP, un autre Héros rate la prochaine partie (Blessure au bras, branche légère), un
     /// troisième gagne 2 XP puis est dévoré dans la Fosse (Exploration), une figurine du groupe des Guerriers meurt sur son
-    /// jet. L'écriture des issues de guerriers vit encore dans l'appli
-    /// (EndOfGamePageViewModel.Apply.WarriorOutcomes) : cette étape en reprend la partie que le scénario traverse, avec les
+    /// jet. L'étape d'écriture du test reprend d'InjuryStepsViewModel.ApplyWarriorOutcomesAsync ce que le scénario traverse, avec les
     /// mêmes services Core (l'effet de la Blessure sans la blessure elle-même, que le brouillon ne porte pas encore).</summary>
     [Fact]
     public async Task Warriors_SavedEqualsFinalDraft()

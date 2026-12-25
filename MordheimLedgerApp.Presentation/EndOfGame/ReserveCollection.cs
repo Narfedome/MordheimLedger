@@ -6,7 +6,7 @@ namespace MordheimLedgerApp.Presentation.EndOfGame;
 /// en champ ni mutée par une étape : EndOfGameSession.Draft en construit une neuve à chaque
 /// lecture, à partir de l'instantané d'ouverture et de TOUTES les décisions du wizard (2026-09-25,
 /// retour utilisateur - "qu'on ait qu'une seule source de vérité", fin de l'unification commencée le
-/// 2026-09-23). Voir EndOfGamePageViewModel.Reserve.cs.
+/// 2026-09-23).
 ///
 /// **Granularité ligne = ligne DB** : une PreExisting (SourceId réel) ne se fusionne JAMAIS avec une
 /// autre, même même Item+Matériau - Terminer doit savoir exactement quelle ligne réelle réduire/supprimer.

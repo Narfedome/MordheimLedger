@@ -72,7 +72,7 @@ public partial class WarriorEditDialogViewModel : DialogViewModel<bool>
     private string title;
 
     /// <summary>Règles spéciales bande-entière + propres à l'archétype de ce guerrier, déjà fusionnées et
-    /// dédupliquées par l'appelant (WarbandDetailViewModel.ToRow.mergedRules, transmis via
+    /// dédupliquées par l'appelant (WarriorRosterBuilder, transmis via
     /// WarriorRow.SpecialRules) - lecture seule ici (se changent depuis la Bibliothèque, pas depuis ce
     /// dialog), affichées dans l'onglet Profil au même titre que sur la carte guerrier
     /// (WarbandDetailPage.xaml).</summary>
@@ -93,7 +93,7 @@ public partial class WarriorEditDialogViewModel : DialogViewModel<bool>
     /// <summary>Onglets Profil/Équipement/Compétences/Blessures/Sorts/Mutations - même pattern toggle
     /// (pas de vrai TabbedPage) que Roster/Historique sur WarbandDetailPage, adapté à 6 sections avec un
     /// index plutôt que des bools séparés (précédent local : CurrentStep/IsStepN de
-    /// EndOfGamePageViewModel). Profil (Nom/XP/stats/Mouvement/Animal) sorti de la zone toujours
+    /// EndOfGameWizardViewModel). Profil (Nom/XP/stats/Mouvement/Animal) sorti de la zone toujours
     /// visible au-dessus des onglets vers son propre onglet, par défaut - même précédent que l'onglet
     /// Profil de WarriorArchetypeEditDialog (Bibliothèque), pour désencombrer un dialog qui avait grossi
     /// jusqu'à empiler 5 champs fixes au-dessus de 5 onglets.</summary>

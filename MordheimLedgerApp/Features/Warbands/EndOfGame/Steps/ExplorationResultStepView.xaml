@@ -11,7 +11,7 @@
              x:DataType="pres:ExplorationStepsViewModel"
              BindingContext="{Binding Exploration, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Exploration - résultat. N'apparaît dans le wizard que si le jet précédent a
-                 déclenché un résultat (voir EndOfGamePageViewModel.Steps) - jamais plusieurs à la
+                 déclenché un résultat (voir EndOfGameWizardViewModel.Steps) - jamais plusieurs à la
                  fois. Les objets trouvés vont dans l'inventaire de bande (pas de choix de guerrier ici,
                  voir WarbandEquipment) - à équiper plus tard depuis la fiche de bande. -->
             <VerticalStackLayout Spacing="8">

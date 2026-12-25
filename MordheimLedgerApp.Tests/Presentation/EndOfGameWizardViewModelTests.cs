@@ -198,6 +198,20 @@ public class EndOfGameWizardViewModelTests : IDisposable
         Assert.Contains(StepKind.RecruitVeteranTopUp, seen);
     }
 
+    /// <summary>Défaite, sans Héros ni pierre en stock : aucun dé d'Exploration, donc rien à vendre.</summary>
+    [Fact]
+    public async Task Steps_NoShard_NoWyrdstoneSale()
+    {
+        _warriors.RemoveAll(w => w.IsHero);
+        var wizard = await OpenAsync();
+        wizard.Result.SelectedResult = "Défaite";
+
+        var seen = await PlayToAsync(wizard, StepKind.Recap);
+
+        Assert.Empty(wizard.Exploration.ExplorationDice);
+        Assert.DoesNotContain(StepKind.WyrdstoneSale, seen);
+    }
+
     /// <summary>Une partie où tout arrive : Otto vendu aux Fosses, une Ombre cramoisie prise avant la bataille, un palier de Karl avant et
     /// après l'Exploration, un Grimoire acheté, Johann et un Ogre à payer, une corruption impayée qui tue Karl en duel, un Champion et un
     /// Garde recrutés.</summary>
@@ -303,6 +317,18 @@ public class EndOfGameWizardViewModelTests : IDisposable
         Assert.Equal((StepKind.Result, 0), (wizard.CurrentStepKind, wizard.StepIndex));
     }
 
+    [Fact]
+    public async Task Next_OnTheRecap_StaysThere()
+    {
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.Recap);
+        var index = wizard.StepIndex;
+
+        await wizard.NextCommand.ExecuteAsync(null);
+
+        Assert.Equal((StepKind.Recap, index), (wizard.CurrentStepKind, wizard.StepIndex));
+    }
+
     /// <summary>Les liaisons de la page suivent ces annonces : l'étape n'est annoncée qu'une fois prête à être lue.</summary>
     [Fact]
     public async Task Next_AnnouncesTheStep_OnceReady()
@@ -382,6 +408,75 @@ public class EndOfGameWizardViewModelTests : IDisposable
         Assert.Equal(StepKind.WyrdstoneSale, wizard.CurrentStepKind);
         await wizard.BackCommand.ExecuteAsync(null);
         Assert.Equal(StepKind.ExplorationResult, wizard.CurrentStepKind);
+    }
+
+    // --- Dépense plus tardive qu'« Une Poignée d'Or » ---------------------------------------------------------------------
+
+    /// <summary>À l'étape Francs-Tireurs, après une corruption d'Aenur payée en or.</summary>
+    private async Task<EndOfGameWizardViewModel> PlayToHiredSwordsAfterCorruptionAsync(int amount)
+    {
+        _hiredSwords.Add(Ogre);
+        _personae.Add(Aenur);
+        var wizard = await OpenAsync();
+        var seen = await PlayToAsync(wizard, StepKind.HiredSwords, new Decisions
+        {
+            [StepKind.ExplorationRoll] = Required[StepKind.ExplorationRoll],
+            [StepKind.AvailableVeterans] = Required[StepKind.AvailableVeterans],
+            [StepKind.PairEngagement] = w =>
+            {
+                var aenur = w.Mercenaries.ActiveFistfulOfCrownsEntries.Single();
+                aenur.WantsToRecordCorruption = true;
+                aenur.CorruptionAmount = $"{amount}";
+            },
+        });
+        Assert.DoesNotContain(StepKind.PairDuel, seen);
+        return wizard;
+    }
+
+    /// <summary>La corruption reste payée en or : ni duel, ni saisie, ni chef tué, et l'étape ouverte garde sa place.</summary>
+    private void AssertCorruptionStillPaidInGold(EndOfGameWizardViewModel wizard, int step)
+    {
+        Assert.False(wizard.Mercenaries.WantsDuel);
+        Assert.False(wizard.Mercenaries.ActiveFistfulOfCrownsEntries.Single().WantsEquipmentSeizure);
+        Assert.False(RowOf(wizard, _karl).IsDead);
+        Assert.Equal((StepKind.HiredSwords, step), (wizard.CurrentStepKind, wizard.StepIndex));
+    }
+
+    [Fact]
+    public async Task HireBeyondTheGoldLeftByACorruption_IsRefused()
+    {
+        var wizard = await PlayToHiredSwordsAfterCorruptionAsync(450);
+        var step = wizard.StepIndex;
+
+        wizard.Mercenaries.SelectedNewHiredSwordOption = wizard.Mercenaries.AvailableHiredSwordRecruitOptions[1];
+        wizard.Mercenaries.NewHiredSwordName = "Brok";
+        AssertCorruptionStillPaidInGold(wizard, step);
+        await wizard.NextCommand.ExecuteAsync(null);
+
+        AssertCorruptionStillPaidInGold(wizard, step);
+        Assert.Equal("Pas assez d'or dans le trésor de la bande.", wizard.Mercenaries.NewHiredSwordAffordError);
+        wizard.Mercenaries.SelectedNewHiredSwordOption = wizard.Mercenaries.AvailableHiredSwordRecruitOptions[0];
+        await wizard.NextCommand.ExecuteAsync(null);
+        Assert.Equal((StepKind.EquipmentReallocation, step + 1), (wizard.CurrentStepKind, wizard.StepIndex));
+    }
+
+    [Fact]
+    public async Task UpkeepBeyondTheGoldLeftByACorruption_IsRefused()
+    {
+        _warriors.Add(new Warrior { Id = 12, Name = "Grom", HiredSwordId = Ogre.Id });
+        var wizard = await PlayToHiredSwordsAfterCorruptionAsync(490);
+        var step = wizard.StepIndex;
+        var grom = wizard.Mercenaries.LivingHiredSwordUpkeepEntries.Single();
+
+        grom.SelectedChoiceLabel = "Payer";
+        AssertCorruptionStillPaidInGold(wizard, step);
+        await wizard.NextCommand.ExecuteAsync(null);
+
+        AssertCorruptionStillPaidInGold(wizard, step);
+        Assert.Equal("Pas assez d'or dans le trésor de la bande.", grom.ChoiceError);
+        grom.SelectedChoiceLabel = grom.ChoiceLabels[2];
+        await wizard.NextCommand.ExecuteAsync(null);
+        Assert.Equal((StepKind.EquipmentReallocation, step + 1), (wizard.CurrentStepKind, wizard.StepIndex));
     }
 
     // --- Chargement -----------------------------------------------------------------------------------------------------

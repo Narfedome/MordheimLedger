@@ -436,7 +436,8 @@ public partial class EndOfGameSaveTests
         advances.Load(warband, rows, new AdvanceCatalog(promotion, new Dictionary<string, int>(), 0), new FakeAdvanceRoster());
         foreach (var contributor in advances.Contributors) session.Register(contributor);
         mercenaries.Load(warband, new MercenaryCatalog(await fixture.Library.GetHiredSwordsAsync(Language),
-            await fixture.Library.GetDramatisPersonaeAsync(Language), null, new Dictionary<int, List<EquipmentQuantityChip>>(), equipment),
+            await fixture.Library.GetDramatisPersonaeAsync(Language),
+            (await fixture.Library.GetSpecialRulesAsync(Language)).Single(r => r.OfficialId == OfficialIds.FistfulOfCrownsRule).Id, new Dictionary<int, List<EquipmentQuantityChip>>(), equipment),
             new FakeMercenaryRoster(engaged));
         var recruitmentRoster = new FakeRecruitmentRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) };
         recruitmentRoster.ActiveWarriors.AddRange(warriors);

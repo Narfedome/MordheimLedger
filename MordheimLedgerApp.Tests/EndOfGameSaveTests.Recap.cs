@@ -1,5 +1,6 @@
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 
 namespace MordheimLedgerApp.Tests;
@@ -109,6 +110,34 @@ public partial class EndOfGameSaveTests
         upkeep.SelectedChoiceLabel = upkeep.ChoiceLabels[choice];
 
         await AssertRatingSavedAsync(game, rating);
+    });
+
+    /// <summary>480 CO de corruption, puis la solde du Gladiateur (15 CO) : il reste 5 CO, l'Ogre (80 CO) est refusé. La corruption reste
+    /// payée en or : ni duel, ni épée de la réserve saisie.</summary>
+    [Fact]
+    public Task Rating_HireRefusedAfterACorruption_EqualsSaved() => InEnglishAsync(async () =>
+    {
+        var pitFighter = await HiredSwordAsync("hiredsword.pit-fighter");
+        var game = await OpenFullGameAsync(prepare: async warriors =>
+            await fixture.Warbands.RecruitHiredSwordAsync(warriors[0].WarbandId, pitFighter, "Grom", []));
+        var pair = game.Mercenaries.ActiveFistfulOfCrownsEntries.Single(e => e.Name.Contains("Ulli"));
+        pair.WantsToRecordCorruption = true;
+        pair.CorruptionAmount = "480";
+        var upkeep = game.Mercenaries.LivingHiredSwordUpkeepEntries.Single();
+        upkeep.SelectedChoiceLabel = upkeep.ChoiceLabels[1];
+        _tradingDialogs.LoadoutChoice = _ => 1;
+        game.Mercenaries.SelectedNewHiredSwordOption =
+            game.Mercenaries.AvailableHiredSwordRecruitOptions.Single(o => o.HiredSword?.OfficialId == "hiredsword.ogre-bodyguard");
+        game.Mercenaries.NewHiredSwordName = "Brok";
+
+        Assert.False(game.Mercenaries.WantsDuel);
+        Assert.False(game.Mercenaries.CanGoNext(StepKind.HiredSwords));
+        game.Mercenaries.SelectedNewHiredSwordOption = game.Mercenaries.AvailableHiredSwordRecruitOptions[0];
+        Assert.True(game.Mercenaries.CanGoNext(StepKind.HiredSwords));
+        var result = await AssertRatingSavedAsync(game, 85);
+
+        Assert.Equal((5, 4), (result.Saved.Treasury, result.Saved.Reserve.Single().Quantity));
+        Assert.Equal(WarriorStatus.Active, result.Warriors.Single(w => w.IsLeader).Status);
     });
 
     /// <summary>Marquand et Ulli, passés à l'adversaire, repartent comme tout Vagabond : ils ne comptent plus.</summary>

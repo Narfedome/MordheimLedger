@@ -142,7 +142,7 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
     [RelayCommand]
     private async Task Next()
     {
-        if (!CanGoNext()) return;
+        if (IsLastStep || !CanGoNext()) return;
         await Recruitment.WarnOfWeaponLimitsAsync(CurrentStepKind, CurrentRecruitHeroSlot);
         await _dialogs.RunStepChangeAsync(() => MoveBy(1));
         // Point de départ d'une annulation par Précédent.

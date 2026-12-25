@@ -585,17 +585,64 @@ public class MercenaryStepsViewModelTests
         Assert.Equal(["Aenur"], vm.ActiveFistfulOfCrownsEntries.Select(e => e.Name));
     }
 
+    /// <summary>L'or disponible pour « Une Poignée d'Or » : la solde de Johann, réglée à l'étape d'avant, en sort ; la solde de Grom et
+    /// l'engagement d'un Ranger viennent après et n'y touchent pas.</summary>
     [Fact]
-    public void FistfulOfCrowns_BaselineCountsOwnUpkeepAndHire()
+    public void FistfulOfCrowns_BaselineCountsOnlyWhatWasPaidBefore()
     {
         AddFistfulCharacters();
+        var johann = new DramatisPersona { Id = 50, Name = "Johann", FeeKind = DramatisPersonaHireFeeKind.Gold, Upkeep = 20 };
+        _personae.Add(johann);
+        Engage(johann, 31);
         EngageHiredSword();
+        _hiredSwords.Add(new HiredSword { Id = 4, Name = "Ranger", HireCost = 40, Upkeep = 10 });
         var vm = Open(treasury: 100);
-        vm.LivingHiredSwordUpkeepEntries.Single().SelectedChoiceLabel = vm.LivingHiredSwordUpkeepEntries.Single().ChoiceLabels[1];
+        vm.LivingDramatisPersonaUpkeepEntries.Single().SelectedChoiceLabel = AppText.Instance["EndOfGameHiredSwordPayAction"];
+        vm.LivingHiredSwordUpkeepEntries.Single().SelectedChoiceLabel = AppText.Instance["EndOfGameHiredSwordPayAction"];
+        vm.SelectedNewHiredSwordOption = vm.AvailableHiredSwordRecruitOptions[1];
 
-        Assert.Equal(string.Format(AppText.Instance["EndOfGameDramatisPersonaeBaselineTreasuryFormat"], 85), vm.DramatisPersonaeBaselineTreasuryDisplay);
-        Corrupt(vm.FistfulOfCrownsEntries[0], 90);
+        Assert.Equal(Text("EndOfGameDramatisPersonaeBaselineTreasuryFormat", 80), vm.DramatisPersonaeBaselineTreasuryDisplay);
+        Corrupt(vm.FistfulOfCrownsEntries[0], 80);
+        Assert.Equal(PairDebtPayment.Gold, vm.FistfulOfCrownsEntries[0].Payment);
+        Corrupt(vm.FistfulOfCrownsEntries[0], 81);
         Assert.True(vm.FistfulOfCrownsEntries[0].WantsDuel);
+    }
+
+    /// <summary>L'Ogre coûte plus que l'or laissé par la corruption : l'épée en Gromril reste en réserve, c'est l'Ogre qui manque
+    /// d'or.</summary>
+    [Fact]
+    public void FistfulOfCrowns_PaidInGold_NothingSeizedByALaterHire()
+    {
+        AddFistfulCharacters();
+        var vm = Open(100, SwordAndAxe());
+        Corrupt(vm.FistfulOfCrownsEntries[0], 60);
+
+        vm.SelectedNewHiredSwordOption = vm.AvailableHiredSwordRecruitOptions[1];
+
+        Assert.False(vm.FistfulOfCrownsEntries[0].WantsEquipmentSeizure);
+        Assert.Equal([Sword.Id, Axe.Id], _session.Draft(DraftStage.Final).Reserve.Lines.Select(l => l.Item.Id));
+        Assert.False(vm.CanAffordNewHiredSword);
+    }
+
+    /// <summary>Deux soldes de 15 CO pour 20 CO : chaque solde payée porte le message, qui part dès que l'or suffit.</summary>
+    [Fact]
+    public void HiredSwordUpkeeps_BeyondTheTreasury_BlockNext_UntilOneLeaves()
+    {
+        EngageHiredSword();
+        _hiredSwords.Add(new HiredSword { Id = 4, Name = "Ranger", HireCost = 40, Upkeep = 15 });
+        _engaged.Add(new Warrior { Id = 22, Name = "Lorn", HiredSwordId = 4, IsHero = true });
+        var vm = Open(treasury: 20);
+        var (grom, lorn) = (vm.HiredSwordUpkeepEntries[0], vm.HiredSwordUpkeepEntries[1]);
+        grom.SelectedChoiceLabel = grom.ChoiceLabels[1];
+        lorn.SelectedChoiceLabel = lorn.ChoiceLabels[1];
+
+        Assert.False(vm.CanGoNext(StepKind.HiredSwords));
+        var message = AppText.Instance["WarbandsInsufficientFundsMessage"];
+        Assert.Equal((message, message), (grom.ChoiceError, lorn.ChoiceError));
+
+        lorn.SelectedChoiceLabel = lorn.ChoiceLabels[2];
+        Assert.Equal((null, null), (grom.ChoiceError, lorn.ChoiceError));
+        Assert.True(vm.CanGoNext(StepKind.HiredSwords));
     }
 
     [Fact]

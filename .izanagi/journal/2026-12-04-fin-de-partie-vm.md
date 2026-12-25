@@ -328,3 +328,7 @@ Tâche 22 : mineur : Préexistant laissé et signalé : `WarbandService.GetWarba
 Décision : les tests manquants du récap (objet trouvé, rétention, Grimoire, nouveau chef, chef racheté, bande archivée) et ceux des écarts lus dans l'ancienne formule vont en tâche 23c, parce que le comportement est déplacé à l'identique. Si c'est faux : des tests écrits une tâche plus tard.
 Tâche 22 : valeur projetée corrigée aussi pour une solde refusée, les captifs devenus Zombies, un renfort de Grandes créatures et l'XP d'Exploration d'un chef Indisponible. À annoncer dans la PR.
 Tâche 22 : terminée (commits 64c67a4..5e04b52, 3 constats notés)
+Tâche 23a : défaut corrigé (test rouge) : la liste d'équipement d'un type de guerrier personnalisé n'arrivait pas au Commerce. À annoncer dans la PR.
+Tâche 23a : mineur : Préexistant laissé, à trancher par l'utilisateur : le plafond de 6 Héros d'une promotion compte les Francs-Tireurs et Dramatis Personae engagés, pas les Héros Indisponibles (`EndOfGameRoster.cs:38`).
+Décision : les tests du chargement avec des objets pris pour la partie et un personnage en délai de recherche, et les trois commentaires qui citent `WarbandDetailViewModel.ToRow`, vont en tâche 23c, parce que le code est déplacé à l'identique. Si c'est faux : des tests écrits plus tard.
+Tâche 23a : terminée (commits 0eba423..e5185f3, 3 constats notés)

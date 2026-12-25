@@ -332,3 +332,10 @@ Tâche 23a : défaut corrigé (test rouge) : la liste d'équipement d'un type de
 Tâche 23a : mineur : Préexistant laissé, à trancher par l'utilisateur : le plafond de 6 Héros d'une promotion compte les Francs-Tireurs et Dramatis Personae engagés, pas les Héros Indisponibles (`EndOfGameRoster.cs:38`).
 Décision : les tests du chargement avec des objets pris pour la partie et un personnage en délai de recherche, et les trois commentaires qui citent `WarbandDetailViewModel.ToRow`, vont en tâche 23c, parce que le code est déplacé à l'identique. Si c'est faux : des tests écrits plus tard.
 Tâche 23a : terminée (commits 0eba423..e5185f3, 3 constats notés)
+Tâche 23b : défaut corrigé (tests rouges) : une mort en duel ou à la Fosse décalait l'étape courante ; l'assistant suit l'étape elle-même, plus son rang. À annoncer dans la PR.
+Tâche 23b : relecture Spec, 1 Important (absence de l'étape Vente de pierre magique non testée), 1 Nit (garde de Suivant sur la dernière étape), 1 Préexistant confirmé (dépense à l'étape Francs-Tireurs qui change après coup un paiement d'« Une Poignée d'Or » en duel perdu, sans que le joueur le voie).
+Décision : ce Préexistant est corrigé dans ce tour : le règlement d'« Une Poignée d'Or » ne compte que les dépenses des étapes déjà passées, et c'est la dépense suivante qui manque d'or, parce que la contrainte du plan demande de corriger dans la tranche et que le défaut tue le chef en silence. Si c'est faux : l'ordre de deux dépenses à inverser.
+Tâche 23b : tour de correction 1/3 (3 traités, 0 ouvert, commits 6a6908b..b0dd93c). Une solde de Franc-Tireur payée sans or est maintenant refusée (message existant) : changement visible à annoncer dans la PR.
+Tâche 23b : mineur : Jugement, présenté à l'utilisateur dans la PR : une embauche déjà choisie, puis un retour pour saisir une corruption que l'or ne couvre plus avec elle, arrête le joueur à Achat/Vente sans nommer l'embauche ; il peut vendre ou retirer le montant.
+Tâche 23b : mineur : Nit, le message « pas assez d'or » sous une solde reste affiché après une vente qui la couvre ; corrigé en 23c.
+Tâche 23b : terminée (commits 7b9242c..b0dd93c, 2 constats notés)

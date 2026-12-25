@@ -21,7 +21,7 @@ namespace MordheimLedgerApp.Tests.Presentation;
 /// <summary>Les guerriers de la Fin de partie, vus par les groupes d'étapes. La base rend la bande en désordre : des Gardes, Otto
 /// (Héros), Grom (Ogre), Karl (chef), Klaus (Héros Indisponible), des Tireurs, puis un mort et un parti.</summary>
 [Collection(AppTextCollection.Name)]
-public class EndOfGameRosterTests
+public partial class EndOfGameRosterTests
 {
     private static readonly WarriorArchetype Captain = new()
     {

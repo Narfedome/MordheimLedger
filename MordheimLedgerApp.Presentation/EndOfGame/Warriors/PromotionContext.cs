@@ -37,7 +37,11 @@ public sealed class PromotionContext
     /// <summary>Rang d'une promotion acceptée, à partir de 1 : le même quand une autre est mise de côté.</summary>
     public int RankOf(AdvanceRollEntry promotion) => _accepted.IndexOf(promotion) + 1;
 
-    private int PlacesTaken => _heroCount() + _accepted.Count(p => !p.IsGroupDead);
+    /// <summary>Héros de la bande qui comptent dans la limite, promus de cette Fin de partie compris.</summary>
+    public int PlacesTaken => _heroCount() + _accepted.Count(p => !p.IsGroupDead);
+
+    /// <summary>Promotion acceptée dont le groupe vit encore : son promu prend une place de Héros.</summary>
+    public bool TakesAPlace(AdvanceRollEntry entry) => _accepted.Contains(entry) && !entry.IsGroupDead;
 
     /// <summary>Raised whenever a Promotion is accepted or withdrawn, or the number of Hero places taken changes.</summary>
     public event Action? Changed;

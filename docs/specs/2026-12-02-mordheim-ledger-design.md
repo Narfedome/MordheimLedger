@@ -197,7 +197,7 @@ Décision de l'utilisateur, après la tranche 11 :
 21. 2026-12-25 — Une bande a au maximum 6 Héros (Tuomas Pirinen, auteur du jeu, https://mordheimer.net/docs/faqs), sans compter
    les Francs-Tireurs (https://mordheimer.net/docs/campaigns/hired-swords) ni les Dramatis Personae ; un Indisponible compte, un
    mort de la partie libère sa place. Au-delà, une promotion est refusée, un recrutement seulement averti (message ambre qui cite
-   l'auteur).
+   l'auteur) ; des promotions qui dépassent la limite par un retour en arrière sont averties de même.
 
 ### Au choix du constructeur
 

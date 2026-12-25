@@ -6,6 +6,7 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.Text;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
@@ -168,12 +169,15 @@ public partial class AdvanceRollEntry : ObservableObject
     /// <summary>Lu à chaque question : une blessure se corrige en revenant en arrière.</summary>
     public Func<bool> GroupDeathSource { init => _isGroupDead = value; }
 
-    /// <summary>Une place libérée ou le groupe revenu peut rendre la promotion possible.</summary>
+    /// <summary>Une place libérée ou le groupe revenu peut rendre la promotion possible ; l'avertissement suit le nombre de
+    /// Héros.</summary>
     public void RefreshPromotion()
     {
         if (_promotion is null) return;
         if (IsPromotionResult) _promotion.SetPromotion(this, _promotion.CanPromote(this));
         OnPropertyChanged(nameof(CanPromote));
+        OnPropertyChanged(nameof(HeroLimitNoticeText));
+        OnPropertyChanged(nameof(HasHeroLimitNotice));
     }
 
     /// <summary>Texte descriptif du résultat une fois résolu - purement informatif, voir
@@ -280,6 +284,13 @@ public partial class AdvanceRollEntry : ObservableObject
     /// Core.Rules.PromotionRules), en comptant les promotions déjà obtenues dans cette Fin de partie (voir
     /// PromotionContext). Faux = bannière + aucun choix proposé, le joueur doit changer ManualRoll (voir XAML).</summary>
     public bool CanPromote => _promotion?.CanPromote(this) ?? true;
+
+    /// <summary>Plus de 6 Héros parce qu'une blessure corrigée ramène un groupe ou un Héros après cette promotion : averti, jamais
+    /// retiré. Vide pour une promotion refusée, qui a sa bannière.</summary>
+    public string HeroLimitNoticeText =>
+        _promotion is null ? string.Empty : HeroLimitNotice.TextFor(_loc, _promotion.TakesAPlace(this), _promotion.PlacesTaken);
+
+    public bool HasHeroLimitNotice => HeroLimitNoticeText.Length > 0;
 
     /// <summary>Libellés localisés des 6 SkillCategory (mêmes clés resx que le reste de l'app,
     /// SkillCategoryXxx) - deux Pickers indépendants plutôt qu'une liste à cocher plafonnée à 2, même

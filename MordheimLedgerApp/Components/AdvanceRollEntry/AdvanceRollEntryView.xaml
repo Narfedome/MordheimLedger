@@ -7,6 +7,7 @@
              xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+             xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              x:Name="root">
 
     <!-- Le jet + résultat lui-même vit dans AdvanceRollEntryBaseView (voir sa doc pour le
@@ -40,6 +41,12 @@
             <Label Text="{loc:Loc EndOfGamePromotionHeading}" FontAttributes="Bold" FontSize="13"/>
             <Label Text="{loc:Loc EndOfGamePromotionBlockedBanner}" FontSize="12" TextColor="{StaticResource AppDanger}"
                    IsVisible="{Binding CanPromote, Converter={StaticResource InverseBoolConverter}}"/>
+            <!-- Plus de 6 Héros après un retour en arrière : même message ambre qu'au recrutement, jamais un blocage. -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasHeroLimitNotice}">
+                <Label Grid.Column="0" Text="{x:Static icons:SolidFont.TriangleExclamation}" FontFamily="FontSolid" FontSize="12"
+                       TextColor="{DynamicResource AppWarning}" VerticalOptions="Start" Margin="0,2,0,0"/>
+                <Label Grid.Column="1" Text="{Binding HeroLimitNoticeText}" FontSize="13" TextColor="{DynamicResource AppWarning}"/>
+            </Grid>
             <VerticalStackLayout Spacing="8" IsVisible="{Binding CanPromote}">
                 <Entry Text="{Binding PromotedWarriorName}" Placeholder="{loc:Loc EndOfGamePromotionNamePh}"/>
                 <components:SelectFieldView Title="{loc:Loc EndOfGamePromotionCategoryPh1}"

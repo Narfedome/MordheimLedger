@@ -11,6 +11,7 @@ using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Features.Warbands.EndOfGame;
 using MordheimLedgerApp.Features.Warbands.Inventory;
 using MordheimLedgerApp.Presentation.Components;
+using MordheimLedgerApp.Presentation.Text;
 using MordheimLedgerApp.Presentation.Warbands;
 using MordheimLedgerApp.Services;
 
@@ -446,7 +447,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
     private async void OnConnectedGameEnded(Core.Lobby.LobbyCloseReason reason)
     {
         if (!HasConnectedGame || Shell.Current?.CurrentPage?.BindingContext != this) return;
-        await ShowInfoAsync(Loc["LobbyTitle"], Loc[Lobby.LobbyTexts.CloseReasonKey(reason)]);
+        await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(reason)]);
     }
 
     [RelayCommand]

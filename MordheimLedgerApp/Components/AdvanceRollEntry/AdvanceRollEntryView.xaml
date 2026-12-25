@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="MordheimLedgerApp.Components.AdvanceRollEntry.AdvanceRollEntryView"
              xmlns:local="clr-namespace:MordheimLedgerApp.Components.AdvanceRollEntry"
-             xmlns:eog="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
@@ -21,12 +21,12 @@
             <Label Text="{loc:Loc EndOfGameSuccessorSpellHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
             <Button Text="{loc:Loc EndOfGameSuccessorSpellButton}" HorizontalOptions="Start"
                     IsVisible="{Binding ShowSuccessorSpellButton}"
-                    Command="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=Advances.PickSuccessorSpellCommand}"
+                    Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.PickSuccessorSpellCommand}"
                     CommandParameter="{Binding .}"/>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsSuccessorSpellChoice}">
                 <Label Grid.Column="0" Text="{Binding SelectedSpell.Name, StringFormat='{0}'}" FontAttributes="Bold" VerticalOptions="Center"/>
                 <Button Grid.Column="1" Text="{loc:Loc EndOfGameSuccessorSpellUndo}"
-                        Command="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=Advances.ClearSuccessorSpellCommand}"
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.ClearSuccessorSpellCommand}"
                         CommandParameter="{Binding .}"/>
             </Grid>
         </VerticalStackLayout>

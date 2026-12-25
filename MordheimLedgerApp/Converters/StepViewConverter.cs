@@ -1,15 +1,14 @@
 using System.Globalization;
-using MordheimLedgerApp.Features.Warbands.EndOfGame;
 using MordheimLedgerApp.Features.Warbands.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp.Converters
 {
     /// <summary>Choisit la vue de l'étape courante du wizard Fin de Partie (2026-09-22, voir
-    /// EndOfGamePageViewModel.CurrentStepKind's own doc) - une instance PAR StepKind, créée une seule
+    /// EndOfGameWizardViewModel.CurrentStepKind) - une instance PAR StepKind, créée une seule
     /// fois puis réutilisée (_cache), pas reconstruite à chaque conversion. Revenu sur le choix initial
     /// "jamais de cache" (retour utilisateur 2026-09-22 - le Picker Résultat "apparaît une demi seconde
-    /// puis disparaît") : EndOfGamePageViewModel.InitializeAsync termine par un
+    /// puis disparaît") : EndOfGameWizardViewModel.InitializeAsync termine par un
     /// OnPropertyChanged(string.Empty) (rafraîchissement générique, nécessaire pour d'autres propriétés -
     /// voir sa doc), qui refait relire CurrentStepKind par ce convertisseur MÊME QUAND l'étape n'a pas
     /// changé (Résultat, toujours l'étape 0, encore active à ce moment-là) - sans cache, ce second appel
@@ -17,7 +16,7 @@ namespace MordheimLedgerApp.Converters
     /// stabiliser avant d'être affiché (masquant/perdant la sélection déjà correcte de la première
     /// instance). Avec le cache, ce second appel renvoie la MÊME instance (déjà correctement affichée),
     /// donc ContentView.Content ne change même pas de référence - rien à reconstruire. Chaque étape ne
-    /// garde son état que dans EndOfGamePageViewModel (source unique partagée par toutes les étapes) -
+    /// garde son état que dans EndOfGameWizardViewModel (source unique partagée par toutes les étapes) -
     /// réutiliser l'instance de vue ne change rien à ça, juste une économie de reconstruction.</summary>
     public sealed class StepViewConverter : IValueConverter
     {

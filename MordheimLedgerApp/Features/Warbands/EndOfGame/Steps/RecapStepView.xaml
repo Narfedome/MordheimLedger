@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
@@ -9,7 +9,7 @@
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RecapStepView"
              x:DataType="pres:RecapStepsViewModel"
-             BindingContext="{Binding Recap, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Recap, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Récapitulatif (pas une étape du livre - relecture avant d'enregistrer) -->
             <VerticalStackLayout Spacing="8">
                 <Label Text="{loc:Loc EndOfGameRecapHeading}" FontAttributes="Bold"/>

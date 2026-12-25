@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
@@ -10,7 +10,7 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RareItemPurchaseStepView"
              x:DataType="pres:TradingStepsViewModel"
-             BindingContext="{Binding Trading, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Trading, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Achat des objets rares / Recrutement des personnages trouvés (livre, étapes 6b+7 -
                  séparées de la recherche, retour utilisateur 2026-08-28 : jamais un achat/recrutement
                  automatique sur un jet réussi). Une carte par recherche RÉUSSIE de l'un ou l'autre mode

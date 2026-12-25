@@ -1,4 +1,6 @@
 using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Core.Rules;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 
@@ -20,4 +22,7 @@ public interface IInjuryRoster
 
     /// <summary>Héros dévoré dans la Fosse (Exploration).</summary>
     Warrior? DevouredHero { get; }
+
+    /// <summary>Compétences, objets et état du guerrier de cette ligne, dont dépend la relance de son jet.</summary>
+    EffectSubject SubjectFor(WarriorOutcomeRow row);
 }

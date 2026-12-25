@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:pcomponents="clr-namespace:MordheimLedgerApp.Presentation.Components;assembly=MordheimLedgerApp.Presentation"
              xmlns:mercenaries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;assembly=MordheimLedgerApp.Presentation"
@@ -11,7 +11,7 @@
              xmlns:models="clr-namespace:MordheimLedgerApp.Core.Models;assembly=MordheimLedgerApp.Core"
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.PairDuelStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="presentation:EndOfGameWizardViewModel">
             <!-- Étape : Duel avec le meneur (2026-09-01, retour utilisateur - "on reprend l'affichage du
                  duel de l'arène dans les blessures", sa propre étape "quitte à le mettre dans un step
                  supplémentaire pour éviter une page trop longue") - même gabarit de carte que Vendu aux
@@ -38,7 +38,7 @@
                                         <components:ChipView Item="{Binding .}"
                                                               IconGlyph="{Binding Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowInjuryEquipmentDetailCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowInjuryEquipmentDetailCommand}"/>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </FlexLayout>
@@ -51,7 +51,7 @@
                                         <components:ChipView Item="{Binding .}"
                                                               IconGlyph="{Binding Item.Category, Converter={StaticResource SkillCategoryIconConverter}}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowInjurySkillDetailCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowInjurySkillDetailCommand}"/>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </FlexLayout>
@@ -63,7 +63,7 @@
                                                   ItemsSource="{Binding DuelLeaderRow.SpecialRules}"
                                                   IconGlyph="{x:Static icons:SolidFont.Scroll}"
                                                   HeaderFontSize="10" HeaderTextColor="{DynamicResource AppTextMuted}"
-                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowWarriorSpecialRuleDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowWarriorSpecialRuleDetailCommand}"/>
                     </VerticalStackLayout>
                 </Border>
 
@@ -72,7 +72,7 @@
                      de départ résolu en amont, puis victoire/défaite. Défaite = mort du meneur, sans jet. -->
                 <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding DuelEntries}"
                                      x:DataType="pres:MercenaryStepsViewModel"
-                                     BindingContext="{Binding Mercenaries, x:DataType=local:EndOfGamePageViewModel}">
+                                     BindingContext="{Binding Mercenaries, x:DataType=presentation:EndOfGameWizardViewModel}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="mercenaries:FistfulOfCrownsEntry">
                             <VerticalStackLayout Spacing="8">
@@ -92,7 +92,7 @@
                                                                 <components:ChipView Item="{Binding .}"
                                                                                       IconGlyph="{Binding Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                                                       IconFontFamily="RpgAwesome"
-                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowDuelEquipmentDetailCommand}"/>
+                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowDuelEquipmentDetailCommand}"/>
                                                             </DataTemplate>
                                                         </BindableLayout.ItemTemplate>
                                                     </FlexLayout>
@@ -102,7 +102,7 @@
                                                                 <components:ChipView Item="{Binding .}"
                                                                                       IconGlyph="{Binding Category, Converter={StaticResource SkillCategoryIconConverter}}"
                                                                                       IconFontFamily="RpgAwesome"
-                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowDuelSkillDetailCommand}"/>
+                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowDuelSkillDetailCommand}"/>
                                                             </DataTemplate>
                                                         </BindableLayout.ItemTemplate>
                                                     </FlexLayout>
@@ -111,7 +111,7 @@
                                                                               ItemsSource="{Binding Persona.SpecialRules}"
                                                                               IconGlyph="{x:Static icons:SolidFont.Scroll}"
                                                                               HeaderFontSize="10" HeaderTextColor="{DynamicResource AppTextMuted}"
-                                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowDuelSpecialRuleDetailCommand}"/>
+                                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowDuelSpecialRuleDetailCommand}"/>
                                                 </VerticalStackLayout>
                                             </Border>
                                         </DataTemplate>

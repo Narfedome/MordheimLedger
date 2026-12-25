@@ -13,7 +13,7 @@ using MordheimLedgerApp.Services;
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Dialogs de la Fin de partie dans l'appli. L'indicateur de chargement est celui de la page (même instance,
-/// voir l'enregistrement d'EndOfGamePageViewModel dans MauiProgram) : la page lie son voile dessus.</summary>
+/// voir l'enregistrement d'EndOfGamePage dans MauiProgram) : la page lie son voile dessus.</summary>
 public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPickerService equipmentPicker, IDetailDialogService detailDialogs,
     ISkillPickerService skillPicker, ISpellPickerService spellPicker, ILibraryReader library, IHiredSwordPickerService hiredSwordPicker,
     IDramatisPersonaPickerService dramatisPersonaPicker, ISellEquipmentPickerService sellEquipmentPicker, IMutationPickerService mutationPicker)
@@ -26,9 +26,30 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
             BaseViewModel.CurrentPage);
     }
 
+    public async Task<bool> ConfirmAsync(string title, string message, string confirmLabel, string cancelLabel, bool destructive) =>
+        await DialogStack.Instance.PushAsync(new ConfirmDialog(new ConfirmDialogViewModel(title, message, confirmLabel, cancelLabel, destructive)),
+            BaseViewModel.CurrentPage) is true;
+
     public Task RunWithLoadingAsync(Func<Task> work) => loading.RunAsync(work);
 
+    /// <summary>La vue de l'étape se construit d'un bloc sur le thread d'interface : le premier délai laisse une image à l'indicateur pour se
+    /// peindre avant, le second laisse la vue se mesurer avant de le masquer.</summary>
+    public Task RunStepChangeAsync(Action change) => loading.RunAsync(async () =>
+    {
+        await Task.Delay(16);
+        change();
+        await Task.Delay(16);
+    });
+
     public Task CloseAsync() => Shell.Current.GoToAsync("..");
+
+    /// <summary>Rappel « Soutenir le projet » (Core.Services.SupportReminder) : la 3e Fin de partie enregistrée, puis rarement.</summary>
+    public async Task GameSavedAsync()
+    {
+        if (!SupportReminderService.GameCompleted()) return;
+        var choice = await DialogStack.Instance.PushAsync(new SupportReminderDialog(new SupportReminderDialogViewModel()), BaseViewModel.CurrentPage);
+        SupportReminderService.Answer(choice);
+    }
 
     public Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted) =>
         equipmentPicker.PickEquipmentAsync(warbandArchetypeId, allowCreate: allowCreate, unrestricted: unrestricted);
@@ -55,8 +76,24 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
         var language = LocalizationService.Instance.Language;
         WarriorArchetype? archetype = null;
         await loading.RunAsync(async () => archetype = await Task.Run(() => library.GetWarriorArchetypeAsync(warriorArchetypeId, language)));
-        if (archetype is not null) await detailDialogs.ShowWarriorArchetypeDetailDialogAsync(archetype, Array.Empty<NamedRef>());
+        if (archetype is not null) await ShowWarriorArchetypeDetailAsync(archetype);
     }
+
+    public Task ShowWarriorArchetypeDetailAsync(WarriorArchetype archetype) =>
+        detailDialogs.ShowWarriorArchetypeDetailDialogAsync(archetype, Array.Empty<NamedRef>());
+
+    public Task ShowWarriorDetailAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules) =>
+        detailDialogs.ShowWarriorDetailDialogAsync(warrior, archetypeName, specialRules);
+
+    public Task ShowSpecialRuleDetailAsync(SpecialRule rule) => detailDialogs.ShowSpecialRuleDetailDialogAsync(rule);
+
+    public Task ShowSkillDetailAsync(Skill skill) => detailDialogs.ShowSkillDetailDialogAsync(skill);
+
+    public Task ShowSpellDetailAsync(Spell spell) => detailDialogs.ShowSpellDetailDialogAsync(spell);
+
+    public Task ShowWarbandArchetypeDetailAsync(WarbandArchetype archetype) => detailDialogs.ShowWarbandArchetypeDetailDialogAsync(archetype);
+
+    public Task ShowHiredSwordDetailAsync(HiredSword hiredSword) => detailDialogs.ShowHiredSwordDetailDialogAsync(hiredSword);
 
     public Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IReadOnlyList<SellableEquipmentCandidate> candidates) =>
         sellEquipmentPicker.PickSaleAsync(candidates);

@@ -25,6 +25,7 @@ using MordheimLedgerApp.Services;
 using Microsoft.Extensions.Logging;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Features.Warbands.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp
 {
@@ -166,8 +167,8 @@ namespace MordheimLedgerApp
             builder.Services.AddTransient<ISingleUseService, SingleUseService>();
             builder.Services.AddTransient<ISpellLearningService, SpellLearningService>();
             builder.Services.AddTransient<IWarriorDepartureService, WarriorDepartureService>();
-            builder.Services.AddTransient<Presentation.EndOfGame.PostBattleServices>();
-            builder.Services.AddTransient(sp => new Presentation.EndOfGame.EndOfGameLoader(sp.GetRequiredService<IWarbandService>(),
+            builder.Services.AddTransient<PostBattleServices>();
+            builder.Services.AddTransient(sp => new EndOfGameLoader(sp.GetRequiredService<IWarbandService>(),
                 sp.GetRequiredService<ILibraryReader>(), LocalizationService.Instance));
             builder.Services.AddSingleton<IDetailDialogService, DetailDialogService>();
             builder.Services.AddSingleton<SampleWarbandService>();
@@ -180,7 +181,7 @@ namespace MordheimLedgerApp
             builder.Services.AddSingleton<LobbySession>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandViewModel>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandPage>();
-            // Les dialogs de la Fin de partie partagent l'indicateur de chargement de la page (son voile le lie).
+            // Fin de partie : les dialogs de l'assistant partagent l'indicateur de chargement de la page (son voile le lie).
             builder.Services.AddTransient(sp =>
             {
                 var loading = sp.GetRequiredService<LoadingService>();
@@ -189,9 +190,12 @@ namespace MordheimLedgerApp
                     sp.GetRequiredService<ISpellPickerService>(), sp.GetRequiredService<ILibraryReader>(),
                     sp.GetRequiredService<IHiredSwordPickerService>(), sp.GetRequiredService<IDramatisPersonaPickerService>(),
                     sp.GetRequiredService<ISellEquipmentPickerService>(), sp.GetRequiredService<IMutationPickerService>());
-                return ActivatorUtilities.CreateInstance<EndOfGamePageViewModel>(sp, loading, dialogs);
+                var lobby = sp.GetRequiredService<LobbySession>();
+                var wizard = new EndOfGameWizardViewModel(LocalizationService.Instance, dialogs, new EndOfGameErrors(),
+                    warbandId => new LobbyConnectedGame(lobby, warbandId), sp.GetRequiredService<EndOfGameLoader>().LoadAsync,
+                    sp.GetRequiredService<IWarbandService>(), sp.GetRequiredService<PostBattleServices>());
+                return new EndOfGamePage(wizard, loading);
             });
-            builder.Services.AddTransient<EndOfGamePage>();
             builder.Services.AddTransient<SettingsViewModel>();
             builder.Services.AddTransient<SettingsPage>();
             builder.Services.AddTransient<WarbandArchetypeViewModel>();

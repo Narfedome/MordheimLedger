@@ -14,13 +14,7 @@ public abstract partial class BaseViewModel : ObservableObject
     // meanwhile. Résolu ici plutôt qu'injecté (exception assumée au plan Clean Code, lot 3) : ~60 ViewModels en
     // héritent, dont tous les dialogs construits avec new.
     private LoadingService? _loading;
-    // Un ViewModel qui partage son indicateur avec un autre service (EndOfGamePageViewModel et ses dialogs) le pose
-    // à la construction.
-    public LoadingService Loading
-    {
-        get => _loading ??= IPlatformApplication.Current!.Services.GetRequiredService<LoadingService>();
-        protected init => _loading = value;
-    }
+    public LoadingService Loading => _loading ??= IPlatformApplication.Current!.Services.GetRequiredService<LoadingService>();
 
     // Shell.Current d'abord - c'est l'ancre stable que les ~10 XxxPickerService utilisent déjà pour
     // leurs propres Push/PopModalAsync (voir DialogNavigationGate). Windows[0].Page n'est PAS un

@@ -1,7 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:mercenaries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;assembly=MordheimLedgerApp.Presentation"
@@ -9,7 +8,7 @@
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.PairEngagementStepView"
              x:DataType="pres:MercenaryStepsViewModel"
-             BindingContext="{Binding Mercenaries, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Mercenaries, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Une Poignée d'Or - une carte par personnage ou duo portant la règle (FistfulOfCrownsEntry,
                  2026-11-14). Corruption si la bande ne l'a pas, Rétention si elle l'a ; « Où est l'Argent ? » sous la
                  carte quand elle ne peut pas payer en or (réglé automatiquement, dans l'ordre des cartes). -->

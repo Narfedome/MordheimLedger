@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="MordheimLedgerApp.Components.AdvanceRollEntry.AdvanceRollEntryBaseView"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
-             xmlns:eog="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:library="clr-namespace:MordheimLedgerApp.Core.Models.Library;assembly=MordheimLedgerApp.Core"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
@@ -21,7 +21,7 @@
                 </Entry.Behaviors>
             </Entry>
             <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                          Command="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=Advances.AutoRollAdvanceCommand}"
+                                          Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.AutoRollAdvanceCommand}"
                                           CommandParameter="{Binding .}"
                                           Tooltip="{loc:Loc EndOfGameRoll}"/>
         </Grid>
@@ -41,7 +41,7 @@
                 <Button Text="{loc:Loc EndOfGamePickSkill}"
                         Style="{StaticResource DialogSecondaryButtonStyle}"
                         FontSize="12" Padding="8,4"
-                        Command="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=Advances.PickAdvanceSkillCommand}"
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.PickAdvanceSkillCommand}"
                         CommandParameter="{Binding .}"/>
                 <Label Text="{loc:Loc EndOfGameOr}" VerticalOptions="Center" FontSize="12" TextColor="{DynamicResource AppTextMuted}"
                        IsVisible="{Binding ShowSpellOption}"/>
@@ -49,7 +49,7 @@
                         Style="{StaticResource DialogSecondaryButtonStyle}"
                         FontSize="12" Padding="8,4"
                         IsVisible="{Binding ShowSpellOption}"
-                        Command="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=Advances.PickAdvanceSpellCommand}"
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.PickAdvanceSpellCommand}"
                         CommandParameter="{Binding .}"/>
             </HorizontalStackLayout>
             <!-- ChipView (pas ChipListView) : même motif que WarriorEditDialog (icône par catégorie de
@@ -61,8 +61,8 @@
                         <components:ChipView Item="{Binding .}"
                                               IconGlyph="{Binding Category, Converter={StaticResource SkillCategoryIconConverter}}"
                                               IconFontFamily="RpgAwesome"
-                                              Command="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=ShowSkillDetailCommand}"
-                                              RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=Advances.RemoveAdvanceSkillCommand}"/>
+                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowSkillDetailCommand}"
+                                              RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.RemoveAdvanceSkillCommand}"/>
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
             </FlexLayout>
@@ -70,8 +70,8 @@
                                   IconGlyph="{x:Static icons:RpgFont.RaBurningBook}"
                                   IconFontFamily="RpgAwesome"
                                   IsVisible="{Binding HasSpellSelected}"
-                                  Command="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=ShowSpellDetailCommand}"
-                                  RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=Advances.RemoveAdvanceSpellCommand}"/>
+                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowSpellDetailCommand}"
+                                  RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.RemoveAdvanceSpellCommand}"/>
         </VerticalStackLayout>
 
         <!-- Résultat "Caractéristique" (voir AdvanceOutcome.Kind == CharacteristicIncrease) : sous-jet
@@ -88,7 +88,7 @@
                     </Entry.Behaviors>
                 </Entry>
                 <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                              Command="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=Advances.AutoRollSubRollCommand}"
+                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.AutoRollSubRollCommand}"
                                               CommandParameter="{Binding .}"
                                               Tooltip="{loc:Loc EndOfGameRoll}"/>
             </Grid>

@@ -406,5 +406,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
         public Warrior? WellSickHero => null;
 
         public Warrior? DevouredHero => null;
+
+        public EffectSubject SubjectFor(WarriorOutcomeRow row) => new(row.Warrior);
     }
 }

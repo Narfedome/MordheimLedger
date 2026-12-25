@@ -811,8 +811,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// dévoré dans la Fosse (IsKilledByExploration) et chef de bande vaincu en duel par Ulli &amp; Marquand
     /// (IsKilledInDuel) - jusque-là constatées seulement à Terminer, le guerrier restait renvoyable,
     /// rééquipable, vendable... Une étape PLACÉE AVANT la cause de la mort lit IsDeadFromInjuries (ou
-    /// IsDeadBeforeDuel) plutôt que IsDead : sa présence dans Steps ne doit pas changer après coup (StepIndex
-    /// est un simple entier, une étape antérieure qui disparaît décalerait l'étape courante).</summary>
+    /// IsDeadBeforeDuel) plutôt que IsDead : ce que le joueur y a décidé ne doit pas disparaître après coup.</summary>
     public bool IsDead => IsDeadFromInjuries || IsKilledByExploration || IsKilledInDuel;
 
     /// <summary>État des guerriers dont dépendent les conditions des effets (hors de combat, tué, renvoyé) : une étape qui a

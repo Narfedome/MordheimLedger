@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
@@ -9,7 +8,7 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.ScenarioRewardsStepView"
              x:DataType="pres:ResultStepsViewModel"
-             BindingContext="{Binding Result, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Result, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Récompenses du scénario - or, pierres magiques, objets (l'XP du scénario/de la victoire se saisit
                  à l'étape Expérience). Pas une étape du livre : saisie libre de ce que le scénario
                  joué accorde) - voir ResultStepsViewModel. Tout est facultatif. -->
@@ -62,7 +61,7 @@
                                     <components:ChipView Item="{Binding .}"
                                                           IconGlyph="{Binding Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                           IconFontFamily="RpgAwesome"
-                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowScenarioItemDetailCommand}"
+                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowScenarioItemDetailCommand}"
                                                           RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type pres:ResultStepsViewModel}}, Path=RemoveScenarioItemCommand}"/>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>

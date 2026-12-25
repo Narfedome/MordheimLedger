@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
@@ -9,7 +9,7 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.EquipmentReallocationStepView"
              x:DataType="pres:TradingStepsViewModel"
-             BindingContext="{Binding Trading, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Trading, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Réallouer l'équipement (livre, étape 9) : une puce par objet, ⇄ pour le déplacer.
                  Voir TradingStepsViewModel.Reallocation. -->
             <VerticalStackLayout Spacing="12">

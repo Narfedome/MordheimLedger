@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
              xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
@@ -11,7 +10,7 @@
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.EquipmentTradingStepView"
              x:DataType="pres:TradingStepsViewModel"
-             BindingContext="{Binding Trading, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Trading, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Achat/Vente d'équipement (livre, étape 9), juste avant le recrutement, qui se sert dans la réserve obtenue :
                  voir TradingStepsViewModel.EquipmentTrading. -->
             <VerticalStackLayout Spacing="14">

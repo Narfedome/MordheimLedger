@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
@@ -9,7 +9,7 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.ExplorationResultStepView"
              x:DataType="pres:ExplorationStepsViewModel"
-             BindingContext="{Binding Exploration, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Exploration, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Exploration - résultat. N'apparaît dans le wizard que si le jet précédent a
                  déclenché un résultat (voir EndOfGamePageViewModel.Steps) - jamais plusieurs à la
                  fois. Les objets trouvés vont dans l'inventaire de bande (pas de choix de guerrier ici,
@@ -451,7 +451,7 @@
                                 <components:ChipListView HeaderText="{loc:Loc EndOfGameHiredSwordRecruitPh}"
                                                           ItemsSource="{Binding FreeHiredSwordChipItems}"
                                                           IconGlyph="{x:Static icons:SolidFont.UserGroup}"
-                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowFreeHiredSwordDetailCommand}"
+                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowFreeHiredSwordDetailCommand}"
                                                           AddCommand="{Binding AddFreeHiredSwordCommand}"
                                                           RemoveCommand="{Binding RemoveFreeHiredSwordCommand}"/>
                                 <components:HiredSwordLoadoutView Loadout="{Binding FreeHiredSwordLoadout}"
@@ -481,7 +481,7 @@
                                                       IconGlyph="{Binding BlessedWeaponPreview.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                       IconFontFamily="RpgAwesome"
                                                       IsVisible="{Binding BlessedWeaponPreview, Converter={StaticResource IsNotNullConverter}}"
-                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowBlessedWeaponDetailCommand}"/>
+                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowBlessedWeaponDetailCommand}"/>
                             </VerticalStackLayout>
 
                             <!-- Sauf indication contraire du livre (ex. Forge : "D3 Hallebardes"), un seul
@@ -513,14 +513,14 @@
                                             <components:ChipView Item="{Binding ExplorationItemChoicePrimaryItem}"
                                                                   IconGlyph="{Binding ExplorationItemChoicePrimaryItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                                   IconFontFamily="RpgAwesome"
-                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
+                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                                         </HorizontalStackLayout>
                                         <HorizontalStackLayout Spacing="6">
                                             <RadioButton Value="{Binding ResolvedExplorationOutcome.AlternativeEquipmentItemOfficialId}"/>
                                             <components:ChipView Item="{Binding ExplorationItemChoiceAlternativeItem}"
                                                                   IconGlyph="{Binding ExplorationItemChoiceAlternativeItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                                   IconFontFamily="RpgAwesome"
-                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
+                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                                         </HorizontalStackLayout>
                                     </VerticalStackLayout>
                                     <!-- ChipView tapable (icône de catégorie + popup détail), même langage
@@ -536,7 +536,7 @@
                                         <components:ChipView Item="{Binding ResolvedExplorationItem}"
                                                               IconGlyph="{Binding ResolvedExplorationItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                                     </HorizontalStackLayout>
                                 </VerticalStackLayout>
                                 <!-- VerticalOptions="Center" explicite sur les 3 : la colonne 0 grandit
@@ -624,7 +624,7 @@
                             <components:ChipView Grid.Column="0" Item="{Binding ResolvedExplorationSecondaryItem}"
                                                   IconGlyph="{Binding ResolvedExplorationSecondaryItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                   IconFontFamily="RpgAwesome"
-                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                             <Label Grid.Column="1" Text="x1" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                         </Grid>
 
@@ -638,7 +638,7 @@
                             <components:ChipView Grid.Column="0" Item="{Binding BonusItem}"
                                                   IconGlyph="{Binding BonusItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                   IconFontFamily="RpgAwesome"
-                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                             <Label Grid.Column="1" Text="x1" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                         </Grid>
 
@@ -649,7 +649,7 @@
                             <components:ChipView Grid.Column="0" Item="{Binding BonusStatTestItem}"
                                                   IconGlyph="{Binding BonusStatTestItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                   IconFontFamily="RpgAwesome"
-                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                             <Label Grid.Column="1" Text="x1" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                         </Grid>
 
@@ -659,7 +659,7 @@
                             <components:ChipView Grid.Column="0" Item="{Binding ResolvedArtefactItem}"
                                                   IconGlyph="{Binding ResolvedArtefactItem.Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                   IconFontFamily="RpgAwesome"
-                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowExplorationItemDetailCommand}"/>
                             <Label Grid.Column="1" Text="x1" VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"/>
                         </Grid>
 
@@ -671,7 +671,7 @@
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding ResolvedFreeHenchman, Converter={StaticResource IsNotNullConverter}}">
                             <components:ChipView Grid.Column="0" Item="{Binding ResolvedFreeHenchman}"
                                                   IconGlyph="{x:Static icons:SolidFont.UserGroup}"
-                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowFreeHenchmanDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowFreeHenchmanDetailCommand}"/>
                             <Label Grid.Column="1" Text="{Binding ExplorationItemQuantity, StringFormat='x{0}'}"
                                    VerticalOptions="Center" TextColor="{DynamicResource AppTextMuted}"
                                    IsVisible="{Binding ShowExplorationItemQuantityRoll, Converter={StaticResource InverseBoolConverter}}"/>

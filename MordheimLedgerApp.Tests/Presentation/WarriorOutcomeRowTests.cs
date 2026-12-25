@@ -74,7 +74,6 @@ public class WarriorOutcomeRowTests
 
         Assert.Equal("Hans", row.Name);
         Assert.Equal("Capitaine", row.ArchetypeName);
-        Assert.Equal([501], row.OriginalEquipmentIds);
         Assert.Equal(2, row.OriginalEquipmentQuantities[501]);
         Assert.Empty(row.MagicSchools);
         Assert.False(row.IsSpellcaster);

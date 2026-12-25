@@ -10,8 +10,8 @@ using MordheimLedgerApp.Presentation.Text;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
-/// <summary>One row per active Warrior in the End of Game dialog — collects the outcome, the caller
-/// (WarbandDetailViewModel) applies it via IWarbandService and builds the History sentence.</summary>
+/// <summary>One row per active Warrior in the End of Game dialog — collects the outcome, the step
+/// groups' writers (InjuryWriter, AdvanceWriter) apply it and build the History sentence.</summary>
 public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
 {
     private readonly Dictionary<string, WarriorStatus> _statusByLabel = new();
@@ -20,16 +20,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     public Warrior Warrior { get; }
     public string Name => Warrior.Name;
 
-    /// <summary>Instantané des ids WarriorEquipment RÉELLEMENT en base pour ce guerrier, capturé UNE FOIS
-    /// à la construction (avant toute interaction du joueur) - permet à TradingStepsViewModel.
-    /// ApplyEquipmentReallocationAsync de savoir, après une session de Réallouer l'équipement qui mute
-    /// Warrior.Equipment directement en mémoire, ce qui a été RETIRÉ (id présent ici mais absent de
-    /// Warrior.Equipment maintenant) - un id ajouté par Réallouer est toujours négatif (synthétique,
-    /// jamais présent ici), donc jamais confondu avec un retrait.</summary>
-    public IReadOnlyCollection<int> OriginalEquipmentIds { get; }
-
-    /// <summary>Quantité RÉELLEMENT en base pour chaque id d'OriginalEquipmentIds, capturée au même
-    /// instant (2026-09-23, ajouté pour la sélection de quantité de Réallouer) - permet à
+    /// <summary>Quantité RÉELLEMENT en base pour chaque ligne d'équipement (par id), capturée à la
+    /// construction, avant toute interaction du joueur (2026-09-23, ajouté pour la sélection de quantité de Réallouer) - permet à
     /// ApplyEquipmentReallocationAsync de détecter un déplacement PARTIEL (la ligne reste, avec son id
     /// réel inchangé, mais sa Quantity a été réduite en mémoire) en plus des cas déjà couverts
     /// (disparue/arrivée) - sans ce second instantané, une réduction de quantité ne serait jamais
@@ -721,8 +713,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     public bool HasPitFighterEquipment => PitFighterEquipment.Count > 0;
 
     /// <summary>Règles spéciales de CE guerrier (WarriorArchetype + bande + objet équipé, déjà fusionnées
-    /// - voir WarriorRow.SpecialRules côté roster). Transmis tel quel par l'appelant (WarbandDetailViewModel.
-    /// EndOfGame, activeWarriorRows.Select(...)) plutôt que recalculé ici : ce row n'a pas accès au
+    /// - voir WarriorRow.SpecialRules côté roster). Transmis tel quel par l'appelant plutôt que recalculé ici : ce row n'a pas accès au
     /// catalogue Bibliothèque nécessaire à la fusion. 2026-09-04, retour utilisateur ("il faut rajouter
     /// dans les 2 cas les règles spéciales du combat") pour Vendu aux Fosses/Duel - jusque-là discarded au
     /// passage de WarriorRow à WarriorOutcomeRow. Pas de HasSpecialRules : bindé directement en
@@ -1067,7 +1058,6 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
         _loc = loc;
         Warrior = warrior;
         HeadCount = warrior.HeadCount;
-        OriginalEquipmentIds = warrior.Equipment.Select(we => we.Id).ToList();
         OriginalEquipmentQuantities = warrior.Equipment.ToDictionary(we => we.Id, we => we.Quantity);
         ArchetypeName = archetypeName;
         GainsExperience = gainsExperience;

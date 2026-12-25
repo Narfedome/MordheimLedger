@@ -361,3 +361,4 @@ Revue de jalon, tour 1 : niveau eleve. Spec 3 Important (jet d'usage unique recr
 Décision : l'utilisateur garde les trois changements visibles signalés (chef renvoyé, équipement de mercenaire, valeur projetée), inscrits à la décision 22 de la spec.
 Revue de jalon : laissé : doublons entre groupes (EmptyRoster, Payer/Renvoyer, dés tirés sur place, WarriorOutcomeRow et InjurySubRollEntry), règles du livre restées hors de Core/Rules, `AppText.Instance` dans MaterialChoice : code déplacé tel quel, remaniements sans effet pour le joueur.
 Revue de jalon : préexistants à proposer à part : récap du Grimoire (sort déjà connu), coût du prisonnier équipé sans quantité, « CO » en anglais, statut inconnu et rançon négative reçus en partie connectée.
+Revue de jalon, tour 2 : 0 Important (Spec 1 Jugement sur la décision 22, Standards 2 Nit corrigés, Sécurité 2 Préexistant de plus dans CaptureLedger, à proposer avec les deux premiers). Revue convergée.

@@ -72,7 +72,7 @@ public partial class RecruitmentStepsViewModelTests
         Assert.Equal([(Axe.Id, (int?)null, 1)], created[1].Equipment);
     }
 
-    /// <summary>Un id provisoire par guerrier créé, dans l'ordre des écritures : Exploration, captifs, personnages spéciaux, recrues. Deux
+    /// <summary>Un id provisoire par guerrier créé, dans l'ordre des écritures : Exploration, captifs, personnages spéciaux, Franc-Tireur, recrues. Deux
     /// guerriers de même type et de même nom sont appariés à la base dans cet ordre.</summary>
     [Fact]
     public void CreatedWarriorIds_DistinctInTheOrderOfTheWrites()
@@ -80,7 +80,7 @@ public partial class RecruitmentStepsViewModelTests
         int[] ids =
         [
             CreatedWarriorDraftIds.FreeHiredSword, CreatedWarriorDraftIds.FreeHenchmen, CreatedWarriorDraftIds.CaptiveZombies,
-            CreatedWarriorDraftIds.DramatisPersona(0), CreatedWarriorDraftIds.DramatisPersona(20),
+            CreatedWarriorDraftIds.DramatisPersona(0), CreatedWarriorDraftIds.DramatisPersona(20), CreatedWarriorDraftIds.HiredSword,
             CreatedWarriorDraftIds.Recruit(0), CreatedWarriorDraftIds.Recruit(1),
         ];
 

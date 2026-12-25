@@ -1,14 +1,14 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.AvailableVeteransStepView"
              x:DataType="pres:RecruitmentStepsViewModel"
-             BindingContext="{Binding Recruitment, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Recruitment, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Vétérans disponibles (livre, étape 5) : jet de 2D6, dépensé à l'étape du renfort. Toujours présente. -->
             <VerticalStackLayout Spacing="12">
                 <Label Text="{loc:Loc EndOfGameAvailableVeteransHeading}" FontAttributes="Bold"/>

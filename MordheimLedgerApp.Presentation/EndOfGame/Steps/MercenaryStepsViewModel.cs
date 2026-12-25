@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Exchange;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
@@ -21,14 +22,15 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Steps;
 /// Contribue au stade BeforeSales du brouillon : or des soldes et de l'engagement, or réellement versé pour « Une Poignée
 /// d'Or », lignes de réserve cédées. Le règlement d'« Une Poignée d'Or » (or, saisie, duel) ne lit que le brouillon
 /// d'AfterExploration (un contributeur ne lit qu'un stade antérieur au sien) : l'or disponible y est la trésorerie avec les
-/// gains de la partie, moins les soldes et l'engagement de ce groupe ; la réserve à saisir, celle d'avant les ventes.</summary>
+/// gains de la partie, moins les soldes des Dramatis Personae, réglées juste avant ; la réserve à saisir, celle d'avant les
+/// ventes. Les Francs-Tireurs viennent après : si l'or leur manque, c'est leur étape qui refuse, le règlement ne change pas.</summary>
 public sealed partial class MercenaryStepsViewModel : StepsViewModel
 {
     private readonly IWarbandService _warbands;
     private readonly IPostBattleSequenceService _sequence;
     private readonly IConnectedGame _connected;
     private readonly IDraftContributor _contributor;
-    private readonly IDraftContributor _departures;
+    private readonly IDraftContributor _rosterChanges;
     private Warband? _warband;
     private MercenaryCatalog _catalog = MercenaryCatalog.Empty;
     private IMercenaryRoster _roster = EmptyRoster.Instance;
@@ -42,7 +44,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
         _sequence = sequence;
         _connected = connected;
         _contributor = new DelegateDraftContributor(DraftStage.BeforeSales, Contribute);
-        _departures = new DelegateDraftContributor(DraftStage.Final, ContributeDepartures);
+        _rosterChanges = new DelegateDraftContributor(DraftStage.Final, ContributeRosterChanges);
     }
 
     /// <summary>Pose la bande, le catalogue et les guerriers, puis construit les cartes de soldes et d'« Une Poignée
@@ -59,7 +61,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
     private Warband Warband => _warband ?? throw new InvalidOperationException("MercenaryStepsViewModel.Load n'a pas été appelé.");
 
-    public override IEnumerable<IDraftContributor> Contributors => [_contributor, _departures];
+    public override IEnumerable<IDraftContributor> Contributors => [_contributor, _rosterChanges];
 
     public override bool CanGoNext(StepKind kind) => kind switch
     {
@@ -95,6 +97,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
         {
             _settling = false;
         }
+        if (!IsTreasuryBlocked) ClearInsufficientFunds();
         OnPropertyChanged(nameof(WantsDuel));
         OnPropertyChanged(nameof(DuelEntries));
         OnPropertyChanged(nameof(LostAnyDuel));
@@ -114,7 +117,12 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
         var amounts = AmountsDue();
         var outcomes = Settle(Session.Draft(DraftStage.AfterExploration), amounts);
         var paid = amounts.Where((_, i) => outcomes[i].Payment == PairDebtPayment.Gold).Sum();
-        draft.TreasuryInput = WithUpkeep(draft.TreasuryInput) with { FistfulOfCrownsPaid = paid };
+        draft.TreasuryInput = WithPersonaUpkeep(draft.TreasuryInput) with
+        {
+            FistfulOfCrownsPaid = paid,
+            HiredSwordUpkeep = LivingHiredSwordUpkeepEntries.Select(e => new UpkeepLine(e.UpkeepCost, e.WillPay == true)).ToList(),
+            NewHiredSwordHireCost = SelectedNewHiredSword?.HireCost ?? 0,
+        };
         // Nicodemus : sa solde est un éclat, hors du règlement en or.
         draft.Wyrdstone -= LivingDramatisPersonaUpkeepEntries.Where(e => e is { WillPay: true, IsWyrdstoneFee: true }).Sum(e => e.UpkeepCost);
         // Lignes d'avant la partie (réserve d'AfterExploration = celle de l'ouverture) : une pile entière par ligne.
@@ -122,10 +130,10 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
             draft.Reserve.RemoveSource(line.SourceId!.Value);
     }
 
-    /// <summary>Guerriers qui quittent la bande, comme l'écriture : vagabonds repartis et soldes refusées (Retired, sans
-    /// leur équipement, WarriorDepartureService), meneur tué par le premier duel perdu. Le nouveau Franc-Tireur n'est pas
-    /// dans le brouillon.</summary>
-    private void ContributeDepartures(WarbandDraft draft)
+    /// <summary>Effectif, comme l'écriture : vagabonds repartis et soldes refusées (Retired, sans
+    /// leur équipement, WarriorDepartureService), meneur tué par le premier duel perdu ; puis le Franc-Tireur engagé, avec son
+    /// équipement de départ.</summary>
+    private void ContributeRosterChanges(WarbandDraft draft)
     {
         var leaving = _roster.EngagedWarriors.Where(IsDepartingWanderer)
             .Concat(LivingDramatisPersonaUpkeepEntries.Where(e => e.WillPay != true).Select(e => e.Warrior))
@@ -134,14 +142,21 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
             draft.UpdateWarrior(warrior.Id, w => w with { Status = WarriorStatus.Retired, Equipment = [] });
         if (DuelLoser is { } loser)
             draft.UpdateWarrior(loser.Id, w => w with { Status = WarriorStatus.Dead });
+        if (SelectedNewHiredSword is not { } hiredSword) return;
+        draft.Warriors.Add(WarriorDraft.From(hiredSword.ToWarrior(NewHiredSwordName.Trim())) with
+        {
+            WarriorId = CreatedWarriorDraftIds.HiredSword,
+            Equipment = NewHiredSwordEquipment(hiredSword).GroupBy(i => i.Id).Select(g => (g.Key, (int?)null, g.Count())).ToList(),
+        });
     }
 
-    /// <summary>Or des soldes payées et de l'engagement d'un nouveau Franc-Tireur ; une solde en pierre magique ne
-    /// compte pas (PostBattleTreasury).</summary>
-    private PostBattleTreasuryInput WithUpkeep(PostBattleTreasuryInput input) => input with
+    /// <summary>Équipement de départ du Franc-Tireur engagé, lot au choix compris.</summary>
+    private List<EquipmentItem> NewHiredSwordEquipment(HiredSword hiredSword) =>
+        HiredSwordLoadouts.StartingEquipment(hiredSword, NewHiredSwordLoadout?.ChoiceIndex, _catalog.Equipment);
+
+    /// <summary>Or des soldes payées aux Dramatis Personae ; une solde en pierre magique ne compte pas (PostBattleTreasury).</summary>
+    private PostBattleTreasuryInput WithPersonaUpkeep(PostBattleTreasuryInput input) => input with
     {
-        NewHiredSwordHireCost = SelectedNewHiredSword?.HireCost ?? 0,
-        HiredSwordUpkeep = LivingHiredSwordUpkeepEntries.Select(e => new UpkeepLine(e.UpkeepCost, e.WillPay == true)).ToList(),
         DramatisPersonaUpkeep = LivingDramatisPersonaUpkeepEntries.Select(e => new UpkeepLine(e.UpkeepCost, e.WillPay == true, e.IsWyrdstoneFee)).ToList(),
     };
 
@@ -157,8 +172,8 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
     public bool HasHiredSwordUpkeep => LivingHiredSwordUpkeepEntries.Any();
 
-    /// <summary>Franc-Tireur offert par l'Exploration (« Une Faveur Rendue »), posé par la page : jamais proposé deux fois
-    /// dans la même Fin de partie. Provisoire, jusqu'à l'extraction de l'Exploration.</summary>
+    /// <summary>Franc-Tireur offert par l'Exploration (« Une Faveur Rendue »), posé par elle : jamais proposé deux
+    /// fois dans la même Fin de partie.</summary>
     public int? FreeHiredSwordId { get; set; }
 
     /// <summary>Francs-Tireurs permis à cette bande (sans restriction, ou restreints à elle), moins les types déjà engagés
@@ -249,7 +264,9 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
     /// <summary>Le coût d'engagement est déjà dans le brouillon final : il suffit que son solde, toutes dépenses de la Fin
     /// de partie comprises, ne passe pas sous zéro.</summary>
-    public bool CanAffordNewHiredSword => SelectedNewHiredSword is null || Session.Draft(DraftStage.Final).Treasury >= 0;
+    public bool CanAffordNewHiredSword => SelectedNewHiredSword is null || !IsTreasuryBlocked;
+
+    private bool IsTreasuryBlocked => Session.Draft(DraftStage.Final).Treasury < 0;
 
     private void BuildHiredSwordUpkeepEntries()
     {
@@ -266,7 +283,17 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
     private void OnUpkeepChoiceChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(HiredSwordUpkeepEntry.SelectedChoiceLabel)) DecisionsChanged();
+        if (e.PropertyName != nameof(HiredSwordUpkeepEntry.SelectedChoiceLabel)) return;
+        // Une solde de moins peut suffire à payer le reste : le manque d'or se revérifie au prochain Suivant.
+        ClearInsufficientFunds();
+        DecisionsChanged();
+    }
+
+    /// <summary>Sous une solde payée, le seul message possible est le manque d'or.</summary>
+    private void ClearInsufficientFunds()
+    {
+        foreach (var entry in PaidHiredSwordUpkeepEntries) entry.ChoiceError = null;
+        NewHiredSwordAffordError = null;
     }
 
     private bool ValidateHiredSwordsStep()
@@ -280,8 +307,15 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
             valid &= Require(string.IsNullOrWhiteSpace(NewHiredSwordName), () => NewHiredSwordNameError = Loc["LibFieldRequired"]);
             valid &= Require(!CanAffordNewHiredSword, () => NewHiredSwordAffordError = Loc["WarbandsInsufficientFundsMessage"]);
         }
+        else
+        {
+            foreach (var entry in PaidHiredSwordUpkeepEntries)
+                valid &= Require(IsTreasuryBlocked, () => entry.ChoiceError = Loc["WarbandsInsufficientFundsMessage"]);
+        }
         return valid;
     }
+
+    private IEnumerable<HiredSwordUpkeepEntry> PaidHiredSwordUpkeepEntries => LivingHiredSwordUpkeepEntries.Where(e => e.WillPay == true);
 
     // --- Dramatis Personae (StepKind.DramatisPersonae) -----------------------------------------------------------
 
@@ -333,16 +367,16 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
     public bool HasFistfulOfCrownsStep => FistfulOfCrownsEntries.Any(e => e.IsActive);
 
-    /// <summary>Personnage engagé par une recherche « Personnage spécial » réussie de cette Fin de partie, posé par la page :
-    /// sa corruption n'est pas proposée. Provisoire, jusqu'à l'extraction du Commerce.</summary>
+    /// <summary>Personnage engagé par une recherche « Personnage spécial » réussie de cette Fin de partie, posé par l'assistant :
+    /// sa corruption n'est pas proposée.</summary>
     public Func<int, bool> IsPersonaRecruitedThisGame { get; set; } = _ => false;
 
     /// <summary>Or disponible pour « Une Poignée d'Or » : trésorerie avec les gains de la partie (brouillon
-    /// d'AfterExploration), moins les soldes et l'engagement de ce groupe.</summary>
+    /// d'AfterExploration), moins les soldes des Dramatis Personae.</summary>
     public string DramatisPersonaeBaselineTreasuryDisplay =>
         string.Format(Loc["EndOfGameDramatisPersonaeBaselineTreasuryFormat"], Baseline(Session.Draft(DraftStage.AfterExploration)));
 
-    private int Baseline(WarbandDraft afterExploration) => PostBattleTreasury.BeforeFistfulOfCrowns(WithUpkeep(afterExploration.TreasuryInput));
+    private int Baseline(WarbandDraft afterExploration) => PostBattleTreasury.BeforeFistfulOfCrowns(WithPersonaUpkeep(afterExploration.TreasuryInput));
 
     private List<int> AmountsDue() => FistfulOfCrownsEntries.Select(e => e.IsActive ? e.AmountDue : 0).ToList();
 
@@ -525,9 +559,8 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
         if (SelectedNewHiredSword is { } hiredSword)
         {
-            var startingEquipment = HiredSwordLoadouts.StartingEquipment(hiredSword, NewHiredSwordLoadout?.ChoiceIndex, _catalog.Equipment);
             var name = NewHiredSwordName.Trim();
-            await _sequence.HireAsync(Warband, hiredSword, name, startingEquipment);
+            await _sequence.HireAsync(Warband, hiredSword, name, NewHiredSwordEquipment(hiredSword));
             sentences.Add(string.Format(Loc["HistoryHiredSwordHiredSentence"], name, hiredSword.Name));
         }
     }

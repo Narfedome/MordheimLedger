@@ -44,7 +44,7 @@ internal sealed class FakeResultRoster : IResultRoster
     public bool IsDead(Warrior warrior) => Dead.Contains(warrior);
 }
 
-/// <summary>Guerriers que la page tiendrait encore, posés par le test.</summary>
+/// <summary>Guerriers vus par le groupe Blessures, posés par le test.</summary>
 internal sealed class FakeInjuryRoster : IInjuryRoster
 {
     public Warrior? SurvivingLeader { get; set; }
@@ -56,6 +56,8 @@ internal sealed class FakeInjuryRoster : IInjuryRoster
     public Warrior? WellSickHero { get; set; }
 
     public Warrior? DevouredHero { get; set; }
+
+    public EffectSubject SubjectFor(WarriorOutcomeRow row) => new(row.Warrior, IsOutOfAction: row.IsOutOfAction, IsDead: row.IsDead);
 }
 
 /// <summary>Résultat de la partie posé par le test.</summary>
@@ -64,7 +66,7 @@ internal sealed class FakeAdvanceRoster : IAdvanceRoster
     public bool IsVictory { get; set; }
 }
 
-/// <summary>Ce que la page tiendrait encore pour l'Exploration, posé par le test.</summary>
+/// <summary>Ce que lit le groupe Exploration, posé par le test.</summary>
 internal sealed class FakeExplorationRoster : IExplorationRoster
 {
     public bool IsVictory { get; set; }
@@ -91,7 +93,7 @@ internal sealed class FakeExplorationRoster : IExplorationRoster
     public void FreeHiredSwordChanged(int? hiredSwordId) => FreeHiredSwordId = hiredSwordId;
 }
 
-/// <summary>Ce que la page tiendrait encore pour le Commerce, posé par le test.</summary>
+/// <summary>Ce que lit le groupe Commerce, posé par le test.</summary>
 internal sealed class FakeTradingRoster : ITradingRoster
 {
     public bool HasPromotedHeroes { get; set; }
@@ -118,7 +120,7 @@ internal sealed class FakeTradingRecruits : ITradingRecruits
     public int RecruitPurchaseCost(EquipmentPick pick) => RecruitPurchases[pick];
 }
 
-/// <summary>Bande que la page tiendrait encore pour le Recrutement, posée par le test.</summary>
+/// <summary>Ce que lit le groupe Recrutement, posé par le test.</summary>
 internal sealed class FakeRecruitmentRoster : IRecruitmentRoster
 {
     public List<Warrior> ActiveWarriors { get; } = new();
@@ -180,6 +182,8 @@ internal sealed class FakeConnectedGame : IConnectedGame
     /// <summary>Échanges de captifs, posés par le test comme le registre du lobby.</summary>
     public List<Capture> Captures { get; } = new();
 
+    public bool HasCaptures => Captures.Count > 0;
+
     /// <summary>Actions envoyées au lobby, dans l'ordre (« Declare 5 p2 », « Answer c1 True »…).</summary>
     public List<string> Sent { get; } = new();
 
@@ -209,6 +213,32 @@ internal sealed class FakeConnectedGame : IConnectedGame
     public int ChangedSubscribers => Changed?.GetInvocationList().Length ?? 0;
 
     public void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
+
+    public event EventHandler<LobbyCloseReason>? Ended;
+
+    public int EndedSubscribers => Ended?.GetInvocationList().Length ?? 0;
+
+    public void RaiseEnded(LobbyCloseReason reason) => Ended?.Invoke(this, reason);
+}
+
+/// <summary>Garde d'erreurs simulée : note ce que l'appli mettrait dans son journal.</summary>
+internal sealed class FakeEndOfGameErrors : IEndOfGameErrors
+{
+    public List<(string Context, string Message)> Logged { get; } = new();
+
+    public async Task RunAsync(Func<Task> work, string context)
+    {
+        try
+        {
+            await work();
+        }
+        catch (Exception ex)
+        {
+            Log(context, ex);
+        }
+    }
+
+    public void Log(string context, Exception exception) => Logged.Add((context, exception.Message));
 }
 
 /// <summary>Sélecteurs simulés : le test pose ce que le joueur choisit.</summary>
@@ -229,12 +259,67 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
     public Task ShowInfoAsync(string title, string message)
     {
         InfoMessages.Add((title, message));
-        return Task.CompletedTask;
+        return Show("Message");
     }
 
     public Task RunWithLoadingAsync(Func<Task> work) => work();
 
-    public Task CloseAsync() => Task.CompletedTask;
+    /// <summary>Ce que le joueur voit au-delà des étapes, dans l'ordre : « Message », « Confirmation », « Fermeture », « Partie
+    /// enregistrée ».</summary>
+    public List<string> Screens { get; } = new();
+
+    public Task CloseAsync() => Show("Fermeture");
+
+    public Task GameSavedAsync() => Show("Partie enregistrée");
+
+    private Task Show(string screen)
+    {
+        Screens.Add(screen);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Réponse aux confirmations ; oui par défaut.</summary>
+    public bool Confirms { get; set; } = true;
+
+    public List<(string Title, string Message, string Confirm, string Cancel, bool Destructive)> Confirmations { get; } = new();
+
+    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel, string cancelLabel, bool destructive)
+    {
+        Screens.Add("Confirmation");
+        Confirmations.Add((title, message, confirmLabel, cancelLabel, destructive));
+        return Task.FromResult(Confirms);
+    }
+
+    public Task RunStepChangeAsync(Action change)
+    {
+        change();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Fiches ouvertes d'un guerrier, d'une règle, d'une compétence, d'un sort ou d'un type, dans l'ordre : ce qu'elles
+    /// montrent.</summary>
+    public List<object> ShownSheets { get; } = new();
+
+    private Task ShowSheet(object sheet)
+    {
+        ShownSheets.Add(sheet);
+        return Task.CompletedTask;
+    }
+
+    public Task ShowWarriorArchetypeDetailAsync(WarriorArchetype archetype) => ShowSheet(archetype);
+
+    public Task ShowWarriorDetailAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules) =>
+        ShowSheet((warrior, archetypeName, specialRules));
+
+    public Task ShowSpecialRuleDetailAsync(SpecialRule rule) => ShowSheet(rule);
+
+    public Task ShowSkillDetailAsync(Skill skill) => ShowSheet(skill);
+
+    public Task ShowSpellDetailAsync(Spell spell) => ShowSheet(spell);
+
+    public Task ShowWarbandArchetypeDetailAsync(WarbandArchetype archetype) => ShowSheet(archetype);
+
+    public Task ShowHiredSwordDetailAsync(HiredSword hiredSword) => ShowSheet(hiredSword);
 
     public Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted)
     {
@@ -317,9 +402,13 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
     /// <summary>Objets dont la fiche a été ouverte, dans l'ordre.</summary>
     public List<EquipmentItem> ShownDetails { get; } = new();
 
+    /// <summary>Les mêmes fiches, avec le matériau montré.</summary>
+    public List<(EquipmentItem Item, SpecialRule? MaterialRule)> ShownPlainDetails { get; } = new();
+
     public Task ShowEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule)
     {
         ShownDetails.Add(item);
+        ShownPlainDetails.Add((item, materialRule));
         return Task.CompletedTask;
     }
 

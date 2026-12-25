@@ -465,7 +465,7 @@ public class DataServiceTests : IClassFixture<SeededDatabaseFixture>
         // Leg's severe branch, each branch also permanently grants a real SpecialRule (see
         // Injury.SpecialRules) - the rule shows up as a nested, tappable chip inside the Injury's own
         // recap dialog (InjuryDetailDialog), NOT merged into the carrying Warrior's top-level
-        // SpecialRules list (WarbandDetailViewModel.ToRow deliberately excludes Injury.SpecialRules,
+        // SpecialRules list (WarriorRosterBuilder deliberately excludes Injury.SpecialRules,
         // see its own comment - avoids a duplicate chip).
         var stupidity = Assert.Single(heroInjuries, i => i.Name == "Madness: Stupidity" && i.RollRange == "24" && i.BranchRange == "1-3");
         Assert.Contains(stupidity.SpecialRules, r => r.Name == "Stupidity");
@@ -544,7 +544,7 @@ public class DataServiceTests : IClassFixture<SeededDatabaseFixture>
 
         // Well (1 1): a Toughness test gates one bonus wyrdstone shard (pass) against sickness (fail) -
         // both branches Auto (no sub-roll), the wizard picks Pass/Fail itself by comparing the chosen
-        // Hero's roll to their Toughness (see EndOfGamePageViewModel.ResolveStatTest).
+        // Hero's roll to their Toughness (see ExplorationStepsViewModel.ResolveStatTest).
         var well = results.Single(r => r.DiceCount == 2 && r.Value == 1);
         Assert.Equal(ExplorationStatField.Toughness, well.StatTestField);
         Assert.Equal(2, well.Outcomes.Count);

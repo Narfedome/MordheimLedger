@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
@@ -11,7 +11,7 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RareItemsStepView"
              x:DataType="pres:TradingStepsViewModel"
-             BindingContext="{Binding Trading, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Trading, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Objets rares / Personnages spéciaux (livre, étape 6a+7 fusionnées côté recherche -
                  une carte par Héros vivant non Hors de combat (RareItemSearchEntries construite une fois
                  pour tous les Héros dans le constructeur - IsVisible masque ceux Hors de combat plutôt que

@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
@@ -9,7 +9,7 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:models="clr-namespace:MordheimLedgerApp.Core.Models;assembly=MordheimLedgerApp.Core"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.PitFightStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="presentation:EndOfGameWizardViewModel">
             <!-- Étape : Vendu aux Fosses (65, Héros uniquement) - combat de gladiateur contre un
                  Gladiateur ("Pit Fighter", catalogue Franc-Tireur/HiredSword - adversaire éphémère,
                  jamais recruté, voir WarriorOutcomeRow.PitFighterProfile). 2026-09-04, retour
@@ -47,7 +47,7 @@
                                         <components:ChipView Item="{Binding .}"
                                                               IconGlyph="{Binding Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowInjuryEquipmentDetailCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowInjuryEquipmentDetailCommand}"/>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </FlexLayout>
@@ -60,7 +60,7 @@
                                         <components:ChipView Item="{Binding .}"
                                                               IconGlyph="{Binding Item.Category, Converter={StaticResource SkillCategoryIconConverter}}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowInjurySkillDetailCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowInjurySkillDetailCommand}"/>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </FlexLayout>
@@ -72,7 +72,7 @@
                                                   ItemsSource="{Binding CurrentInjuryWarrior.SpecialRules}"
                                                   IconGlyph="{x:Static icons:SolidFont.Scroll}"
                                                   HeaderFontSize="10" HeaderTextColor="{DynamicResource AppTextMuted}"
-                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowWarriorSpecialRuleDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowWarriorSpecialRuleDetailCommand}"/>
                     </VerticalStackLayout>
                 </Border>
 
@@ -96,7 +96,7 @@
                                         <components:ChipView Item="{Binding .}"
                                                               IconGlyph="{Binding Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowPitFighterEquipmentDetailCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowPitFighterEquipmentDetailCommand}"/>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </FlexLayout>
@@ -105,7 +105,7 @@
                                                   ItemsSource="{Binding CurrentInjuryWarrior.PitFighterProfile.SpecialRules}"
                                                   IconGlyph="{x:Static icons:SolidFont.Scroll}"
                                                   HeaderFontSize="10" HeaderTextColor="{DynamicResource AppTextMuted}"
-                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowPitFighterSpecialRuleDetailCommand}"/>
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowPitFighterSpecialRuleDetailCommand}"/>
                     </VerticalStackLayout>
                 </Border>
 
@@ -137,7 +137,7 @@
                                             </Entry.Behaviors>
                                         </Entry>
                                         <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=Injuries.AutoRollSubInjuryCommand}"
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Injuries.AutoRollSubInjuryCommand}"
                                                                       CommandParameter="{Binding .}"
                                                                       Tooltip="{loc:Loc EndOfGameRoll}"/>
                                     </Grid>
@@ -163,7 +163,7 @@
                                                 </Entry.Behaviors>
                                             </Entry>
                                             <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=Injuries.AutoRollSubDeepWoundCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Injuries.AutoRollSubDeepWoundCommand}"
                                                                           CommandParameter="{Binding .}"
                                                                           Tooltip="{loc:Loc EndOfGameRoll}"/>
                                         </Grid>

@@ -3,8 +3,7 @@ using MordheimLedgerApp.Presentation.Components;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 
-/// <summary>Catalogue lu par les Mercenaires, dans la langue de l'ouverture : chargé par la page avec le reste de la Fin
-/// de partie.</summary>
+/// <summary>Catalogue lu par les Mercenaires, dans la langue de l'ouverture.</summary>
 /// <param name="HiredSwords">Tous les Francs-Tireurs, sans filtre (solde d'un Franc-Tireur engagé dont la restriction a
 /// changé depuis).</param>
 /// <param name="DramatisPersonae">Tous les Dramatis Personae, sans filtre.</param>

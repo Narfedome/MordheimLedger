@@ -1282,6 +1282,74 @@ public class RulesTests
         Assert.Equal(100, DiceFormula.Apply("100", [3, 3]));
     }
 
+    /// <summary>Une formule reçue par fichier ou QR n'est jamais sûre : hors bornes, elle est refusée comme
+    /// une formule illisible au lieu de lancer deux milliards de dés ou de déborder d'un int.</summary>
+    [Theory]
+    [InlineData("2000000000D6")]
+    [InlineData("101D6")]
+    [InlineData("0D6")]
+    [InlineData("D0")]
+    [InlineData("D101")]
+    [InlineData("D2147483647")]
+    [InlineData("D6x10001")]
+    [InlineData("D6+10001")]
+    [InlineData("10001")]
+    [InlineData("99999999999D6")]
+    [InlineData("D99999999999")]
+    [InlineData("D6x99999999999")]
+    [InlineData("99999999999")]
+    public void DiceFormula_OutOfBounds_IsRefused(string formula)
+    {
+        Assert.Throws<FormatException>(() => DiceFormula.Roll(formula));
+        Assert.Throws<FormatException>(() => DiceFormula.Apply(formula, [1]));
+        Assert.Null(DiceFormula.TryRoll(formula));
+        Assert.Null(DiceFormula.TryApply(formula, [1]));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("banana")]
+    public void DiceFormula_TryRoll_UnreadableFormula_IsNull(string? formula) => Assert.Null(DiceFormula.TryRoll(formula));
+
+    /// <summary>Les deux dés de la Maison du Marchand sont tapés par le joueur, sans borne de saisie.</summary>
+    [Fact]
+    public void DiceFormula_TryApply_TypedDiceTooLarge_IsNull()
+    {
+        Assert.Equal(30, DiceFormula.TryApply("2D6x5", [3, 3]));
+        Assert.Null(DiceFormula.TryApply("2D6x5", [2_000_000_000, 2_000_000_000]));
+    }
+
+    [Theory]
+    [InlineData("100D100x10000", 1_000_000, 100_000_000)]
+    [InlineData("D6+10000", 10_001, 10_006)]
+    [InlineData("10000", 10_000, 10_000)]
+    public void DiceFormula_AtTheBounds_StillRolls(string formula, int min, int max) =>
+        Assert.InRange(DiceFormula.Roll(formula), min, max);
+
+    /// <summary>Les bornes ne doivent refuser aucune formule du contenu officiel.</summary>
+    [Fact]
+    public void DiceFormula_EveryFormulaOfTheSeed_IsAccepted()
+    {
+        var assembly = typeof(DiceFormula).Assembly;
+        var formulas = assembly.GetManifestResourceNames()
+            .Where(n => n.Contains(".SeedData.") && n.EndsWith(".json"))
+            .SelectMany(n =>
+            {
+                using var reader = new StreamReader(assembly.GetManifestResourceStream(n)!);
+                return System.Text.RegularExpressions.Regex
+                    .Matches(reader.ReadToEnd(), """
+                        "(?:\w*Formula|value)"\s*:\s*"(\d*D?\d+(?:[x+]\d+)?)"
+                        """, System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+                    .Select(m => m.Groups[1].Value).ToList();
+            })
+            .Distinct().ToList();
+
+        Assert.Contains("5D6x5", formulas);
+        Assert.Contains("2D6", formulas);
+        Assert.All(formulas, f => Assert.True(DiceFormula.Roll(f) > 0, f));
+    }
+
     // --- ExplorationChart --------------------------------------------------------------------------
 
     [Theory]
@@ -1289,6 +1357,8 @@ public class RulesTests
     [InlineData(3, true, 0, 4)]
     [InlineData(4, true, 1, 6)]
     [InlineData(6, true, 2, 6)] // hard-capped at 6 even though sources would allow 9
+    [InlineData(4, true, int.MaxValue, 6)]
+    [InlineData(4, true, -50, 0)] // jamais négatif : la liste de dés de l'étape se vide, sans planter
     public void ExplorationChart_ComputeDiceCount_CapsAtSix(int heroes, bool won, int bonus, int expected)
     {
         Assert.Equal(expected, ExplorationChart.ComputeDiceCount(heroes, won, bonus));
@@ -1805,6 +1875,17 @@ public class RulesTests
         Assert.Equal(2, RareItemSearchBonus.EffectiveBonus(warrior));
     }
 
+    /// <summary>Un bonus aberrant (fichier ou QR reçu) est ignoré au lieu de faire déborder la somme.</summary>
+    [Fact]
+    public void RareItemSearchBonus_AberrantValues_AreIgnored()
+    {
+        EquipmentItem Gem(int bonus) => new() { GrantsRareItemSearchBonus = bonus };
+        Assert.Equal(1, RareItemSearchBonus.EffectiveBonus(WarriorWith([], Gem(int.MaxValue), Gem(int.MaxValue), Gem(1))));
+        Assert.Equal(1, RareItemSearchBonus.EffectiveBonus(WarriorWith([], Gem(int.MinValue), Gem(int.MinValue), Gem(1))));
+        Assert.Equal(100, RareItemSearchBonus.EffectiveBonus(WarriorWith([], Gem(100), Gem(101))));
+        Assert.Equal(-100, RareItemSearchBonus.EffectiveBonus(WarriorWith([], Gem(-100), Gem(-101))));
+    }
+
     // --- ExplorationDiceBonus --------------------------------------------------------------------
 
     [Fact]
@@ -1829,6 +1910,15 @@ public class RulesTests
         var bearer = WarriorWith([], eye);
         var other = WarriorWith([], new EquipmentItem { Id = 2 });
         Assert.Equal(1, ExplorationDiceBonus.EffectiveBonusDice([bearer, other]));
+    }
+
+    [Fact]
+    public void ExplorationDiceBonus_AberrantValues_AreIgnored()
+    {
+        EquipmentItem Eye(int dice) => new() { GrantsBonusExplorationDice = dice };
+        Assert.Equal(1, ExplorationDiceBonus.EffectiveBonusDice(
+            [WarriorWith([], Eye(int.MaxValue), Eye(1)), WarriorWith([], Eye(int.MaxValue))]));
+        Assert.Equal(1, ExplorationDiceBonus.EffectiveBonusDice([WarriorWith([], Eye(int.MinValue), Eye(int.MinValue), Eye(1))]));
     }
 
     // --- MagicalArtefactTable ---------------------------------------------------------------------
@@ -2135,6 +2225,32 @@ public class RulesTests
         Assert.Null(ledger.UsedAt("haggle"));
     }
 
+    /// <summary>Le même objet sur deux lignes, ou une compétence reçue en double : chaque exemplaire a sa propre
+    /// clé (les étapes indexent leurs lignes dessus), la même d'un appel à l'autre.</summary>
+    [Fact]
+    public void Resolver_SameSourceTwice_KeepsBothWithDistinctStableKeys()
+    {
+        var gem = new EquipmentItem { Id = 4, GrantsRareItemSearchBonus = 1 };
+        var streetwise = new Skill { Id = 9, Effects = [new SkillEffect { Moment = EffectMoment.RareItemSearch, Kind = EffectKind.Modifier, Value = "+2" }] };
+        var warrior = WarriorWith([], gem, gem);
+        warrior.Skills.Add(new WarriorSkill { Item = streetwise });
+        warrior.Skills.Add(new WarriorSkill { Item = streetwise });
+        List<string> Keys() => RuleEffectResolver.For(EffectMoment.RareItemSearch, new EffectSubject(warrior)).Select(e => e.Key).ToList();
+
+        var keys = Keys();
+
+        Assert.Equal(4, keys.Count);
+        Assert.Equal(4, keys.Distinct().Count());
+        Assert.Equal(keys, Keys());
+    }
+
+    [Theory]
+    [InlineData(int.MaxValue)]
+    [InlineData(int.MinValue)]
+    public void Resolver_AberrantItemBonus_IsNotOffered(int bonus) =>
+        Assert.Empty(RuleEffectResolver.EquipmentEffects(
+            new EquipmentItem { GrantsRareItemSearchBonus = bonus, GrantsBonusExplorationDice = bonus }));
+
     // --- EffectValues -------------------------------------------------------------------------------
 
     [Theory]
@@ -2143,6 +2259,9 @@ public class RulesTests
     [InlineData(1, 6, 1, 1)]
     [InlineData(0, 6, 1, 0)]
     [InlineData(10, 3, null, 7)]
+    [InlineData(5, 10, -500, 0)] // plancher négatif reçu : jamais de prix négatif, qui créditerait de l'or
+    [InlineData(5, 3, int.MinValue, 2)]
+    [InlineData(5, int.MaxValue, 1, 1)]
     public void ApplyDiscount_NeverGoesBelowTheFloor(int price, int discount, int? minimum, int expected) =>
         Assert.Equal(expected, EffectValues.ApplyDiscount(price, discount, minimum));
 
@@ -2187,6 +2306,9 @@ public class RulesTests
     [InlineData(null)]
     [InlineData("+2")]
     [InlineData("2D")]
+    [InlineData("2000000000D6")]
+    [InlineData("D2147483647")]
+    [InlineData("99999999999D6")]
     public void DiceRange_NullWhenNotADiceFormula(string? formula) => Assert.Null(EffectValues.DiceRange(formula));
 
     /// <summary>L'Œil de Numas ne compte que si son porteur est resté debout (comme l'ancien ExplorationDiceBonus).</summary>
@@ -2206,7 +2328,19 @@ public class RulesTests
     [InlineData("3", 3)]
     [InlineData(null, 0)]
     [InlineData("2D6", 0)]
+    [InlineData("+100", 100)]
+    [InlineData("-100", -100)]
+    [InlineData("101", 0)]
+    [InlineData("-2147483648", 0)]
+    [InlineData("99999999999", 0)]
     public void ParseAmount(string? value, int expected) => Assert.Equal(expected, EffectValues.ParseAmount(value));
+
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData("2", 2)]
+    [InlineData("-5", 0)] // un nombre de dés n'est jamais négatif
+    [InlineData("2000000000", 0)]
+    public void ParseCount(string? value, int expected) => Assert.Equal(expected, EffectValues.ParseCount(value));
 
     // --- Sérialisation ------------------------------------------------------------------------------
 
@@ -2230,6 +2364,33 @@ public class RulesTests
         Assert.Empty(SkillEffectJson.Deserialize(null));
         Assert.Empty(SkillEffectJson.Deserialize("not json"));
     }
+
+    /// <summary>JSON reçu (fichier ou QR) valide mais troué : illisible, plutôt qu'une NullReferenceException plus loin.</summary>
+    [Theory]
+    [InlineData("""[{"targets":null}]""")]
+    [InlineData("""[{"conditionTargets":null}]""")]
+    [InlineData("[null]")]
+    public void SkillEffectJson_NullParts_GiveNoEffect(string json) => Assert.Empty(SkillEffectJson.Deserialize(json));
+
+    [Theory]
+    [InlineData("""{"statModifiers":null}""")]
+    [InlineData("""{"afterBattle":null}""")]
+    public void SingleUseJson_NullLists_AreUnreadable(string json) => Assert.Null(SingleUseJson.Deserialize(json));
+
+    [Fact]
+    public void SingleUseJson_NullLines_AreDropped()
+    {
+        var profile = SingleUseJson.Deserialize("""{"statModifiers":[null,{"field":"Strength","value":1}],"afterBattle":[null]}""")!;
+        Assert.Equal(1, Assert.Single(profile.StatModifiers).Value);
+        Assert.Empty(profile.AfterBattle);
+    }
+
+    [Theory]
+    [InlineData(-500, 0)]
+    [InlineData(1, 1)]
+    [InlineData(null, null)]
+    public void PriceFloor_IsNeverNegative(int? minimum, int? expected) =>
+        Assert.Equal(expected, EffectValues.PriceFloor(minimum));
 
     // --- Effets : prise en charge affichée dans le Codex (EffectHandling) ---------------------------------------------------
 
@@ -2743,6 +2904,71 @@ public class RulesTests
         noDice.AfterBattleDiceCount = 0;
         Assert.Null(SingleUseRules.AfterBattleDice(noDice));
     }
+
+    /// <summary>Des dés démesurés (fichier ou QR reçu) sont refusés comme une table illisible : le bouton dé
+    /// bouclerait deux milliards de fois, ou Random.Next lèverait.</summary>
+    [Theory]
+    [InlineData(100, 100, true)]
+    [InlineData(101, 6, false)]
+    [InlineData(2, 101, false)]
+    [InlineData(int.MaxValue, 6, false)]
+    [InlineData(2, int.MaxValue, false)]
+    public void SingleUse_AfterBattleDice_RefusesAberrantDice(int count, int sides, bool accepted)
+    {
+        var profile = CrimsonShade();
+        profile.AfterBattleDiceCount = count;
+        profile.AfterBattleDiceSides = sides;
+        Assert.Equal(accepted ? (count, sides) : null, SingleUseRules.AfterBattleDice(profile));
+    }
+
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(101, false)]
+    [InlineData(int.MaxValue, false)]
+    [InlineData(-3, false)]
+    public void SingleUse_AberrantBonusDie_IsNotRolled(int sides, bool rolled)
+    {
+        var asked = new List<int>();
+        var profile = new SingleUseProfile { StatModifiers = { new GameStatModifier { Field = CharacteristicField.Strength, Value = 1, DiceSides = sides } } };
+
+        var modifiers = SingleUseRules.RollStatModifiers(profile, s => { asked.Add(s); return 2; });
+
+        Assert.Equal(rolled ? [sides] : [], asked);
+        Assert.Equal([new RolledStatModifier(CharacteristicField.Strength, rolled ? 3 : 1)], modifiers);
+    }
+
+    [Fact]
+    public void SingleUse_AberrantFixedBonus_IsIgnored() =>
+        Assert.Empty(SingleUseRules.RollStatModifiers(
+            new SingleUseProfile { StatModifiers = { new GameStatModifier { Field = CharacteristicField.Strength, Value = int.MaxValue } } }, _ => 1));
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(-1, -1)]
+    [InlineData(2_000_000_000, null)]
+    [InlineData(0, null)]
+    [InlineData(null, null)]
+    public void SingleUse_PermanentChange_IgnoresAberrantDeltas(int? delta, int? expected)
+    {
+        var outcome = new AfterBattleOutcome { Kind = AfterBattleOutcomeKind.CharacteristicChange, Field = CharacteristicField.Strength, Delta = delta };
+        Assert.Equal(expected is { } e ? (CharacteristicField.Strength, e) : null, SingleUseRules.PermanentChange(outcome));
+        outcome.Kind = AfterBattleOutcomeKind.Addiction;
+        Assert.Null(SingleUseRules.PermanentChange(outcome));
+    }
+
+    /// <summary>Somme affichée sur la carte du guerrier : bornée, jamais d'exception.</summary>
+    [Theory]
+    [InlineData(int.MaxValue)]
+    [InlineData(int.MinValue)]
+    public void SingleUse_GameValue_NeverOverflows(int bonus)
+    {
+        var modifier = new RolledStatModifier(CharacteristicField.Strength, bonus);
+        Assert.Equal(bonus, SingleUseRules.GameValue(3, CharacteristicField.Strength, [modifier, modifier]));
+    }
+
+    [Fact]
+    public void SingleUse_RangeOutsideDice_DoesNotOverflow() =>
+        Assert.False(SingleUseRules.IsOutsideDice(Range(1_000_000_000, 1_000_000_001), 1_000_000_000, 3));
 
     [Theory]
     [InlineData(null, new int[0])]

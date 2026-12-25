@@ -57,7 +57,7 @@ public partial class TradingStepsViewModelTests
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
         foreach (var contributor in vm.ReserveContributors) _session.Register(contributor);
         foreach (var contributor in vm.EquipmentContributors) _session.Register(contributor);
-        // Comme la page : une décision relit ce qui dépend du solde.
+        // Comme l'assistant : une décision relit ce qui dépend du solde.
         _session.PropertyChanged += (_, _) => vm.RefreshTreasury();
         vm.Load(_warband, _rows, _catalog, _roster, _recruits);
         return vm;

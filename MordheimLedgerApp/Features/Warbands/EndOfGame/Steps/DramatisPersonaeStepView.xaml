@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:mercenaries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;assembly=MordheimLedgerApp.Presentation"
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.DramatisPersonaeStepView"
              x:DataType="pres:MercenaryStepsViewModel"
-             BindingContext="{Binding Mercenaries, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Mercenaries, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Dramatis Personae (solde des personnages à frais récurrents déjà engagés - en or
                  pour Johann/Veskit/Marianna, en pierre magique pour Nicodemus, voir
-                 EndOfGamePageViewModel.DramatisPersonae.cs). Même carte/Picker Payer-Renvoyer que
+                 MercenaryStepsViewModel). Même carte/Picker Payer-Renvoyer que
                  Francs-Tireurs ci-dessus, sans le bloc recrutement (déjà couvert par la recherche
                  "Personnage spécial"). UpkeepCostDisplay (pas UpkeepCost brut) pour que la devise soit
                  lisible ("1 pierre magique" plutôt qu'un "1" ambigu). -->

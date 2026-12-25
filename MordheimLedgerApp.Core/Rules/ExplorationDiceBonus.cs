@@ -10,5 +10,5 @@ namespace MordheimLedgerApp.Core.Rules;
 public static class ExplorationDiceBonus
 {
     public static int EffectiveBonusDice(IEnumerable<Warrior> warriors) =>
-        warriors.SelectMany(w => w.Equipment).Sum(e => e.Item.GrantsBonusExplorationDice ?? 0);
+        warriors.SelectMany(w => w.Equipment).Sum(e => ReceivedBounds.Amount(e.Item.GrantsBonusExplorationDice));
 }

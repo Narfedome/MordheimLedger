@@ -20,7 +20,7 @@ namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 /// (10-12, see HenchmanAdvanceTable.IsPromotion) expands this same card in place with the 2 skill
 /// tables + the promoted Hero's immediate Advance roll (NestedHeroRoll) - a NESTED AdvanceRollEntry
 /// rather than a new WizardStep, deliberately, per the hazard already documented on
-/// EndOfGamePageViewModel.WizardStep.IsExplorationAdvance (Steps is recomputed on every access; a
+/// WizardStep.IsExplorationAdvance (Steps is recomputed on every access; a
 /// step whose visibility flips true after the player has scrolled past it corrupts navigation). If the
 /// source group still has members left after promoting one, a second nested roll (NestedHenchmanRoll,
 /// SuppressPromotion: true - a 10-12 there re-rolls instead of promoting a second model, per the
@@ -84,7 +84,7 @@ public partial class AdvanceRollEntry : ObservableObject
     private string manualRoll = string.Empty;
 
     /// <summary>Même principe que WarriorOutcomeRow.RollError, posé uniquement par
-    /// EndOfGamePageViewModel.Next si ce jet (ou le choix de caractéristique qu'il implique) est
+    /// EndOfGameWizardViewModel.Next si ce jet (ou le choix de caractéristique qu'il implique) est
     /// encore vide/invalide à ce moment-là.</summary>
     [ObservableProperty]
     private string? rollError;
@@ -237,7 +237,7 @@ public partial class AdvanceRollEntry : ObservableObject
     public bool HasSkillSelected => SelectedSkills.Count > 0;
 
     /// <summary>Sort permanent choisi à la place d'une compétence (ShowSpellOption) - EXCLUSIF de
-    /// SelectedSkills, voir OnManualRollChanged/EndOfGamePageViewModel.PickAdvanceSkill/
+    /// SelectedSkills, voir OnManualRollChanged/AdvanceStepsViewModel.PickAdvanceSkill/
     /// PickAdvanceSpell (choisir l'un efface l'autre).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSpellSelected))]
@@ -546,7 +546,7 @@ public partial class AdvanceRollEntry : ObservableObject
     /// null si rien ne manque (voir IsFullyResolved). Remplace un unique message générique "Un jet est
     /// requis" qui s'appliquait même quand le jet PRINCIPAL était déjà fait mais qu'il restait un choix
     /// à faire (compétence/sort, sous-jet, caractéristique...) - demande explicite du 2026-08-24 : "trop
-    /// étrange de dire qu'il faut le jet alors qu'on l'a fait". Seul EndOfGamePageViewModel.
+    /// étrange de dire qu'il faut le jet alors qu'on l'a fait". Seul AdvanceStepsViewModel.
     /// ValidateAdvanceStep l'utilise (posé dans AdvanceRollEntry.RollError). Recouvre récursivement le
     /// cas Promotion (NestedHeroRoll/NestedHenchmanRoll) - jamais de cycle possible, ceux-ci ne peuvent
     /// eux-mêmes jamais être Kind == Promotion (voir SuppressPromotion et HeroAdvanceTable, qui n'a

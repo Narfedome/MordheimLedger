@@ -4,7 +4,7 @@ namespace MordheimLedgerApp.Services;
 
 /// <summary>L'unique WarriorPhotoStore de l'appli, enraciné dans FileSystem.AppDataDirectory (à côté de la
 /// base) - enregistré tel quel dans le conteneur (MauiProgram) pour WarbandService/SettingsViewModel, et
-/// exposé ici en statique pour WarriorRow, construit par WarriorRosterBuilder hors injection (même idiome
+/// exposé ici en statique pour WarriorRow, construit hors injection (même idiome
 /// que LocalizationService.Instance).</summary>
 public static class WarriorPhotos
 {

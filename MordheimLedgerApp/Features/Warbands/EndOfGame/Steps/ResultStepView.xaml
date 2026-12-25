@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:result="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;assembly=MordheimLedgerApp.Presentation"
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.ResultStepView"
              x:DataType="pres:ResultStepsViewModel"
-             BindingContext="{Binding Result, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Result, x:DataType=presentation:EndOfGameWizardViewModel}">
     <!-- Étape : Résultat (contexte pour la phrase d'Historique - pas une étape du livre) -->
     <VerticalStackLayout Spacing="12">
         <Label Text="{loc:Loc EndOfGameResultPh}" FontAttributes="Bold"/>

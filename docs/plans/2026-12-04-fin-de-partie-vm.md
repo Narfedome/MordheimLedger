@@ -589,8 +589,8 @@ rappel « Soutenir le projet » comme avant ; Fin de partie complète, partie co
 - Produit : `RecapStepsViewModel : StepsViewModel` — tout est lu dans `Draft(Final)` ; `ProjectedWarbandRating` calculé sur
   le brouillon final ; `SaveStep` `History`.
 
-- [ ] **Étape 1 : tests** : `ProjectedRating_EqualsRatingOfFinalDraft` ; `Recap_PromotedHasOwnLine` ; `Recap_FailedWell_ShowsUnavailable`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 1 : tests** : `ProjectedRating_EqualsRatingOfFinalDraft` ; `Recap_PromotedHasOwnLine` ; `Recap_FailedWell_ShowsUnavailable`.
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 23 : `EndOfGameWizardViewModel` et page réduite
 
@@ -609,9 +609,9 @@ rappel « Soutenir le projet » comme avant ; Fin de partie complète, partie co
   `Mercenaries`, `Recruitment`, `Recap` ; `StepKind CurrentStepKind` ; commandes `Next`, `Back`, `Finish`.
   `PostBattleServices` passe dans Presentation.
 
-- [ ] **Étape 1 : tests** : `Steps_ResultFirst_RecapLast` ; `Back_FromEquipmentTrading_ClearsSales` ;
+- [x] **Étape 1 : tests** : `Steps_ResultFirst_RecapLast` ; `Back_FromEquipmentTrading_ClearsSales` ;
   `Next_BlockedStep_DoesNotAdvance` ; `EndOfGameSaveTests.FullGame_SavedEqualsFinalDraft` (bande d'exemple, partie
   complète pilotée par le ViewModel : un blessé, une progression, Exploration, achat, recrue) ; `Differences` vide ;
   Historique = même suite de phrases que la version d'avant (attendu recopié d'une exécution sur `v2` avant la tranche).
-- [ ] **Étape 2 : échec ; Étape 3 : écrire, supprimer la page VM ; Étape 4 : verts ; XamlC ; E2E ; partie connectée rejouée ; `check.sh` ; Stryker Presentation ≥ 80 %**
-- [ ] **Étape 5 : commiter ; mettre à jour CLAUDE.md (section clean code : lot 6 fait) et la spec si un écart a été tranché en cours de route**
+- [x] **Étape 2 : échec ; Étape 3 : écrire, supprimer la page VM ; Étape 4 : verts ; XamlC ; E2E ; partie connectée rejouée ; `check.sh` ; Stryker Presentation ≥ 80 %**
+- [x] **Étape 5 : commiter ; mettre à jour CLAUDE.md (section clean code : lot 6 fait) et la spec si un écart a été tranché en cours de route**

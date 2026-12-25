@@ -4,7 +4,7 @@ using MordheimLedgerApp.Core.Rules;
 namespace MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 /// <summary>Ce qu'une ligne de guerrier publie dans le brouillon, comme l'écriture des issues de guerriers
-/// (EndOfGamePageViewModel.Apply.WarriorOutcomes) : statut et effectif après les Blessures, XP de la bataille, puis
+/// (InjuryStepsViewModel.ApplyWarriorOutcomesAsync) : statut et effectif après les Blessures, XP de la bataille, puis
 /// les morts décidées plus tard (Fosse de l'Exploration, duel d'« Une Poignée d'Or »), qui retirent cette XP.</summary>
 public static class WarriorOutcomeContributions
 {

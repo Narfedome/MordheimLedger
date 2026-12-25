@@ -199,8 +199,7 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
 
     /// <summary>Le Capitaine gagne 3 XP, un autre Héros rate la prochaine partie (Blessure au bras, branche légère), un
     /// troisième gagne 2 XP puis est dévoré dans la Fosse (Exploration), une figurine du groupe des Guerriers meurt sur son
-    /// jet. L'écriture des issues de guerriers vit encore dans l'appli
-    /// (EndOfGamePageViewModel.Apply.WarriorOutcomes) : cette étape en reprend la partie que le scénario traverse, avec les
+    /// jet. L'étape d'écriture du test reprend d'InjuryStepsViewModel.ApplyWarriorOutcomesAsync ce que le scénario traverse, avec les
     /// mêmes services Core (l'effet de la Blessure sans la blessure elle-même, que le brouillon ne porte pas encore).</summary>
     [Fact]
     public async Task Warriors_SavedEqualsFinalDraft()
@@ -620,6 +619,7 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
             Equipment = [.. w.Equipment, (sword.Id, null, 1)],
             Profile = w.Profile with { WeaponSkill = w.Profile.WeaponSkill + 1 },
             IsLeader = false,
+            RatingTraits = w.RatingTraits with { IsLargeCreature = true },
         })));
         var finalDraft = session.Draft(DraftStage.Final);
 
@@ -636,6 +636,7 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
             $"Guerrier {id}, effectif : 2 dans le brouillon, 1 en base.",
             $"Guerrier {id}, profil : {finalDraft.Warriors.First().Profile} dans le brouillon, {captain.Profile} en base.",
             $"Guerrier {id}, sorts : 997 en plus dans le brouillon.",
+            $"Guerrier {id}, valeur : {finalDraft.Warriors.First().RatingTraits} dans le brouillon, {captain.RatingTraits} en base.",
             $"Guerrier {id}, sort 997, réduction de difficulté : 1 dans le brouillon, 0 en base.",
             $"Guerrier {id}, statut : Dead dans le brouillon, Active en base.",
             $"Guerrier {id}, XP : {captain.Experience + 3} dans le brouillon, {captain.Experience} en base.",

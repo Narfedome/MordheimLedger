@@ -64,14 +64,14 @@ public sealed partial class TradingStepsViewModel : StepsViewModel
     ];
 
     /// <summary>Objets achetés, versés dans la réserve au stade BeforeSales, puis sorts des Grimoires qu'elle vient de
-    /// recevoir. La page les enregistre à leur place, après les trouvailles de l'Exploration et du scénario.</summary>
+    /// recevoir. L'assistant les enregistre à leur place, après les trouvailles de l'Exploration et du scénario.</summary>
     public IEnumerable<IDraftContributor> ReserveContributors =>
     [
         new DelegateDraftContributor(DraftStage.BeforeSales, ContributeReserveItems),
         new DelegateDraftContributor(DraftStage.BeforeSales, ContributeTomeSpells),
     ];
 
-    /// <summary>Achats, ventes et déplacements de Réallouer. La page les enregistre après l'équipement rendu par les renvoyés.</summary>
+    /// <summary>Achats, ventes et déplacements de Réallouer. L'assistant les enregistre après l'équipement rendu par les renvoyés.</summary>
     public IEnumerable<IDraftContributor> EquipmentContributors =>
     [
         new DelegateDraftContributor(DraftStage.BeforeSales, ContributePurchases),

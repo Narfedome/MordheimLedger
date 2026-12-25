@@ -30,7 +30,7 @@ public partial class HiredSwordUpkeepEntry : ObservableObject
     private string? selectedChoiceLabel;
 
     /// <summary>Backing field manuel plutôt qu'un simple [ObservableProperty] (2026-09-23, même correctif
-    /// qu'EndOfGamePageViewModel.SelectedResult - voir sa doc) : Picker.SelectedItem (HiredSwordsStepView.
+    /// que ResultStepsViewModel.SelectedResult - voir sa doc) : Picker.SelectedItem (HiredSwordsStepView.
     /// xaml) est lié TwoWay - la vue mise en cache par étape (StepViewConverter) peut faire remonter un
     /// null transitoire au réattachement après un retour en arrière, écrasant silencieusement le vrai
     /// choix. Le setter ignore toute valeur absente de ChoiceLabels.</summary>

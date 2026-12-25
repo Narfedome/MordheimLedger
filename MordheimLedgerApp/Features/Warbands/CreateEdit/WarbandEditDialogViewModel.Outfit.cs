@@ -91,8 +91,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         /// <summary>Avertissement non-bloquant (2 armes de corps à corps / 2 armes de tir différentes max par
         /// guerrier, livre des règles "Starting a Warband") - certaines règles spéciales de bande (ex. Combat
         /// de Queue Skaven) autorisent à dépasser, donc jamais bloquant - voir WeaponLimits. Déclenché au clic
-        /// sur Suivant (ou Enregistrer hors assistant) plutôt qu'à la sélection, comme
-        /// EndOfGamePageViewModel.ShowWeaponLimitWarningIfNeededAsync : un dialog ouvert juste après le
+        /// sur Suivant (ou Enregistrer hors assistant) plutôt qu'à la sélection : un dialog ouvert juste après le
         /// sélecteur cassait la pile modale. Seulement pour les cibles ayant reçu au moins un nouvel achat -
         /// un guerrier déjà en base resté tel quel n'est pas réaverti.</summary>
         private async Task WarnWeaponLimitsAsync()

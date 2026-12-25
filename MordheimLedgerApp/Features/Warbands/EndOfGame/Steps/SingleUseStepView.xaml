@@ -2,7 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:system="clr-namespace:System;assembly=mscorlib"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:result="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;assembly=MordheimLedgerApp.Presentation"
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
@@ -10,7 +10,7 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.SingleUseStepView"
              x:DataType="pres:ResultStepsViewModel"
-             BindingContext="{Binding Result, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Result, x:DataType=presentation:EndOfGameWizardViewModel}">
     <!-- Étape : objets à usage unique - voir ResultStepsViewModel. -->
     <VerticalStackLayout Spacing="12">
         <Label Text="{loc:Loc SingleUseStepHeading}" FontAttributes="Bold"/>

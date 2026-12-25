@@ -8,8 +8,7 @@ public interface IDraftContributor
     void Contribute(WarbandDraft draft);
 }
 
-/// <summary>Contributeur défini par une fonction : sert aux parties de la page pas encore extraites en ViewModel
-/// d'étape.</summary>
+/// <summary>Contributeur défini par une fonction.</summary>
 public sealed class DelegateDraftContributor(DraftStage stage, Action<WarbandDraft> contribute) : IDraftContributor
 {
     public DraftStage Stage => stage;

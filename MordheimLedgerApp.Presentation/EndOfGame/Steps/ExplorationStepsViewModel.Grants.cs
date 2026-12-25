@@ -303,8 +303,8 @@ public sealed partial class ExplorationStepsViewModel
     [RelayCommand]
     private void AutoRollDistributedExperience()
     {
-        if (ResolvedExplorationOutcome?.GrantsDistributedHeroExperienceFormula is { } formula)
-            DistributedExperienceTotal = DiceFormula.Roll(formula).ToString();
+        if (DiceFormula.TryRoll(ResolvedExplorationOutcome?.GrantsDistributedHeroExperienceFormula) is { } roll)
+            DistributedExperienceTotal = roll.ToString();
     }
 
     [RelayCommand]

@@ -25,6 +25,8 @@ public static class ExchangeArchive
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
+        // Une liste à null dans un paquet reçu le rend illisible ; HasHoles voit ce que cette option ne voit pas.
+        RespectNullableAnnotations = true,
         Encoder = ExchangeService.ValueOptions.Encoder,
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault,
     };
@@ -48,11 +50,25 @@ public static class ExchangeArchive
 
     internal static void Validate(ExchangePackage? package)
     {
-        if (package is null || package.Format != ExchangePackage.FormatName)
+        if (package is null || package.Format != ExchangePackage.FormatName || HasHoles(package))
             throw new ExchangeFormatException("Ce n'est pas un fichier Mordheim Ledger.");
         if (package.Version > ExchangePackage.CurrentVersion)
             throw new ExchangeFormatException($"Fichier créé par une version plus récente de l'appli (format {package.Version}).");
     }
+
+    /// <summary>Éléments à null dans une liste ou un dictionnaire : jamais écrits par l'appli.</summary>
+    private static bool HasHoles(ExchangePackage package) =>
+        package.SharedEntries.Any(k => k is null)
+        || package.Catalog.Any(e => e is null || HasNull(e.References.Values) || HasNull(e.Translations.Values)
+            || HasNull(e.ListReferences.Values) || HasNull(e.Joins.Values)
+            || e.Translations.Values.Any(t => HasNull(t.Values)) || e.ListReferences.Values.Any(HasNull) || e.Joins.Values.Any(HasNull))
+        || package.Warbands.Any(HasHoles);
+
+    private static bool HasHoles(PlayedRow? row) =>
+        row is null || HasNull(row.References.Values) || HasNull(row.ListReferences.Values) || HasNull(row.Children.Values)
+        || row.ListReferences.Values.Any(HasNull) || row.Children.Values.Any(rows => rows.Any(HasHoles));
+
+    private static bool HasNull(IEnumerable<object?> values) => values.Any(v => v is null);
 
     public static async Task WriteAsync(ExchangePackage package, Stream output)
     {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:recruitment="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
@@ -10,7 +10,7 @@
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.RecruitVeteranTopUpStepView"
              x:DataType="pres:RecruitmentStepsViewModel"
-             BindingContext="{Binding Recruitment, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Recruitment, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Recrutement des vétérans - groupes d'Hommes de main déjà existants (budget
                  vétérans, équipement TOUJOURS AUTOMATIQUE, livre des règles) - absente s'il n'y en a
                  aucun (HasExistingHenchmanGroups gate déjà l'étape elle-même). -->
@@ -32,7 +32,7 @@
                                         <components:ChipView Grid.Column="0" Item="{Binding Row}" NameOverride="{Binding Name}"
                                                               IconGlyph="{x:Static icons:RpgFont.RaKnightHelmet}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowWarriorRecapCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowWarriorRecapCommand}"/>
                                         <HorizontalStackLayout Grid.Column="1" Spacing="6">
                                             <components:FaIconButtonView Style="{StaticResource GhostIconButtonStyle}"
                                                                           Icon="{x:Static icons:SolidFont.Minus}"
@@ -54,7 +54,7 @@
                                                 <components:ChipView Item="{Binding .}"
                                                                       IconGlyph="{Binding Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                                       IconFontFamily="RpgAwesome"
-                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowInjuryEquipmentDetailCommand}"/>
+                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowInjuryEquipmentDetailCommand}"/>
                                             </DataTemplate>
                                         </BindableLayout.ItemTemplate>
                                     </FlexLayout>

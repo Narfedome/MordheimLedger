@@ -3,8 +3,7 @@ using MordheimLedgerApp.Core.Models.Library;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 
-/// <summary>Ce que lit le groupe Résultat, dans la langue de l'ouverture : chargé par la page avec le reste de la Fin de
-/// partie.</summary>
+/// <summary>Ce que lit le groupe Résultat, dans la langue de l'ouverture.</summary>
 /// <param name="Equipment">Équipement, pour les objets à usage unique.</param>
 /// <param name="SpecialRules">Règles spéciales : matériaux des récompenses de scénario, règles gagnées des tables de
 /// conséquences.</param>

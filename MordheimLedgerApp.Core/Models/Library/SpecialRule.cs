@@ -72,7 +72,7 @@ public class SpecialRule : IPublished
     /// play - see WarriorHatred/HatredTargetTable for the separate per-Warrior "Rancune" injury result,
     /// whose target IS chosen at play and isn't stored here. A rule with several targets (e.g. "Hammer
     /// of Witches") renders as one chip per target on the warrior card rather than one combined chip -
-    /// see WarbandDetailViewModel.ToRow.</summary>
+    /// see WarriorRosterBuilder.</summary>
     public List<int> HatredTargetWarbandArchetypeIds { get; set; } = new();
 
     /// <summary>A distinct, narrower kind of mechanized Hatred target than HatredTargetWarbandArchetypeIds

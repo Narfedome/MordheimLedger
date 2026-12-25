@@ -13,6 +13,11 @@ public class CallRecorder<T> : DispatchProxy where T : class
     /// <summary>Valeur rendue (dans une tâche terminée) par les appels de cette méthode, au lieu de la valeur par défaut.</summary>
     public void Returns(string method, object? result) => _results[method] = result;
 
+    private readonly Dictionary<string, Exception> _failures = new();
+
+    /// <summary>Les appels de cette méthode échouent.</summary>
+    public void Throws(string method, Exception exception) => _failures[method] = exception;
+
     public static (T Service, CallRecorder<T> Recorder) Create()
     {
         var proxy = Create<T, CallRecorder<T>>();
@@ -25,6 +30,7 @@ public class CallRecorder<T> : DispatchProxy where T : class
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
     {
         Calls.Add((targetMethod!.Name, args ?? []));
+        if (_failures.TryGetValue(targetMethod.Name, out var failure)) throw failure;
         var type = targetMethod.ReturnType;
         if (type == typeof(Task)) return Task.CompletedTask;
         if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Task<>))

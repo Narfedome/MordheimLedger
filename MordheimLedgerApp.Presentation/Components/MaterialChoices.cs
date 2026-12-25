@@ -30,7 +30,7 @@ public static class MaterialChoices
         {
             // Matériaux (Gromril/Ithilmar/Ornée) : corps à corps uniquement. Bénédiction : toute arme, tir
             // et poudre noire compris (même périmètre que la bénédiction du Sanctuaire en Fin de Partie,
-            // EndOfGamePageViewModel.WeaponBlessingOptions). Une arme sans aucune option n'apparaît pas.
+            // ExplorationStepsViewModel.WeaponBlessingOptions). Une arme sans aucune option n'apparaît pas.
             var itemMaterials = item.Category == EquipmentCategory.MeleeWeapon ? materialRules : [];
             if (itemMaterials.Count == 0 && blessingRule is null) continue;
             choices.Add(new MaterialChoice(item, itemMaterials, blessingRule, normalLabel,

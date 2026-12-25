@@ -49,6 +49,9 @@ public interface IConnectedGame
     /// <summary>Guerriers adverses capturés par ce joueur.</summary>
     IReadOnlyList<Capture> HeldCaptures { get; }
 
+    /// <summary>Un échange de captif a eu lieu dans cette partie, dans un sens ou dans l'autre, passé à la table compris.</summary>
+    bool HasCaptures { get; }
+
     /// <summary>Propriétaire : déclare son guerrier capturé par <paramref name="captorPlayerId"/>.</summary>
     Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName);
 
@@ -66,4 +69,8 @@ public interface IConnectedGame
 
     /// <summary>L'état de la partie connectée a changé (joueurs, paquets, messages).</summary>
     event EventHandler? Changed;
+
+    /// <summary>La partie connectée s'est terminée sans que ce joueur la quitte (hôte parti, connexion perdue) ; les échanges de captifs
+    /// en cours sont déjà passés à la table.</summary>
+    event EventHandler<LobbyCloseReason>? Ended;
 }

@@ -51,7 +51,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
         _connected.Changed += OnConnectedChanged;
     }
 
-    /// <summary>Pose la bande, les lignes des guerriers engagés, le catalogue et les guerriers que la page tient encore.
+    /// <summary>Pose la bande, les lignes des guerriers engagés, le catalogue et le roster.
     /// Une seule fois, à l'ouverture ; en partie connectée, chaque Héros reçoit son état de captif.</summary>
     public void Load(Warband warband, IReadOnlyList<WarriorOutcomeRow> rows, InjuryCatalog catalog, IInjuryRoster roster)
     {
@@ -368,7 +368,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
     // --- Enregistrement -----------------------------------------------------------------------------------------------
 
     /// <summary>Partie progression de l'écriture d'un guerrier (XP, progressions, promotion), celle du groupe Progression
-    /// (AdvanceStepsViewModel.ApplyProgressionAsync), posée par la page : elle passe avant ses Blessures, dans la même
+    /// (AdvanceStepsViewModel.ApplyProgressionAsync), posée par l'assistant : elle passe avant ses Blessures, dans la même
     /// boucle, pour garder l'ordre des phrases d'Historique. Renvoie vrai si le guerrier a changé.</summary>
     public Func<WarriorOutcomeRow, SaveContext, Task<bool>> ApplyProgressionAsync { get; set; } = (_, _) => Task.FromResult(false);
 
@@ -406,5 +406,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
         public Warrior? WellSickHero => null;
 
         public Warrior? DevouredHero => null;
+
+        public EffectSubject SubjectFor(WarriorOutcomeRow row) => new(row.Warrior);
     }
 }

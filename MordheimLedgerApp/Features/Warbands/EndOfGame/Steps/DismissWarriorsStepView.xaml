@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
@@ -9,7 +9,7 @@
              xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.DismissWarriorsStepView"
              x:DataType="pres:RecruitmentStepsViewModel"
-             BindingContext="{Binding Recruitment, x:DataType=local:EndOfGamePageViewModel}">
+             BindingContext="{Binding Recruitment, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Renvoyer, juste avant Achat/Vente, toujours présente : case à cocher pour un Héros, stepper -/+ pour un groupe
                  d'Hommes de main. Voir RecruitmentStepsViewModel.Dismissal. -->
             <VerticalStackLayout Spacing="8">
@@ -24,7 +24,7 @@
                                         <components:ChipView Item="{Binding .}"
                                                               IconGlyph="{x:Static icons:RpgFont.RaKnightHelmet}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowWarriorRecapCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowWarriorRecapCommand}"/>
                                         <Label Text="{Binding ArchetypeName}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                                     </VerticalStackLayout>
                                     <CheckBox Grid.Column="1" IsChecked="{Binding IsDismissed}" VerticalOptions="Center"

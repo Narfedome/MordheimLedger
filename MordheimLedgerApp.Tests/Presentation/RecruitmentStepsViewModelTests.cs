@@ -78,7 +78,7 @@ public partial class RecruitmentStepsViewModelTests
         foreach (var row in _rows) row.RegisterIn(_session);
         _session.Register(vm.DismissalContributor);
         foreach (var contributor in vm.Contributors) _session.Register(contributor);
-        // Comme la page : une décision relit ce qui dépend du solde.
+        // Comme l'assistant : une décision relit ce qui dépend du solde.
         _session.PropertyChanged += (_, _) => vm.RefreshTreasury();
         var spearman = new WarriorArchetype
         {

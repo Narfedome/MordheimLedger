@@ -22,6 +22,7 @@ public sealed class LobbyConnectedGame : IConnectedGame
         _warbandId = warbandId;
         _captures = lobby.Captures;
         WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, _) => ((LobbyConnectedGame)r).Changed?.Invoke(r, EventArgs.Empty));
+        WeakReferenceMessenger.Default.Register<LobbyEndedMessage>(this, (r, m) => ((LobbyConnectedGame)r).Ended?.Invoke(r, m.Reason));
     }
 
     public bool IsActive => _lobby.IsPlayingWith(_warbandId);
@@ -50,7 +51,6 @@ public sealed class LobbyConnectedGame : IConnectedGame
 
     private CaptureLedger? Captures => _captures = _lobby.Captures ?? _captures;
 
-    /// <summary>Un échange de captif a eu lieu dans cette partie, dans un sens ou dans l'autre (passé à la table compris).</summary>
     public bool HasCaptures => Captures is { } captures && captures.Mine.Concat(captures.Held).Any();
 
     public Capture? FindCapture(int warriorId) => Captures?.FindByWarrior(warriorId);
@@ -69,4 +69,6 @@ public sealed class LobbyConnectedGame : IConnectedGame
     public Task CaptureToTableAsync(string captureId) => _lobby.CaptureToTableAsync(captureId);
 
     public event EventHandler? Changed;
+
+    public event EventHandler<LobbyCloseReason>? Ended;
 }

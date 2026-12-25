@@ -12,9 +12,20 @@ public interface IEndOfGameDialogs
 {
     Task ShowInfoAsync(string title, string message);
 
+    /// <summary>Question à deux boutons, l'action en rouge si <paramref name="destructive"/> ; vrai si le joueur confirme.</summary>
+    Task<bool> ConfirmAsync(string title, string message, string confirmLabel, string cancelLabel, bool destructive);
+
     Task RunWithLoadingAsync(Func<Task> work);
 
+    /// <summary>Exécute <paramref name="change"/>, qui affiche une autre étape, sous l'indicateur de chargement : la vue de l'étape se
+    /// construit sur le thread d'interface.</summary>
+    Task RunStepChangeAsync(Action change);
+
     Task CloseAsync();
+
+    /// <summary>La Fin de partie est enregistrée et la fiche de bande revenue à l'écran : rappel « Soutenir le projet », de temps en
+    /// temps.</summary>
+    Task GameSavedAsync();
 
     /// <summary>Sélecteur d'équipement ; liste vide si le joueur n'a rien choisi.</summary>
     Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted);
@@ -40,6 +51,22 @@ public interface IEndOfGameDialogs
 
     /// <summary>Fiche d'un type de guerrier en lecture seule, relue en entier dans le Codex.</summary>
     Task ShowWarriorArchetypeDetailAsync(int warriorArchetypeId);
+
+    /// <summary>Fiche d'un type de guerrier déjà lu.</summary>
+    Task ShowWarriorArchetypeDetailAsync(WarriorArchetype archetype);
+
+    /// <summary>Fiche d'un guerrier de la bande : son profil et ce qu'il porte.</summary>
+    Task ShowWarriorDetailAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules);
+
+    Task ShowSpecialRuleDetailAsync(SpecialRule rule);
+
+    Task ShowSkillDetailAsync(Skill skill);
+
+    Task ShowSpellDetailAsync(Spell spell);
+
+    Task ShowWarbandArchetypeDetailAsync(WarbandArchetype archetype);
+
+    Task ShowHiredSwordDetailAsync(HiredSword hiredSword);
 
     /// <summary>Saisie d'une valeur ; null si le joueur annule.</summary>
     Task<string?> ShowPromptAsync(string title, string message, string initialValue);

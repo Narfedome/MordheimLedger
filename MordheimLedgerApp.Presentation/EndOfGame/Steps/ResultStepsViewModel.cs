@@ -460,13 +460,13 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
         }
     }
 
-    /// <summary>Caractéristiques changées par les conséquences tirées ; dépendance et règle gagnée ne sont pas dans le
-    /// brouillon.</summary>
+    /// <summary>Caractéristiques changées par les conséquences tirées, bornées comme à l'écriture ; dépendance et règle gagnée
+    /// ne sont pas dans le brouillon.</summary>
     private void ContributeConsequences(WarbandDraft draft)
     {
         foreach (var roll in AfterBattleRolls)
         {
-            if (roll.Outcome is { Kind: AfterBattleOutcomeKind.CharacteristicChange, Field: { } field, Delta: { } delta })
+            if (roll.Outcome is { } outcome && SingleUseRules.PermanentChange(outcome) is var (field, delta))
                 draft.UpdateWarrior(roll.Warrior.Id, w => w with { Profile = w.Profile.With(field, delta) });
         }
     }

@@ -45,8 +45,8 @@ public class ResultStepsViewModelTests
     private static readonly EquipmentItem Dagger = new() { Id = 6, Name = "Dague", Cost = 2, Category = EquipmentCategory.MeleeWeapon, IsFreeDagger = true };
     private static readonly SpecialRule Blessing = new() { Id = 51, Name = "Arme bénie", OfficialId = OfficialIds.BlessedWeaponRule, CostMultiplier = 1 };
 
-    /// <summary>Table 2D6 : 2-3 dépendance, 4-5 Force +1, 6 caractéristique sans champ, 11 règle locale absente du
-    /// catalogue, 12 règle officielle absente du catalogue ; 7-10 sans conséquence.</summary>
+    /// <summary>Table 2D6 : 2-3 dépendance, 4-5 Force +1, 6 caractéristique sans champ, 8 Force hors bornes, 11 règle locale absente du
+    /// catalogue, 12 règle officielle absente du catalogue ; 7, 9 et 10 sans conséquence.</summary>
     private static readonly EquipmentItem Shadow = new()
     {
         Id = 8,
@@ -61,6 +61,10 @@ public class ResultStepsViewModelTests
                 new AfterBattleOutcome { Min = 2, Max = 3, Kind = AfterBattleOutcomeKind.Addiction },
                 new AfterBattleOutcome { Min = 4, Max = 5, Kind = AfterBattleOutcomeKind.CharacteristicChange, Field = CharacteristicField.Strength, Delta = 1 },
                 new AfterBattleOutcome { Min = 6, Max = 6, Kind = AfterBattleOutcomeKind.CharacteristicChange },
+                new AfterBattleOutcome
+                {
+                    Min = 8, Max = 8, Kind = AfterBattleOutcomeKind.CharacteristicChange, Field = CharacteristicField.Strength, Delta = 2_000_000_000,
+                },
                 new AfterBattleOutcome { Min = 11, Max = 11, Kind = AfterBattleOutcomeKind.GainSpecialRule, SpecialRuleLocalId = 999 },
                 new AfterBattleOutcome { Min = 12, Max = 12, Kind = AfterBattleOutcomeKind.GainSpecialRule, SpecialRuleId = "rule.unknown" },
             ],
@@ -769,6 +773,22 @@ public class ResultStepsViewModelTests
         Assert.Equal([(Herbs.Id, (int?)null, 1), (Sword.Id, null, 1)], afterInjuries.Warriors[0].Equipment);
         Assert.Equal(3, afterInjuries.Warriors[0].Profile.Strength);
         Assert.Equal([(10, 1), (11, 1), (12, 1), (14, 1)], afterInjuries.ConsumedCopies.Select(c => (c.Key, c.Value)).Order());
+    }
+
+    /// <summary>Écart aberrant d'un objet reçu d'un autre joueur : Terminer ne change rien en base, le brouillon non plus.</summary>
+    [Fact]
+    public void Final_SingleUse_ChangeOutOfBounds_LeavesTheProfile()
+    {
+        var klaus = AddWarrior(1, "Klaus", carried: (12, Shadow));
+        klaus.Strength = 3;
+        _uses.Add(new GameItemUse { WarriorId = 1, EquipmentItemId = Shadow.Id, WarriorEquipmentId = 12 });
+        var vm = Open();
+        vm.BuildAfterBattleRolls();
+
+        vm.AfterBattleRolls.Single().Roll = "8";
+
+        Assert.Equal(Text("SingleUseOutcomeNone"), vm.AfterBattleRolls.Single().ResultText);
+        Assert.Equal(3, _session.Draft(DraftStage.Final).Warriors.Single().Profile.Strength);
     }
 
     [Fact]

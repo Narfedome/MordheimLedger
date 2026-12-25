@@ -807,7 +807,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     /// l'XP, au renvoi, au recrutement... pendant tout le wizard.
     ///
     /// Depuis le 2026-11-04 (retour utilisateur - roster d'après-bataille unique, voir
-    /// EndOfGamePageViewModel.Roster.cs) : aussi les deux morts décidées APRÈS l'étape Blessure, Héros
+    /// EndOfGameRoster) : aussi les deux morts décidées APRÈS l'étape Blessure, Héros
     /// dévoré dans la Fosse (IsKilledByExploration) et chef de bande vaincu en duel par Ulli &amp; Marquand
     /// (IsKilledInDuel) - jusque-là constatées seulement à Terminer, le guerrier restait renvoyable,
     /// rééquipable, vendable... Une étape PLACÉE AVANT la cause de la mort lit IsDeadFromInjuries (ou

@@ -3,18 +3,16 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.Components;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Groupe Blessures (hors de combat, Blessures, combats de gladiateur, bilan, prisonniers ennemis et captifs de
 /// la partie connectée) : sa logique vit dans <see cref="InjuryStepsViewModel"/> (Presentation). La page le construit sur
-/// sa session, lui fournit les guerriers qu'elle tient encore (<see cref="IInjuryRoster"/>, provisoire) et la partie
-/// progression de l'écriture d'un guerrier, celle du groupe Progression (<see cref="Advances"/>). Les vues Hors de combat, Bilan et
-/// Prisonniers lisent <see cref="Injuries"/> ; les vues Blessure et combat de gladiateur lisent encore la page (guerrier et
-/// combat courants, progression, fiches détaillées) et appellent les commandes du groupe.</summary>
-public partial class EndOfGamePageViewModel : IInjuryRoster
+/// sa session et lui fournit la partie progression de l'écriture d'un guerrier, celle du groupe Progression (<see cref="Advances"/>).
+/// Les vues Hors de combat, Bilan et Prisonniers lisent <see cref="Injuries"/> ; les vues Blessure et combat de gladiateur lisent la
+/// page (guerrier et combat courants, progression, fiches détaillées) et appellent les commandes du groupe.</summary>
+public partial class EndOfGamePageViewModel
 {
     private InjuryStepsViewModel _injuries = null!;
 
@@ -30,20 +28,6 @@ public partial class EndOfGamePageViewModel : IInjuryRoster
         {
             ApplyProgressionAsync = Advances.ApplyProgressionAsync,
         };
-
-    // --- IInjuryRoster (provisoire, jusqu'à l'extraction de l'Exploration et du Recrutement) ----------------------
-
-    Warrior? IInjuryRoster.SurvivingLeader => SurvivingLeader?.Warrior;
-
-    IEnumerable<Warrior> IInjuryRoster.Henchmen => Henchmen.Select(r => r.Warrior);
-
-    /// <summary>Instantané figé à l'ouverture (_allActiveWarriorRows) : son contenu ne change pas en cours d'assistant.</summary>
-    IReadOnlyList<Warrior> IInjuryRoster.PreviouslySick =>
-        _allActiveWarriorRows.Where(r => r.Warrior.Status == WarriorStatus.Sick).Select(r => r.Warrior).ToList();
-
-    Warrior? IInjuryRoster.WellSickHero => Exploration.StatTestSickHero?.Warrior;
-
-    Warrior? IInjuryRoster.DevouredHero => Exploration.PitDevouredHero?.Warrior;
 
     // --- Fiches détaillées (dialogs de l'appli) -----------------------------------------------------------------------
 

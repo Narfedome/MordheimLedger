@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
@@ -11,18 +10,8 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// promu n'est copié qu'à l'enregistrement.</summary>
 public partial class EndOfGamePageViewModel
 {
-    private PromotionContext _promotionContext = new(0, []);
-
-    private IEnumerable<WarriorOutcomeRow> PromotedHeroRows => Advances.PromotedHeroRows;
-
     /// <summary>WarriorRows + lignes des Héros promus : tout ce qui peut porter un jet de Progression.</summary>
     private IEnumerable<WarriorOutcomeRow> AllOutcomeRows => Advances.AllOutcomeRows;
-
-    /// <summary>Promotions dont le Héros est déjà constitué (nom et deux listes choisis).</summary>
-    private IEnumerable<(AdvanceRollEntry Entry, Warrior Hero)> PromotedHeroes => Advances.PromotedHeroes;
-
-    /// <summary>Un dé d'Exploration par Héros promu - le modèle a survécu à la bataille (il a gagné de l'XP).</summary>
-    private int PromotedHeroCount => Advances.PromotionCount;
 
     /// <summary>Lignes des Héros promus à jour (appelée à chaque changement d'étape) ; les choix qui en dépendent sont
     /// relus si une ligne est apparue ou a disparu.</summary>

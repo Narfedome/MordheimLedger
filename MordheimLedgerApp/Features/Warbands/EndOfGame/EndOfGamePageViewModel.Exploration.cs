@@ -2,19 +2,15 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
-using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
-using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Groupe Exploration (jet, résultat et vente de pierre magique) : sa logique vit dans <see cref="ExplorationStepsViewModel"/>
-/// (Presentation). La page le construit sur sa session, lui fournit ce qu'elle tient encore
-/// (<see cref="IExplorationRoster"/>, provisoire) et réagit à ce qui touche ses propres étapes : l'étape Résultat
+/// (Presentation). La page le construit sur sa session et réagit à ce qui touche ses propres étapes : l'étape Résultat
 /// n'existe qu'avec un doublon, les morts de la Fosse et du Puits. Les fiches détaillées restent dans la page.</summary>
-public partial class EndOfGamePageViewModel : IExplorationRoster
+public partial class EndOfGamePageViewModel
 {
     private ExplorationStepsViewModel _exploration = null!;
 
@@ -47,26 +43,6 @@ public partial class EndOfGamePageViewModel : IExplorationRoster
                 break;
         }
     }
-
-    // --- IExplorationRoster (provisoire, jusqu'à l'extraction du reste de l'assistant) --------------------------------
-
-    bool IExplorationRoster.IsVictory => WonLastGame;
-
-    int IExplorationRoster.PromotionCount => PromotedHeroCount;
-
-    IEnumerable<WarriorOutcomeRow> IExplorationRoster.PromotedHeroRows => PromotedHeroRows;
-
-    Warrior? IExplorationRoster.SurvivingLeader => SurvivingLeader?.Warrior;
-
-    EffectSubject IExplorationRoster.SubjectFor(WarriorOutcomeRow row) => SubjectFor(row);
-
-    IReadOnlyList<HiredSword> IExplorationRoster.EligibleHiredSwords => Mercenaries.EligibleHiredSwords;
-
-    HiredSword? IExplorationRoster.HiredSwordChosenForHire => Mercenaries.SelectedNewHiredSword;
-
-    void IExplorationRoster.FreeHiredSwordChanged(int? hiredSwordId) => Mercenaries.FreeHiredSwordId = hiredSwordId;
-
-    public bool WonLastGame => Result.IsVictory;
 
     // --- Fiches détaillées (dialogs de l'appli) ------------------------------------------------------------------------
 

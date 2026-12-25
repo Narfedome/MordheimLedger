@@ -3,7 +3,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 
-/// <summary>Ce que le groupe Recrutement lit de la page (provisoire, jusqu'à l'extraction du reste de l'assistant).</summary>
+/// <summary>Ce que le groupe Recrutement lit des guerriers, de l'Exploration et des promotions.</summary>
 public interface IRecruitmentRoster
 {
     /// <summary>Tous les guerriers de la bande avant la bataille, malades compris.</summary>

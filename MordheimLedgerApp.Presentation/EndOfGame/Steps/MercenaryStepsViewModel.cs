@@ -168,8 +168,8 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
 
     public bool HasHiredSwordUpkeep => LivingHiredSwordUpkeepEntries.Any();
 
-    /// <summary>Franc-Tireur offert par l'Exploration (« Une Faveur Rendue »), posé par la page : jamais proposé deux fois
-    /// dans la même Fin de partie. Provisoire, jusqu'à l'extraction de l'Exploration.</summary>
+    /// <summary>Franc-Tireur offert par l'Exploration (« Une Faveur Rendue »), posé par elle : jamais proposé deux
+    /// fois dans la même Fin de partie.</summary>
     public int? FreeHiredSwordId { get; set; }
 
     /// <summary>Francs-Tireurs permis à cette bande (sans restriction, ou restreints à elle), moins les types déjà engagés
@@ -345,7 +345,7 @@ public sealed partial class MercenaryStepsViewModel : StepsViewModel
     public bool HasFistfulOfCrownsStep => FistfulOfCrownsEntries.Any(e => e.IsActive);
 
     /// <summary>Personnage engagé par une recherche « Personnage spécial » réussie de cette Fin de partie, posé par la page :
-    /// sa corruption n'est pas proposée. Provisoire, jusqu'à l'extraction du Commerce.</summary>
+    /// sa corruption n'est pas proposée.</summary>
     public Func<int, bool> IsPersonaRecruitedThisGame { get; set; } = _ => false;
 
     /// <summary>Or disponible pour « Une Poignée d'Or » : trésorerie avec les gains de la partie (brouillon

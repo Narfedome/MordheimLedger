@@ -2,7 +2,6 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recap;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 using MordheimLedgerApp.Presentation.Text;
 
@@ -14,7 +13,7 @@ public sealed class RecapStepsViewModel : StepsViewModel
 {
     private readonly IWarbandService _warbands;
 
-    public RecapStepsViewModel(EndOfGameSession session, ILocalizer loc, IEndOfGameDialogs dialogs, IWarbandService warbands, RecapGroups groups)
+    public RecapStepsViewModel(EndOfGameSession session, ILocalizer loc, IEndOfGameDialogs dialogs, IWarbandService warbands, EndOfGameGroups groups)
         : base(session, loc, dialogs)
     {
         _warbands = warbands;

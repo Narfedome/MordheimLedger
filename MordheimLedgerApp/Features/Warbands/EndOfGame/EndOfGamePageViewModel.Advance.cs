@@ -1,17 +1,14 @@
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Models.Library;
-using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Groupe Progression (Expérience, Progression, promotions) : sa logique vit dans
-/// <see cref="AdvanceStepsViewModel"/> (Presentation). La page le construit sur sa session, lui fournit le résultat de la
-/// partie (<see cref="IAdvanceRoster"/>, provisoire) et la valeur de la bande avant la partie ; les vues Expérience et
-/// Progression appellent ses commandes et lisent encore la page pour le guerrier courant et les fiches détaillées.</summary>
-public partial class EndOfGamePageViewModel : IAdvanceRoster
+/// <see cref="AdvanceStepsViewModel"/> (Presentation). La page le construit sur sa session ; les vues Expérience et
+/// Progression appellent ses commandes, et lisent la page pour le guerrier courant et les fiches détaillées.</summary>
+public partial class EndOfGamePageViewModel
 {
     private AdvanceStepsViewModel _advances = null!;
 
@@ -31,13 +28,6 @@ public partial class EndOfGamePageViewModel : IAdvanceRoster
         advances.PromotedHeroRowRemoved += OnPromotedHeroRowRemoved;
         return advances;
     }
-
-    /// <summary>Valeur de la bande avant la partie (même calcul que la fiche de bande), pour l'outsider.</summary>
-    private int RatingBeforeGame() => WarbandRatingRules.Total(_allActiveWarriorRows.Select(r => r.Warrior));
-
-    // --- IAdvanceRoster (provisoire, jusqu'à l'extraction du reste de l'assistant) -------------------------------------
-
-    bool IAdvanceRoster.IsVictory => WonLastGame;
 
     // --- Fiches détaillées (dialogs de l'appli) -----------------------------------------------------------------------
 

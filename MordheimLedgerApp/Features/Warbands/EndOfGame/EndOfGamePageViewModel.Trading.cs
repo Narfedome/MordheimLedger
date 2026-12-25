@@ -1,18 +1,14 @@
 using System.ComponentModel;
-using MordheimLedgerApp.Core.Models;
-using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
-using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Groupe Commerce (objets rares, personnages spéciaux, Grimoire, Achat/Vente, Réallouer, Marchandage) : sa logique vit dans
-/// <see cref="TradingStepsViewModel"/> (Presentation). La page le construit sur sa session, lui fournit ce qu'elle tient
-/// encore (<see cref="ITradingRoster"/>, provisoire) et réagit à ce qui touche ses propres étapes : l'étape Achat n'existe
-/// qu'avec une recherche réussie, et un personnage recruté change la corruption proposée.</summary>
-public partial class EndOfGamePageViewModel : ITradingRoster
+/// <see cref="TradingStepsViewModel"/> (Presentation). La page le construit sur sa session et réagit
+/// à ce qui touche ses propres étapes : l'étape Achat n'existe qu'avec une recherche réussie, et un personnage recruté change la
+/// corruption proposée.</summary>
+public partial class EndOfGamePageViewModel
 {
     private TradingStepsViewModel _trading = null!;
 
@@ -45,14 +41,4 @@ public partial class EndOfGamePageViewModel : ITradingRoster
                 break;
         }
     }
-
-    // --- ITradingRoster (provisoire, jusqu'à l'extraction du reste de l'assistant) ------------------------------------
-
-    bool ITradingRoster.HasPromotedHeroes => PromotedHeroes.Any();
-
-    IReadOnlyList<TradingWarrior> ITradingRoster.LivingWarriors => _allActiveWarriorRows
-        .Where(r => r.Warrior.Status != WarriorStatus.Dead && !IsDeadThisBattle(r.Warrior))
-        .Select(r => new TradingWarrior(r.Warrior, r.RoleName, r.MagicSchools)).ToList();
-
-    EffectSubject ITradingRoster.SubjectFor(WarriorOutcomeRow row) => SubjectFor(row);
 }

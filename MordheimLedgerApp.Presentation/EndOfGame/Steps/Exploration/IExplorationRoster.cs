@@ -5,7 +5,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 
-/// <summary>Ce que le groupe Exploration lit de la page (provisoire, jusqu'à l'extraction du reste de l'assistant) : le
+/// <summary>Ce que le groupe Exploration lit des guerriers et des autres groupes : le
 /// résultat de la partie, les Héros promus (groupe Progression), le chef, les sujets des effets et les Francs-Tireurs
 /// (groupe Mercenaires).</summary>
 public interface IExplorationRoster

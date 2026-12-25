@@ -2,8 +2,7 @@ using MordheimLedgerApp.Core.Models;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 
-/// <summary>Ce que le groupe Blessures lit des guerriers que la page tient encore (provisoire, jusqu'à l'extraction de
-/// l'Exploration et du Recrutement) : le chef survivant et les groupes d'Hommes de main pour les captifs, les Indisponibles
+/// <summary>Ce que le groupe Blessures lit des guerriers et de l'Exploration : le chef survivant et les groupes d'Hommes de main pour les captifs, les Indisponibles
 /// et les Héros du Puits et de la Fosse pour la maladie.</summary>
 public interface IInjuryRoster
 {

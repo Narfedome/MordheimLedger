@@ -3,7 +3,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
 
 namespace MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
-/// <summary>Ce que le groupe Commerce lit de la page (provisoire, jusqu'à l'extraction du reste de l'assistant).</summary>
+/// <summary>Ce que le groupe Commerce lit des guerriers et des promotions.</summary>
 public interface ITradingRoster
 {
     /// <summary>Un Héros promu est déjà constitué : il a sa recherche d'objet rare.</summary>

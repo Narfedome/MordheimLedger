@@ -10,7 +10,6 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recap;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
@@ -453,7 +452,7 @@ public partial class EndOfGameSaveTests
             new FakeExplorationRoster { SurvivingLeader = warriors.Single(w => w.IsLeader) });
         trading.Load(warband, rows, new TradingCatalog(warband.WarbandArchetypeId, equipment, []), new FakeTradingRoster(), recruitment);
         var recap = new RecapStepsViewModel(session, AppText.Instance, _tradingDialogs, fixture.Warbands,
-            new RecapGroups(result, injuries, advances, exploration, trading, mercenaries, recruitment));
+            new EndOfGameGroups(result, injuries, advances, exploration, trading, mercenaries, recruitment));
         return new FullGame(session, rows, injuries, advances, exploration, mercenaries, trading, result, recruitment, recruitmentRoster, injuryRoster, resultRoster, recap);
     }
 

@@ -51,7 +51,7 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
         _connected.Changed += OnConnectedChanged;
     }
 
-    /// <summary>Pose la bande, les lignes des guerriers engagés, le catalogue et les guerriers que la page tient encore.
+    /// <summary>Pose la bande, les lignes des guerriers engagés, le catalogue et le roster.
     /// Une seule fois, à l'ouverture ; en partie connectée, chaque Héros reçoit son état de captif.</summary>
     public void Load(Warband warband, IReadOnlyList<WarriorOutcomeRow> rows, InjuryCatalog catalog, IInjuryRoster roster)
     {

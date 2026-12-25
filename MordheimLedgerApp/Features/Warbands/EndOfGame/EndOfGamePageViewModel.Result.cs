@@ -2,18 +2,15 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Services;
-using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 /// <summary>Groupe Résultat (vainqueur, récompenses du scénario, objets à usage unique) : sa logique vit dans
-/// <see cref="ResultStepsViewModel"/> (Presentation). La page le construit sur sa session, lui fournit les guerriers
-/// (<see cref="IResultRoster"/>, provisoire). Les vues d'étape lisent <see cref="Result"/> ; seule la fiche d'un objet du
-/// scénario (dialog de l'appli) passe encore par la page.</summary>
-public partial class EndOfGamePageViewModel : IResultRoster
+/// <see cref="ResultStepsViewModel"/> (Presentation). La page le construit sur sa session. Les vues d'étape lisent
+/// <see cref="Result"/> ; seule la fiche d'un objet du scénario (dialog de l'appli) passe par la page.</summary>
+public partial class EndOfGamePageViewModel
 {
     private ResultStepsViewModel _result = null!;
 
@@ -51,15 +48,6 @@ public partial class EndOfGamePageViewModel : IResultRoster
     {
         if (e.PropertyName == nameof(ResultStepsViewModel.ScenarioWyrdstoneText)) Exploration.RefreshWyrdstoneSale();
     }
-
-    // --- IResultRoster (provisoire, jusqu'à l'extraction des Blessures) ---------------------------------------------
-
-    IReadOnlyList<Warrior> IResultRoster.ActiveWarriors => _allActiveWarriorRows.Select(r => r.Warrior).ToList();
-
-    bool IResultRoster.IsOutOfAction(Warrior warrior) =>
-        WarriorRows.FirstOrDefault(r => ReferenceEquals(r.Warrior, warrior))?.IsOutOfAction == true;
-
-    bool IResultRoster.IsDead(Warrior warrior) => IsDeadThisBattle(warrior);
 
     // --- Fiche détaillée d'un objet du scénario (dialog de l'appli) ----------------------------------------------------
 

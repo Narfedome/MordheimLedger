@@ -1,6 +1,5 @@
 ﻿using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recap;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
@@ -78,9 +77,10 @@ public partial class EndOfGamePageViewModel
         Trading = CreateTrading(session);
         if (Recruitment is not null) Recruitment.PropertyChanged -= OnRecruitmentPropertyChanged;
         Recruitment = CreateRecruitment(session);
+        var groups = new EndOfGameGroups(Result, Injuries, Advances, Exploration, Trading, Mercenaries, Recruitment);
+        _roster = new EndOfGameRoster(Loc, groups);
         // En dernier : il relit les décisions de tous les autres groupes et ne contribue pas au brouillon.
-        Recap = new RecapStepsViewModel(session, Loc, _dialogs, _warbandService,
-            new RecapGroups(Result, Injuries, Advances, Exploration, Trading, Mercenaries, Recruitment));
+        Recap = new RecapStepsViewModel(session, Loc, _dialogs, _warbandService, groups);
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(EndOfGameSession.Draft)) NotifyTreasuryChanged();

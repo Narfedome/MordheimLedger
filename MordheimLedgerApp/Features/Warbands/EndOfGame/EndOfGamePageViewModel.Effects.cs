@@ -11,16 +11,6 @@ namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 /// Core.Rules.RuleEffectResolver.</summary>
 public partial class EndOfGamePageViewModel
 {
-    // --- Sujets : un guerrier tel que Core le voit à cet instant du wizard -------------------------------
-
-    private EffectSubject SubjectFor(WarriorOutcomeRow row) => new(
-        row.Warrior,
-        row.IsSpellcaster,
-        row.IsOutOfAction,
-        row.IsDead,
-        string.IsNullOrEmpty(_warbandArchetypeOfficialId) ? null : _warbandArchetypeOfficialId,
-        _warriorArchetypesByOfficialId.FirstOrDefault(kv => kv.Value.Id == row.Warrior.WarriorArchetypeId).Key);
-
     /// <summary>Appelée à chaque changement d'étape : construit les lignes de l'étape qui s'ouvre, une seule
     /// fois (revenir en arrière garde ce que le joueur a coché ou utilisé).</summary>
     private void PrepareEffectsForCurrentStep()
@@ -51,7 +41,7 @@ public partial class EndOfGamePageViewModel
     {
         if (row.HasPreparedInjuryEffects || !row.Warrior.IsHero) return;
         row.HasPreparedInjuryEffects = true;
-        foreach (var effect in RuleEffectResolver.For(EffectMoment.SeriousInjuryRoll, SubjectFor(row)).Where(e => e.Effect.Kind == EffectKind.Reroll))
+        foreach (var effect in RuleEffectResolver.For(EffectMoment.SeriousInjuryRoll, _roster.SubjectFor(row)).Where(e => e.Effect.Kind == EffectKind.Reroll))
             row.InjuryEffectActions.Add(new EffectActionRow(effect, Loc["EffectRerollRollDescription"], Loc["EffectRerollAction"],
                 Loc["EffectUndoReroll"], Loc, act => RerollInjuryAsync(row, act), undo => UndoInjuryReroll(row, undo)));
         row.NotifyInjuryEffectsChanged();

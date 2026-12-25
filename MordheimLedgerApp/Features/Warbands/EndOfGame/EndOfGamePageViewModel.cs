@@ -8,18 +8,11 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 
-using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
-using MordheimLedgerApp.Presentation.Warbands;
 using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
@@ -63,13 +56,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private readonly EndOfGameLoader _loader;
     private readonly IWarbandService _warbandService;
 
-    /// <summary>OfficialId de l'archétype de la bande qui joue (ex. "warband.skaven-of-clan-eshin") - une
-    /// branche d'Exploration "conditionnée par la bande" (Core.Rules.ExplorationOutcomeResolver.
-    /// ResolveWarbandOutcome) désigne ses bandes par id officiel (ExplorationOutcome.
-    /// RestrictedToWarbandArchetypeOfficialIds). Vide pour une bande personnalisée : aucune branche
-    /// conditionnée ne s'applique alors, seule la branche générique.</summary>
-    private string _warbandArchetypeOfficialId = string.Empty;
-
     /// <summary>Instantané d'ouverture (Opening.Reserve : une ligne PreExisting par ligne WarbandEquipment
     /// réelle, jamais mutée) et contributeurs du brouillon - la réserve de chaque étape est
     /// _session.Draft(stade).Reserve (voir EndOfGamePageViewModel.Reserve.cs) ; Opening.Reserve est aussi la
@@ -78,25 +64,8 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// volontairement limités au stock d'avant la bataille. Session vide jusqu'à la fin d'InitializeAsync.</summary>
     private EndOfGameSession _session;
 
-    /// <summary>Id officiel -> WarriorArchetype dans la langue courante, pour
-    /// ExplorationOutcome.GrantsFreeHenchmanArchetypeOfficialId (ex. le Zombie, Traînard) - limité aux
-    /// archétypes de LA bande jouée (une branche conditionnée à une bande ne référence jamais l'archétype
-    /// d'une autre).</summary>
-    private IReadOnlyDictionary<string, WarriorArchetype> _warriorArchetypesByOfficialId = new Dictionary<string, WarriorArchetype>();
-
     [ObservableProperty]
     private int warbandId;
-
-    /// <summary>[ObservableProperty] plutôt qu'un simple { get; private set; } - nécessaire depuis que
-    /// cette collection est peuplée dans InitializeAsync (async, après que la page ait déjà posé son
-    /// BindingContext) plutôt que dans le constructeur : sans la notification PropertyChanged générée par
-    /// [ObservableProperty], BindableLayout.ItemsSource="{Binding WarriorRows}" reste accroché à
-    /// l'instance VIDE capturée au tout premier binding et n'apprend jamais qu'une nouvelle instance a été
-    /// affectée (bug trouvé le 2026-09-22, retour utilisateur - "pour les blessures, aucun personnage ne
-    /// s'affiche"). Même raison que WarbandDetailViewModel.Heroes/Henchmen, déjà [ObservableProperty] pour
-    /// exactement ce même besoin.</summary>
-    [ObservableProperty]
-    private ObservableCollection<WarriorOutcomeRow> warriorRows = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentStepKind))]
@@ -420,27 +389,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// a besoin comme WarbandDetailViewModel.Warband en avait besoin avant ce refactor.</summary>
     public Warband? Warband { get; private set; }
 
-    /// <summary>Every living, active-roster warrior across all four groups (Heroes/Henchmen/HiredSwords/
-    /// DramatisPersonae), Sick included, Dead/Retired excluded - même ensemble que
-    /// WarbandDetailViewModel.AllActiveWarriorRows (voir sa doc), nécessaire ici uniquement pour
-    /// retrouver "le chef" pour quelques bonus étroits d'Exploration/Prisonniers (voir
-    /// LeaderExperience du groupe Exploration, captifs du groupe Blessures), qu'il participe ou non à CETTE bataille.
-    /// Instantané figé pris une fois dans InitializeAsync, même raisonnement que tous les autres
-    /// instantanés pré-bataille de ce ViewModel (_session.Opening etc.) - jamais rechargé en cours de
-    /// wizard.</summary>
-    private List<RosterWarrior> _allActiveWarriorRows = new();
-
-    /// <summary>Sous-ensemble Hommes de main de _allActiveWarriorRows - même filtre que
-    /// WarbandDetailViewModel.Henchmen (voir sa doc), nécessaire au pipeline Apply*Async (ex. fusionner
-    /// une trouvaille de Traînard/Prisonniers/"Tué et transformé en Zombie" dans un groupe déjà existant
-    /// plutôt que d'en créer un nouveau) - même instantané figé pré-bataille que Henchmen l'était côté
-    /// WarbandDetailViewModel avant ce refactor (chargé une fois, jamais republié en cours de wizard).
-    /// Exclut un groupe entièrement mort cette bataille (supprimé à Terminer) : une recrue gratuite crée
-    /// alors un nouveau groupe plutôt que de rejoindre - et hériter de l'XP/l'équipement - d'un groupe
-    /// disparu (voir EndOfGamePageViewModel.Roster.cs).</summary>
-    private IEnumerable<RosterWarrior> Henchmen => _allActiveWarriorRows.Where(r => !r.Warrior.IsHero && !r.Warrior.IsHiredSword && !r.Warrior.IsDramatisPersona
-        && !IsDeadThisBattle(r.Warrior));
-
     partial void OnWarbandIdChanged(int value) => _ = InitializeAsync(value);
 
     /// <summary>Partie connectée en cours : vue par les groupes à travers LobbyConnectedGame (StartSession).</summary>
@@ -490,53 +438,30 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             if (data is null) return;
             Warband = data.Warband;
             OnPropertyChanged(nameof(HeaderSubtitle));
-            // Même filtre que WarbandDetailViewModel.AllActiveWarriorRows (voir sa doc) : exclut
-            // Mort/Retraité, garde Malade (voir _allActiveWarriorRows's own doc). Ordre forcé Chef
-            // d'abord, puis autres Héros (Francs-Tireurs/Dramatis Personae inclus, IsHero vaut vrai pour
-            // eux aussi), puis groupes d'Hommes de main - retour utilisateur 2026-09-22, pour que toutes
-            // les listes de ce wizard qui énumèrent WarriorRows dans cet ordre (Hors de combat, Blessure,
-            // Expérience, Progression...) le respectent. OrderBy est un tri stable : au sein d'un même
-            // groupe, l'ordre relatif renvoyé par la base (allWarriors) est conservé.
-            _allActiveWarriorRows = data.Warriors.Where(r => r.Warrior.Status is not (WarriorStatus.Dead or WarriorStatus.Retired))
-                .OrderBy(r => r.Warrior.IsLeader ? 0 : r.Warrior.IsHero ? 1 : 2)
-                .ToList();
-            var activeWarriorRows = _allActiveWarriorRows.Where(r => r.Warrior.Status == WarriorStatus.Active).ToList();
-
-            _warbandArchetypeOfficialId = data.Exploration.WarbandArchetypeOfficialId;
-            _warriorArchetypesByOfficialId = data.Exploration.WarriorArchetypesByOfficialId;
             _session = StartSession(data.Opening);
+            _roster.Load(data);
+            OnPropertyChanged(nameof(WarriorRows));
 
-            // Snapshot pour AdvanceRollEntry.CanPromote (promotion Homme de main -> Héros, jet 10-12) -
-            // voir sa doc pour les limites acceptées (ne suit pas les promotions résolues plus tôt dans
-            // la même Fin de Partie ; se base sur activeWarriorRows - un Héros Malade cette partie, donc
-            // absent d'activeWarriorRows, n'est pas compté ici, sous-estimation mineure du plafond de 6
-            // acceptée plutôt que de faire remonter le roster complet de la bande jusqu'à ce ViewModel).
-            var startingHeroCount = activeWarriorRows.Count(r => r.Warrior.IsHero);
-            // Listes de compétences proposées à un promu : celles des Héros de la bande (voir PromotionContext).
-            _promotionContext = new PromotionContext(startingHeroCount,
-                data.Recruitment.WarriorArchetypes.Where(a => a.IsHero).SelectMany(a => a.AllowedSkillCategories));
-            WarriorRows = new ObservableCollection<WarriorOutcomeRow>(activeWarriorRows.Select(r =>
-                new WarriorOutcomeRow(Loc, r.Warrior, r.RoleName, r.Warrior.GainsExperience, r.MagicSchools, _promotionContext, data.Injuries.Injuries, data.PitFighterProfile, data.PitFighterEquipment, r.SpecialRules)));
             // Statut, effectif et XP de chaque guerrier dans le brouillon (les promus n'y sont pas encore), puis ce que ses
             // Blessures et les captifs y changent (groupe Blessures).
-            Injuries.Load(Warband, WarriorRows, data.Injuries, this);
+            Injuries.Load(Warband, WarriorRows, data.Injuries, _roster);
             foreach (var contributor in Injuries.Contributors)
                 _session.Register(contributor);
             // Progressions et promus, après l'XP de chaque ligne : un promu part de l'XP de son groupe après la bataille.
-            Advances.Load(Warband, WarriorRows, new AdvanceCatalog(_promotionContext, data.SkillIdsByOfficialId, RatingBeforeGame()), this);
+            Advances.Load(Warband, WarriorRows, new AdvanceCatalog(_roster.Promotion, data.SkillIdsByOfficialId, _roster.RatingBeforeGame), _roster);
             foreach (var contributor in Advances.Contributors)
                 _session.Register(contributor);
 
-            Mercenaries.Load(Warband, data.Mercenaries, this);
+            Mercenaries.Load(Warband, data.Mercenaries, _roster);
             // Avant WireUpChangeNotifications : le Recrutement relit ses renforts à chaque mort avant que la page se relise.
-            Recruitment.Load(Warband, WarriorRows, data.Recruitment, this, slot => Trading.RecruitedWith(slot));
-            Result.Load(Warband, data.Result, this);
+            Recruitment.Load(Warband, WarriorRows, data.Recruitment, _roster, slot => Trading.RecruitedWith(slot));
+            Result.Load(Warband, data.Result, _roster);
             var findWarriorArchetype = data.Exploration.FindWarriorArchetypeAsync;
             Exploration.Load(Warband, WarriorRows, data.Exploration with
             {
                 FindWarriorArchetypeAsync = (officialId, language) => FindOrReportAsync(() => findWarriorArchetype(officialId, language)),
-            }, this);
-            Trading.Load(Warband, WarriorRows, data.Trading, this, Recruitment);
+            }, _roster);
+            Trading.Load(Warband, WarriorRows, data.Trading, _roster, Recruitment);
 
             WireUpChangeNotifications();
 

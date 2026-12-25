@@ -44,7 +44,7 @@ internal sealed class FakeResultRoster : IResultRoster
     public bool IsDead(Warrior warrior) => Dead.Contains(warrior);
 }
 
-/// <summary>Guerriers que la page tiendrait encore, posés par le test.</summary>
+/// <summary>Guerriers vus par le groupe Blessures, posés par le test.</summary>
 internal sealed class FakeInjuryRoster : IInjuryRoster
 {
     public Warrior? SurvivingLeader { get; set; }
@@ -64,7 +64,7 @@ internal sealed class FakeAdvanceRoster : IAdvanceRoster
     public bool IsVictory { get; set; }
 }
 
-/// <summary>Ce que la page tiendrait encore pour l'Exploration, posé par le test.</summary>
+/// <summary>Ce que lit le groupe Exploration, posé par le test.</summary>
 internal sealed class FakeExplorationRoster : IExplorationRoster
 {
     public bool IsVictory { get; set; }
@@ -91,7 +91,7 @@ internal sealed class FakeExplorationRoster : IExplorationRoster
     public void FreeHiredSwordChanged(int? hiredSwordId) => FreeHiredSwordId = hiredSwordId;
 }
 
-/// <summary>Ce que la page tiendrait encore pour le Commerce, posé par le test.</summary>
+/// <summary>Ce que lit le groupe Commerce, posé par le test.</summary>
 internal sealed class FakeTradingRoster : ITradingRoster
 {
     public bool HasPromotedHeroes { get; set; }
@@ -118,7 +118,7 @@ internal sealed class FakeTradingRecruits : ITradingRecruits
     public int RecruitPurchaseCost(EquipmentPick pick) => RecruitPurchases[pick];
 }
 
-/// <summary>Bande que la page tiendrait encore pour le Recrutement, posée par le test.</summary>
+/// <summary>Ce que lit le groupe Recrutement, posé par le test.</summary>
 internal sealed class FakeRecruitmentRoster : IRecruitmentRoster
 {
     public List<Warrior> ActiveWarriors { get; } = new();

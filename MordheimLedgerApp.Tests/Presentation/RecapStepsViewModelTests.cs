@@ -10,7 +10,6 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Advances;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
-using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recap;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
@@ -115,7 +114,7 @@ public class RecapStepsViewModelTests
             new FakeExplorationRoster { SurvivingLeader = _karl, EligibleHiredSwords = { Elf } });
         trading.Load(_warband, rows, new TradingCatalog(3, [Sword, Charm], []), new FakeTradingRoster(), recruitment);
         return new RecapStepsViewModel(session, AppText.Instance, _dialogs, _warbands,
-            new RecapGroups(result, injuries, advances, exploration, trading, mercenaries, recruitment));
+            new EndOfGameGroups(result, injuries, advances, exploration, trading, mercenaries, recruitment));
     }
 
     private static WarriorOutcomeRow RowOf(RecapStepsViewModel vm, Warrior warrior) => vm.WarriorRows.Single(r => r.Warrior == warrior);

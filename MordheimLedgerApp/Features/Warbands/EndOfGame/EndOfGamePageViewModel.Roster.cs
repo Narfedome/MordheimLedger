@@ -1,39 +1,18 @@
-﻿using MordheimLedgerApp.Core.Models;
+﻿using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
-using MordheimLedgerApp.Presentation.Warbands;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
-/// <summary>Roster d'après-bataille : LA source de vérité sur qui est encore dans la bande, une fois les
-/// Blessures résolues (retour utilisateur 2026-11-04 - "on manipule un seul et unique objet warband tout
-/// du long jusqu'à la sauvegarde finale... si on a un mort au jet des blessures graves, derrière on ne
-/// puisse pas le rééquiper").
-///
-/// Le wizard ne touche jamais la base avant Terminer : chaque guerrier reste le même objet Warrior en
-/// mémoire (WarriorOutcomeRow.Warrior, partagé avec _allActiveWarriorRows), et sa mort éventuelle est
-/// DÉDUITE en direct des saisies de l'étape Blessure (WarriorOutcomeRow.IsDead/SurvivingHeadCount) - un
-/// retour en arrière qui change un jet ressuscite donc le guerrier partout. Toute étape ou application
-/// postérieure aux Blessures (renfort d'un groupe, solde d'un Franc-Tireur, chef de bande, groupe rejoint
-/// par une recrue gratuite...) passe par les membres ci-dessous plutôt que par WarriorRows/
-/// _allActiveWarriorRows bruts, qui contiennent aussi les morts de cette bataille.
-///
-/// Les listes construites une seule fois à l'ouverture (renforts de RecruitmentStepsViewModel, soldes de
-/// MercenaryStepsViewModel) gardent toutes leurs entrées - un mort peut
-/// redevenir vivant si le joueur revient changer son jet - mais ne sont plus lues qu'à travers leur vue
-/// Living*, à l'écran comme dans le solde et à Terminer.</summary>
+/// <summary>Réactions de la page aux morts de la partie. Les guerriers eux-mêmes, et qui est encore dans la bande, sont dans
+/// <see cref="EndOfGameRoster"/> : une mort s'y lit sur la ligne du guerrier, donc un retour en arrière qui change un jet le ressuscite
+/// partout.</summary>
 public partial class EndOfGamePageViewModel
 {
-    /// <summary>Mort à l'issue de CETTE bataille selon l'étape Blessure (voir WarriorOutcomeRow.IsDead).
-    /// False pour un guerrier absent de WarriorRows (Malade cette partie, donc pas engagé) - il n'a pas pu
-    /// mourir pendant une bataille qu'il n'a pas jouée.</summary>
-    private bool IsDeadThisBattle(Warrior warrior) =>
-        WarriorRows.FirstOrDefault(r => ReferenceEquals(r.Warrior, warrior))?.IsDead == true;
+    /// <summary>Remplacé à chaque nouvelle session (StartSession), vide jusqu'à la fin du chargement.</summary>
+    private EndOfGameRoster _roster = null!;
 
-    /// <summary>Le chef de bande s'il a survécu à cette bataille (engagé ou non) - null s'il vient d'y
-    /// mourir : aucun bonus de chef (XP de Traînard/Prisonniers sacrifié, test de Bâtiment Éventré, duel
-    /// d'Une Poignée d'Or) ne doit plus lui revenir.</summary>
-    private RosterWarrior? SurvivingLeader =>
-        _allActiveWarriorRows.FirstOrDefault(r => r.Warrior.IsLeader && !IsDeadThisBattle(r.Warrior));
+    /// <summary>Une ligne par guerrier engagé, chef d'abord ; annoncée au chargement (InitializeAsync).</summary>
+    public IReadOnlyList<WarriorOutcomeRow> WarriorRows => _roster.WarriorRows;
 
     /// <summary>Reporte sur les lignes du roster les deux morts décidées APRÈS l'étape Blessure, pour que
     /// toutes les étapes suivantes (renvoi, vente, recrutement, réallocation...) et Terminer les voient

@@ -589,8 +589,8 @@ rappel « Soutenir le projet » comme avant ; Fin de partie complète, partie co
 - Produit : `RecapStepsViewModel : StepsViewModel` — tout est lu dans `Draft(Final)` ; `ProjectedWarbandRating` calculé sur
   le brouillon final ; `SaveStep` `History`.
 
-- [ ] **Étape 1 : tests** : `ProjectedRating_EqualsRatingOfFinalDraft` ; `Recap_PromotedHasOwnLine` ; `Recap_FailedWell_ShowsUnavailable`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 1 : tests** : `ProjectedRating_EqualsRatingOfFinalDraft` ; `Recap_PromotedHasOwnLine` ; `Recap_FailedWell_ShowsUnavailable`.
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 23 : `EndOfGameWizardViewModel` et page réduite
 

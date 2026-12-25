@@ -227,6 +227,9 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
             case StepKind.Injury:
                 Injuries.PrepareInjuryStep(CurrentInjuryWarrior!);
                 break;
+            case StepKind.SingleUse:
+                Result.BuildAfterBattleRolls();
+                break;
             case StepKind.ExplorationRoll:
                 Exploration.PrepareRollStep();
                 break;

@@ -188,9 +188,6 @@ public sealed partial class EndOfGameWizardViewModel
             case StepKind.TomeOfMagic:
                 _ = _errors.RunAsync(Trading.BuildTomeEntriesAsync, nameof(Trading.BuildTomeEntriesAsync));
                 break;
-            case StepKind.SingleUse:
-                Result.BuildAfterBattleRolls();
-                break;
         }
     }
 

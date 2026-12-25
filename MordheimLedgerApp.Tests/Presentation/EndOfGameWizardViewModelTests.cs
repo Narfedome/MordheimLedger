@@ -2,6 +2,7 @@ using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.EndOfGame;
@@ -29,6 +30,18 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
     private static readonly EquipmentItem Tome = new() { Id = 2, Name = "Grimoire", OfficialId = OfficialIds.TomeOfMagicItem, Cost = 200, Rarity = 12 };
     private static readonly EquipmentItem Shade = new() { Id = 3, Name = "Ombre cramoisie", Cost = 35, Rarity = 8 };
     private static readonly EquipmentItem Silk = new() { Id = 4, Name = "Habits de soie", LostAfterOutOfActionOn = 3, LostAfterOutOfActionLeaderOnly = true };
+    private static readonly EquipmentItem Herbs = new() { Id = 6, Name = "Herbes curatives", SingleUse = new SingleUseProfile { Timing = SingleUseTiming.DuringBattle } };
+    private static readonly EquipmentItem Mandrake = new()
+    {
+        Id = 5,
+        Name = "Racine de mandragore",
+        SingleUse = new SingleUseProfile
+        {
+            AfterBattleDiceCount = 2,
+            AfterBattleDiceSides = 6,
+            AfterBattle = [new AfterBattleOutcome { Min = 11, Max = 12, Kind = AfterBattleOutcomeKind.CharacteristicChange, Field = CharacteristicField.Toughness, Delta = -1 }],
+        },
+    };
     private static readonly WarriorArchetype Captain = new() { Id = 10, Name = "Capitaine", Cost = 60, IsHero = true, IsLeader = true, MaxCount = 1 };
     private static readonly WarriorArchetype Champion = new() { Id = 11, Name = "Champion", Cost = 35, IsHero = true, MaxCount = 3 };
     private static readonly WarriorArchetype Guard = new() { Id = 20, Name = "Garde", Cost = 25 };
@@ -93,7 +106,7 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
     private EndOfGameData Data() => new(_warband,
         new WarbandSnapshot(_warband.Id, _warband.Treasury, _warband.WyrdstoneShards, []) { Warriors = _warriors.Select(WarriorDraft.From).ToList() },
         _warriors.Select(w => new RosterWarrior(w, "Type", [], [], [])).ToList(), new Dictionary<string, int>(), null, [],
-        new ResultCatalog([Sword, Tome, Shade, Silk], [], _uses), InjuryCatalog.Empty,
+        new ResultCatalog([Sword, Tome, Shade, Silk, Mandrake, Herbs], [], _uses), InjuryCatalog.Empty,
         ExplorationCatalog.Empty with { Results = _explorationResults, FindWarriorArchetypeAsync = _findArchetype },
         MercenaryCatalog.Empty with { HiredSwords = _hiredSwords, DramatisPersonae = _personae, FistfulOfCrownsRuleId = FistfulRuleId },
         new RecruitmentCatalog(new WarbandArchetype { Id = 3, Name = "Mercenaires", MaxWarriors = 15 }, [Captain, Champion, Guard]),

@@ -17,15 +17,21 @@ public partial class EndOfGameSaveTests
         new PostBattleTradingService(fixture.Warbands), new ExplorationRewardService(fixture.Warbands), new LeaderSuccessionService(fixture.Warbands),
         new SingleUseService(fixture.Warbands, fixture.Library), new SpellLearningService(fixture.Warbands));
 
+    private async Task<EndOfGameWizardViewModel> OpenWizardAsync(int warbandId, PostBattleServices? services = null)
+    {
+        var wizard = new EndOfGameWizardViewModel(AppText.Instance, _wizardDialogs, _wizardErrors, _ => new FakeConnectedGame(),
+            new EndOfGameLoader(fixture.Warbands, fixture.Library, AppText.Instance).LoadAsync, fixture.Warbands, services ?? RealServices());
+        await wizard.InitializeAsync(warbandId);
+        return wizard;
+    }
+
     /// <summary>La bande d'exemple, en partie, et l'assistant à l'étape Récapitulatif : 25 CO et 2 pierres de scénario, rien d'autre.</summary>
     private async Task<(Warband Warband, EndOfGameWizardViewModel Wizard)> PlayToRecapAsync(PostBattleServices services)
     {
         var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
         warband.GameInProgress = true;
         await fixture.Warbands.SaveWarbandAsync(warband);
-        var wizard = new EndOfGameWizardViewModel(AppText.Instance, _wizardDialogs, _wizardErrors, _ => new FakeConnectedGame(),
-            new EndOfGameLoader(fixture.Warbands, fixture.Library, AppText.Instance).LoadAsync, fixture.Warbands, services);
-        await wizard.InitializeAsync(warband.Id);
+        var wizard = await OpenWizardAsync(warband.Id, services);
 
         while (!wizard.IsLastStep)
         {

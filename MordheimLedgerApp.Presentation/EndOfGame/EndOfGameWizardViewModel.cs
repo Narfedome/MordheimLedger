@@ -275,6 +275,9 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
         if (saved) await _dialogs.GameSavedAsync();
     }
 
+    /// <summary>La bande telle que Terminer doit la laisser en base.</summary>
+    internal WarbandDraft FinalDraft => _session.Draft(DraftStage.Final);
+
     private Task SaveAsync()
     {
         // Brouillon final, réductions de Marchandage et coût des recrues figés avant l'écriture, qui modifie les guerriers dont ils
@@ -282,7 +285,7 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
         var context = new SaveContext
         {
             Language = _loc.Language,
-            FinalDraft = _session.Draft(DraftStage.Final),
+            FinalDraft = FinalDraft,
             HaggleSavings = Trading.CurrentHaggleSavings(),
             Recruitment = Recruitment.CurrentDecisions(),
         };

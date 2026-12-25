@@ -5,7 +5,6 @@ using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
-using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -47,21 +46,13 @@ public partial class EndOfGamePageViewModel : ITradingRoster
         }
     }
 
-    private TradingCatalog TradingCatalogOf(EndOfGameData data) => new(data.Warband.WarbandArchetypeId, data.LocalizedEquipment, data.CooldownDramatisPersonaIds)
-    {
-        EquipmentListIdsByArchetypeId = _warriorArchetypesByOfficialId.Values.ToDictionary(a => a.Id, a => a.EquipmentListId),
-        GetListItemIdsAsync = async listId => await _libraryService.GetEquipmentListItemIdsAsync(listId),
-        GetSpellsAsync = async () => await _libraryService.GetSpellsAsync(LocalizationService.Instance.Language),
-        GetMagicSchoolsAsync = async () => await _libraryService.GetMagicSchoolsAsync(LocalizationService.Instance.Language),
-    };
-
     // --- ITradingRoster (provisoire, jusqu'à l'extraction du reste de l'assistant) ------------------------------------
 
     bool ITradingRoster.HasPromotedHeroes => PromotedHeroes.Any();
 
     IReadOnlyList<TradingWarrior> ITradingRoster.LivingWarriors => _allActiveWarriorRows
         .Where(r => r.Warrior.Status != WarriorStatus.Dead && !IsDeadThisBattle(r.Warrior))
-        .Select(r => new TradingWarrior(r.Warrior, r.RoleName, r.MagicSchools.ToList())).ToList();
+        .Select(r => new TradingWarrior(r.Warrior, r.RoleName, r.MagicSchools)).ToList();
 
     EffectSubject ITradingRoster.SubjectFor(WarriorOutcomeRow row) => SubjectFor(row);
 }

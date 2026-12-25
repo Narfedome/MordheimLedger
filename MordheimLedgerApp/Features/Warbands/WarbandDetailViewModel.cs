@@ -11,6 +11,7 @@ using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Features.Warbands.EndOfGame;
 using MordheimLedgerApp.Features.Warbands.Inventory;
 using MordheimLedgerApp.Presentation.Components;
+using MordheimLedgerApp.Presentation.Warbands;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands;
@@ -345,13 +346,13 @@ public partial class WarbandDetailViewModel : BaseViewModel
             return new RosterData(null, new(), new(), new(), new(), new(), new(), new(), new(), new());
 
         var recruitableArchetypes = await _libraryService.GetWarriorArchetypesAsync(warband.WarbandArchetypeId, language);
-        // Pour la résolution du RoleName d'un guerrier recruté d'un Franc-Tireur (voir ToRow) - le
+        // Pour la résolution du RoleName d'un guerrier recruté d'un Franc-Tireur (voir WarriorRosterBuilder) - le
         // catalogue complet, pas filtré par restriction de bande (un Franc-Tireur déjà recruté doit
         // toujours afficher son nom, même si son entrée catalogue a depuis été restreinte à d'autres
         // bandes).
         var recruitableHiredSwords = await _libraryService.GetHiredSwordsAsync(language);
         // Même besoin, pour la résolution du RoleName/SpecialRules/MagicSchool d'un guerrier recruté
-        // depuis le catalogue Dramatis Personae (voir ToRow) - catalogue complet, même raison.
+        // depuis le catalogue Dramatis Personae (voir WarriorRosterBuilder) - catalogue complet, même raison.
         var recruitableDramatisPersonae = await _libraryService.GetDramatisPersonaeAsync(language);
         var warbandArchetype = await _libraryService.GetWarbandArchetypeAsync(warband.WarbandArchetypeId, language);
         var bandWideSpecialRules = warbandArchetype?.SpecialRules ?? new List<SpecialRule>();
@@ -363,9 +364,9 @@ public partial class WarbandDetailViewModel : BaseViewModel
         var leaderRule = WarriorRosterBuilder.HasSuccessor(loaded, recruitableArchetypes)
             ? (await _libraryService.GetSpecialRulesAsync(language)).FirstOrDefault(r => r.OfficialId == Core.Data.OfficialIds.LeaderRule)
             : null;
-        var rosterBuilder = new WarriorRosterBuilder(recruitableArchetypes, recruitableHiredSwords, recruitableDramatisPersonae,
+        var rosterBuilder = new WarriorRosterBuilder(Loc, recruitableArchetypes, recruitableHiredSwords, recruitableDramatisPersonae,
             bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames, await _libraryService.GetMagicSchoolsAsync(language), leaderRule);
-        var rows = rosterBuilder.BuildRows(loaded);
+        var rows = rosterBuilder.Build(loaded).Select(w => new WarriorRow(w)).ToList();
 
         var inventory = await _warbandService.GetWarbandEquipmentAsync(id, language);
         var history = await _warbandService.GetHistoryEntriesAsync(id);

@@ -4,6 +4,7 @@ using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Presentation.Components;
+using MordheimLedgerApp.Presentation.Warbands;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands;
@@ -32,7 +33,7 @@ public partial class WarriorRow : ObservableObject
     /// manual additions via WarriorEditDialog - read-only display here.</summary>
     public ObservableCollection<WarriorInjury> Injuries { get; }
 
-    /// <summary>Two merged sources (see WarriorHatredChip, WarbandDetailViewModel.BuildRuleHatredChips) -
+    /// <summary>Two merged sources (see WarriorRosterBuilder.HatredsOf) -
     /// Warrior.Hatreds (End of Game "Rancune" Serious Injury result) and any special-rule-granted Hatred
     /// target (SpecialRule.HatredTargetWarbandArchetypeIds), both wrapped with the "Haine : {0}" prefix.
     /// No manual-add UI either way, read-only display here.</summary>
@@ -40,10 +41,8 @@ public partial class WarriorRow : ObservableObject
 
     /// <summary>Not stored on the Warrior itself - resolved by the ViewModel from the warrior's own
     /// WarriorArchetype.SpecialRules, the band's WarbandArchetype.SpecialRules (band-wide rules apply to
-    /// every warrior regardless of type) and any currently-equipped item's SpecialRules, then exploded
-    /// into one chip per Hatred target where applicable - see WarbandDetailViewModel.ToRow/
-    /// SpecialRuleChip. Purely a reference/read-only display, same as RoleName - editing happens on the
-    /// archetype/equipment, not per-Warrior.</summary>
+    /// every warrior regardless of type) - see WarriorRosterBuilder. Purely a
+    /// reference/read-only display, same as RoleName - editing happens on the archetype, not per-Warrior.</summary>
     public ObservableCollection<SpecialRuleChip> SpecialRules { get; }
 
     /// <summary>Mirrors Warrior.Spells - read-only display, managed via WarriorEditDialog (conditional
@@ -57,7 +56,7 @@ public partial class WarriorRow : ObservableObject
     /// <summary>Bande entière (WarbandArchetype.MagicSchools), pas propre à ce guerrier - un lanceur de
     /// sorts pioche dans les écoles de SA bande, il n'a pas sa propre affiliation. Vide (et donc
     /// invisible, voir HasMagicSchools) pour tout guerrier dont l'archétype n'est pas IsSpellcaster -
-    /// résolu par WarbandDetailViewModel.ToRow, même idiome que SpecialRules band-wide.</summary>
+    /// résolu par WarriorRosterBuilder, même idiome que SpecialRules band-wide.</summary>
     public ObservableCollection<MagicSchool> MagicSchools { get; }
 
     /// <summary>Mirrors Warrior.Animal (an EquipmentItem, Category == Animal) - read-only display,
@@ -161,7 +160,7 @@ public partial class WarriorRow : ObservableObject
     /// a Hero (always HeadCount 1) or a lone Henchman, see Warrior.HeadCount.</summary>
     public string HeadCountDisplay => !Warrior.IsHero && Warrior.HeadCount > 1 ? $"× {Warrior.HeadCount}" : string.Empty;
 
-    /// <summary>Only set for a Dramatis Persona row (see WarbandDetailViewModel.ToRow) - the catalog
+    /// <summary>Only set for a Dramatis Persona row (see WarriorRosterBuilder) - the catalog
     /// profile, needed here for CanToggleHostile/PairHireFee below. Null for every other warrior.</summary>
     private DramatisPersona? Persona { get; }
 
@@ -180,7 +179,7 @@ public partial class WarriorRow : ObservableObject
 
     /// <summary>Mirrors Warrior.IsHostileThisBattle - an ObservableProperty (rather than a plain
     /// passthrough) so WarbandDetailViewModel.ToggleHostile can flip it and have the roster card's toggle
-    /// button repaint immediately, without a full LoadAsync/ToRow rebuild.</summary>
+    /// button repaint immediately, without a full LoadAsync rebuild.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HostileToggleLabel))]
     private bool isHostileThisBattle;
@@ -189,20 +188,20 @@ public partial class WarriorRow : ObservableObject
     /// so the XAML can bind Text directly instead of a StringFormat-in-DataTrigger dance.</summary>
     public string HostileToggleLabel => LocalizationService.Instance[IsHostileThisBattle ? "WarriorsHostileActiveLabel" : "WarriorsHostileToggleLabel"];
 
-    public WarriorRow(Warrior warrior, string roleName, IEnumerable<SpecialRuleChip>? specialRules = null, IEnumerable<MagicSchool>? magicSchools = null,
-        IEnumerable<WarriorHatredChip>? hatredChips = null, DramatisPersona? persona = null)
+    public WarriorRow(RosterWarrior resolved)
     {
+        var warrior = resolved.Warrior;
         Warrior = warrior;
-        RoleName = roleName;
+        RoleName = resolved.RoleName;
         Equipment = new ObservableCollection<WarriorEquipment>(warrior.Equipment);
         Skills = new ObservableCollection<WarriorSkill>(warrior.Skills);
         Injuries = new ObservableCollection<WarriorInjury>(warrior.Injuries);
-        HatredChips = new ObservableCollection<WarriorHatredChip>(hatredChips ?? Enumerable.Empty<WarriorHatredChip>());
+        HatredChips = new ObservableCollection<WarriorHatredChip>(resolved.HatredChips);
         Spells = new ObservableCollection<WarriorSpell>(warrior.Spells);
         Mutations = new ObservableCollection<WarriorMutation>(warrior.Mutations);
-        SpecialRules = new ObservableCollection<SpecialRuleChip>(specialRules ?? Enumerable.Empty<SpecialRuleChip>());
-        MagicSchools = new ObservableCollection<MagicSchool>(magicSchools ?? Enumerable.Empty<MagicSchool>());
-        Persona = persona;
+        SpecialRules = new ObservableCollection<SpecialRuleChip>(resolved.SpecialRules);
+        MagicSchools = new ObservableCollection<MagicSchool>(resolved.MagicSchools);
+        Persona = resolved.Persona;
         isHostileThisBattle = warrior.IsHostileThisBattle;
         PhotoSource = WarriorPhotos.Store.GetExistingFullPath(warrior.PhotoPath);
     }

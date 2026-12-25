@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using MordheimLedgerApp.Components.Dialogs;
-using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Services;
@@ -20,6 +19,7 @@ using MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Recruitment;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps.Result;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.Warbands;
 using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
@@ -60,7 +60,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     private readonly PostBattleServices _services;
     private readonly IEndOfGameDialogs _dialogs;
     private readonly IDetailDialogService _detailDialogs;
-    private readonly ILibraryReader _libraryService;
+    private readonly EndOfGameLoader _loader;
     private readonly IWarbandService _warbandService;
 
     /// <summary>OfficialId de l'archétype de la bande qui joue (ex. "warband.skaven-of-clan-eshin") - une
@@ -414,12 +414,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         }
     }
 
-    /// <summary>Coché "Sacrifié" seulement pour le Culte des Possédés (bande précise, pas la race
-    /// "Humain du Chaos" qu'elle partage avec la Kermesse du Chaos) et "Tué (Zombie)" seulement pour les
-    /// Morts-Vivants - comparé à l'id officiel de la bande jouée (_warbandArchetypeOfficialId).</summary>
-    private bool IsUndeadWarband => _warbandArchetypeOfficialId == OfficialIds.UndeadWarband;
-    private bool IsPossessedWarband => _warbandArchetypeOfficialId == OfficialIds.CultOfThePossessedWarband;
-
     /// <summary>Bande éditée par ce wizard - résolue depuis WarbandId (QueryProperty) dans
     /// InitializeAsync, jamais null une fois cette dernière terminée avec succès (voir son garde).
     /// Membre plutôt que variable locale : le pipeline Apply*Async (EndOfGamePageViewModel.Apply.cs) en
@@ -434,7 +428,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// Instantané figé pris une fois dans InitializeAsync, même raisonnement que tous les autres
     /// instantanés pré-bataille de ce ViewModel (_session.Opening etc.) - jamais rechargé en cours de
     /// wizard.</summary>
-    private List<WarriorRow> _allActiveWarriorRows = new();
+    private List<RosterWarrior> _allActiveWarriorRows = new();
 
     /// <summary>Sous-ensemble Hommes de main de _allActiveWarriorRows - même filtre que
     /// WarbandDetailViewModel.Henchmen (voir sa doc), nécessaire au pipeline Apply*Async (ex. fusionner
@@ -444,7 +438,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// Exclut un groupe entièrement mort cette bataille (supprimé à Terminer) : une recrue gratuite crée
     /// alors un nouveau groupe plutôt que de rejoindre - et hériter de l'XP/l'équipement - d'un groupe
     /// disparu (voir EndOfGamePageViewModel.Roster.cs).</summary>
-    private IEnumerable<WarriorRow> Henchmen => _allActiveWarriorRows.Where(r => !r.Warrior.IsHero && !r.Warrior.IsHiredSword && !r.Warrior.IsDramatisPersona
+    private IEnumerable<RosterWarrior> Henchmen => _allActiveWarriorRows.Where(r => !r.Warrior.IsHero && !r.Warrior.IsHiredSword && !r.Warrior.IsDramatisPersona
         && !IsDeadThisBattle(r.Warrior));
 
     partial void OnWarbandIdChanged(int value) => _ = InitializeAsync(value);
@@ -452,7 +446,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
     /// <summary>Partie connectée en cours : vue par les groupes à travers LobbyConnectedGame (StartSession).</summary>
     private readonly LobbySession _lobby;
 
-    public EndOfGamePageViewModel(IDetailDialogService detailDialogs, ILibraryReader libraryService,
+    public EndOfGamePageViewModel(IDetailDialogService detailDialogs, EndOfGameLoader loader,
         IWarbandService warbandService,
         LobbySession lobby, PostBattleServices services, IEndOfGameDialogs dialogs, LoadingService loading)
     {
@@ -462,7 +456,7 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         Loading = loading;
         _services = services;
         _detailDialogs = detailDialogs;
-        _libraryService = libraryService;
+        _loader = loader;
         _warbandService = warbandService;
         _session = StartSession(new WarbandSnapshot(0, 0, 0, new List<ReserveLine>()));
 
@@ -476,52 +470,26 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         };
     }
 
-    /// <summary>Reconstruit tout l'état du wizard depuis WarbandId seul (Shell [QueryProperty], voir
-    /// OnWarbandIdChanged) - remplace l'ancien constructeur de EndOfGameDialogViewModel (~25 paramètres)
-    /// ET la préparation qui vivait avant dans WarbandDetailViewModel.EndOfGame() (catalogues,
-    /// dictionnaires anglais->localisé, snapshot d'inventaire) : tout est une fonction pure de
-    /// (warbandId, état DB actuel, langue courante), rien n'est encore aléatoire/dépendant d'une
-    /// interaction utilisateur à ce stade - re-dériver depuis WarbandId seul est donc correct, pas un
-    /// compromis. Le garde "Warband null"/"aucun guerrier actif" reste côté WarbandDetailViewModel.
-    /// EndOfGame() (avant la navigation), pour ne jamais pousser cette page sur un cas où il n'y a rien à
-    /// enregistrer.</summary>
-    /// <summary>Index par id officiel d'un catalogue - les entrées personnalisées (sans OfficialId) sont
-    /// ignorées, jamais citées par le contenu officiel.</summary>
-    private static Dictionary<string, T> ByOfficialId<T>(IEnumerable<T> items, Func<T, string?> officialId) =>
-        items.Where(i => officialId(i) is not null).ToDictionary(i => officialId(i)!);
-
-    /// <summary>Type de guerrier d'une autre bande par id officiel (Zombie offert à une bande qui n'est pas Morts-Vivants),
-    /// cherché dans tout le catalogue à la demande ; null s'il n'existe pas ou si la lecture échoue (erreur signalée).</summary>
-    private async Task<WarriorArchetype?> FindWarriorArchetypeAsync(string officialId, string language)
+    /// <summary>Lecture d'un type de guerrier d'une autre bande, dont l'échec est signalé au joueur ; null alors, comme s'il
+    /// n'existait pas.</summary>
+    private static async Task<WarriorArchetype?> FindOrReportAsync(Func<Task<WarriorArchetype?>> find)
     {
         WarriorArchetype? found = null;
-        await Services.UiErrors.RunAsync(async () =>
-        {
-            var allWarbandIds = (await _libraryService.GetWarbandArchetypesAsync(language)).Select(w => w.Id);
-            found = (await _libraryService.GetWarriorArchetypesAsync(allWarbandIds, language)).FirstOrDefault(a => a.OfficialId == officialId);
-        }, nameof(EndOfGamePageViewModel));
+        await Services.UiErrors.RunAsync(async () => found = await find(), nameof(EndOfGamePageViewModel));
         return found;
     }
 
+    /// <summary>Construit tout l'assistant à partir de WarbandId (Shell [QueryProperty]) : l'état de la base et la langue suffisent. La
+    /// fiche de bande n'ouvre cette page que sur une bande qui a un guerrier actif (WarbandDetailViewModel.EndOfGame).</summary>
     private async Task InitializeAsync(int warbandId)
     {
         await Loading.RunAsync(async () =>
         {
-            // Lectures + résolution des catalogues hors du thread UI (2026-11-03) : ~0,7 s de blocage à
-            // l'ouverture sur Android, les continuations des services repassant toutes sur le thread UI.
-            // Seules les affectations ci-dessous (champs et propriétés liées) restent sur le thread UI.
-            var data = await Task.Run(() => LoadEndOfGameDataAsync(warbandId, LocalizationService.Instance.Language));
+            // Lecture hors du thread UI ; seules les affectations ci-dessous (champs et propriétés liées) y restent.
+            var data = await Task.Run(() => _loader.LoadAsync(warbandId, Loc.Language));
             if (data is null) return;
             Warband = data.Warband;
             OnPropertyChanged(nameof(HeaderSubtitle));
-            var (explorationResults, localizedEquipment, equipmentItemsByOfficialId, specialRulesByOfficialId, skillIdsByOfficialId) =
-                (data.ExplorationResults, data.LocalizedEquipment, data.EquipmentItemsByOfficialId, data.SpecialRulesByOfficialId, data.SkillIdsByOfficialId);
-            var (warbandArchetype, localizedWarriorArchetypes, warriorArchetypesByOfficialId, injuryCatalog, localizedHiredSwords) =
-                (data.WarbandArchetype, data.LocalizedWarriorArchetypes, data.WarriorArchetypesByOfficialId, data.InjuryCatalog, data.LocalizedHiredSwords);
-            var (pitFighterProfile, pitFighterEquipment, dramatisPersonaCatalog, dramatisPersonaStartingEquipmentById) =
-                (data.PitFighterProfile, data.PitFighterEquipment, data.DramatisPersonaCatalog, data.DramatisPersonaStartingEquipmentById);
-            var allRows = data.AllRows;
-
             // Même filtre que WarbandDetailViewModel.AllActiveWarriorRows (voir sa doc) : exclut
             // Mort/Retraité, garde Malade (voir _allActiveWarriorRows's own doc). Ordre forcé Chef
             // d'abord, puis autres Héros (Francs-Tireurs/Dramatis Personae inclus, IsHero vaut vrai pour
@@ -529,13 +497,13 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             // les listes de ce wizard qui énumèrent WarriorRows dans cet ordre (Hors de combat, Blessure,
             // Expérience, Progression...) le respectent. OrderBy est un tri stable : au sein d'un même
             // groupe, l'ordre relatif renvoyé par la base (allWarriors) est conservé.
-            _allActiveWarriorRows = allRows.Where(r => !r.IsDead && !r.IsRetired)
+            _allActiveWarriorRows = data.Warriors.Where(r => r.Warrior.Status is not (WarriorStatus.Dead or WarriorStatus.Retired))
                 .OrderBy(r => r.Warrior.IsLeader ? 0 : r.Warrior.IsHero ? 1 : 2)
                 .ToList();
             var activeWarriorRows = _allActiveWarriorRows.Where(r => r.Warrior.Status == WarriorStatus.Active).ToList();
 
-            _warbandArchetypeOfficialId = warbandArchetype.OfficialId ?? string.Empty;
-            _warriorArchetypesByOfficialId = warriorArchetypesByOfficialId;
+            _warbandArchetypeOfficialId = data.Exploration.WarbandArchetypeOfficialId;
+            _warriorArchetypesByOfficialId = data.Exploration.WarriorArchetypesByOfficialId;
             _session = StartSession(data.Opening);
 
             // Snapshot pour AdvanceRollEntry.CanPromote (promotion Homme de main -> Héros, jet 10-12) -
@@ -546,31 +514,29 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             var startingHeroCount = activeWarriorRows.Count(r => r.Warrior.IsHero);
             // Listes de compétences proposées à un promu : celles des Héros de la bande (voir PromotionContext).
             _promotionContext = new PromotionContext(startingHeroCount,
-                localizedWarriorArchetypes.Where(a => a.IsHero).SelectMany(a => a.AllowedSkillCategories));
+                data.Recruitment.WarriorArchetypes.Where(a => a.IsHero).SelectMany(a => a.AllowedSkillCategories));
             WarriorRows = new ObservableCollection<WarriorOutcomeRow>(activeWarriorRows.Select(r =>
-                new WarriorOutcomeRow(Loc, r.Warrior, r.RoleName, r.Warrior.GainsExperience, r.MagicSchools, _promotionContext, injuryCatalog, pitFighterProfile, pitFighterEquipment, r.SpecialRules)));
+                new WarriorOutcomeRow(Loc, r.Warrior, r.RoleName, r.Warrior.GainsExperience, r.MagicSchools, _promotionContext, data.Injuries.Injuries, data.PitFighterProfile, data.PitFighterEquipment, r.SpecialRules)));
             // Statut, effectif et XP de chaque guerrier dans le brouillon (les promus n'y sont pas encore), puis ce que ses
             // Blessures et les captifs y changent (groupe Blessures).
-            Injuries.Load(Warband, WarriorRows, new InjuryCatalog(injuryCatalog, async language => await _libraryService.GetWarbandArchetypesAsync(language),
-                warriorArchetypesByOfficialId.GetValueOrDefault(OfficialIds.ZombieWarrior), IsUndeadWarband, IsPossessedWarband), this);
+            Injuries.Load(Warband, WarriorRows, data.Injuries, this);
             foreach (var contributor in Injuries.Contributors)
                 _session.Register(contributor);
             // Progressions et promus, après l'XP de chaque ligne : un promu part de l'XP de son groupe après la bataille.
-            Advances.Load(Warband, WarriorRows, new AdvanceCatalog(_promotionContext, skillIdsByOfficialId, RatingBeforeGame()), this);
+            Advances.Load(Warband, WarriorRows, new AdvanceCatalog(_promotionContext, data.SkillIdsByOfficialId, RatingBeforeGame()), this);
             foreach (var contributor in Advances.Contributors)
                 _session.Register(contributor);
 
-            Mercenaries.Load(Warband, new MercenaryCatalog(localizedHiredSwords, dramatisPersonaCatalog,
-                specialRulesByOfficialId.GetValueOrDefault(OfficialIds.FistfulOfCrownsRule)?.Id, dramatisPersonaStartingEquipmentById,
-                localizedEquipment), this);
+            Mercenaries.Load(Warband, data.Mercenaries, this);
             // Avant WireUpChangeNotifications : le Recrutement relit ses renforts à chaque mort avant que la page se relise.
-            Recruitment.Load(Warband, WarriorRows, new RecruitmentCatalog(warbandArchetype, localizedWarriorArchetypes), this,
-                slot => Trading.RecruitedWith(slot));
-            Result.Load(Warband, new ResultCatalog(localizedEquipment, data.SpecialRules, data.GameItemUses), this);
-            Exploration.Load(Warband, WarriorRows, new ExplorationCatalog(explorationResults, equipmentItemsByOfficialId, specialRulesByOfficialId,
-                warriorArchetypesByOfficialId, data.WarbandArchetypeNamesByOfficialId, _warbandArchetypeOfficialId, localizedEquipment,
-                FindWarriorArchetypeAsync), this);
-            Trading.Load(Warband, WarriorRows, TradingCatalogOf(data), this, Recruitment);
+            Recruitment.Load(Warband, WarriorRows, data.Recruitment, this, slot => Trading.RecruitedWith(slot));
+            Result.Load(Warband, data.Result, this);
+            var findWarriorArchetype = data.Exploration.FindWarriorArchetypeAsync;
+            Exploration.Load(Warband, WarriorRows, data.Exploration with
+            {
+                FindWarriorArchetypeAsync = (officialId, language) => FindOrReportAsync(() => findWarriorArchetype(officialId, language)),
+            }, this);
+            Trading.Load(Warband, WarriorRows, data.Trading, this, Recruitment);
 
             WireUpChangeNotifications();
 
@@ -589,116 +555,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
             OnPropertyChanged(string.Empty);
         });
     }
-
-    /// <summary>Tout ce qu'InitializeAsync lit en base et résout depuis le catalogue, sans toucher à aucun
-    /// champ ni propriété liée - appelée hors du thread UI. Null si la bande n'existe plus.</summary>
-    private async Task<EndOfGameData?> LoadEndOfGameDataAsync(int warbandId, string language)
-    {
-        var warband = await _warbandService.GetWarbandAsync(warbandId);
-        if (warband is null) return null;
-
-        var explorationResults = await _libraryService.GetExplorationResultsAsync(language);
-
-        // La table d'Exploration, les constantes OfficialIds et les objets qui accordent une compétence
-        // désignent le catalogue par id officiel : index par OfficialId, dans la langue courante, pour
-        // afficher de vrais ChipView tapables (icône + popup détail). Une entrée personnalisée (sans
-        // OfficialId) n'est jamais citée par ces références.
-        var localizedEquipment = await _libraryService.GetEquipmentItemsAsync(language);
-        var equipmentItemsByOfficialId = ByOfficialId(localizedEquipment, e => e.OfficialId);
-        var localizedSpecialRules = await _libraryService.GetSpecialRulesAsync(language);
-        var specialRulesByOfficialId = ByOfficialId(localizedSpecialRules, r => r.OfficialId);
-        var skillIdsByOfficialId = ByOfficialId(await _libraryService.GetSkillsAsync(language), s => s.OfficialId)
-            .ToDictionary(kv => kv.Key, kv => kv.Value.Id);
-
-        var warbandArchetype = (await _libraryService.GetWarbandArchetypeAsync(warband.WarbandArchetypeId, language))!;
-        var bandWideSpecialRules = warbandArchetype.SpecialRules ?? new List<SpecialRule>();
-        var bandMagicSchools = warbandArchetype.MagicSchools ?? new List<MagicSchool>();
-
-        // Toutes les bandes (pas seulement la nôtre) - une règle de Haine peut cibler n'importe
-        // laquelle, voir WarriorRosterBuilder.BuildSpecialRuleChips.
-        // Aussi la cible d'une Rancune, portée « toutes les bandes de ce type » (groupe Blessures).
-        var allWarbandArchetypes = await _libraryService.GetWarbandArchetypesAsync(language);
-        var warbandArchetypeNames = allWarbandArchetypes.ToDictionary(a => a.Id, a => a.Name);
-        var warbandArchetypeNamesByOfficialId = allWarbandArchetypes.Where(a => a.OfficialId is not null)
-            .GroupBy(a => a.OfficialId!).ToDictionary(g => g.Key, g => g.First().Name);
-
-        // Pour ExplorationOutcome.GrantsFreeHenchmanArchetypeOfficialId (ex. le Zombie, Traînard) - limité
-        // aux archétypes de CETTE bande (jamais besoin d'un autre archétype pour ce genre de branche).
-        var localizedWarriorArchetypes = await _libraryService.GetWarriorArchetypesAsync(warband.WarbandArchetypeId, language);
-        var warriorArchetypesByOfficialId = ByOfficialId(localizedWarriorArchetypes, a => a.OfficialId);
-
-        // Pour l'aperçu en direct des SpecialRules attachées à une branche de Blessure Grave (ex.
-        // Folie 24 -> Stupidité/Frénésie) - déjà pleinement résolu (SpecialRules incluses, voir
-        // LibraryService.GetInjuriesAsync) donc réutilisable tel quel par WarriorOutcomeRow, via
-        // InjuryCatalogLookup (même logique de correspondance par jet que GetOrCreateInjuryAsync,
-        // partagée pour ne pas dupliquer le parseur de RollRange).
-        var injuryCatalog = await _libraryService.GetInjuriesAsync(language);
-
-        // Catalogue complet localisé - à la fois pour le Gladiateur ci-dessous (Vendu aux Fosses, un
-        // adversaire éphémère jamais recruté, voir Models.Library.HiredSword) ET, sans rapport avec lui,
-        // pour l'étape "Francs-Tireurs" (upkeep/recrutement réel dans NOTRE bande - voir
-        // EndOfGamePageViewModel.HiredSwords.cs).
-        var localizedHiredSwords = await _libraryService.GetHiredSwordsAsync(language);
-        var pitFighterProfile = localizedHiredSwords.FirstOrDefault(h => h.OfficialId == OfficialIds.PitFighterHiredSword);
-
-        // Équipement de départ du Gladiateur, déjà résolu en vrais EquipmentItem (localisés) pour la
-        // même carte comparative - même idiome que localizedEquipment ci-dessus.
-        var pitFighterEquipment = pitFighterProfile is null
-            ? new List<EquipmentItem>()
-            : localizedEquipment.Where(e => pitFighterProfile.StartingEquipmentIds.Contains(e.Id)).ToList();
-
-        // Étape "Dramatis Personae" (upkeep, voir EndOfGamePageViewModel.DramatisPersonae.cs) + choix
-        // "payer avec l'objet alternatif" de l'étape Achat (RareItemSearchEntry.
-        // HasAlternativePaymentOption) - même catalogue localisé que localizedHiredSwords ci-dessus.
-        var dramatisPersonaCatalog = await _libraryService.GetDramatisPersonaeAsync(language);
-        // Équipement de départ de chaque Dramatis Persona (Marquand & Ulli notamment) - même helper
-        // que DetailDialogService.ShowDramatisPersonaDetailDialogAsync (EquipmentQuantityChip.
-        // GroupFrom, gère les doublons).
-        var dramatisPersonaStartingEquipmentById = dramatisPersonaCatalog.ToDictionary(p => p.Id,
-            p => p.StartingEquipmentIds.Count == 0 ? new List<EquipmentQuantityChip>() : EquipmentQuantityChip.GroupFrom(p.StartingEquipmentIds, localizedEquipment));
-
-        // Réserve d'ouverture sans les objets à usage unique pris au début de partie (voir WarbandSnapshot.LoadAsync).
-        var opening = await WarbandSnapshot.LoadAsync(_warbandService, warbandId, language);
-        var gameItemUses = warband.GameInProgress ? await _warbandService.GetGameItemUsesAsync(warbandId) : new List<GameItemUse>();
-
-        // Délai de re-recherche (2026-09-01, Aenur/Ulli & Marquand - voir DramatisPersona.
-        // RequiresCooldownBeforeResearch) - exclut du picker "Personnage spécial" tout personnage
-        // encore en cooldown pour CETTE bande.
-        var cooldownDramatisPersonaIds = await _warbandService.GetDramatisPersonaCooldownIdsAsync(warband.Id);
-
-        var rosterBuilder = new WarriorRosterBuilder(localizedWarriorArchetypes, localizedHiredSwords, dramatisPersonaCatalog,
-            bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames, await _libraryService.GetMagicSchoolsAsync(language),
-            specialRulesByOfficialId.GetValueOrDefault(OfficialIds.LeaderRule));
-        var allWarriors = await _warbandService.GetWarriorsAsync(warbandId, language);
-        var allRows = rosterBuilder.BuildRows(allWarriors);
-        return new EndOfGameData(warband, explorationResults, localizedEquipment, equipmentItemsByOfficialId, localizedSpecialRules, specialRulesByOfficialId,
-            skillIdsByOfficialId, warbandArchetype, warbandArchetypeNamesByOfficialId, localizedWarriorArchetypes, warriorArchetypesByOfficialId,
-            injuryCatalog, localizedHiredSwords, pitFighterProfile, pitFighterEquipment, dramatisPersonaCatalog,
-            dramatisPersonaStartingEquipmentById, opening, cooldownDramatisPersonaIds, allRows, gameItemUses);
-    }
-
-    private sealed record EndOfGameData(
-        Warband Warband,
-        List<ExplorationResult> ExplorationResults,
-        List<EquipmentItem> LocalizedEquipment,
-        Dictionary<string, EquipmentItem> EquipmentItemsByOfficialId,
-        List<SpecialRule> SpecialRules,
-        Dictionary<string, SpecialRule> SpecialRulesByOfficialId,
-        Dictionary<string, int> SkillIdsByOfficialId,
-        WarbandArchetype WarbandArchetype,
-        Dictionary<string, string> WarbandArchetypeNamesByOfficialId,
-        List<WarriorArchetype> LocalizedWarriorArchetypes,
-        Dictionary<string, WarriorArchetype> WarriorArchetypesByOfficialId,
-        List<Injury> InjuryCatalog,
-        List<HiredSword> LocalizedHiredSwords,
-        HiredSword? PitFighterProfile,
-        List<EquipmentItem> PitFighterEquipment,
-        List<DramatisPersona> DramatisPersonaCatalog,
-        Dictionary<int, List<EquipmentQuantityChip>> DramatisPersonaStartingEquipmentById,
-        WarbandSnapshot Opening,
-        List<int> CooldownDramatisPersonaIds,
-        List<WarriorRow> AllRows,
-        List<GameItemUse> GameItemUses);
 
     /// <summary>Tous les abonnements PropertyChanged posés jusque-là dans le constructeur (avant que
     /// InitializeAsync le remplace) - déplacés tels quels dans leur propre méthode plutôt que dans le

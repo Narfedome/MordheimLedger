@@ -166,7 +166,9 @@ namespace MordheimLedgerApp
             builder.Services.AddTransient<ISingleUseService, SingleUseService>();
             builder.Services.AddTransient<ISpellLearningService, SpellLearningService>();
             builder.Services.AddTransient<IWarriorDepartureService, WarriorDepartureService>();
-            builder.Services.AddTransient<Features.Warbands.EndOfGame.PostBattleServices>();
+            builder.Services.AddTransient<Presentation.EndOfGame.PostBattleServices>();
+            builder.Services.AddTransient(sp => new Presentation.EndOfGame.EndOfGameLoader(sp.GetRequiredService<IWarbandService>(),
+                sp.GetRequiredService<ILibraryReader>(), LocalizationService.Instance));
             builder.Services.AddSingleton<IDetailDialogService, DetailDialogService>();
             builder.Services.AddSingleton<SampleWarbandService>();
             builder.Services.AddSingleton<AppTourService>();

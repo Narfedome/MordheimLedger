@@ -1,5 +1,6 @@
 ﻿using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.Warbands;
 
 namespace MordheimLedgerApp.Features.Warbands.EndOfGame;
 
@@ -31,7 +32,7 @@ public partial class EndOfGamePageViewModel
     /// <summary>Le chef de bande s'il a survécu à cette bataille (engagé ou non) - null s'il vient d'y
     /// mourir : aucun bonus de chef (XP de Traînard/Prisonniers sacrifié, test de Bâtiment Éventré, duel
     /// d'Une Poignée d'Or) ne doit plus lui revenir.</summary>
-    private WarriorRow? SurvivingLeader =>
+    private RosterWarrior? SurvivingLeader =>
         _allActiveWarriorRows.FirstOrDefault(r => r.Warrior.IsLeader && !IsDeadThisBattle(r.Warrior));
 
     /// <summary>Reporte sur les lignes du roster les deux morts décidées APRÈS l'étape Blessure, pour que

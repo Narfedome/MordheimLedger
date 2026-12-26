@@ -1272,6 +1272,9 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // Réductions de Marchandage figées comme la réserve : les Apply*Async ci-dessous modifient les
         // achats dont elles dépendent.
         var haggleSavings = CurrentHaggleSavings();
+        // Indisponibles d'avant la partie, figés eux aussi : ApplyWarriorOutcomesAsync rend Indisponibles les blessés de
+        // CETTE bataille, qui ne doivent pas la décompter.
+        var previouslySickWarriors = _allActiveWarriorRows.Where(r => r.Warrior.Status == WarriorStatus.Sick).ToList();
 
         await ApplyScenarioRewardsAsync(sentences);
         await ApplyExplorationOutcomeAsync(sentences);
@@ -1304,12 +1307,6 @@ public partial class EndOfGamePageViewModel : BaseViewModel
         // Doit rester APRÈS ApplyWarriorOutcomesAsync : cette dernière resynchronise Warrior.Status
         // depuis l'étape Blessure (Actif/Mort) et écraserait Sick si elle passait avant (bug du
         // 2026-08-18) - invariant explicite ici plutôt qu'implicite dans l'ordre du code.
-        // previouslySickWarriors vient de _allActiveWarriorRows, un instantané figé pris dans
-        // InitializeAsync avant toute interaction du joueur avec ce wizard (même snapshot que
-        // l'ancien previouslySickWarriors, capturé au tout début de WarbandDetailViewModel.
-        // EndOfGame() avant ce refactor) - son contenu ne change jamais en cours de wizard, donc le
-        // recalculer ici plutôt qu'au tout début produit exactement le même résultat.
-        var previouslySickWarriors = _allActiveWarriorRows.Where(r => r.Warrior.Status == WarriorStatus.Sick).ToList();
         await ApplySicknessLifecycleAsync(previouslySickWarriors);
         // Réallouer l'équipement : côté Héros seulement (la Réserve est couverte par ApplyReserveAsync).
         await ApplyEquipmentReallocationAsync(sentences);

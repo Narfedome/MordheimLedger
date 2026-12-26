@@ -1,6 +1,8 @@
 [
   {
     "id": "persona.aenur-the-sword-of-twilight",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "raceId": "race.elf",
     "name": { "en": "Aenur, the Sword of Twilight", "fr": "Aenur, l'Épée du Crépuscule" },
     "description": {
@@ -34,6 +36,8 @@
   },
   {
     "id": "persona.bertha-bestraufrung-high-matriarch-of-the-sisterhood",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "raceId": "race.human",
     "name": { "en": "Bertha Bestraufrung, High Matriarch of the Sisterhood", "fr": "Bertha Bestraufrung, Haute Matriarche de la Confrérie" },
     "description": {
@@ -71,6 +75,8 @@
   },
   {
     "id": "persona.countess-marianna-chevaux-vampire-assassin",
+    "publication": "Town Cryer #22",
+    "grade": "Grade1a",
     "raceId": "race.undead",
     "name": { "en": "Countess Marianna Chevaux, Vampire Assassin", "fr": "Comtesse Marianna Chevaux, Assassin Vampire" },
     "description": {
@@ -126,6 +132,8 @@
   },
   {
     "id": "persona.johann-the-knife",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "raceId": "race.human",
     "name": { "en": "Johann the Knife", "fr": "Johann le Couteau" },
     "description": {
@@ -160,6 +168,8 @@
   },
   {
     "id": "persona.nicodemus-the-cursed-pilgrim",
+    "publication": "Mordheim Annual 2002",
+    "grade": "Grade1a",
     "raceId": "race.human",
     "name": { "en": "Nicodemus, the Cursed Pilgrim", "fr": "Nicodemus, le Pèlerin Maudit" },
     "description": {
@@ -191,6 +201,8 @@
   },
   {
     "id": "persona.marquand-volker",
+    "publication": "Town Cryer #13",
+    "grade": "Grade1a",
     "raceId": "race.human",
     "name": { "en": "Marquand Volker", "fr": "Marquand Volker" },
     "description": {
@@ -237,6 +249,8 @@
   },
   {
     "id": "persona.ulli-leitpold",
+    "publication": "Town Cryer #13",
+    "grade": "Grade1a",
     "raceId": "race.human",
     "name": { "en": "Ulli Leitpold", "fr": "Ulli Leitpold" },
     "description": {
@@ -280,6 +294,8 @@
   },
   {
     "id": "persona.veskit-high-executioner-of-clan-eshin",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "raceId": "race.skaven",
     "name": { "en": "Veskit, High Executioner of Clan Eshin", "fr": "Veskit, Bourreau Suprême du Clan Eshin" },
     "description": {

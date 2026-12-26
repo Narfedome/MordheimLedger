@@ -15,7 +15,7 @@ public interface IHiredSwordPickerService
     Task<IReadOnlyList<HiredSword>> PickHiredSwordsAsync(int? warbandArchetypeId = null, IReadOnlyList<int>? excludedHiredSwordIds = null);
 
     /// <summary>Sélection unique (ex. "Une Faveur Rendue" - un seul Franc-Tireur gratuit à la fois, voir
-    /// EndOfGamePageViewModel.Exploration.cs) - même filtres que PickHiredSwordsAsync, null si annulé.</summary>
+    /// ExplorationStepsViewModel, via IEndOfGameDialogs) - même filtres que PickHiredSwordsAsync, null si annulé.</summary>
     Task<HiredSword?> PickHiredSwordAsync(int? warbandArchetypeId = null, IReadOnlyList<int>? excludedHiredSwordIds = null);
 }
 
@@ -53,17 +53,24 @@ public class HiredSwordPickerService : IHiredSwordPickerService
         // Filet de sécurité : si la modale est fermée sans passer par ClosePickerAsync (geste/bouton
         // retour), le TaskCompletionSource ne serait jamais résolu et l'appelant resterait bloqué.
         var window = Shell.Current.Window;
+        var pagePopped = new TaskCompletionSource();
         void OnModalPopped(object? sender, ModalPoppedEventArgs e)
         {
             if (!ReferenceEquals(e.Modal, page))
                 return;
             window.ModalPopped -= OnModalPopped;
             tcs.TrySetResult(Array.Empty<HiredSword>());
+            pagePopped.TrySetResult();
         }
         window.ModalPopped += OnModalPopped;
 
         await DialogNavigationGate.RunAsync(() => Shell.Current.Navigation.PushModalAsync(page), "HiredSwordPicker.Push");
 
-        return await tcs.Task;
+        var result = await tcs.Task;
+        // ClosePickerAsync rend le résultat AVANT de dépiler la page : sans cette attente, l'appelant qui ouvre aussitôt
+        // un dialog (choix de l'équipement de départ) le poussait par-dessus le sélecteur encore ouvert, et le
+        // PopModalAsync du sélecteur dépilait ce dialog (annulé) au lieu de la page.
+        await pagePopped.Task;
+        return result;
     }
 }

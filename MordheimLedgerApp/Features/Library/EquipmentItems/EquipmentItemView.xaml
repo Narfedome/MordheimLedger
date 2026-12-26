@@ -174,7 +174,7 @@
                                     <!-- "+" grisé une fois ReserveAvailable atteint pour une tuile Réserve
                                          (row.CanIncrement) - jamais de plafond pour un achat normal, où
                                          CanIncrement vaut toujours true. -->
-                                    <components:FaIconButtonView Style="{StaticResource GhostIconButtonStyle}"
+                                    <components:FaIconButtonView AutomationId="PickerIncrementButton" Style="{StaticResource GhostIconButtonStyle}"
                                                  Icon="{x:Static icons:SolidFont.Plus}"
                                                  IconSize="9" ButtonWidthRequest="18" ButtonHeightRequest="18"
                                                  Opacity="{Binding CanIncrement, Converter={StaticResource BoolToOpacityConverter}}"
@@ -223,7 +223,7 @@
             <!-- Créer un nouvel élément directement depuis le sélecteur - auto-sélectionné à la
                  création (voir EquipmentItemViewModel.Create), pas besoin de fermer/rouvrir le picker.
                  Masqué pour les sélecteurs du wizard Fin de Partie (AllowCreate, 2026-09-23). -->
-            <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Plus}"
+            <components:FaIconButtonView AutomationId="PickerCreateButton" Icon="{x:Static icons:SolidFont.Plus}"
                                          Command="{Binding CreateCommand}"
                                          Tooltip="{loc:Loc BtnAdd}"
                                          IsVisible="{Binding AllowCreate}"/>

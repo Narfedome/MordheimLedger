@@ -16,6 +16,7 @@ using MordheimLedgerApp.Features.Library.WarbandArchetypes.CreateEdit;
 using MordheimLedgerApp.Features.Library.WarriorArchetypes.CreateEdit;
 using MordheimLedgerApp.Features.Warbands;
 using MordheimLedgerApp.Features.Warbands.EndOfGame;
+using MordheimLedgerApp.Presentation.Components;
 
 namespace MordheimLedgerApp.Services;
 
@@ -50,6 +51,9 @@ public interface IDetailDialogService
     /// <param name="blessingRule">The attached blessing rule (e.g. "Blessed Weapon"), loaded separately -
     /// see WarriorEquipment.BlessingRule. Independent of materialRule - both can be set at once.</param>
     Task ShowEquipmentDetailDialogAsync(EquipmentItem item, SpecialRule? materialRule = null, int? foundValueOverride = null, SpecialRule? blessingRule = null);
+
+    /// <summary>Fiche d'un lot qui mélange plusieurs objets (Épée + Hache d'un Franc-Tireur) : un onglet par objet.</summary>
+    Task ShowEquipmentLotDetailDialogAsync(string title, IReadOnlyList<EquipmentItem> items);
     Task ShowSkillDetailDialogAsync(Skill item);
     Task ShowSpecialRuleDetailDialogAsync(SpecialRule item);
     Task ShowMutationDetailDialogAsync(Mutation item);
@@ -58,7 +62,7 @@ public interface IDetailDialogService
     /// <summary>Always the plain full profile (stat line/equipment/skills) of THIS specific persona, even
     /// if it's one half of a pair (e.g. Ulli &amp; Marquand) - 2026-09-01, user request: the Codex must show
     /// the tapped persona's own sheet directly, not a pair summary. Recruitment-flavored callers
-    /// (DramatisPersonaViewModel.ShowDetails in selector mode, EndOfGamePageViewModel.RareItems.
+    /// (DramatisPersonaViewModel.ShowDetails in selector mode, TradingStepsViewModel.RareItems.
     /// ShowCharacterDetail) call ShowDramatisPersonaPairDetailDialogAsync instead when the target is
     /// paired - see their own doc for the exact split.</summary>
     Task ShowDramatisPersonaDetailDialogAsync(DramatisPersona item);
@@ -106,7 +110,18 @@ public class DetailDialogService : IDetailDialogService
         await ShowAsync(new WarriorArchetypeDetailDialog(new WarriorArchetypeDetailDialogViewModel(item, warbandEquipmentLists, raceName)));
     }
 
-    public async Task ShowEquipmentDetailDialogAsync(EquipmentItem item, SpecialRule? materialRule = null, int? foundValueOverride = null, SpecialRule? blessingRule = null)
+    public async Task ShowEquipmentDetailDialogAsync(EquipmentItem item, SpecialRule? materialRule = null, int? foundValueOverride = null, SpecialRule? blessingRule = null) =>
+        await ShowAsync(new EquipmentItemDetailDialog(await BuildEquipmentDetailAsync(item, materialRule, foundValueOverride, blessingRule)));
+
+    public async Task ShowEquipmentLotDetailDialogAsync(string title, IReadOnlyList<EquipmentItem> items)
+    {
+        var details = new List<EquipmentItemDetailDialogViewModel>();
+        foreach (var item in items) details.Add(await BuildEquipmentDetailAsync(item));
+        await ShowAsync(new EquipmentLotDetailDialog(new EquipmentLotDetailDialogViewModel(title, details)));
+    }
+
+    private async Task<EquipmentItemDetailDialogViewModel> BuildEquipmentDetailAsync(EquipmentItem item, SpecialRule? materialRule = null,
+        int? foundValueOverride = null, SpecialRule? blessingRule = null)
     {
         var language = LocalizationService.Instance.Language;
         var categoryLabel = LocalizationService.Instance[$"EquipmentCategory{item.Category}"];
@@ -125,11 +140,10 @@ public class DetailDialogService : IDetailDialogService
             : (await _libraryService.GetWarriorArchetypesAsync(item.RestrictedToWarbandArchetypeIds, language))
                 .Where(w => item.RestrictedToWarriorArchetypeIds.Contains(w.Id)).ToList();
 
-        await ShowAsync(new EquipmentItemDetailDialog(
-            new EquipmentItemDetailDialogViewModel(item, categoryLabel, restrictedWarbands, allWarbands, restrictedWarriors, this, materialRule, foundValueOverride, blessingRule,
-                noEffectOnRaces,
-                item.SingleUse?.AfterBattle.Any(o => o.Kind == AfterBattleOutcomeKind.GainSpecialRule) == true
-                    ? await _libraryService.GetSpecialRulesAsync(language) : null)));
+        return new EquipmentItemDetailDialogViewModel(item, categoryLabel, restrictedWarbands, allWarbands, restrictedWarriors, this, materialRule, foundValueOverride, blessingRule,
+            noEffectOnRaces,
+            item.SingleUse?.AfterBattle.Any(o => o.Kind == AfterBattleOutcomeKind.GainSpecialRule) == true
+                ? await _libraryService.GetSpecialRulesAsync(language) : null);
     }
 
     public async Task ShowSkillDetailDialogAsync(Skill item)
@@ -177,22 +191,27 @@ public class DetailDialogService : IDetailDialogService
             ? new List<WarbandArchetype>()
             : allWarbands.Where(w => item.RestrictedToWarbandArchetypeIds.Contains(w.Id)).ToList();
 
-        var startingEquipment = item.StartingEquipmentIds.Count == 0
-            ? new List<EquipmentQuantityChip>()
-            : EquipmentQuantityChip.GroupFrom(item.StartingEquipmentIds, await _libraryService.GetEquipmentItemsAsync(language));
+        var equipmentCatalogue = item.StartingEquipmentIds.Count == 0 && item.StartingEquipmentChoices.Count == 0
+            ? new List<EquipmentItem>()
+            : await _libraryService.GetEquipmentItemsAsync(language);
+        var startingEquipment = EquipmentQuantityChip.GroupFrom(item.StartingEquipmentIds, equipmentCatalogue);
+        var startingEquipmentChoices = item.StartingEquipmentChoices
+            .Select(choice => new StartingEquipmentChoiceDisplay(EquipmentQuantityChip.GroupFrom(choice, equipmentCatalogue)))
+            .ToList();
 
         var magicSchoolSpells = item.MagicSchool is null
             ? new List<Spell>()
             : (await _libraryService.GetSpellsAsync(language)).Where(s => s.MagicSchoolId == item.MagicSchool.Id).ToList();
 
-        await ShowAsync(new HiredSwordDetailDialog(new HiredSwordDetailDialogViewModel(item, startingEquipment, restrictedWarbands, allWarbands, magicSchoolSpells, this)));
+        await ShowAsync(new HiredSwordDetailDialog(new HiredSwordDetailDialogViewModel(item, startingEquipment, startingEquipmentChoices,
+            restrictedWarbands, allWarbands, magicSchoolSpells, this)));
     }
 
     /// <summary>Toujours le profil complet de CE personnage précis (stats/équipement/compétences), même
     /// s'il fait partie d'une paire - 2026-09-01, retour utilisateur : le Codex doit montrer directement
     /// la fiche du personnage tapé, pas le résumé de paire. Les appelants "contexte recrutement" (picker/
     /// wizard Fin de Partie) appellent explicitement ShowDramatisPersonaPairDetailDialogAsync à la place
-    /// quand ils veulent ce résumé - voir DramatisPersonaViewModel.ShowDetails/EndOfGamePageViewModel.
+    /// quand ils veulent ce résumé - voir DramatisPersonaViewModel.ShowDetails/TradingStepsViewModel.
     /// RareItems.ShowCharacterDetail pour le clivage exact.</summary>
     public async Task ShowDramatisPersonaDetailDialogAsync(DramatisPersona item)
     {

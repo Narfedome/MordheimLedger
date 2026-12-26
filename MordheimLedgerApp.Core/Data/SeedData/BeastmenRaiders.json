@@ -1,5 +1,6 @@
 {
   "id": "warband.beastmen-raiders",
+  "publication": "Empire in Flames",
   "grade": "Grade1a",
   "raceId": "race.beastman",
   "imagePath": "beastmem_raiders.jpg",

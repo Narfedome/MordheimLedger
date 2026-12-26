@@ -1,11 +1,11 @@
-namespace MordheimLedgerApp.Core.Models.Library;
+﻿namespace MordheimLedgerApp.Core.Models.Library;
 
 /// <summary>
 /// A warband "type" (e.g. Reiklander Mercenaries) — the actual catalog entry that
 /// Warband.WarbandArchetypeId points to. Selecting one when creating a Warband pre-fills its
 /// starting treasury; selecting one of its WarriorArchetypes when adding a Warrior pre-fills stats.
 /// </summary>
-public class WarbandArchetype
+public class WarbandArchetype : IPublished
 {
     public int Id { get; set; }
 
@@ -13,6 +13,9 @@ public class WarbandArchetype
     /// ResolveTranslationsAsync/SetTranslationAsync.</summary>
     public string Name { get; set; } = string.Empty;
     public ContentSource Source { get; set; }
+    /// <summary>Publication d'origine (titre officiel anglais, non traduit, ex. "Mordheim Rulebook",
+    /// "Town Cryer #22") - null pour une entrée personnelle. Affichée avec son grade dans le récap du Codex.</summary>
+    public string? Publication { get; set; }
 
     /// <summary>Identifiant stable du contenu officiel (id slug du JSON de seed, ex. "equipment.sword"),
     /// jamais modifié ni réattribué - null pour une entrée créée par l'utilisateur.</summary>
@@ -20,7 +23,10 @@ public class WarbandArchetype
 
     /// <summary>Official quality/provenance tier (mordheimer.net's Core/1a/1b/1c/2a classification) -
     /// used to filter/group the Codex Warbands tab, same idiom as Spells grouping by MagicSchool.</summary>
-    public WarbandGrade Grade { get; set; }
+    public PublicationGrade Grade { get; set; }
+
+    /// <summary>Une bande a toujours un grade : un grade effacé retombe sur Core.</summary>
+    PublicationGrade? IPublished.Grade { get => Grade; set => Grade = value ?? PublicationGrade.Core; }
 
     public int StartingTreasury { get; set; }
 

@@ -11,7 +11,7 @@ namespace MordheimLedgerApp.Features.Library.DramatisPersonae;
 
 /// <summary>Catalog of Dramatis Personae/special characters (e.g. "Aenur, the Sword of Twilight") -
 /// CRUD AND picker mode (added when the End of Game wizard's "Personnage spécial" search step started
-/// referencing the real catalog instead of free-text - see EndOfGamePageViewModel.RareItems.cs) - same
+/// referencing the real catalog instead of free-text - see TradingStepsViewModel.RareItems) - same
 /// IsSelectorMode/SelectedRows/ConfirmSelection bascule as HiredSwordViewModel. Flat list, no grouping,
 /// same "too few entries to warrant it" call as HiredSwordView. Single-select only for now (see
 /// IDramatisPersonaPickerService) - SelectedRows still exists for symmetry with HiredSwordViewModel's
@@ -146,14 +146,15 @@ public partial class DramatisPersonaViewModel : BaseViewModel
         if (await ShowFormAsync(new DramatisPersonaEditForm(dialogViewModel)) != true) return;
 
         await _libraryService.SaveDramatisPersonaAsync(newItem, LocalizationService.Instance.Language);
+        var tickedIds = SelectedRows.Select(r => r.Item.Id).ToList();
         await LoadData();
 
-        // Sélecteur : le "+" doit se comporter comme si on avait tapé la nouvelle tuile - coché et
-        // ajouté à SelectedRows/SelectedRow, sans fermer le picker.
+        // Sélecteur : le « + » s'ajoute au choix en cours, comme si on avait tapé la nouvelle tuile. LoadData a
+        // reconstruit les tuiles : celles déjà cochées le sont de nouveau, puis la nouvelle.
         if (IsSelectorMode)
         {
-            var row = DramatisPersonaRows.FirstOrDefault(r => r.Item.Id == newItem.Id);
-            if (row != null) Select(row);
+            foreach (var id in tickedIds.Append(newItem.Id))
+                if (DramatisPersonaRows.FirstOrDefault(r => r.Item.Id == id) is { } row) Select(row);
         }
     }
 
@@ -173,6 +174,8 @@ public partial class DramatisPersonaViewModel : BaseViewModel
             DescriptionKey = s.DescriptionKey,
             PairDescriptionKey = s.PairDescriptionKey,
             Source = s.Source,
+            Publication = s.Publication,
+            Grade = s.Grade,
             OfficialId = s.OfficialId,
             ImagePath = s.ImagePath,
             Movement = s.Movement,

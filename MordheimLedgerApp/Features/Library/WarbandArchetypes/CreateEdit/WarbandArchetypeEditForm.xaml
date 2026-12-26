@@ -97,6 +97,7 @@
                            <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                            <Editor Text="{Binding Item.Description}" HeightRequest="80"/>
                        </VerticalStackLayout>
+                       <components:PublicationChoiceView Choice="{Binding Publication}"/>
                    </VerticalStackLayout>
 
                    <VerticalStackLayout Spacing="16" IsVisible="{Binding IsRulesTab}">

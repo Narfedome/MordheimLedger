@@ -21,9 +21,9 @@ Le contrat de vérification de ce projet. Le script `check-contract.sh` du plugi
 
 | Composant | Couche | Dossier | Commande |
 | --- | --- | --- | --- |
-| csharp | unitaire | à préciser | à préciser |
-| csharp | intégration | à préciser | à préciser |
+| csharp | unitaire | `MordheimLedgerApp.Tests` | `dotnet test MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj --filter "FullyQualifiedName~RulesTests\|FullyQualifiedName~EntityMappingTests\|FullyQualifiedName~HistoryTextTests\|FullyQualifiedName~WhatsNewTests\|FullyQualifiedName~Tests.Presentation"` |
+| csharp | intégration | `MordheimLedgerApp.Tests` | `dotnet test MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj --filter "FullyQualifiedName!~RulesTests&FullyQualifiedName!~EntityMappingTests&FullyQualifiedName!~HistoryTextTests&FullyQualifiedName!~WhatsNewTests&FullyQualifiedName!~Tests.Presentation"` |
 | csharp | fonctionnelle | sans objet | sans objet |
 
-- couche : csharp | unitaire | à préciser | à préciser
-- couche : csharp | integration | à préciser | à préciser
+- couche : csharp | unitaire | MordheimLedgerApp.Tests | dotnet test MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj --filter "FullyQualifiedName~RulesTests|FullyQualifiedName~EntityMappingTests|FullyQualifiedName~HistoryTextTests|FullyQualifiedName~WhatsNewTests|FullyQualifiedName~Tests.Presentation"
+- couche : csharp | integration | MordheimLedgerApp.Tests | dotnet test MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj --filter "FullyQualifiedName!~RulesTests&FullyQualifiedName!~EntityMappingTests&FullyQualifiedName!~HistoryTextTests&FullyQualifiedName!~WhatsNewTests&FullyQualifiedName!~Tests.Presentation"

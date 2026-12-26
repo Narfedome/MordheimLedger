@@ -9,6 +9,8 @@ using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Features.Warbands.CreateEdit
 {
@@ -86,7 +88,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
                 r.NameSlots.Select(s => new object?[] { s.Name, SlotState(s) }),
                 r.HenchmanGroupDrafts.Select(g => new object?[] { g.Name, g.Count, SlotState(g) })
             }),
-            HiredSwordRows.Select(h => new object?[] { h.HiredSword.Id, h.IsRecruited, h.Name })
+            HiredSwordRows.Select(h => new object?[] { h.HiredSword.Id, h.IsRecruited, h.Name, h.Loadout?.ChoiceIndex })
         };
 
         private static object?[] SlotState(RecruitSlot slot) =>
@@ -272,8 +274,8 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             + RecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => g.Equipment.Sum(e => e.Cost) * g.Count)
             + RecruitRows.SelectMany(r => r.NameSlots).Sum(s => s.Equipment.Sum(e => e.Cost))
             // Livre : "+ the cost of mutations" au recrutement.
-            + RecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => g.Mutations.Sum(m => m.Cost) * g.Count)
-            + RecruitRows.SelectMany(r => r.NameSlots).Sum(s => s.Mutations.Sum(m => m.Cost))
+            + RecruitRows.SelectMany(r => r.HenchmanGroupDrafts).Sum(g => MutationPricing.TotalCost(g.Mutations) * g.Count)
+            + RecruitRows.SelectMany(r => r.NameSlots).Sum(s => MutationPricing.TotalCost(s.Mutations))
             + HiredSwordRows.Where(r => r.IsRecruited).Sum(r => r.Cost);
 
         /// <summary>Trésorerie de départ pour le calcul du "restant" : le trésor de départ de l'archétype (création ;
@@ -418,7 +420,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         /// Compétences/Sorts (voir RecruitSlot constructeur, Skills/Spells portent directement Item).</summary>
         /// <summary>Persiste un EquipmentPick sur un guerrier en base - matériau à l'insertion, bénédiction
         /// ensuite (AddWarriorEquipmentAsync n'a pas de paramètre bénédiction, même idiome que
-        /// EndOfGamePageViewModel.Apply.Recruitment).</summary>
+        /// RosterChangeService.RecruitAsync).</summary>
         private async Task AddPickAsync(int warriorId, EquipmentPick pick)
         {
             var carried = await _warbandService.AddWarriorEquipmentAsync(warriorId, pick.Item, materialRule: pick.MaterialRule);
@@ -636,8 +638,8 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             foreach (var warrior in _pendingFullDeletions)
                 await _warbandService.DeleteWarriorAsync(warrior.Id);
 
-            // Francs-Tireurs : équipement de départ résolu une seule fois (fixe, voir HiredSword.
-            // StartingEquipmentIds) - seulement si au moins une NOUVELLE recrue en a besoin.
+            // Francs-Tireurs : équipement de départ (fixe + lot choisi, voir HiredSwordLoadouts) résolu contre le
+            // catalogue une seule fois - seulement si au moins une NOUVELLE recrue en a besoin.
             var hiredSwordEquipmentCatalog = HiredSwordRows.Any(r => r.IsRecruited && r.ExistingWarrior is null)
                 ? await _libraryService.GetEquipmentItemsAsync(LocalizationService.Instance.Language)
                 : new List<EquipmentItem>();
@@ -657,7 +659,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
                     }
                     else
                     {
-                        var startingEquipment = hiredSwordEquipmentCatalog.Where(e => row.HiredSword.StartingEquipmentIds.Contains(e.Id)).ToList();
+                        var startingEquipment = HiredSwordLoadouts.StartingEquipment(row.HiredSword, row.Loadout?.ChoiceIndex, hiredSwordEquipmentCatalog);
                         await _warbandService.RecruitHiredSwordAsync(warbandId, row.HiredSword, row.Name.Trim(), startingEquipment);
                     }
                 }

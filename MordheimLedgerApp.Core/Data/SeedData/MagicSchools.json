@@ -1,6 +1,8 @@
 ﻿[
   {
     "id": "school.necromancy",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Necromancy",
       "fr": "Nécromancie"
@@ -98,6 +100,8 @@
   },
   {
     "id": "school.prayers-of-taal",
+    "publication": "Town Cryer #11, revised in Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Prayers of Taal",
       "fr": "Prières de Taal"
@@ -195,6 +199,8 @@
   },
   {
     "id": "school.nurgle-rituals",
+    "publication": "Empire in Flames",
+    "grade": "Grade1a",
     "name": {
       "en": "Nurgle Rituals",
       "fr": "Rituels de Nurgle"
@@ -292,6 +298,8 @@
   },
   {
     "id": "school.chaos-rituals",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Chaos Rituals",
       "fr": "Rituels du Chaos"
@@ -389,6 +397,8 @@
   },
   {
     "id": "school.waaagh-magic",
+    "publication": "Town Cryer #6, revised in Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Waaagh! Magic",
       "fr": "Magie Waaagh !"
@@ -486,6 +496,8 @@
   },
   {
     "id": "school.prayers-of-sigmar",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Prayers of Sigmar",
       "fr": "Prières de Sigmar"
@@ -583,6 +595,8 @@
   },
   {
     "id": "school.magic-of-the-horned-rat",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Magic of the Horned Rat",
       "fr": "Magie du Rat Cornu"
@@ -680,6 +694,8 @@
   },
   {
     "id": "school.lesser-magic",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Lesser Magic",
       "fr": "Magie Mineure"

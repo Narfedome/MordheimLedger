@@ -13,6 +13,8 @@ public static class SingleUseJson
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
+        // Une liste à null (JSON reçu) rend la valeur illisible, au lieu de planter ce qui la parcourt.
+        RespectNullableAnnotations = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
@@ -24,7 +26,13 @@ public static class SingleUseJson
     public static SingleUseProfile? Deserialize(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;
-        try { return JsonSerializer.Deserialize<SingleUseProfile>(json, Options); }
+        try
+        {
+            var profile = JsonSerializer.Deserialize<SingleUseProfile>(json, Options);
+            profile?.StatModifiers.RemoveAll(m => m is null);
+            profile?.AfterBattle.RemoveAll(o => o is null);
+            return profile;
+        }
         catch (JsonException) { return null; }
     }
 }

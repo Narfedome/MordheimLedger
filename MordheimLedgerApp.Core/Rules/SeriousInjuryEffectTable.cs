@@ -42,9 +42,9 @@ public sealed record SeriousInjuryOutcome
 
     /// <summary>The player-entered D3 roll for MissGamesRollD3 (Deep Wound, 35) - null here, since
     /// TryGetOutcome is a pure function of the roll number alone and has no access to the wizard's own
-    /// sub-roll input. The caller (WarbandDetailViewModel.EndOfGame.ApplyWarriorOutcomesAsync) fills
+    /// sub-roll input. The caller (InjuryWriter) fills
     /// this in via a `with` expression from WarriorOutcomeRow.DeepWoundSubRoll/InjurySubRollEntry.
-    /// DeepWoundSubRoll before calling ApplySeriousInjuryEffectAsync - same "app never rolls dice for
+    /// DeepWoundSubRoll before calling InjuryService.RecordInjuryAsync - same "app never rolls dice for
     /// the player invisibly" principle as every other roll in the app (user feedback 2026-08-26: the D3
     /// used to be rolled silently by SeriousInjuryEffectTable.RollD3() with no player visibility at
     /// all).</summary>
@@ -77,8 +77,8 @@ public static class SeriousInjuryEffectTable
         {
             22 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.Movement },
             26 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.Toughness },
-            31 when alreadyBlindedInOneEye => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.ForcedRetirement },
-            31 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.BallisticSkill },
+            InjuryStatusRules.BlindedInOneEyeRoll when alreadyBlindedInOneEye => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.ForcedRetirement },
+            InjuryStatusRules.BlindedInOneEyeRoll => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.BallisticSkill },
             33 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.Initiative },
             34 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.WeaponSkill },
             35 => new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.MissGamesRollD3 },

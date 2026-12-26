@@ -63,7 +63,7 @@ public sealed class SkillEffectRow
         }
         if (effect.Frequency == EffectFrequency.OncePerPostBattle)
             yield return Loc["EffectFrequencyOnceDetail"];
-        if (effect.MinimumPrice is { } floor)
+        if (EffectValues.PriceFloor(effect.MinimumPrice) is { } floor)
             yield return string.Format(Loc["EffectMinimumPriceDetail"], floor);
         if (!string.IsNullOrWhiteSpace(effect.Note))
             yield return $"« {effect.Note.Trim()} »";

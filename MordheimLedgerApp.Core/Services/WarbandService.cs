@@ -241,8 +241,9 @@ public class WarbandService : IWarbandService
         await _db.Connection.InsertAsync(entity);
         warrior.Id = entity.Id;
 
-        foreach (var item in startingEquipment)
-            await AddWarriorEquipmentAsync(warrior.Id, item);
+        // Groupé par objet comme RecruitDramatisPersonaAsync : un lot de deux Épées = une ligne « x2 ».
+        foreach (var group in startingEquipment.GroupBy(item => item.Id))
+            await AddWarriorEquipmentAsync(warrior.Id, group.First(), quantity: group.Count());
 
         return warrior;
     }
@@ -272,8 +273,8 @@ public class WarbandService : IWarbandService
 
     /// <summary>DramatisPersona ids currently "on cooldown" for this warband - see Models.Library.
     /// DramatisPersona.RequiresCooldownBeforeResearch's own doc. Consumed by the "Personnage spécial"
-    /// search picker (excludes these) and by WarbandDetailViewModel.EndOfGame (clears/sets rows at Apply
-    /// time).</summary>
+    /// search picker (excludes these) and at the end of a game (MercenaryStepsViewModel clears
+    /// them, PostBattleSequenceService sets them).</summary>
     public async Task<List<int>> GetDramatisPersonaCooldownIdsAsync(int warbandId)
     {
         await _db.Initialization;

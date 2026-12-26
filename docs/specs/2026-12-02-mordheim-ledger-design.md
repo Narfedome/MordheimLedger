@@ -179,6 +179,30 @@ Choix de Claude, à contrôler :
    les dialogs et sélecteurs par une interface propre à la Fin de partie.
 16. 2026-12-04 — Le premier groupe extrait est un groupe feuille avec peu d'état partagé (Mercenaires), pour poser la
    session, le brouillon et le câblage du projet avant les gros groupes (Exploration, Recrutement).
+17. 2026-12-11 — Seule exception au « aucun changement visible » : « Une Poignée d'Or » se règle dans l'ordre du livre,
+   avant le commerce, sur l'or d'après l'Exploration. Les recrutements, achats et ventes qui suivent ne font plus basculer
+   la dette en saisie ou en duel ; ils sont limités par l'or qui reste après elle.
+
+Écarts tranchés pendant l'exécution (tranche 11, 2026-12-25) :
+
+18. La partie connectée arrive dans l'assistant par une fabrique `Func<int, IConnectedGame>` : elle dépend de l'id de la bande,
+   connu seulement à l'ouverture.
+19. Les guerriers de la Fin de partie (lignes, promus, morts, chef survivant) sont tenus par une classe à part,
+   `EndOfGameRoster`, qui répond aux interfaces de guerriers de tous les groupes ; ni la page ni l'assistant ne les implémentent.
+20. La fiche récapitulative d'un guerrier (`WarriorRecapDialog`) reste dans l'appli, ouverte par `IEndOfGameDialogs` comme les
+   autres dialogs : elle ne décide rien.
+
+Décision de l'utilisateur, après la tranche 11 :
+
+21. 2026-12-25 — Une bande a au maximum 6 Héros (Tuomas Pirinen, auteur du jeu, https://mordheimer.net/docs/faqs), sans compter
+   les Francs-Tireurs (https://mordheimer.net/docs/campaigns/hired-swords) ni les Dramatis Personae ; un Indisponible compte, un
+   mort de la partie libère sa place. Au-delà, une promotion est refusée, un recrutement seulement averti (message ambre qui cite
+   l'auteur) ; des promotions qui dépassent la limite par un retour en arrière sont averties de même.
+22. 2026-12-25 — Quatre changements visibles faits pendant les tranches sont gardés (accord de l'utilisateur sur les trois premiers) :
+   un chef renvoyé ouvre « Nouveau chef » dans la même Fin de partie, et le message « reprend la tête » suit tout chef recruté quand
+   un autre la tient ; l'équipement des Francs-Tireurs et des Dramatis Personae ne se vend pas et ils ne portent aucun achat ; la
+   valeur projetée du récapitulatif est celle qui sera enregistrée (solde refusée retirée, duo compté en entier) ; un promu dévoré
+   par la Fosse ne compte plus dans l'effectif du recrutement ni dans le barème de vente de pierre magique.
 
 ### Au choix du constructeur
 

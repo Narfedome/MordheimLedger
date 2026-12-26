@@ -87,7 +87,7 @@ public partial class SkillViewModel : BaseViewModel
 
     /// <summary>Null (Library CRUD tab) = no filter. Non-null (picker mode, set by SkillPickerService
     /// before construction) = only skills whose RestrictedToWarbandArchetypeIds is empty (common) or
-    /// contains this id are shown - see WarriorEditDialogViewModel.AddSkill/EndOfGamePageViewModel.</summary>
+    /// contains this id are shown - see WarriorEditDialogViewModel.AddSkill/EndOfGameWizardViewModel.</summary>
     public int? AllowedWarbandArchetypeId { get; set; }
 
     /// <summary>Same idea as AllowedWarbandArchetypeId, one level down: only skills whose
@@ -304,6 +304,8 @@ public partial class SkillViewModel : BaseViewModel
             NameKey = s.NameKey,
             DescriptionKey = s.DescriptionKey,
             Source = s.Source,
+            Publication = s.Publication,
+            Grade = s.Grade,
             OfficialId = s.OfficialId,
             ImagePath = s.ImagePath,
             RestrictedToWarbandArchetypeIds = new List<int>(s.RestrictedToWarbandArchetypeIds),

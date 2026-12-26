@@ -23,12 +23,20 @@ public static class LobbyEventKinds
     /// <summary>L'un des deux repasse ce captif en saisie à la table (CaptureIdPayload).</summary>
     public const string CaptureManual = "capture-manual";
 
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
+    /// <summary>Un champ absent ou null rend le message illisible, donc ignoré (Deserialize), au lieu d'arriver null dans
+    /// un champ que le reste du code tient pour rempli.</summary>
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+    };
 
     public static string Serialize<T>(T payload) => JsonSerializer.Serialize(payload, Options);
 
-    public static T? Deserialize<T>(string payload) where T : class
+    /// <summary>Contenu d'un message reçu, null s'il est absent, illisible ou incomplet.</summary>
+    public static T? Deserialize<T>(string? payload) where T : class
     {
+        if (payload is null) return null;
         try
         {
             return JsonSerializer.Deserialize<T>(payload, Options);
@@ -159,13 +167,13 @@ public sealed class CaptureLedger(string me)
         switch (message.Kind)
         {
             case LobbyEventKinds.Capture when LobbyEventKinds.Deserialize<CapturePayload>(message.Payload) is { } p:
-                _captures[p.CaptureId] = new Capture(p.CaptureId, message.From, Me, p.WarriorName, p.RoleName, p.WarbandName,
-                    CaptureStatus.AwaitingOffer, null, null);
-                return true;
+                // Identifiant déjà connu : l'échange en cours reste tel quel (une nouvelle déclaration a toujours le sien).
+                return _captures.TryAdd(p.CaptureId, new Capture(p.CaptureId, message.From, Me, p.WarriorName, p.RoleName, p.WarbandName,
+                    CaptureStatus.AwaitingOffer, null, null));
             case LobbyEventKinds.CaptureCancel when LobbyEventKinds.Deserialize<CaptureIdPayload>(message.Payload) is { } p:
                 return _captures.TryGetValue(p.CaptureId, out var cancelled) && cancelled.OwnerPlayerId == message.From
                     && _captures.Remove(p.CaptureId);
-            case LobbyEventKinds.RansomOffer when LobbyEventKinds.Deserialize<RansomOfferPayload>(message.Payload) is { } p:
+            case LobbyEventKinds.RansomOffer when LobbyEventKinds.Deserialize<RansomOfferPayload>(message.Payload) is { Amount: >= 0 } p:
                 return Update(p.CaptureId, c => c.CaptorPlayerId == message.From && c.Status is CaptureStatus.AwaitingOffer or CaptureStatus.Offered,
                     c => c with { Status = CaptureStatus.Offered, Amount = p.Amount });
             case LobbyEventKinds.RansomAnswer when LobbyEventKinds.Deserialize<RansomAnswerPayload>(message.Payload) is { } p:

@@ -34,6 +34,7 @@ public sealed class EndOfGameRoster(ILocalizer loc, EndOfGameSession session, En
         _warriorArchetypes = data.Recruitment.WarriorArchetypes;
         _warbandOfficialId = data.Exploration.WarbandArchetypeOfficialId is { Length: > 0 } officialId ? officialId : null;
 
+        PreviouslySick = ActiveWarriors.Where(w => w.Status == WarriorStatus.Sick).ToList();
         var engaged = _warriors.Where(w => w.Warrior.Status == WarriorStatus.Active).ToList();
         Promotion = new PromotionContext(() => session.Draft(DraftStage.AfterInjuries).Warriors.Count(w => w.CountsTowardHeroLimit),
             _warriorArchetypes.Where(a => a.IsHero).SelectMany(a => a.AllowedSkillCategories));
@@ -78,7 +79,8 @@ public sealed class EndOfGameRoster(ILocalizer loc, EndOfGameSession session, En
     public IEnumerable<Warrior> Henchmen =>
         ActiveWarriors.Where(w => !w.IsHero && !w.IsHiredSword && !w.IsDramatisPersona && !IsDead(w));
 
-    public IReadOnlyList<Warrior> PreviouslySick => ActiveWarriors.Where(w => w.Status == WarriorStatus.Sick).ToList();
+    /// <summary>Figés à l'ouverture : à l'enregistrement, un blessé de cette partie est déjà Indisponible et ne doit pas la décompter.</summary>
+    public IReadOnlyList<Warrior> PreviouslySick { get; private set; } = [];
 
     public IReadOnlyList<TradingWarrior> LivingWarriors => _warriors
         .Where(w => w.Warrior.Status != WarriorStatus.Dead && !IsDead(w.Warrior))

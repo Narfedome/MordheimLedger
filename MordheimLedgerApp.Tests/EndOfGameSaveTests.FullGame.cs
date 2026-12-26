@@ -42,6 +42,7 @@ public partial class EndOfGameSaveTests
         try
         {
             AppText.Instance.Language = language;
+            var entriesBefore = (await fixture.Warbands.GetHistoryEntriesAsync(warband.Id)).Select(e => e.Id).ToHashSet();
             var wizard = await OpenWizardAsync(warband.Id);
             var decided = new HashSet<StepKind>();
             while (!wizard.IsLastStep)
@@ -63,7 +64,7 @@ public partial class EndOfGameSaveTests
 
             return new PlayedGame(draft, projected, await fixture.Warbands.GetWarbandRatingAsync(warband.Id),
                 await WarbandSnapshot.LoadAsync(fixture.Warbands, warband.Id, language),
-                Assert.Single(await fixture.Warbands.GetHistoryEntriesAsync(warband.Id)).Text);
+                Assert.Single(await fixture.Warbands.GetHistoryEntriesAsync(warband.Id), e => !entriesBefore.Contains(e.Id)).Text);
         }
         finally
         {

@@ -320,4 +320,37 @@ public partial class EndOfGameSaveTests
         // Captif 15, solde de Grom -15, Ogre -80.
         Assert.Equal((-80, 3), (game.Saved.Treasury - warband.Treasury, game.Saved.Wyrdstone));
     }
+
+    // --- Batailles manquées ---------------------------------------------------------------------------------------------
+
+    /// <summary>Klaus, blessé au bras (23, blessure légère), manque la prochaine bataille : celle qui vient de se jouer ne compte pas.
+    /// Absent de la suivante, il revient ensuite, sans sa blessure temporaire.</summary>
+    [Fact]
+    public async Task WoundedHero_MissesTheNextGame_ThenReturns()
+    {
+        var warband = await CreateSampleInGameAsync(Language);
+        var wounded = QuietGame();
+        wounded.Add(StepKind.OutOfAction, w => RowOf(w, "Klaus").IsOutOfAction = true);
+        wounded.Add(StepKind.Injury, w =>
+        {
+            w.CurrentInjuryWarrior!.ManualRoll = "23";
+            w.CurrentInjuryWarrior.InjuryBranchSubRoll = "4";
+        });
+
+        var first = await PlayFullGameAsync(warband, Language, wounded);
+
+        Assert.Empty(WarbandDraftComparison.Differences(first.FinalDraft, first.Saved));
+        var klaus = await KlausAsync();
+        Assert.Equal((WarriorStatus.Sick, 1), (klaus.Status, klaus.SickGamesRemaining));
+        Assert.Contains(klaus.Injuries, i => i.IsTemporary);
+
+        await PlayFullGameAsync(warband, Language, QuietGame());
+
+        klaus = await KlausAsync();
+        Assert.Equal((WarriorStatus.Active, 0), (klaus.Status, klaus.SickGamesRemaining));
+        Assert.DoesNotContain(klaus.Injuries, i => i.IsTemporary);
+
+        async Task<Warrior> KlausAsync() =>
+            (await fixture.Warbands.GetWarriorsAsync(warband.Id, Language)).Single(w => w.Name == "Klaus");
+    }
 }

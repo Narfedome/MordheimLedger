@@ -97,7 +97,7 @@ internal static class LobbyProtocol
     {
         var frame = await ReadFrameAsync(stream, LobbyCipher.TagSize + 1, LobbyMessage.MaxBytes + LobbyCipher.TagSize,
             cancellationToken, bytesReceived);
-        return frame is null ? null : JsonSerializer.Deserialize<LobbyMessage>(cipher.Open(frame), Options);
+        return frame is null ? null : LobbyValidation.Clean(JsonSerializer.Deserialize<LobbyMessage>(cipher.Open(frame), Options));
     }
 
     /// <summary>Écrit une trame : sa longueur sur 4 octets gros-boutiste, puis ses octets.</summary>
@@ -150,7 +150,7 @@ internal static class LobbyProtocol
         try
         {
             var announcement = JsonSerializer.Deserialize<LobbyAnnouncement>(bytes, Options);
-            return announcement?.App == LobbyAnnouncement.AppName ? announcement : null;
+            return LobbyValidation.IsValid(announcement) ? announcement : null;
         }
         catch (JsonException)
         {

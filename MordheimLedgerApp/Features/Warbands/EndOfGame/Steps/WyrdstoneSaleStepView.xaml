@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
+             xmlns:exploration="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Exploration;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.WyrdstoneSaleStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:ExplorationStepsViewModel"
+             BindingContext="{Binding Exploration, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Vente de pierre magique (livre, étape 4) - stepper +/- borné au stock actuel
                  (MaxShardsToSell), aperçu du gain en direct (WyrdstoneSaleValue, Core.Rules.
                  WyrdstoneSaleTable). Entièrement absente si le stock est vide (voir Steps). Vendre 0 est
@@ -55,7 +58,7 @@
                         </Grid>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding WyrdstoneSaleTableRows}" Spacing="3">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="local:WyrdstoneSaleTableRow">
+                                <DataTemplate x:DataType="exploration:WyrdstoneSaleTableRow">
                                     <Grid ColumnDefinitions="50,*,*,*,*,*,*" ColumnSpacing="4">
                                         <Label Grid.Column="0" Text="{Binding ShardsLabel}" FontSize="12" HorizontalTextAlignment="Center"/>
                                         <Label Grid.Column="1" Text="{Binding Bucket1}" FontSize="12" HorizontalTextAlignment="Center">

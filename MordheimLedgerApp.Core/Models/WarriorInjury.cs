@@ -13,7 +13,7 @@ public class WarriorInjury
     /// light branch, Deep Wound - see Core.Rules.SeriousInjuryEffectKind.MissNextGame/
     /// MissGamesRollD3) - purely descriptive of WHY the warrior is currently WarriorStatus.Sick, not a
     /// permanent injury like the rest of this list. Deleted automatically once
-    /// Warrior.SickGamesRemaining reaches 0 (WarbandDetailViewModel.EndOfGame.ApplySicknessLifecycleAsync)
+    /// Warrior.SickGamesRemaining reaches 0 (PostBattleSequenceService.ApplySicknessAsync)
     /// rather than kept forever - confirmed explicitly by the user (2026-08-25): "cette chip
     /// disparaîtrait lorsque l'on a refini une fin de partie". False (default) for every permanent
     /// injury, including the severe/permanent branch of the same Arm Wound/Smashed Leg roll.</summary>

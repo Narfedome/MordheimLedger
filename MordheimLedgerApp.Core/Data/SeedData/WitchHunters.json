@@ -1,5 +1,6 @@
 {
   "id": "warband.witch-hunters",
+  "publication": "Mordheim Rulebook",
   "grade": "Core",
   "raceId": "race.human",
   "imagePath": "witch_hunters.jpg",
@@ -278,6 +279,8 @@
   "equipment": [
     {
       "id": "equipment.brazier-iron",
+      "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+      "grade": "Grade1a",
       "name": {
         "en": "Brazier Iron",
         "fr": "Brasero de Fer"
@@ -317,6 +320,8 @@
     },
     {
       "id": "equipment.hammer-of-witches",
+      "publication": "Opulent Goods, Mordheim Annual 2002",
+      "grade": "Grade1a",
       "name": {
         "en": "Hammer of Witches",
         "fr": "Marteau des Sorcières"
@@ -346,6 +351,8 @@
     },
     {
       "id": "equipment.holy-tome",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Holy Tome",
         "fr": "Livre Saint"
@@ -377,6 +384,8 @@
     },
     {
       "id": "equipment.holy-relic",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Holy Relic",
         "fr": "Relique Sacrée"

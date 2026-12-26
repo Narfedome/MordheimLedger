@@ -191,18 +191,18 @@ public partial class SpecialRuleViewModel : BaseViewModel
         if (await ShowFormAsync(new SpecialRuleEditForm(dialogViewModel)) != true) return;
 
         await _libraryService.SaveSpecialRuleAsync(newItem, LocalizationService.Instance.Language);
+        var tickedIds = SelectedRows.Select(r => r.Item.Id).ToList();
         await LoadData();
 
-        // Sélecteur : le "+" doit se comporter comme si on avait tapé la nouvelle tuile - coché et
-        // ajouté à SelectedRows, sans fermer le picker (l'utilisateur peut enchaîner d'autres
-        // créations/sélections avant de Confirmer).
+        // Sélecteur : le « + » s'ajoute au choix en cours, comme si on avait tapé la nouvelle tuile. LoadData a
+        // reconstruit les tuiles : celles déjà cochées le sont de nouveau, puis la nouvelle.
         if (IsSelectorMode)
         {
-            // AllRows : la nouvelle tuile peut être dans une page pas encore chargée (PagedGroupCollection).
-            var row = SpecialRuleGroups.AllRows.FirstOrDefault(r => r.Item.Id == newItem.Id);
-            if (row != null)
+            // AllRows : une tuile peut être dans une page pas encore chargée (PagedGroupCollection).
+            foreach (var id in tickedIds.Append(newItem.Id))
             {
-                SpecialRuleGroups.EnsureLoaded(row);
+                if (SpecialRuleGroups.AllRows.FirstOrDefault(r => r.Item.Id == id) is not { } row) continue;
+                if (id == newItem.Id) SpecialRuleGroups.EnsureLoaded(row);
                 Select(row);
             }
         }
@@ -222,6 +222,8 @@ public partial class SpecialRuleViewModel : BaseViewModel
             NameKey = s.NameKey,
             DescriptionKey = s.DescriptionKey,
             Source = s.Source,
+            Publication = s.Publication,
+            Grade = s.Grade,
             OfficialId = s.OfficialId,
             ImagePath = s.ImagePath,
             CostMultiplier = s.CostMultiplier,

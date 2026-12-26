@@ -30,7 +30,7 @@ public class Warrior
     /// rulebook), but Advances still roll on the Hero table ("roll on the Heroes Advancement table as
     /// opposed to Henchmen") - every call site that picks HeroAdvanceTable/HenchmanAdvanceTable checks
     /// `IsHero || IsHiredSword` instead of IsHero alone (see WarriorOutcomeRow.SyncAdvanceRolls/
-    /// SyncExplorationAdvanceRolls, EndOfGamePageViewModel.Advance.cs) - the one place these two
+    /// SyncExplorationAdvanceRolls, AdvanceStepsViewModel) - the one place these two
     /// concerns needed decoupling.</summary>
     public bool IsHiredSword => HiredSwordId.HasValue;
 
@@ -73,9 +73,8 @@ public class Warrior
     /// mid-battle (the app can't detect this itself, see the SpecialRule's own description). While true,
     /// this warrior's Rating contribution is excluded from WarbandDetailViewModel's Rating sum (they're
     /// fighting for someone else this battle) but the row stays fully in the roster - not deleted, not
-    /// moved. Cleared automatically at the next End of Game regardless of outcome (see
-    /// WarbandDetailViewModel.EndOfGame.ApplyDramatisPersonaCorruptionAsync) - moot beyond that single
-    /// battle anyway since Ulli &amp; Marquand are Wanderers and leave the roster at every End of Game
+    /// moved. Moot beyond that single battle since Ulli &amp; Marquand are Wanderers and leave
+    /// the roster at every End of Game
     /// (IsWanderer) whether or not they were hostile this battle. False for every other warrior.</summary>
     public bool IsHostileThisBattle { get; set; }
 
@@ -95,7 +94,7 @@ public class Warrior
 
     /// <summary>Only meaningful while Status is Sick - how many MORE End of Game runs this warrior
     /// stays Sick, decremented (not unconditionally cleared) each time - see
-    /// WarbandDetailViewModel.EndOfGame.ApplySicknessLifecycleAsync. 1 for every source that meant
+    /// PostBattleSequenceService.ApplySicknessAsync. 1 for every source that meant
     /// "misses exactly the next game" (the Exploration chart's Puits failure, a light Arm Wound/
     /// Smashed Leg), a D3 roll for Deep Wound (Core.Rules.SeriousInjuryEffectTable.
     /// SeriousInjuryEffectKind.MissGamesRollD3) - the only source needing more than 1. Left at its
@@ -178,7 +177,7 @@ public class Warrior
 
     /// <summary>Which of the 6 rulebook Skill lists this warrior may pick an Advance from - copied from
     /// the recruiting WarriorArchetype at recruitment (see WarriorArchetype.AllowedSkillCategories), so
-    /// the End of Game Advance skill picker can filter to it (see EndOfGamePageViewModel.
+    /// the End of Game Advance skill picker can filter to it (see AdvanceStepsViewModel.
     /// PickAdvanceSkill). Empty = not seeded/unknown, not "may pick nothing".</summary>
     public List<Library.SkillCategory> AllowedSkillCategories { get; set; } = new();
 
@@ -190,12 +189,12 @@ public class Warrior
 
     /// <summary>Loaded separately via the Warrior/Injury join table — not persisted on this object. Both
     /// the End of Game Serious Injury roll and manual additions (WarriorEditDialog) go through this
-    /// same list — see WarbandDetailViewModel.EndOfGame's find-or-create-by-name lookup.</summary>
+    /// same list — see InjuryService.ResolveInjuryAsync.</summary>
     public List<WarriorInjury> Injuries { get; set; } = new();
 
     /// <summary>Loaded separately via the Warrior/WarriorHatred join table - not persisted on this
     /// object. Fed only by the End of Game "Rancune" Serious Injury result (see
-    /// WarbandDetailViewModel.EndOfGame), no manual-add UI - unlike Injuries, there's no free-standing
+    /// InjuryService.AddHatredAsync), no manual-add UI - unlike Injuries, there's no free-standing
     /// catalog to pick from.</summary>
     public List<WarriorHatred> Hatreds { get; set; } = new();
 

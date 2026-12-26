@@ -47,6 +47,7 @@
                     </VerticalStackLayout>
                     <Editor Text="{Binding Item.Description}" Placeholder="{loc:Loc LibDescriptionPh}" HeightRequest="100"/>
                 </VerticalStackLayout>
+                <components:PublicationChoiceView Choice="{Binding Publication}"/>
 
                 <!-- Sorts de cette école, édités en mémoire (voir MagicSchoolEditDialogViewModel) -
                      sauvegardés en bloc avec l'école au Save, pas d'appel service avant. -->

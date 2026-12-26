@@ -76,35 +76,48 @@ public sealed class InjuryService : IInjuryService
 
     /// <summary>Effet d'une Blessure grave (Palier 1, voir SeriousInjuryEffectTable). Les parties manquées se
     /// CUMULENT (« Blessures multiples » : cumulez tous les effets). Renvoie true si le guerrier a changé ;
-    /// la perte d'équipement s'écrit d'elle-même.</summary>
+    /// la perte d'équipement s'écrit d'elle-même. Un guerrier déjà mort (sous-jet mortel avant celui-ci) le reste : ni
+    /// parties manquées ni retraite (issue #114).</summary>
     public async Task<bool> ApplyEffectAsync(Warrior warrior, SeriousInjuryOutcome outcome)
     {
+        if (warrior.Status == WarriorStatus.Dead && InjuryStatusRules.StatusImposedBy(outcome.Kind) is not null) return false;
+        var effect = InjuryProfileEffects.Of(outcome);
+        if (effect.LosesAllEquipment)
+        {
+            await StripEquipmentAsync(warrior);
+            return false;
+        }
+        if (effect.Field is { } field)
+        {
+            CharacteristicModifier.Apply(warrior, field, effect.CharacteristicDelta);
+            return true;
+        }
+        if (effect.Experience != 0)
+        {
+            warrior.Experience += effect.Experience;
+            return true;
+        }
         switch (outcome.Kind)
         {
-            case SeriousInjuryEffectKind.CharacteristicPenalty when outcome.Field is { } field:
-                CharacteristicModifier.Apply(warrior, field, -1);
-                return true;
-            case SeriousInjuryEffectKind.LoseAllEquipment:
-                await StripEquipmentAsync(warrior);
-                return false;
-            case SeriousInjuryEffectKind.GainExperience:
-                warrior.Experience += 1;
-                return true;
             case SeriousInjuryEffectKind.MissNextGame:
-                warrior.Status = WarriorStatus.Sick;
                 warrior.SickGamesRemaining += 1;
-                return true;
+                return ImposeStatus(warrior, outcome.Kind);
             case SeriousInjuryEffectKind.MissGamesRollD3:
-                warrior.Status = WarriorStatus.Sick;
                 warrior.SickGamesRemaining += outcome.Value ?? SeriousInjuryEffectTable.RollD3();
-                return true;
+                return ImposeStatus(warrior, outcome.Kind);
             case SeriousInjuryEffectKind.ForcedRetirement:
-                warrior.Status = WarriorStatus.Retired;
                 warrior.OutReason = OutOfPlayReason.ForcedRetirement;
-                return true;
+                return ImposeStatus(warrior, outcome.Kind);
             default:
                 return false;
         }
+    }
+
+    /// <summary>Malade ou Retraité, selon l'effet (InjuryStatusRules).</summary>
+    private static bool ImposeStatus(Warrior warrior, SeriousInjuryEffectKind kind)
+    {
+        warrior.Status = InjuryStatusRules.StatusImposedBy(kind)!.Value;
+        return true;
     }
 
     /// <summary>Rancune (56) : la cible devient une WarriorHatred (une bande du catalogue ou un texte libre).</summary>
@@ -115,9 +128,9 @@ public sealed class InjuryService : IInjuryService
     /// il est perdu pour de bon (considéré mort, équipement perdu).</summary>
     public async Task CaptureAsync(Warband warband, Warrior warrior, int? ransom)
     {
-        if (ransom is { } paid)
+        if (!InjuryStatusRules.IsLostToCapture(ransom))
         {
-            warband.Treasury -= paid;
+            warband.Treasury -= ransom.GetValueOrDefault();
             return;
         }
         warrior.Status = WarriorStatus.Dead;

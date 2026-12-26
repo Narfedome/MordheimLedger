@@ -14,4 +14,8 @@ public class HiredSwordEquipmentEntity
     public int HiredSwordId { get; set; }
 
     public int EquipmentItemId { get; set; }
+
+    /// <summary>Null = équipement fixe (HiredSword.StartingEquipmentIds) ; k = membre du lot au choix n° k
+    /// (HiredSword.StartingEquipmentChoices[k]). Une ligne par exemplaire : deux Épées = deux lignes.</summary>
+    public int? ChoiceIndex { get; set; }
 }

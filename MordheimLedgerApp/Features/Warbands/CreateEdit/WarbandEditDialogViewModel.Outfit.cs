@@ -9,6 +9,9 @@ using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using MordheimLedgerApp.Presentation.Components;
+using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Features.Warbands.CreateEdit
 {
@@ -52,8 +55,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             // Mode libre : rien n'est débité, pas de budget dans le sélecteur (null le masque).
             var items = await _equipmentPicker.PickEquipmentAsync(Archetype.Id, row.Archetype.EquipmentListId, row.Archetype.Id,
                 IsExistingWarband ? null : RemainingTreasury, perUnitCost,
-                destination.Any(p => p.Item.IsFreeDagger), equipmentListOnly: !IsExistingWarband, unrestricted: IsExistingWarband,
-                allowQuantity: target is not HenchmanGroupDraft);
+                destination.Any(p => p.Item.IsFreeDagger), equipmentListOnly: !IsExistingWarband, unrestricted: IsExistingWarband);
             if (items.Count == 0) return;
 
             // Matériau (corps à corps) et bénédiction (toute arme) - Tout normal / tap à l'extérieur du
@@ -89,8 +91,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         /// <summary>Avertissement non-bloquant (2 armes de corps à corps / 2 armes de tir différentes max par
         /// guerrier, livre des règles "Starting a Warband") - certaines règles spéciales de bande (ex. Combat
         /// de Queue Skaven) autorisent à dépasser, donc jamais bloquant - voir WeaponLimits. Déclenché au clic
-        /// sur Suivant (ou Enregistrer hors assistant) plutôt qu'à la sélection, comme
-        /// EndOfGamePageViewModel.ShowWeaponLimitWarningIfNeededAsync : un dialog ouvert juste après le
+        /// sur Suivant (ou Enregistrer hors assistant) plutôt qu'à la sélection : un dialog ouvert juste après le
         /// sélecteur cassait la pile modale. Seulement pour les cibles ayant reçu au moins un nouvel achat -
         /// un guerrier déjà en base resté tel quel n'est pas réaverti.</summary>
         private async Task WarnWeaponLimitsAsync()
@@ -215,7 +216,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             if (Archetype is null) return;
 
             var unitCount = target is HenchmanGroupDraft henchmen ? henchmen.Count : 1;
-            var mutations = await _mutationPicker.PickMutationsAsync(Archetype.Id, RemainingTreasury, unitCount);
+            var mutations = await _mutationPicker.PickMutationsAsync(Archetype.Id, RemainingTreasury, unitCount, destination.ToList());
             foreach (var mutation in mutations)
                 destination.Add(mutation);
             UpdateRecruitability();

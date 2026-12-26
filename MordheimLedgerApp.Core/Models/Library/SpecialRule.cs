@@ -8,7 +8,7 @@ namespace MordheimLedgerApp.Core.Models.Library;
 /// it's attached - archetype-specific flavor belongs on the archetype's own Description instead.
 /// Descriptive text only, same "no rules engine V1" boundary as the rest of the Library.
 /// </summary>
-public class SpecialRule
+public class SpecialRule : IPublished
 {
     public int Id { get; set; }
 
@@ -22,6 +22,12 @@ public class SpecialRule
     public string? DescriptionKey { get; set; }
 
     public ContentSource Source { get; set; }
+    /// <summary>Publication d'origine (titre officiel anglais, non traduit, ex. "Mordheim Rulebook",
+    /// "Town Cryer #22") - null pour une entrée personnelle. Affichée avec son grade dans le récap du Codex.</summary>
+    public string? Publication { get; set; }
+    /// <summary>Grade de la publication (null = inconnu, entrée personnelle) - la bande garde le sien dans
+    /// WarbandArchetype.Grade.</summary>
+    public PublicationGrade? Grade { get; set; }
 
     /// <summary>Identifiant stable du contenu officiel (id slug du JSON de seed, ex. "equipment.sword"),
     /// jamais modifié ni réattribué - null pour une entrée créée par l'utilisateur.</summary>
@@ -66,7 +72,7 @@ public class SpecialRule
     /// play - see WarriorHatred/HatredTargetTable for the separate per-Warrior "Rancune" injury result,
     /// whose target IS chosen at play and isn't stored here. A rule with several targets (e.g. "Hammer
     /// of Witches") renders as one chip per target on the warrior card rather than one combined chip -
-    /// see WarbandDetailViewModel.ToRow.</summary>
+    /// see WarriorRosterBuilder.</summary>
     public List<int> HatredTargetWarbandArchetypeIds { get; set; } = new();
 
     /// <summary>A distinct, narrower kind of mechanized Hatred target than HatredTargetWarbandArchetypeIds
@@ -75,6 +81,6 @@ public class SpecialRule
     /// whatever band that spellcaster belongs to - not expressible as a list of WarbandArchetype ids).
     /// False for every rule but this one so far - added 2026-08-28 rather than generalizing into a full
     /// "target kind" concept, since only one rule needs it. Renders as its own "Haine : {0}" chip, same
-    /// as a WarbandArchetype target - see WarbandDetailViewModel.BuildSpecialRuleChips/BuildRuleHatredChips.</summary>
+    /// as a WarbandArchetype target - see WarriorRosterBuilder.</summary>
     public bool HatredTargetsSpellcasters { get; set; }
 }

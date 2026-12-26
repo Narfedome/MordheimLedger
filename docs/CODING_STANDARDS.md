@@ -15,10 +15,15 @@ Cherche d'abord ces défaillances. Ce sont elles qui coûtent cher une fois livr
 ## Tests
 
 - **Comportement réel.** Chaque test affirme un résultat observable. Un test qui ne fait que s'exécuter sans affirmer n'en est pas un.
+- **Valeurs attendues en dur.** Une valeur attendue s'écrit en dur, tirée du livre ou calculée à la main. Elle n'est jamais recalculée par le code, la table ou la règle testés : un test qui appelle `WyrdstoneShardsTable.GetShards` pour son attendu passe même quand le barème est faux.
+- **Vrai parcours, vrai catalogue.** Chaque écriture de la Fin de partie a un test qui passe par l'assistant et le contenu officiel. Des données de test simplifiées ont caché les batailles manquées et l'artefact jamais ajouté à la réserve.
+- **Guerrier disparu en route.** Chaque étape de la Fin de partie est testée avec un guerrier ou un groupe mort, renvoyé ou promu à une autre étape.
 
 ## Code
 
 <!-- Les règles de conception que le projet tient : une seule source pour une règle, frontières entre modules, langue des messages… -->
+
+- **Figer avant d'écrire.** Ce dont dépend un enregistrement se lit avant la première écriture. Une propriété recalculée pendant l'enregistrement voit les guerriers déjà modifiés : les blessés du jour décomptaient ainsi la bataille qu'ils venaient de jouer.
 
 ## Hors revue
 

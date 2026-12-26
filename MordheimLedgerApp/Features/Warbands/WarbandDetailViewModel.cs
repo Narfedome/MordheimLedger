@@ -8,8 +8,10 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
-using MordheimLedgerApp.Features.Warbands.EndOfGame;
 using MordheimLedgerApp.Features.Warbands.Inventory;
+using MordheimLedgerApp.Presentation.Components;
+using MordheimLedgerApp.Presentation.Text;
+using MordheimLedgerApp.Presentation.Warbands;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Warbands;
@@ -75,7 +77,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
 
     /// <summary>Warband.NextGameNote non-null (voir sa doc) - une bannière dédiée sur cette page plutôt
     /// qu'une entrée d'Historique de plus, pour rester visible tant qu'elle s'applique (jusqu'à la Fin de
-    /// Partie suivante, qui la consomme - voir WarbandDetailViewModel.EndOfGame.ApplyExplorationOutcomeAsync).</summary>
+    /// Partie suivante, qui la consomme - voir ExplorationStepsViewModel.SaveSteps).</summary>
     public bool HasNextGameNote => !string.IsNullOrWhiteSpace(Warband?.NextGameNote);
 
     /// <summary>Warband.GameInProgress (voir sa doc) - bascule quel des deux boutons "Lancer la partie"/
@@ -351,13 +353,13 @@ public partial class WarbandDetailViewModel : BaseViewModel
             return new RosterData(null, new(), new(), new(), new(), new(), new(), new(), new(), new());
 
         var recruitableArchetypes = await _libraryService.GetWarriorArchetypesAsync(warband.WarbandArchetypeId, language);
-        // Pour la résolution du RoleName d'un guerrier recruté d'un Franc-Tireur (voir ToRow) - le
+        // Pour la résolution du RoleName d'un guerrier recruté d'un Franc-Tireur (voir WarriorRosterBuilder) - le
         // catalogue complet, pas filtré par restriction de bande (un Franc-Tireur déjà recruté doit
         // toujours afficher son nom, même si son entrée catalogue a depuis été restreinte à d'autres
         // bandes).
         var recruitableHiredSwords = await _libraryService.GetHiredSwordsAsync(language);
         // Même besoin, pour la résolution du RoleName/SpecialRules/MagicSchool d'un guerrier recruté
-        // depuis le catalogue Dramatis Personae (voir ToRow) - catalogue complet, même raison.
+        // depuis le catalogue Dramatis Personae (voir WarriorRosterBuilder) - catalogue complet, même raison.
         var recruitableDramatisPersonae = await _libraryService.GetDramatisPersonaeAsync(language);
         var warbandArchetype = await _libraryService.GetWarbandArchetypeAsync(warband.WarbandArchetypeId, language);
         var bandWideSpecialRules = warbandArchetype?.SpecialRules ?? new List<SpecialRule>();
@@ -369,9 +371,9 @@ public partial class WarbandDetailViewModel : BaseViewModel
         var leaderRule = WarriorRosterBuilder.HasSuccessor(loaded, recruitableArchetypes)
             ? (await _libraryService.GetSpecialRulesAsync(language)).FirstOrDefault(r => r.OfficialId == Core.Data.OfficialIds.LeaderRule)
             : null;
-        var rosterBuilder = new WarriorRosterBuilder(recruitableArchetypes, recruitableHiredSwords, recruitableDramatisPersonae,
+        var rosterBuilder = new WarriorRosterBuilder(Loc, recruitableArchetypes, recruitableHiredSwords, recruitableDramatisPersonae,
             bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames, await _libraryService.GetMagicSchoolsAsync(language), leaderRule);
-        var rows = rosterBuilder.BuildRows(loaded);
+        var rows = rosterBuilder.Build(loaded).Select(w => new WarriorRow(w)).ToList();
 
         var inventory = await _warbandService.GetWarbandEquipmentAsync(id, language);
         var history = await _warbandService.GetHistoryEntriesAsync(id);
@@ -441,7 +443,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
         foreach (var player in _lobby.Opponents)
             Opponents.Add(new Lobby.OpponentRow(player.Id, player.Name, player.Warband!.Name,
                 string.Format(Loc["LobbyPlayerWarband"], player.Name, player.Warband.ArchetypeName, player.Warband.Rating),
-                player.Connected, showPresence ? Lobby.LobbyTexts.Presence(player, _lobby.DisconnectedSince(player.Id)) : string.Empty,
+                player.Connected, showPresence ? LobbyTexts.Presence(Loc, player, _lobby.DisconnectedSince(player.Id)) : string.Empty,
                 showPresence,
                 CanRemove: isHost && !player.Connected));
     }
@@ -460,7 +462,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
     private async void OnConnectedGameEnded(Core.Lobby.LobbyCloseReason reason)
     {
         if (!HasConnectedGame || Shell.Current?.CurrentPage?.BindingContext != this) return;
-        await ShowInfoAsync(Loc["LobbyTitle"], Loc[Lobby.LobbyTexts.CloseReasonKey(reason)]);
+        await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(reason)]);
     }
 
     [RelayCommand]

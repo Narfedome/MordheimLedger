@@ -67,7 +67,7 @@
     </ContentPage.Resources>
 
     <components:WatermarkedLayout>
-    <!-- Diapos superposées dans un même Grid plutôt qu'un CarouselView : 5 écrans fixes n'ont pas
+    <!-- Diapos superposées dans un même Grid plutôt qu'un CarouselView : 6 écrans fixes n'ont pas
          besoin de virtualisation, et on évite le swipe souris peu fiable du CarouselView sous Windows
          et la synchro Position/IndicatorView. Le swipe tactile passe par SwipeGestureRecognizer ; les
          boutons Précédent/Suivant restent toujours visibles pour la souris. -->
@@ -132,14 +132,26 @@
                     <Label Text="{loc:Loc OnboardingPlayBody}" Style="{StaticResource StepBodyStyle}"/>
                 </VerticalStackLayout>
 
-                <!-- 4. Codex : le contenu officiel, consultable et modifiable. -->
+                <!-- 4. Jouer à plusieurs : partie connectée sur le même Wi-Fi (Wifi = rejoindre une partie, comme
+                     le bouton de la liste des bandes). -->
+                <VerticalStackLayout Spacing="28" IsVisible="{Binding IsMultiplayerStep}">
+                    <HorizontalStackLayout Spacing="16" HorizontalOptions="Center">
+                        <Label Text="{x:Static icons:SolidFont.Users}" Style="{StaticResource StepIconStyle}"/>
+                        <Label Text="{x:Static icons:SolidFont.Wifi}" Style="{StaticResource StepArrowStyle}"/>
+                        <Label Text="{x:Static icons:SolidFont.Users}" Style="{StaticResource StepIconStyle}"/>
+                    </HorizontalStackLayout>
+                    <Label Text="{loc:Loc OnboardingMultiplayerTitle}" Style="{StaticResource StepTitleStyle}"/>
+                    <Label Text="{loc:Loc OnboardingMultiplayerBody}" Style="{StaticResource StepBodyStyle}"/>
+                </VerticalStackLayout>
+
+                <!-- 5. Codex : le contenu officiel, consultable et modifiable. -->
                 <VerticalStackLayout Spacing="28" IsVisible="{Binding IsCodexStep}">
                     <Label Text="{x:Static icons:SolidFont.BookOpen}" Style="{StaticResource StepIconStyle}"/>
                     <Label Text="{loc:Loc OnboardingCodexTitle}" Style="{StaticResource StepTitleStyle}"/>
                     <Label Text="{loc:Loc OnboardingCodexBody}" Style="{StaticResource StepBodyStyle}"/>
                 </VerticalStackLayout>
 
-                <!-- 5. Palette, puis bande d'exemple ou install vide. -->
+                <!-- 6. Palette, puis bande d'exemple ou install vide. -->
                 <VerticalStackLayout Spacing="24" IsVisible="{Binding IsReadyStep}">
                     <Label Text="{loc:Loc OnboardingReadyTitle}" Style="{StaticResource StepTitleStyle}"/>
                     <VerticalStackLayout Spacing="12">
@@ -191,6 +203,13 @@
                 <BoxView Style="{StaticResource StepDotStyle}">
                     <BoxView.Triggers>
                         <DataTrigger TargetType="BoxView" Binding="{Binding IsPlayStep}" Value="True">
+                            <Setter Property="Opacity" Value="1"/>
+                        </DataTrigger>
+                    </BoxView.Triggers>
+                </BoxView>
+                <BoxView Style="{StaticResource StepDotStyle}">
+                    <BoxView.Triggers>
+                        <DataTrigger TargetType="BoxView" Binding="{Binding IsMultiplayerStep}" Value="True">
                             <Setter Property="Opacity" Value="1"/>
                         </DataTrigger>
                     </BoxView.Triggers>

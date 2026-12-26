@@ -1,5 +1,6 @@
 {
   "id": "warband.ostlanders",
+  "publication": "Town Cryer #11, revised in Mordheim Annual 2002",
   "grade": "Grade1a",
   "raceId": "race.human",
   "imagePath": "ostlanders_mercenaries.jpg",
@@ -341,6 +342,8 @@
   "equipment": [
     {
       "id": "equipment.double-barrelled-pistol",
+      "publication": "Town Cryer #11, revised in Mordheim Annual 2002",
+      "grade": "Grade1a",
       "name": {
         "en": "Double-barrelled pistol",
         "fr": "Pistolet à double canon"
@@ -356,6 +359,8 @@
     },
     {
       "id": "equipment.double-barrelled-hochland-long-rifle",
+      "publication": "Town Cryer #11, revised in Mordheim Annual 2002",
+      "grade": "Grade1a",
       "name": {
         "en": "Double-barrelled Hochland long rifle",
         "fr": "Long fusil du Hochland à double canon"

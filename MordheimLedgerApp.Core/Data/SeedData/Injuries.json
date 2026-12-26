@@ -1,6 +1,8 @@
 [
   {
     "id": "injury.hero.dead",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Dead", "fr": "Mort" },
     "category": "Hero",
     "rollRange": "11-15",
@@ -11,6 +13,8 @@
   },
   {
     "id": "injury.hero.multiple-injuries",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Multiple Injuries", "fr": "Blessures multiples" },
     "category": "Hero",
     "rollRange": "16, 21",
@@ -21,6 +25,8 @@
   },
   {
     "id": "injury.hero.leg-wound",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Leg Wound", "fr": "Blessure à la jambe" },
     "category": "Hero",
     "rollRange": "22",
@@ -31,6 +37,8 @@
   },
   {
     "id": "injury.hero.arm-wound",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Arm Wound", "fr": "Blessure au bras" },
     "category": "Hero",
     "rollRange": "23",
@@ -41,6 +49,8 @@
   },
   {
     "id": "injury.hero.arm-wound-minor",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Arm Wound: Minor", "fr": "Blessure au bras : légère" },
     "category": "Hero",
     "rollRange": "23",
@@ -52,6 +62,8 @@
   },
   {
     "id": "injury.hero.arm-wound-amputated",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Arm Wound: Amputated", "fr": "Blessure au bras : amputé" },
     "category": "Hero",
     "rollRange": "23",
@@ -73,6 +85,8 @@
   },
   {
     "id": "injury.hero.madness",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Madness", "fr": "Folie" },
     "category": "Hero",
     "rollRange": "24",
@@ -83,6 +97,8 @@
   },
   {
     "id": "injury.hero.madness-stupidity",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Madness: Stupidity", "fr": "Folie : Stupidité" },
     "category": "Hero",
     "rollRange": "24",
@@ -104,6 +120,8 @@
   },
   {
     "id": "injury.hero.madness-frenzy",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Madness: Frenzy", "fr": "Folie : Frénésie" },
     "category": "Hero",
     "rollRange": "24",
@@ -121,6 +139,8 @@
   },
   {
     "id": "injury.hero.smashed-leg",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Smashed Leg", "fr": "Jambe écrasée" },
     "category": "Hero",
     "rollRange": "25",
@@ -131,6 +151,8 @@
   },
   {
     "id": "injury.hero.smashed-leg-minor",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Smashed Leg: Minor", "fr": "Jambe écrasée : légère" },
     "category": "Hero",
     "rollRange": "25",
@@ -142,6 +164,8 @@
   },
   {
     "id": "injury.hero.smashed-leg-severe",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Smashed Leg: Severe", "fr": "Jambe écrasée : grave" },
     "category": "Hero",
     "rollRange": "25",
@@ -163,6 +187,8 @@
   },
   {
     "id": "injury.hero.chest-wound",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Chest Wound", "fr": "Blessure au torse" },
     "category": "Hero",
     "rollRange": "26",
@@ -173,6 +199,8 @@
   },
   {
     "id": "injury.hero.blinded-in-one-eye",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Blinded in One Eye", "fr": "Œil crevé" },
     "category": "Hero",
     "rollRange": "31",
@@ -183,6 +211,8 @@
   },
   {
     "id": "injury.hero.old-battle-wound",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Old Battle Wound", "fr": "Vieille blessure" },
     "category": "Hero",
     "rollRange": "32",
@@ -193,6 +223,8 @@
   },
   {
     "id": "injury.hero.nervous-condition",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Nervous Condition", "fr": "Traumatisme nerveux" },
     "category": "Hero",
     "rollRange": "33",
@@ -203,6 +235,8 @@
   },
   {
     "id": "injury.hero.hand-injury",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Hand Injury", "fr": "Blessure à la main" },
     "category": "Hero",
     "rollRange": "34",
@@ -213,6 +247,8 @@
   },
   {
     "id": "injury.hero.deep-wound",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Deep Wound", "fr": "Blessure profonde" },
     "category": "Hero",
     "rollRange": "35",
@@ -223,6 +259,8 @@
   },
   {
     "id": "injury.hero.robbed",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Robbed", "fr": "Dépouillé" },
     "category": "Hero",
     "rollRange": "36",
@@ -233,6 +271,8 @@
   },
   {
     "id": "injury.hero.full-recovery",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Full Recovery", "fr": "Récupération totale" },
     "category": "Hero",
     "rollRange": "41-55",
@@ -243,6 +283,8 @@
   },
   {
     "id": "injury.hero.bitter-enmity",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Bitter Enmity", "fr": "Rancune" },
     "category": "Hero",
     "rollRange": "56",
@@ -253,6 +295,8 @@
   },
   {
     "id": "injury.hero.captured",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Captured", "fr": "Capturé" },
     "category": "Hero",
     "rollRange": "61",
@@ -263,6 +307,8 @@
   },
   {
     "id": "injury.hero.hardened",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Hardened", "fr": "Endurci" },
     "category": "Hero",
     "rollRange": "62-63",
@@ -283,6 +329,8 @@
   },
   {
     "id": "injury.hero.horrible-scars",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Horrible Scars", "fr": "Horribles balafres" },
     "category": "Hero",
     "rollRange": "64",
@@ -299,6 +347,8 @@
   },
   {
     "id": "injury.hero.sold-to-the-pits",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Sold to the Pits", "fr": "Vendu aux arènes" },
     "category": "Hero",
     "rollRange": "65",
@@ -309,6 +359,8 @@
   },
   {
     "id": "injury.hero.survives-against-the-odds",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Survives Against the Odds", "fr": "Survie miraculeuse" },
     "category": "Hero",
     "rollRange": "66",
@@ -319,6 +371,8 @@
   },
   {
     "id": "injury.henchman.lost",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Lost", "fr": "Perdu" },
     "category": "Henchman",
     "rollRange": "1-2",
@@ -329,6 +383,8 @@
   },
   {
     "id": "injury.henchman.full-recovery",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Full Recovery", "fr": "Récupération totale" },
     "category": "Henchman",
     "rollRange": "3-6",

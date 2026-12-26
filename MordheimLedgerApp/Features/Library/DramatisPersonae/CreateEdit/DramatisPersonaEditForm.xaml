@@ -87,6 +87,7 @@
                     <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                     <Editor Text="{Binding Item.Description}" HeightRequest="160"/>
                 </VerticalStackLayout>
+                <components:PublicationChoiceView Choice="{Binding Publication}"/>
 
                 <!-- Duo (2026-11-14) : partenaire recruté avec ce personnage, comme Ulli et Marquand. Le lien est rendu
                      symétrique à l'enregistrement (LibraryService.SyncDramatisPersonaPartnerAsync) ; la moitié qui

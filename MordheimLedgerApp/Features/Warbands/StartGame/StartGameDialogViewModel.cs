@@ -140,7 +140,7 @@ public partial class StartGameDialogViewModel : DialogViewModel<bool>
     [RelayCommand]
     private void Confirm() => Close(true);
 
-    // Même convention que EndOfGamePageViewModel.Injury.AutoRoll : remplit le champ avec un 1D6
+    // Même convention que InjuryStepsViewModel : remplit le champ avec un 1D6
     // tiré par l'appli, modifiable ensuite si le joueur préfère lancer son propre dé physique.
     [RelayCommand]
     private void AutoRoll(OldWoundRollEntry entry) => entry.ManualRoll = Random.Shared.Next(1, 7).ToString();

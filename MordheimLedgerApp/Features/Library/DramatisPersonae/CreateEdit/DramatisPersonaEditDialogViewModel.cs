@@ -73,6 +73,9 @@ public partial class DramatisPersonaEditDialogViewModel : DialogViewModel<bool>
     /// Cramoisie) - même principe 0/1-élément que MagicSchools ci-dessus.</summary>
     public ObservableCollection<EquipmentItem> AlternativePaymentItems { get; }
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public DramatisPersonaEditDialogViewModel(DramatisPersona item, string title, IWarbandArchetypePickerService warbandPicker,
         IEquipmentPickerService equipmentPicker, ISkillPickerService skillPicker, ISpecialRulePickerService specialRulePicker,
         IMagicSchoolPickerService magicSchoolPicker, IDetailDialogService detailDialogs, ILibraryReader libraryService,
@@ -81,6 +84,7 @@ public partial class DramatisPersonaEditDialogViewModel : DialogViewModel<bool>
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item, libraryService);
         _equipmentPicker = equipmentPicker;
         _skillPicker = skillPicker;
         _specialRulePicker = specialRulePicker;
@@ -223,7 +227,8 @@ public partial class DramatisPersonaEditDialogViewModel : DialogViewModel<bool>
     private async Task AddMagicSchool()
     {
         var picked = await _magicSchoolPicker.PickMagicSchoolsAsync();
-        if (picked.FirstOrDefault() is not { } school) return;
+        // Un seul élément retenu : le dernier coché, donc celui que le « + » du sélecteur vient de créer.
+        if (picked.LastOrDefault() is not { } school) return;
 
         MagicSchools.Clear();
         MagicSchools.Add(school);

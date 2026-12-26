@@ -155,17 +155,6 @@ public sealed class LobbySession
     /// <summary>Dernier vainqueur déclaré par chaque joueur (ce joueur compris), pour signaler un désaccord.</summary>
     public IReadOnlyDictionary<string, string?> ResultChoices => _resultChoices;
 
-    /// <summary>Dramatis Personae alignés par les adversaires : clé du catalogue (« o:… »/« s:… ») -> nom du joueur.</summary>
-    public IReadOnlyDictionary<string, string> OpponentDramatisPersonae()
-    {
-        var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var player in Opponents)
-            if (State.Packages.TryGetValue(player.Id, out var json))
-                foreach (var key in OpponentRosterFacts.DramatisPersonaKeys(json))
-                    result.TryAdd(key, player.Name);
-        return result;
-    }
-
     /// <summary>Valeurs des bandes adverses connues, pour les champs « Adversaires » du début de partie (outsider, aide
     /// des Dramatis Personae).</summary>
     public IReadOnlyList<int> OpponentRatings => Opponents.Select(p => p.Warband?.Rating).OfType<int>().ToList();
@@ -478,7 +467,7 @@ public sealed class LobbySession
     {
         if (Connection is null) return;
         // Plus personne pour répondre : les échanges de captifs en cours passent à la table (la Fin de partie garde le
-        // registre, voir EndOfGamePageViewModel.Connected) - recette du 2026-12-11.
+        // registre, voir InjuryStepsViewModel) - recette du 2026-12-11.
         Captures?.GameClosed();
         RememberRejoin(null);
         Detach();

@@ -8,6 +8,7 @@
                xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
                xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
                xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+               xmlns:pcomponents="clr-namespace:MordheimLedgerApp.Presentation.Components;assembly=MordheimLedgerApp.Presentation"
                x:TypeArguments="system:Boolean"
                x:Class="MordheimLedgerApp.Features.Library.HiredSwords.CreateEdit.HiredSwordDetailDialog"
                x:DataType="local:HiredSwordDetailDialogViewModel"
@@ -70,11 +71,27 @@
                         <Label Text="{loc:Loc HiredSwordStartingEquipmentPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                         <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding StartingEquipment}">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="components:EquipmentQuantityChip">
+                                <DataTemplate x:DataType="pcomponents:EquipmentQuantityChip">
                                     <components:ChipView Item="{Binding .}"
                                                           IconGlyph="{Binding Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                                           IconFontFamily="RpgAwesome"
                                                           Command="{Binding Source={RelativeSource AncestorType={x:Type local:HiredSwordDetailDialogViewModel}}, Path=ShowStartingEquipmentDetailCommand}"/>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="4" IsVisible="{Binding HasStartingEquipmentChoices}">
+                        <Label Text="{loc:Loc HiredSwordStartingEquipmentOneOfPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+                        <!-- Une puce par lot (maquette du 2026-12-18) ; la toucher montre la fiche de l'objet, ou demande lequel
+                             pour un lot mélangé (ShowStartingEquipmentChoiceDetail). -->
+                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding StartingEquipmentChoices}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:StartingEquipmentChoiceDisplay">
+                                    <components:ChipView Item="{Binding .}"
+                                                          IconGlyph="{Binding Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
+                                                          IconFontFamily="RpgAwesome"
+                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:HiredSwordDetailDialogViewModel}}, Path=ShowStartingEquipmentChoiceDetailCommand}"/>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </FlexLayout>
@@ -85,6 +102,7 @@
                                               ItemsSource="{Binding RestrictedWarbands}"
                                               IconGlyph="{x:Static icons:SolidFont.Users}"
                                               Command="{Binding ShowWarbandDetailCommand}"/>
+                    <components:PublicationLabel Item="{Binding Item}"/>
                 </VerticalStackLayout>
             </dialogs:AnimatedHeightScrollView>
         </Grid>

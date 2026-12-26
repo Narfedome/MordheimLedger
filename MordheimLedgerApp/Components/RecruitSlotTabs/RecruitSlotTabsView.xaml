@@ -5,7 +5,7 @@
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:library="clr-namespace:MordheimLedgerApp.Core.Models.Library;assembly=MordheimLedgerApp.Core"
-             xmlns:createedit="clr-namespace:MordheimLedgerApp.Features.Warbands.CreateEdit"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Components.RecruitSlotTabsView"
              x:Name="root">
 
@@ -67,7 +67,7 @@
              que le bouton de scission des Hommes de main dans WarbandEditForm. -->
         <Grid Grid.Column="1" VerticalOptions="Center" Margin="0,-11">
             <Grid IsVisible="{Binding Item.IsEquipmentSection}">
-                <components:FaIconButtonView Style="{StaticResource GhostIconButtonStyle}"
+                <components:FaIconButtonView AutomationId="RecruitAddEquipmentButton" Style="{StaticResource GhostIconButtonStyle}"
                                               Icon="{x:Static icons:SolidFont.Plus}"
                                               IconSize="12" ButtonWidthRequest="22" ButtonHeightRequest="22"
                                               IsVisible="{Binding Item.CanUseEquipment}"
@@ -115,7 +115,7 @@
                         <Binding Path="Item.IsMutationsSection"/>
                     </MultiBinding>
                 </Grid.IsVisible>
-                <components:FaIconButtonView Style="{StaticResource GhostIconButtonStyle}"
+                <components:FaIconButtonView AutomationId="RecruitAddMutationButton" Style="{StaticResource GhostIconButtonStyle}"
                                               Icon="{x:Static icons:SolidFont.Plus}"
                                               IconSize="12" ButtonWidthRequest="22" ButtonHeightRequest="22"
                                               Command="{Binding AddMutationCommand}"
@@ -143,7 +143,7 @@
         <Grid IsVisible="{Binding Item.IsEquipmentSection}">
             <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Item.Equipment}">
                 <BindableLayout.ItemTemplate>
-                    <DataTemplate x:DataType="createedit:EquipmentPick">
+                    <DataTemplate x:DataType="presentation:EquipmentPick">
                         <components:ChipView Item="{Binding .}"
                                               IconGlyph="{Binding Item.Category, Converter={StaticResource EquipmentCategoryIconConverter}}"
                                               IconFontFamily="RpgAwesome"

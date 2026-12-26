@@ -101,3 +101,80 @@ jobs:
           name: rapport-mutation
           path: MordheimLedgerApp.Tests/StrykerOutput/**/reports/
           if-no-files-found: ignore
+
+  mutation-presentation:
+    # En trois parts : une grosse PR (plus de 3 000 mutants) dépasse 2 h d'un seul tenant. « reste » reprend le mutate de
+    # stryker-presentation.json moins les deux autres parts : un nouveau fichier y tombe tout seul. Le seuil vaut par part.
+    # Un motif ajouté au mutate de stryker-presentation.json s'ajoute aussi à la part « reste » : -m remplace celui du fichier.
+    name: Mutation (Presentation, ${{ matrix.part }})
+    needs: tests
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: guerriers
+            mutate: >-
+              **/EndOfGame/Warriors/**/*.cs
+              **/EndOfGame/Steps/Injur*.cs **/EndOfGame/Steps/Injur*/**/*.cs
+              **/EndOfGame/Steps/Advance*.cs **/EndOfGame/Steps/Advance*/**/*.cs
+          - part: commerce
+            mutate: >-
+              **/EndOfGame/Steps/Trading*.cs **/EndOfGame/Steps/Trading*/**/*.cs
+              **/EndOfGame/Steps/Recruitment*.cs **/EndOfGame/Steps/Recruitment*/**/*.cs
+              **/EndOfGame/Steps/Mercenar*.cs **/EndOfGame/Steps/Mercenar*/**/*.cs
+          - part: reste
+            mutate: >-
+              **/EndOfGame/**/*.cs **/Text/*.cs **/Warbands/**/*.cs **/Components/MaterialChoice*.cs
+              !**/EndOfGame/Effects/*.cs
+              !**/EndOfGame/Warriors/**/*.cs
+              !**/EndOfGame/Steps/Injur*.cs !**/EndOfGame/Steps/Injur*/**/*.cs
+              !**/EndOfGame/Steps/Advance*.cs !**/EndOfGame/Steps/Advance*/**/*.cs
+              !**/EndOfGame/Steps/Trading*.cs !**/EndOfGame/Steps/Trading*/**/*.cs
+              !**/EndOfGame/Steps/Recruitment*.cs !**/EndOfGame/Steps/Recruitment*/**/*.cs
+              !**/EndOfGame/Steps/Mercenar*.cs !**/EndOfGame/Steps/Mercenar*/**/*.cs
+    defaults:
+      run:
+        working-directory: MordheimLedgerApp.Tests
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # --since compare avec la branche cible
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Installer Stryker
+        run: dotnet tool install -g dotnet-stryker --version 5.1.0
+
+      - name: Stryker
+        env:
+          MUTATE: ${{ matrix.mutate }}
+        run: |
+          set -f # les motifs vont à Stryker tels quels, sans que le shell les développe
+          PART=(); for motif in $MUTATE; do PART+=(-m "$motif"); done
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            SINCE="--since:origin/${{ github.base_ref }}"
+          fi
+          dotnet stryker --config-file stryker-presentation.json "${PART[@]}" $SINCE -r markdown -r html -r progress
+
+      - name: Résumé
+        if: always()
+        run: |
+          REPORT=$(find StrykerOutput -name 'mutation-report.md' | head -1)
+          if [ -n "$REPORT" ]; then
+            grep -v -F 'N\/A' "$REPORT" >> "$GITHUB_STEP_SUMMARY" # fichiers non mutés retirés
+          else
+            echo "Aucun rapport : aucun fichier muté n'a changé, ou Stryker n'a pas pu s'exécuter." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Rapport HTML
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-mutation-presentation-${{ matrix.part }}
+          path: MordheimLedgerApp.Tests/StrykerOutput/**/reports/
+          if-no-files-found: ignore

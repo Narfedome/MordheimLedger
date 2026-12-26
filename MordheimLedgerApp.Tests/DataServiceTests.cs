@@ -1,4 +1,4 @@
-using MordheimLedgerApp.Core.Data;
+﻿using MordheimLedgerApp.Core.Data;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Core.Services;
@@ -182,6 +182,35 @@ public class DataServiceTests : IClassFixture<SeededDatabaseFixture>
         Assert.Equal(13, pitFighter.RestrictedToWarbandArchetypeIds.Count);
         Assert.DoesNotContain(warbands.Single(w => w.Name == "Undead").Id, pitFighter.RestrictedToWarbandArchetypeIds);
         Assert.DoesNotContain(warbands.Single(w => w.Name == "Skaven of Clan Eshin").Id, pitFighter.RestrictedToWarbandArchetypeIds);
+    }
+
+    /// <summary>Équipement au choix du livre : l'Ogre a son Armure légère en fixe puis deux Gourdins/Épées/Haches mélangés
+    /// ou une Arme à deux mains (les deux Gourdins en premier, l'équipement qu'il avait avant les lots) ; le Tueur de
+    /// Trolls n'a rien de fixe, deux Haches ou une Arme à deux mains.</summary>
+    [Fact]
+    public async Task HiredSwords_SeedStartingEquipmentChoices_ForOgreAndTrollSlayer()
+    {
+        var hiredSwords = await _library.GetHiredSwordsAsync("en");
+        var officialIdById = (await _library.GetEquipmentItemsAsync("en")).ToDictionary(e => e.Id, e => e.OfficialId);
+        List<string?> Officials(IEnumerable<int> ids) => ids.Select(id => officialIdById[id]).ToList();
+
+        var ogre = Assert.Single(hiredSwords, h => h.OfficialId == "hiredsword.ogre-bodyguard");
+        Assert.Equal(["equipment.light-armour"], Officials(ogre.StartingEquipmentIds));
+        Assert.Equal(
+        [
+            ["equipment.club", "equipment.club"],
+            ["equipment.sword", "equipment.sword"],
+            ["equipment.axe", "equipment.axe"],
+            ["equipment.sword", "equipment.axe"],
+            ["equipment.sword", "equipment.club"],
+            ["equipment.axe", "equipment.club"],
+            ["equipment.double-handed-weapon"],
+        ], ogre.StartingEquipmentChoices.Select(Officials).ToList());
+
+        var slayer = Assert.Single(hiredSwords, h => h.OfficialId == "hiredsword.dwarf-troll-slayer");
+        Assert.Empty(slayer.StartingEquipmentIds);
+        Assert.Equal([["equipment.axe", "equipment.axe"], ["equipment.double-handed-weapon"]],
+            slayer.StartingEquipmentChoices.Select(Officials).ToList());
     }
 
     /// <summary>"Pit Fighter" is the rulebook's English name for the Hired Sword type ("Franc-Tireur" in
@@ -436,7 +465,7 @@ public class DataServiceTests : IClassFixture<SeededDatabaseFixture>
         // Leg's severe branch, each branch also permanently grants a real SpecialRule (see
         // Injury.SpecialRules) - the rule shows up as a nested, tappable chip inside the Injury's own
         // recap dialog (InjuryDetailDialog), NOT merged into the carrying Warrior's top-level
-        // SpecialRules list (WarbandDetailViewModel.ToRow deliberately excludes Injury.SpecialRules,
+        // SpecialRules list (WarriorRosterBuilder deliberately excludes Injury.SpecialRules,
         // see its own comment - avoids a duplicate chip).
         var stupidity = Assert.Single(heroInjuries, i => i.Name == "Madness: Stupidity" && i.RollRange == "24" && i.BranchRange == "1-3");
         Assert.Contains(stupidity.SpecialRules, r => r.Name == "Stupidity");
@@ -515,7 +544,7 @@ public class DataServiceTests : IClassFixture<SeededDatabaseFixture>
 
         // Well (1 1): a Toughness test gates one bonus wyrdstone shard (pass) against sickness (fail) -
         // both branches Auto (no sub-roll), the wizard picks Pass/Fail itself by comparing the chosen
-        // Hero's roll to their Toughness (see EndOfGamePageViewModel.ResolveStatTest).
+        // Hero's roll to their Toughness (see ExplorationStepsViewModel.ResolveStatTest).
         var well = results.Single(r => r.DiceCount == 2 && r.Value == 1);
         Assert.Equal(ExplorationStatField.Toughness, well.StatTestField);
         Assert.Equal(2, well.Outcomes.Count);
@@ -569,16 +598,20 @@ public class DataServiceTests : IClassFixture<SeededDatabaseFixture>
         Assert.Equal(3, nobleVilla.Outcomes.Count);
         Assert.Contains(nobleVilla.Outcomes, o => o is { SubRollMin: 5, SubRollMax: 6, Kind: ExplorationOutcomeKind.Item, TriggersArtefactRoll: true, EquipmentItemOfficialId: null });
 
-        // All 6 Magical Artefacts exist in the catalog under the exact English names the table resolves
-        // to, and the All-seeing Eye of Numas is the one item wired to the (previously unused)
+        // Each roll of the table finds its artefact in the real catalog, by official id (the wizard looks it
+        // up that way: an English name there found nothing and the artefact was silently lost), and the All-seeing Eye of Numas is the one item wired to the (previously unused)
         // ExplorationChart.ComputeDiceCount bonusDice parameter.
         var allEquipment = await _library.GetEquipmentItemsAsync("en");
-        foreach (var artefactName in new[]
+        foreach (var (roll, artefactName) in new[]
                  {
-                     "Boots and Rope of Pieter", "The Count of Ventimiglia's Misericordia", "Att'la's Plate Mail",
-                     "Bow of Seeking", "Executioner's Hood", "All-seeing Eye of Numas"
+                     (1, "Boots and Rope of Pieter"), (2, "The Count of Ventimiglia's Misericordia"), (3, "Att'la's Plate Mail"),
+                     (4, "Bow of Seeking"), (5, "Executioner's Hood"), (6, "All-seeing Eye of Numas")
                  })
-            Assert.Equal(EquipmentCategory.MagicalArtefact, allEquipment.Single(i => i.Name == artefactName).Category);
+        {
+            var artefact = Assert.Single(allEquipment, i => i.OfficialId == MagicalArtefactTable.RollForItemId(roll));
+            Assert.Equal(artefactName, artefact.Name);
+            Assert.Equal(EquipmentCategory.MagicalArtefact, artefact.Category);
+        }
         Assert.Equal(1, allEquipment.Single(i => i.Name == "All-seeing Eye of Numas").GrantsBonusExplorationDice);
         // Fighting Arena's Training Manual: Weapon Skill may advance one point past the racial maximum.
         Assert.Equal(CharacteristicField.WeaponSkill, allEquipment.Single(i => i.Name == "Training Manual").RaisesCharacteristicMax);
@@ -1070,5 +1103,82 @@ public class DataServiceTests : IClassFixture<SeededDatabaseFixture>
             .Where(t => !known.Contains(t[(t.IndexOf(": ", StringComparison.Ordinal) + 2)..]))
             .ToList();
         Assert.Empty(unknown);
+    }
+
+    /// <summary>Publication d'origine (ticket Support #4) : un objet du catalogue commun déclare la sienne.</summary>
+    [Fact]
+    public async Task Seed_CommonCatalogEntry_CarriesItsPublication()
+    {
+        var axe = (await _library.GetEquipmentItemsAsync("en")).Single(e => e.OfficialId == "equipment.axe");
+        Assert.Equal("Mordheim Rulebook", axe.Publication);
+        Assert.Equal(PublicationGrade.Core, axe.Grade);
+    }
+
+    /// <summary>Ce que déclare un fichier de bande sans source propre hérite de celle de la bande, et les sorts
+    /// d'une école de celle de l'école.</summary>
+    [Fact]
+    public async Task Seed_EntriesWithoutTheirOwnPublication_InheritTheirOwners()
+    {
+        var reiklanders = await GetReiklandersAsync();
+        Assert.Equal("Mordheim Rulebook", reiklanders.Publication);
+        var captain = (await _library.GetWarriorArchetypesAsync(reiklanders.Id, "en")).Single(w => w.OfficialId == "warrior.reiklanders.mercenary-captain");
+        Assert.Equal("Mordheim Rulebook", captain.Publication);
+        Assert.Equal(PublicationGrade.Core, captain.Grade);
+
+        var necromancy = (await _library.GetMagicSchoolsAsync("en")).Single(s => s.OfficialId == "school.necromancy");
+        var spell = (await _library.GetSpellsAsync("en")).First(s => s.MagicSchoolId == necromancy.Id);
+        Assert.Equal("Mordheim Rulebook", spell.Publication);
+        Assert.Equal(PublicationGrade.Core, spell.Grade);
+    }
+
+    /// <summary>Chaque entrée officielle du Codex a sa publication et son grade (relevés sur mordheimer.net).</summary>
+    [Fact]
+    public async Task Seed_EveryOfficialEntry_HasAPublicationAndGrade()
+    {
+        var warbands = await _library.GetWarbandArchetypesAsync("en");
+        var entries = new List<(string Kind, string? Id, IPublished Entry)>();
+        void AddAll(string kind, IEnumerable<IPublished> items, Func<IPublished, string?> id) =>
+            entries.AddRange(items.Select(i => (kind, id(i), i)));
+        AddAll("warband", warbands, i => ((WarbandArchetype)i).OfficialId);
+        AddAll("warrior", await _library.GetWarriorArchetypesAsync(warbands.Select(w => w.Id), "en"), i => ((WarriorArchetype)i).OfficialId);
+        AddAll("equipment", await _library.GetEquipmentItemsAsync("en"), i => ((EquipmentItem)i).OfficialId);
+        AddAll("mutation", await _library.GetMutationsAsync("en"), i => ((Mutation)i).OfficialId);
+        AddAll("skill", await _library.GetSkillsAsync("en"), i => ((Skill)i).OfficialId);
+        AddAll("rule", await _library.GetSpecialRulesAsync("en"), i => ((SpecialRule)i).OfficialId);
+        AddAll("school", await _library.GetMagicSchoolsAsync("en"), i => ((MagicSchool)i).OfficialId);
+        AddAll("spell", await _library.GetSpellsAsync("en"), i => ((Spell)i).OfficialId);
+        AddAll("hired sword", await _library.GetHiredSwordsAsync("en"), i => ((HiredSword)i).OfficialId);
+        AddAll("persona", await _library.GetDramatisPersonaeAsync("en"), i => ((DramatisPersona)i).OfficialId);
+        AddAll("injury", await _library.GetInjuriesAsync("en"), i => ((Injury)i).OfficialId);
+
+        var missing = entries
+            .Where(e => string.IsNullOrWhiteSpace(e.Entry.Publication) || e.Entry.Grade is null)
+            .Select(e => $"{e.Kind}: {e.Id}")
+            .ToList();
+        Assert.Empty(missing);
+    }
+
+    /// <summary>La source des Francs-Tireurs vit dans le champ, plus en tête de la description.</summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fr")]
+    public async Task HiredSwords_DescriptionsNoLongerStartWithTheirSource(string languageCode)
+    {
+        var hiredSwords = await _library.GetHiredSwordsAsync(languageCode);
+        Assert.DoesNotContain(hiredSwords, h => h.Description?.StartsWith("Source", StringComparison.Ordinal) == true);
+        Assert.Equal("Town Cryer #22", hiredSwords.Single(h => h.OfficialId == "hiredsword.arabian-merchant").Publication);
+    }
+
+    /// <summary>Publications proposées par le sélecteur des formulaires du Codex : chacune une fois, triées.</summary>
+    [Fact]
+    public async Task Publications_ListsEachKnownPublicationOnce_Sorted()
+    {
+        var publications = await _library.GetPublicationsAsync();
+
+        Assert.Contains("Mordheim Rulebook", publications);
+        Assert.Contains("Border Town Burning", publications);
+        Assert.Contains("Town Cryer #22", publications);
+        Assert.Equal(publications.Distinct().Count(), publications.Count);
+        Assert.Equal(publications.Order(StringComparer.CurrentCultureIgnoreCase), publications);
     }
 }

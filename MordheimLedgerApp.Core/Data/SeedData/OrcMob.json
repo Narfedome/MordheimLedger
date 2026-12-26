@@ -1,5 +1,6 @@
 {
   "id": "warband.orc-mob",
+  "publication": "Town Cryer #6, revised in Mordheim Annual 2002",
   "grade": "Grade1a",
   "raceId": "race.orc",
   "imagePath": "orc_mob.jpg",
@@ -517,6 +518,8 @@
   "equipment": [
     {
       "id": "equipment.ball-chain",
+      "publication": "Town Cryer #6",
+      "grade": "Grade1a",
       "name": {
         "en": "Ball & Chain",
         "fr": "Chaîne & boulet"
@@ -579,6 +582,8 @@
     },
     {
       "id": "equipment.squig-prodder",
+      "publication": "Town Cryer #6",
+      "grade": "Grade1a",
       "name": {
         "en": "Squig Prodder",
         "fr": "Aiguillon à squigs"
@@ -608,6 +613,8 @@
     },
     {
       "id": "equipment.mad-cap-mushrooms",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Mad Cap Mushrooms",
         "fr": "Champignons bonnets de fou"

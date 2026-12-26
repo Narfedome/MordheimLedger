@@ -8,7 +8,7 @@ namespace MordheimLedgerApp.Core.Models.Library;
 /// dice-roll lookup used by the End of Game wizard, which this catalog doesn't drive (kept apart, per
 /// the "no rules engine V1" boundary - this is browsing/reference/editing only).
 /// </summary>
-public class Injury
+public class Injury : IPublished
 {
     public int Id { get; set; }
 
@@ -38,6 +38,12 @@ public class Injury
     public string? DescriptionKey { get; set; }
 
     public ContentSource Source { get; set; }
+    /// <summary>Publication d'origine (titre officiel anglais, non traduit, ex. "Mordheim Rulebook",
+    /// "Town Cryer #22") - null pour une entrée personnelle. Affichée avec son grade dans le récap du Codex.</summary>
+    public string? Publication { get; set; }
+    /// <summary>Grade de la publication (null = inconnu, entrée personnelle) - la bande garde le sien dans
+    /// WarbandArchetype.Grade.</summary>
+    public PublicationGrade? Grade { get; set; }
 
     /// <summary>Identifiant stable du contenu officiel (id slug du JSON de seed, ex. "equipment.sword"),
     /// jamais modifié ni réattribué - null pour une entrée créée par l'utilisateur.</summary>
@@ -48,9 +54,9 @@ public class Injury
 
     /// <summary>Rules permanently granted to whoever carries this Injury (e.g. Stupidity/Frenzy from
     /// Madness, 24) - same shared SpecialRule catalog/join-table idiom as EquipmentItem.SpecialRules,
-    /// resolved once and merged into the carrying Warrior's own SpecialRules chip list
-    /// (WarbandDetailViewModel.ToRow) rather than tracked as a separate mechanized effect - for this
-    /// kind of Serious Injury result, the chip/rule reminder IS the effect. Empty for the overwhelming
+    /// shown as chips in the Injury's own recap, never merged into the carrying Warrior's SpecialRules
+    /// chips (WarriorRosterBuilder ignores them) nor tracked as a separate mechanized effect - for this
+    /// kind of Serious Injury result, the rule reminder IS the effect. Empty for the overwhelming
     /// majority of rows (Palier 1's stat/status/equipment effects don't need this).</summary>
     public List<SpecialRule> SpecialRules { get; set; } = new();
 }

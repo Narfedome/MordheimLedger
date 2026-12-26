@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Components.Dialogs;
 using MordheimLedgerApp.Core.Lobby;
+using MordheimLedgerApp.Presentation.Text;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Lobby;
@@ -87,17 +88,4 @@ public partial class LobbyViewModel : DialogViewModel<bool>
         await ShowInfoAsync(Title, Loc[LobbyTexts.CloseReasonKey(reason)]);
         Close(false);
     }
-}
-
-/// <summary>Clés de traduction des raisons de fermeture ou de refus.</summary>
-public static class LobbyTexts
-{
-    public static string CloseReasonKey(LobbyCloseReason reason) => reason switch
-    {
-        LobbyCloseReason.WrongCode => "LobbyWrongCode",
-        LobbyCloseReason.Full => "LobbyFull",
-        LobbyCloseReason.AlreadyStarted => "LobbyAlreadyStarted",
-        LobbyCloseReason.HostClosed => "LobbyHostClosed",
-        _ => "LobbyConnectionLost",
-    };
 }

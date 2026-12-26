@@ -3,9 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="MordheimLedgerApp.Components.AdvanceRollEntry.AdvanceRollEntryView"
              xmlns:local="clr-namespace:MordheimLedgerApp.Components.AdvanceRollEntry"
-             xmlns:eog="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
+             xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+             xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              x:Name="root">
 
     <!-- Le jet + résultat lui-même vit dans AdvanceRollEntryBaseView (voir sa doc pour le
@@ -14,18 +16,18 @@
          (NestedHeroRoll/NestedHenchmanRoll) réutilisent AdvanceRollEntryBaseView - jamais
          AdvanceRollEntryView, aucune récursion possible. -->
     <VerticalStackLayout BindingContext="{Binding Source={x:Reference root}, Path=Entry}"
-                          x:DataType="eog:AdvanceRollEntry" Spacing="8">
+                          x:DataType="warriors:AdvanceRollEntry" Spacing="8">
         <!-- Nouveau chef qui apprend la magie (1.6) : sort/prière au choix au lieu du jet, à sa première progression. -->
         <VerticalStackLayout Spacing="6" IsVisible="{Binding OffersSuccessorSpell}">
             <Label Text="{loc:Loc EndOfGameSuccessorSpellHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
             <Button Text="{loc:Loc EndOfGameSuccessorSpellButton}" HorizontalOptions="Start"
                     IsVisible="{Binding ShowSuccessorSpellButton}"
-                    Command="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=PickSuccessorSpellCommand}"
+                    Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.PickSuccessorSpellCommand}"
                     CommandParameter="{Binding .}"/>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsSuccessorSpellChoice}">
                 <Label Grid.Column="0" Text="{Binding SelectedSpell.Name, StringFormat='{0}'}" FontAttributes="Bold" VerticalOptions="Center"/>
                 <Button Grid.Column="1" Text="{loc:Loc EndOfGameSuccessorSpellUndo}"
-                        Command="{Binding Source={RelativeSource AncestorType={x:Type eog:EndOfGamePageViewModel}}, Path=ClearSuccessorSpellCommand}"
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.ClearSuccessorSpellCommand}"
                         CommandParameter="{Binding .}"/>
             </Grid>
         </VerticalStackLayout>
@@ -39,6 +41,12 @@
             <Label Text="{loc:Loc EndOfGamePromotionHeading}" FontAttributes="Bold" FontSize="13"/>
             <Label Text="{loc:Loc EndOfGamePromotionBlockedBanner}" FontSize="12" TextColor="{StaticResource AppDanger}"
                    IsVisible="{Binding CanPromote, Converter={StaticResource InverseBoolConverter}}"/>
+            <!-- Plus de 6 Héros après un retour en arrière : même message ambre qu'au recrutement, jamais un blocage. -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasHeroLimitNotice}">
+                <Label Grid.Column="0" Text="{x:Static icons:SolidFont.TriangleExclamation}" FontFamily="FontSolid" FontSize="12"
+                       TextColor="{DynamicResource AppWarning}" VerticalOptions="Start" Margin="0,2,0,0"/>
+                <Label Grid.Column="1" Text="{Binding HeroLimitNoticeText}" FontSize="13" TextColor="{DynamicResource AppWarning}"/>
+            </Grid>
             <VerticalStackLayout Spacing="8" IsVisible="{Binding CanPromote}">
                 <Entry Text="{Binding PromotedWarriorName}" Placeholder="{loc:Loc EndOfGamePromotionNamePh}"/>
                 <components:SelectFieldView Title="{loc:Loc EndOfGamePromotionCategoryPh1}"

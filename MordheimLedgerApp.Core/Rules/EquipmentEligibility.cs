@@ -40,6 +40,11 @@ public static class EquipmentEligibility
     public static bool IsListScoped(EquipmentCategory category) => category is
         EquipmentCategory.MeleeWeapon or EquipmentCategory.MissileWeapon or EquipmentCategory.BlackPowderWeapon or EquipmentCategory.Armour;
 
+    /// <summary>Un Franc-Tireur ou un Dramatis Persona n'a que son propre équipement, qu'il est seul à utiliser et que la bande
+    /// ne peut pas vendre (« A player cannot buy extra weapons or equipment for a Hired Sword, and he cannot sell the Hired
+    /// Sword's weapons or equipment »).</summary>
+    public static bool HasOnlyOwnEquipment(Warrior warrior) => warrior.IsHiredSword || warrior.IsDramatisPersona;
+
     /// <summary>Catégories que les compétences du guerrier libèrent de sa liste, avec la compétence qui les
     /// ouvre (la première si plusieurs).</summary>
     public static IReadOnlyDictionary<EquipmentCategory, string> OpenedCategories(Warrior warrior)

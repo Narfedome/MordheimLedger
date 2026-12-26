@@ -98,7 +98,7 @@ public class DramatisPersona : IPublished
     /// of the gold HireCost (e.g. Johann the Knife: "may also be hired for one portion of Crimson Shade
     /// instead of gold, since he's addicted to it"). Null = no alternative, gold is the only option (the
     /// vast majority of Gold-fee characters). Real mechanic (2026-09-01, user request), not just
-    /// descriptive text: WarbandDetailViewModel.EndOfGame.ApplyRareItemSearchAsync actually removes one
+    /// descriptive text: PostBattleTradingService.ApplyRareItemSearchAsync actually removes one
     /// unit of this item from the warband's inventory when the player chooses this option instead of
     /// deducting HireCost - see RareItemSearchEntry.IsPayingWithAlternativeItem. Whole-stack removal if
     /// the band happens to own more than one unit (WarbandService.RemoveWarbandEquipmentAsync deletes the
@@ -117,7 +117,7 @@ public class DramatisPersona : IPublished
     /// requires a fresh request every time (Bertha - "A request for Bertha to aid the warband must be
     /// made for each battle you wish her to help" - corrected 2026-08-31, user caught that this is the
     /// same one-battle-only shape even though the book never uses the word "Wanderer" for her). Enforced
-    /// since 2026-09-01 (WarbandDetailViewModel.EndOfGame.ApplyWandererDeparturesAsync) - a recruited
+    /// since 2026-09-01 (MercenaryStepsViewModel.ApplyWandererDeparturesAsync) - a recruited
     /// warrior with this flag is automatically removed from the roster at every End of Game.</summary>
     public bool IsWanderer { get; set; }
 
@@ -134,7 +134,7 @@ public class DramatisPersona : IPublished
     /// jamais et vous devez les recruter tous les deux pour une bataille". Marquand points to Ulli (and
     /// vice versa, for symmetry) - recruiting the primary of the pair (see IsHiddenFromSearchPicker)
     /// automatically recruits this one too, for the SAME shared HireCost (never charged twice - see
-    /// WarbandDetailViewModel.EndOfGame.ApplyRareItemSearchAsync). Null for every other Dramatis Persona.</summary>
+    /// PostBattleTradingService.ApplyRareItemSearchAsync). Null for every other Dramatis Persona.</summary>
     public int? PairedWithDramatisPersonaId { get; set; }
     public DramatisPersona? PairedWithDramatisPersona { get; set; }
 
@@ -152,7 +152,7 @@ public class DramatisPersona : IPublished
     /// re-describing it in prose. False for every other character.
     ///
     /// Data-only, NOT wired into the End of Game wizard's "Personnage spécial" search (RareItemSearchEntry/
-    /// EndOfGamePageViewModel.RareItems.cs) - realized 2026-08-31, in conversation with the user, that it
+    /// TradingStepsViewModel.RareItems.cs) - realized 2026-08-31, in conversation with the user, that it
     /// can't be: the Rating gap needs the NEXT battle's opponent, which isn't known yet at the end of the
     /// CURRENT one. This check belongs to a future "Start of Game" flow (matching an opponent, comparing
     /// Ratings) that doesn't exist in the app yet - not a gap in the End of Game wizard to fill later, a

@@ -9,6 +9,7 @@ using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Features.Warbands.CreateEdit
 {
@@ -48,7 +49,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             var rows = new ObservableCollection<WarriorRecruitRow>();
             foreach (var archetype in loaded)
             {
-                var row = new WarriorRecruitRow(archetype, isEditingWarband);
+                var row = new WarriorRecruitRow(archetype, Loc, isEditingWarband);
                 // Triés par Id pour un ordre stable (ordre de recrutement d'origine) - plusieurs groupes
                 // d'Hommes de main du même archétype si le joueur en avait déjà scindé un (voir
                 // SplitHenchmanGroupDraft), chacun devient son propre HenchmanGroupDraft ici.
@@ -281,6 +282,8 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
             OnPropertyChanged(nameof(RosterCountDisplay));
             OnPropertyChanged(nameof(RemainingTreasuryDisplay));
             OnPropertyChanged(nameof(RecruitedRows));
+            OnPropertyChanged(nameof(HeroLimitNoticeText));
+            OnPropertyChanged(nameof(HasHeroLimitNotice));
             OnPropertyChanged(nameof(RecruitedHiredSwordRows));
             OnPropertyChanged(nameof(HasRecruitedHiredSwords));
             // Le nombre d'étapes suit HasRecruitedHiredSwords (voir StepCount) - dernier Franc-Tireur retiré
@@ -307,6 +310,11 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
                 row.CanIncrement = RecruitmentRules.CanRecruit(row.Count, row.Archetype.MaxCount, total,
                     Archetype.MaxWarriors, IsExistingWarband, RemainingTreasury, row.Cost);
         }
+
+        /// <summary>Ambre : cette recrue porte la bande au-delà de 6 Héros.</summary>
+        public string HeroLimitNoticeText => HeroLimitNotice.ForRecruits(Loc, RecruitRows);
+
+        public bool HasHeroLimitNotice => HeroLimitNoticeText.Length > 0;
 
         /// <summary>Onglet Guerriers : effectif minimum de la bande, présence au bon nombre de chaque type
         /// "obligatoire" (MinCount &gt; 0, ex. le meneur unique d'une bande - voir WarriorArchetype.

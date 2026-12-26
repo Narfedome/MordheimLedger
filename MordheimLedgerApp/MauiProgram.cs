@@ -25,6 +25,7 @@ using MordheimLedgerApp.Services;
 using Microsoft.Extensions.Logging;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Features.Warbands.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame;
 
 namespace MordheimLedgerApp
 {
@@ -166,7 +167,9 @@ namespace MordheimLedgerApp
             builder.Services.AddTransient<ISingleUseService, SingleUseService>();
             builder.Services.AddTransient<ISpellLearningService, SpellLearningService>();
             builder.Services.AddTransient<IWarriorDepartureService, WarriorDepartureService>();
-            builder.Services.AddTransient<Features.Warbands.EndOfGame.PostBattleServices>();
+            builder.Services.AddTransient<PostBattleServices>();
+            builder.Services.AddTransient(sp => new EndOfGameLoader(sp.GetRequiredService<IWarbandService>(),
+                sp.GetRequiredService<ILibraryReader>(), LocalizationService.Instance));
             builder.Services.AddSingleton<IDetailDialogService, DetailDialogService>();
             builder.Services.AddSingleton<SampleWarbandService>();
             builder.Services.AddSingleton<AppTourService>();
@@ -178,8 +181,21 @@ namespace MordheimLedgerApp
             builder.Services.AddSingleton<LobbySession>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandViewModel>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandPage>();
-            builder.Services.AddTransient<EndOfGamePageViewModel>();
-            builder.Services.AddTransient<EndOfGamePage>();
+            // Fin de partie : les dialogs de l'assistant partagent l'indicateur de chargement de la page (son voile le lie).
+            builder.Services.AddTransient(sp =>
+            {
+                var loading = sp.GetRequiredService<LoadingService>();
+                var dialogs = new MauiEndOfGameDialogs(loading, sp.GetRequiredService<IEquipmentPickerService>(),
+                    sp.GetRequiredService<IDetailDialogService>(), sp.GetRequiredService<ISkillPickerService>(),
+                    sp.GetRequiredService<ISpellPickerService>(), sp.GetRequiredService<ILibraryReader>(),
+                    sp.GetRequiredService<IHiredSwordPickerService>(), sp.GetRequiredService<IDramatisPersonaPickerService>(),
+                    sp.GetRequiredService<ISellEquipmentPickerService>(), sp.GetRequiredService<IMutationPickerService>());
+                var lobby = sp.GetRequiredService<LobbySession>();
+                var wizard = new EndOfGameWizardViewModel(LocalizationService.Instance, dialogs, new EndOfGameErrors(),
+                    warbandId => new LobbyConnectedGame(lobby, warbandId), sp.GetRequiredService<EndOfGameLoader>().LoadAsync,
+                    sp.GetRequiredService<IWarbandService>(), sp.GetRequiredService<PostBattleServices>());
+                return new EndOfGamePage(wizard, loading);
+            });
             builder.Services.AddTransient<SettingsViewModel>();
             builder.Services.AddTransient<SettingsPage>();
             builder.Services.AddTransient<WarbandArchetypeViewModel>();
@@ -223,8 +239,6 @@ namespace MordheimLedgerApp
             builder.Services.AddTransient<DramatisPersonaSelectorPage>();
             builder.Services.AddSingleton<IDramatisPersonaPickerNavigationService, DramatisPersonaPickerNavigationService>();
             builder.Services.AddSingleton<IDramatisPersonaPickerService, DramatisPersonaPickerService>();
-            builder.Services.AddTransient<SellEquipmentSelectorViewModel>();
-            builder.Services.AddTransient<SellEquipmentSelectorPage>();
             builder.Services.AddSingleton<ISellEquipmentPickerNavigationService, SellEquipmentPickerNavigationService>();
             builder.Services.AddSingleton<ISellEquipmentPickerService, SellEquipmentPickerService>();
             builder.Services.AddTransient<MagicSchoolViewModel>();

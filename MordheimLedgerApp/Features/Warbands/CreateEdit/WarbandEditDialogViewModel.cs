@@ -9,6 +9,8 @@ using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Services;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using MordheimLedgerApp.Presentation.EndOfGame;
+using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
 namespace MordheimLedgerApp.Features.Warbands.CreateEdit
 {
@@ -418,7 +420,7 @@ namespace MordheimLedgerApp.Features.Warbands.CreateEdit
         /// Compétences/Sorts (voir RecruitSlot constructeur, Skills/Spells portent directement Item).</summary>
         /// <summary>Persiste un EquipmentPick sur un guerrier en base - matériau à l'insertion, bénédiction
         /// ensuite (AddWarriorEquipmentAsync n'a pas de paramètre bénédiction, même idiome que
-        /// EndOfGamePageViewModel.Apply.Recruitment).</summary>
+        /// RosterChangeService.RecruitAsync).</summary>
         private async Task AddPickAsync(int warriorId, EquipmentPick pick)
         {
             var carried = await _warbandService.AddWarriorEquipmentAsync(warriorId, pick.Item, materialRule: pick.MaterialRule);

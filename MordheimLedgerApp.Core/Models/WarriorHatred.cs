@@ -18,7 +18,7 @@ public class WarriorHatred
 
     /// <summary>Resolved display name (e.g. "Von Kessler's Regiment") - NOT prefixed with "Haine : ",
     /// same split as SpecialRuleChip (Core stays localization-free, the "Haine : {0}" formatting happens
-    /// in the App layer, see WarbandDetailViewModel). Resolved by WarbandService.GetWarriorsAsync since
+    /// in Presentation, see WarriorRosterBuilder). Resolved by WarbandService.GetWarriorsAsync since
     /// TargetWarbandArchetypeId needs a translation lookup - there's no single Item to pass through like
     /// WarriorInjury.Name, so this is a stored value rather than a computed passthrough.</summary>
     public string Name { get; set; } = string.Empty;

@@ -100,10 +100,10 @@ verifier_csharp() {
     dotnet build MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj --no-restore -warnaserror
     echo "-- csharp : unitaire"
     dotnet test MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj --no-build \
-      --filter "FullyQualifiedName~RulesTests|FullyQualifiedName~EntityMappingTests|FullyQualifiedName~HistoryTextTests|FullyQualifiedName~WhatsNewTests"
+      --filter "FullyQualifiedName~RulesTests|FullyQualifiedName~EntityMappingTests|FullyQualifiedName~HistoryTextTests|FullyQualifiedName~WhatsNewTests|FullyQualifiedName~Tests.Presentation"
     echo "-- csharp : integration"
     dotnet test MordheimLedgerApp.Tests/MordheimLedgerApp.Tests.csproj --no-build \
-      --filter "FullyQualifiedName!~RulesTests&FullyQualifiedName!~EntityMappingTests&FullyQualifiedName!~HistoryTextTests&FullyQualifiedName!~WhatsNewTests"
+      --filter "FullyQualifiedName!~RulesTests&FullyQualifiedName!~EntityMappingTests&FullyQualifiedName!~HistoryTextTests&FullyQualifiedName!~WhatsNewTests&FullyQualifiedName!~Tests.Presentation"
   )
 }
 

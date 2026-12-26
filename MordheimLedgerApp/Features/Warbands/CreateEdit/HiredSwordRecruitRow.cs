@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Components;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Presentation.Components;
 
 namespace MordheimLedgerApp.Features.Warbands.CreateEdit;
 

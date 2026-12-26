@@ -4,6 +4,7 @@
                xmlns:form="clr-namespace:MordheimLedgerApp.Components.FormPage"
                xmlns:system="clr-namespace:System;assembly=mscorlib"
                xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.CreateEdit"
+               xmlns:recruits="clr-namespace:MordheimLedgerApp.Presentation.Warbands.Recruits;assembly=MordheimLedgerApp.Presentation"
                xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
                xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
                xmlns:components="clr-namespace:MordheimLedgerApp.Components"
@@ -166,6 +167,12 @@
                         </components:WarriorRecruitListView.Behaviors>
                     </components:WarriorRecruitListView>
                 </Border>
+                <!-- Plus de 6 Héros (FAQ) : avertissement, jamais un blocage. -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasHeroLimitNotice}">
+                    <Label Grid.Column="0" Text="{x:Static icons:SolidFont.TriangleExclamation}" FontFamily="FontSolid" FontSize="12"
+                           TextColor="{DynamicResource AppWarning}" VerticalOptions="Start" Margin="0,2,0,0"/>
+                    <Label Grid.Column="1" Text="{Binding HeroLimitNoticeText}" FontSize="13" TextColor="{DynamicResource AppWarning}"/>
+                </Grid>
                 <Label Text="{Binding WarriorsError}" FontSize="11" TextColor="{StaticResource AppDanger}"
                        IsVisible="{Binding WarriorsError, Converter={StaticResource IsNotNullConverter}}"/>
             </VerticalStackLayout>
@@ -186,14 +193,14 @@
                         <onboarding:OnboardingTargetBehavior Key="{x:Static services:AppTourService.WizardEquipmentKey}"/>
                     </VerticalStackLayout.Behaviors>
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:WarriorRecruitRow">
+                        <DataTemplate x:DataType="recruits:WarriorRecruitRow">
                             <VerticalStackLayout Spacing="12">
                                 <!-- Hommes de main : un ou plusieurs HenchmanGroupDraft nommés - un seul par défaut
                                      couvrant tout le Count de la ligne, « Diviser » en détache un second. -->
                                 <VerticalStackLayout Spacing="12" IsVisible="{Binding IsHero, Converter={StaticResource InverseBoolConverter}}"
                                                       BindableLayout.ItemsSource="{Binding HenchmanGroupDrafts}">
                                     <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="local:HenchmanGroupDraft">
+                                        <DataTemplate x:DataType="recruits:HenchmanGroupDraft">
                                             <Border Style="{StaticResource SectionCardBorderStyle}">
                                                 <VerticalStackLayout Spacing="4">
                                                     <!-- Nom en lecture seule ici (édité à l'étape Noms). -->
@@ -242,7 +249,7 @@
                                 <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding NameSlots}"
                                                       IsVisible="{Binding IsHero}">
                                     <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="local:WarriorNameSlot">
+                                        <DataTemplate x:DataType="recruits:WarriorNameSlot">
                                             <Border Style="{StaticResource SectionCardBorderStyle}">
                                                 <VerticalStackLayout Spacing="4">
                                                     <Label Text="{Binding DisplayLabel}" FontSize="14" FontAttributes="Bold"/>
@@ -286,11 +293,11 @@
                         <Label Text="{loc:Loc WarriorsGroupHeroes}" FontSize="14" FontAttributes="Bold"/>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecruitedRows}" Spacing="8">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="local:WarriorRecruitRow">
+                                <DataTemplate x:DataType="recruits:WarriorRecruitRow">
                                     <VerticalStackLayout Spacing="8" IsVisible="{Binding IsHero}"
                                                           BindableLayout.ItemsSource="{Binding NameSlots}">
                                         <BindableLayout.ItemTemplate>
-                                            <DataTemplate x:DataType="local:WarriorNameSlot">
+                                            <DataTemplate x:DataType="recruits:WarriorNameSlot">
                                                 <VerticalStackLayout Spacing="2">
                                                     <Entry Text="{Binding Name}" FontSize="14"/>
                                                     <Label Text="{Binding EquipmentSummary}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"
@@ -310,11 +317,11 @@
                         <Label Text="{loc:Loc WarriorsGroupHenchmen}" FontSize="14" FontAttributes="Bold"/>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecruitedRows}" Spacing="8">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="local:WarriorRecruitRow">
+                                <DataTemplate x:DataType="recruits:WarriorRecruitRow">
                                     <VerticalStackLayout Spacing="8" IsVisible="{Binding IsHero, Converter={StaticResource InverseBoolConverter}}"
                                                           BindableLayout.ItemsSource="{Binding HenchmanGroupDrafts}">
                                         <BindableLayout.ItemTemplate>
-                                            <DataTemplate x:DataType="local:HenchmanGroupDraft">
+                                            <DataTemplate x:DataType="recruits:HenchmanGroupDraft">
                                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                                     <VerticalStackLayout Grid.Column="0" Spacing="2">
                                                         <Entry Text="{Binding Name}" FontSize="14"/>

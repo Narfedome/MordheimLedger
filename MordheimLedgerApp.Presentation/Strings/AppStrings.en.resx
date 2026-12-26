@@ -1,0 +1,4505 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>Mordheim Ledger</value>
+  </data>
+  <data name="SelectFieldDefaultTitle" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="BtnCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="DialogYes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="DialogNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="DialogDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DialogDeleteConfirm" xml:space="preserve">
+    <value>Delete "{0}"?</value>
+  </data>
+  <data name="WarriorDeleteConfirm" xml:space="preserve">
+    <value>Remove {0} from the warband?
+
+This is a correction: the treasury is not changed. For a warrior killed in battle, use the End of Game.</value>
+  </data>
+  <data name="WarbandSaveFailed" xml:space="preserve">
+    <value>The warband could not be saved. Nothing was changed: it is as it was, you can start again.
+
+Details: {0}</value>
+  </data>
+  <data name="UnexpectedErrorMessage" xml:space="preserve">
+    <value>An unexpected error occurred: the screen may not have finished loading. Leave this screen and come back to try again.
+
+Details: {0}</value>
+  </data>
+  <data name="WarriorCorrectTitle" xml:space="preserve">
+    <value>Correct the sheet</value>
+  </data>
+  <data name="WarriorCorrectHint" xml:space="preserve">
+    <value>Profile, experience, equipment, skills, injuries… To fix a mistake, without touching the treasury.</value>
+  </data>
+  <data name="WarriorQuickEditPlayHint" xml:space="preserve">
+    <value>Purchases, sales, advances and injuries are played out in the End of Game.</value>
+  </data>
+  <data name="WarriorCorrectionBanner" xml:space="preserve">
+    <value>Corrections: the treasury is not changed. Purchases and sales happen in the End of Game.</value>
+  </data>
+  <data name="WarbandCorrectionBanner" xml:space="preserve">
+    <value>Corrections: recruiting, equipping or removing here costs and refunds nothing. Adjust the treasury yourself if needed; recruiting happens in the End of Game.</value>
+  </data>
+  <data name="WarriorRemoveTitle" xml:space="preserve">
+    <value>Remove from the warband</value>
+  </data>
+  <data name="WarriorRemoveAction" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="WarbandCurrentTreasuryPh" xml:space="preserve">
+    <value>Treasury</value>
+  </data>
+  <data name="A11yAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="A11yRemoveOne" xml:space="preserve">
+    <value>Remove one</value>
+  </data>
+  <data name="A11yDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="A11yEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="A11yClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="A11yCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="A11yConfirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="A11yRollDie" xml:space="preserve">
+    <value>Roll the die</value>
+  </data>
+  <data name="A11yDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="A11ySearch" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="A11yBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="A11yMove" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="A11yRemoveNamed" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="A11yMoveNamed" xml:space="preserve">
+    <value>Move {0}</value>
+  </data>
+  <data name="A11yPlayWarband" xml:space="preserve">
+    <value>Play, {0}</value>
+  </data>
+  <data name="A11yCollapse" xml:space="preserve">
+    <value>Collapse</value>
+  </data>
+  <data name="A11yExpand" xml:space="preserve">
+    <value>Expand</value>
+  </data>
+  <data name="DramatisPersonaPartnerPh" xml:space="preserve">
+    <value>Partner (duo)</value>
+  </data>
+  <data name="DramatisPersonaNoPartner" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="DramatisPersonaPartnerHint" xml:space="preserve">
+    <value>Hired together with {0}, who no longer shows up alone in the character search.</value>
+  </data>
+  <data name="DramatisPersonaPartnerHiddenHint" xml:space="preserve">
+    <value>Hired together with {0}, who stands for the duo in the search and holds its description.</value>
+  </data>
+  <data name="DramatisPersonaPairDescriptionPh" xml:space="preserve">
+    <value>Duo description</value>
+  </data>
+  <data name="ErrorTitle" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="EndOfGameSaveFailed" xml:space="preserve">
+    <value>The end of game could not be saved. Nothing was changed: the warband is as it was, you can play the end of game again.
+
+Details: {0}</value>
+  </data>
+  <data name="TabWarbands" xml:space="preserve">
+    <value>Warbands</value>
+  </data>
+  <data name="BtnAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="BtnRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="BtnDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DialogRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="PromptName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="WarbandsNewTitle" xml:space="preserve">
+    <value>New warband</value>
+  </data>
+  <data name="WarbandsChooseType" xml:space="preserve">
+    <value>Choose a warband type</value>
+  </data>
+  <data name="WarbandsInsufficientFundsTitle" xml:space="preserve">
+    <value>Insufficient Funds</value>
+  </data>
+  <data name="WarbandsInsufficientFundsMessage" xml:space="preserve">
+    <value>Not enough gold in the warband's treasury.</value>
+  </data>
+  <data name="WarbandsFreeModeLabel" xml:space="preserve">
+    <value>Free mode (no costs applied)</value>
+  </data>
+  <data name="WarbandsDismissHiredSwordAction" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="WarbandsExistingWarbandTitle" xml:space="preserve">
+    <value>Free mode</value>
+  </data>
+  <data name="WarbandsExistingWarbandHint" xml:space="preserve">
+    <value>Free treasury entry, no budget limit on recruiting/purchases/editing the roster, and skills and spells already learned can be assigned directly.</value>
+  </data>
+  <data name="WarbandsSpellRollTitle" xml:space="preserve">
+    <value>Draw a Spell</value>
+  </data>
+  <data name="WarbandsSpellRollPh" xml:space="preserve">
+    <value>1D6</value>
+  </data>
+  <data name="WarbandsSpellRollEmptyMessage" xml:space="preserve">
+    <value>No spell matches that roll on this warband's magic school table.</value>
+  </data>
+  <data name="WarriorsMaterialHeading" xml:space="preserve">
+    <value>Material</value>
+  </data>
+  <data name="WarbandsSplitGroupTitle" xml:space="preserve">
+    <value>Split group</value>
+  </data>
+  <data name="WarbandsSplitGroupPrompt" xml:space="preserve">
+    <value>How many warriors in the new group? (1-{0})</value>
+  </data>
+  <data name="WarbandsRemoveFiguresTitle" xml:space="preserve">
+    <value>Remove models</value>
+  </data>
+  <data name="WarbandsRemoveFiguresPrompt" xml:space="preserve">
+    <value>How many models to remove from {0}? (1-{1})</value>
+  </data>
+  <data name="EndOfGameInjuryRecapHeading" xml:space="preserve">
+    <value>Injury summary</value>
+  </data>
+  <data name="EndOfGameInjuryRecapHint" xml:space="preserve">
+    <value>What will be applied on save - use Back to fix a roll.</value>
+  </data>
+  <data name="EndOfGameInjuryRecapNoLoss" xml:space="preserve">
+    <value>Recovered</value>
+  </data>
+  <data name="EndOfGameInjuryRecapWiped" xml:space="preserve">
+    <value>Group wiped out</value>
+  </data>
+  <data name="EndOfGameInjuryRecapFiguresLost" xml:space="preserve">
+    <value>{0} model(s) dead, {1} remaining</value>
+  </data>
+  <data name="EndOfGameInjuryRecapEquipmentLost" xml:space="preserve">
+    <value>Loses all equipment</value>
+  </data>
+  <data name="WarbandsWeaponLimitWarningTitle" xml:space="preserve">
+    <value>Weapon limit exceeded</value>
+  </data>
+  <data name="WarbandsWeaponLimitWarningMessage" xml:space="preserve">
+    <value>{0} exceeds the usual limit (2 close combat weapons, 2 different missile weapons) - double-check a special rule allows it (e.g. Skaven Tail Fighting).</value>
+  </data>
+  <data name="WarriorsMaterialNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="WarriorsMaterialBlessed" xml:space="preserve">
+    <value>Blessed</value>
+  </data>
+  <data name="WarriorsMaterialAllNormal" xml:space="preserve">
+    <value>All normal</value>
+  </data>
+  <data name="WarriorsMaterialValidate" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="WarbandsEmptyLibraryTitle" xml:space="preserve">
+    <value>Empty library</value>
+  </data>
+  <data name="WarbandsEmptyLibraryMessage" xml:space="preserve">
+    <value>No warband type is available yet.</value>
+  </data>
+  <data name="EmptyWarbandsTitle" xml:space="preserve">
+    <value>Create your first warband</value>
+  </data>
+  <data name="EmptyWarbandsBody" xml:space="preserve">
+    <value>A warband holds your warriors, their equipment, and their progress through the campaign.</value>
+  </data>
+  <data name="DialogCreateItem" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="TabSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SettingsLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="SettingsPalette" xml:space="preserve">
+    <value>Palette</value>
+  </data>
+  <data name="SettingsTheme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="SettingsThemeSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="SettingsThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="SettingsThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="SettingsVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="SettingsSupportTitle" xml:space="preserve">
+    <value>Support the project</value>
+  </data>
+  <data name="SettingsSupportDesc" xml:space="preserve">
+    <value>Buy me a coffee</value>
+  </data>
+  <data name="SettingsReportBugTitle" xml:space="preserve">
+    <value>Report a problem or suggest an idea</value>
+  </data>
+  <data name="SettingsReportBugDesc" xml:space="preserve">
+    <value>Contact us</value>
+  </data>
+  <data name="SettingsCreditsTitle" xml:space="preserve">
+    <value>Sources &amp; credits</value>
+  </data>
+  <data name="SettingsCreditsDesc" xml:space="preserve">
+    <value>Many thanks to the Grande Librairie de Mordheim team for translating and compiling the rules, and to mordheimer.net for its reference catalogue.</value>
+  </data>
+  <data name="SettingsCreditsGlmSite" xml:space="preserve">
+    <value>La Grande Librairie de Mordheim (website)</value>
+  </data>
+  <data name="SettingsCreditsGlmDiscord" xml:space="preserve">
+    <value>Grande Librairie Discord</value>
+  </data>
+  <data name="SettingsCreditsMordheimer" xml:space="preserve">
+    <value>mordheimer.net</value>
+  </data>
+  <data name="OfficialContentTitle" xml:space="preserve">
+    <value>Official content</value>
+  </data>
+  <data name="OfficialContentUpToDate" xml:space="preserve">
+    <value>Up to date</value>
+  </data>
+  <data name="OfficialContentNotUpToDate" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="OfficialContentPending" xml:space="preserve">
+    <value>{0} modified entr(y/ies) awaiting your choice</value>
+  </data>
+  <data name="OfficialContentSyncAction" xml:space="preserve">
+    <value>Sync</value>
+  </data>
+  <data name="OfficialContentNoChange" xml:space="preserve">
+    <value>Official content is already up to date.</value>
+  </data>
+  <data name="OfficialContentUpdated" xml:space="preserve">
+    <value>Official content has been updated.</value>
+  </data>
+  <data name="OfficialContentUpdatedCount" xml:space="preserve">
+    <value>{0} entr(y/ies) updated</value>
+  </data>
+  <data name="OfficialContentInsertedCount" xml:space="preserve">
+    <value>{0} new entr(y/ies)</value>
+  </data>
+  <data name="OfficialContentRetiredCount" xml:space="preserve">
+    <value>{0} entr(y/ies) removed from official content, kept as custom</value>
+  </data>
+  <data name="OfficialContentConflictCount" xml:space="preserve">
+    <value>{0} entr(y/ies) you had modified have a new official version</value>
+  </data>
+  <data name="OfficialContentRestartHint" xml:space="preserve">
+    <value>Restart the app to refresh any screen that was already open.</value>
+  </data>
+  <data name="OfficialContentSyncFailed" xml:space="preserve">
+    <value>Updating official content failed; it will be retried on next launch.
+
+{0}</value>
+  </data>
+  <data name="OfficialContentReview" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="OfficialContentReviewHint" xml:space="preserve">
+    <value>Settings › Official content › Review to choose which version to keep.</value>
+  </data>
+  <data name="ContentConflictsTitle" xml:space="preserve">
+    <value>Versions to review</value>
+  </data>
+  <data name="ContentConflictsIntro" xml:space="preserve">
+    <value>You had modified these entries, and their official version has changed since. Choose which one to keep.</value>
+  </data>
+  <data name="ContentConflictOfficial" xml:space="preserve">
+    <value>Official</value>
+  </data>
+  <data name="ContentConflictMine" xml:space="preserve">
+    <value>Yours</value>
+  </data>
+  <data name="ContentConflictKeepMine" xml:space="preserve">
+    <value>Keep mine</value>
+  </data>
+  <data name="ContentConflictTakeOfficial" xml:space="preserve">
+    <value>Take official</value>
+  </data>
+  <data name="ContentFieldName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ContentFieldImage" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="ContentTypeWarbandArchetypeEntity" xml:space="preserve">
+    <value>Warband</value>
+  </data>
+  <data name="ContentTypeWarriorArchetypeEntity" xml:space="preserve">
+    <value>Warrior type</value>
+  </data>
+  <data name="ContentTypeEquipmentItemEntity" xml:space="preserve">
+    <value>Item</value>
+  </data>
+  <data name="ContentTypeEquipmentListEntity" xml:space="preserve">
+    <value>Equipment list</value>
+  </data>
+  <data name="ContentTypeSpecialRuleEntity" xml:space="preserve">
+    <value>Special rule</value>
+  </data>
+  <data name="ContentTypeSkillEntity" xml:space="preserve">
+    <value>Skill</value>
+  </data>
+  <data name="ContentTypeMutationEntity" xml:space="preserve">
+    <value>Mutation</value>
+  </data>
+  <data name="ContentTypeMagicSchoolEntity" xml:space="preserve">
+    <value>Magic school</value>
+  </data>
+  <data name="ContentTypeSpellEntity" xml:space="preserve">
+    <value>Spell</value>
+  </data>
+  <data name="ContentTypeRaceEntity" xml:space="preserve">
+    <value>Race</value>
+  </data>
+  <data name="ContentTypeRacialProfileEntity" xml:space="preserve">
+    <value>Racial profile</value>
+  </data>
+  <data name="ContentTypeInjuryEntity" xml:space="preserve">
+    <value>Injury</value>
+  </data>
+  <data name="ContentTypeHiredSwordEntity" xml:space="preserve">
+    <value>Hired Sword</value>
+  </data>
+  <data name="ContentTypeDramatisPersonaEntity" xml:space="preserve">
+    <value>Dramatis Persona</value>
+  </data>
+  <data name="SettingsResetTitle" xml:space="preserve">
+    <value>Reset data</value>
+  </data>
+  <data name="SettingsResetDesc" xml:space="preserve">
+    <value>Deletes everything (warbands, campaigns, custom content) and reloads official content from scratch</value>
+  </data>
+  <data name="SettingsResetAction" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="SettingsResetConfirm" xml:space="preserve">
+    <value>This permanently deletes every warband, campaign and customization, then reloads official content from the data files. Continue?</value>
+  </data>
+  <data name="SettingsResetConfirmAgain" xml:space="preserve">
+    <value>Really sure? This cannot be undone.</value>
+  </data>
+  <data name="SettingsResetDone" xml:space="preserve">
+    <value>Data reset. Restart the app to refresh any screen that was already open.</value>
+  </data>
+  <data name="OnboardingTitle" xml:space="preserve">
+    <value>Welcome to Mordheim Ledger</value>
+  </data>
+  <data name="OnboardingDesc" xml:space="preserve">
+    <value>Your ledger for Mordheim warbands. Manage your warriors, track their progression, and browse the codex of official warbands — all from a clean, themed interface.</value>
+  </data>
+  <data name="OnboardingPalette" xml:space="preserve">
+    <value>Choose your palette</value>
+  </data>
+  <data name="OnboardingLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="WarbandsTreasuryLabel" xml:space="preserve">
+    <value>Treasury:</value>
+  </data>
+  <data name="WarbandsWyrdstoneLabel" xml:space="preserve">
+    <value>Wyrdstone:</value>
+  </data>
+  <data name="WarbandWyrdstoneShardsPh" xml:space="preserve">
+    <value>Wyrdstone shards</value>
+  </data>
+  <data name="WarriorsGroupHeroes" xml:space="preserve">
+    <value>Heroes</value>
+  </data>
+  <data name="WarriorsGroupHenchmen" xml:space="preserve">
+    <value>Henchmen</value>
+  </data>
+  <data name="WarbandsRosterMinSuffix" xml:space="preserve">
+    <value>min {0}</value>
+  </data>
+  <data name="WarbandsRosterTreasuryRemaining" xml:space="preserve">
+    <value>{0} gc remaining</value>
+  </data>
+  <data name="WarbandRatingPh" xml:space="preserve">
+    <value>Warband Rating</value>
+  </data>
+  <data name="WarbandRatingDisplay" xml:space="preserve">
+    <value>Rating {0}</value>
+  </data>
+  <data name="EquipmentPickerBudgetDisplay" xml:space="preserve">
+    <value>{0} gc spent · {1} gc remaining</value>
+  </data>
+  <data name="WarbandsRosterFullTitle" xml:space="preserve">
+    <value>Roster full</value>
+  </data>
+  <data name="WarbandsRosterFullMessage" xml:space="preserve">
+    <value>This warband has reached its maximum roster size.</value>
+  </data>
+  <data name="WarbandsNoRecruitableWarriorsMessage" xml:space="preserve">
+    <value>No warrior type is recruitable with the remaining budget or roster slots.</value>
+  </data>
+  <data name="WarbandsMinWarriorsError" xml:space="preserve">
+    <value>Recruit at least {0} warriors before continuing.</value>
+  </data>
+  <data name="WarbandsRequiredWarriorMissing" xml:space="preserve">
+    <value>This warband must include {1} {0}.</value>
+  </data>
+  <data name="WarbandsWarriorNameRequired" xml:space="preserve">
+    <value>Enter a name for each recruited {0}.</value>
+  </data>
+  <data name="WarriorsGroupDead" xml:space="preserve">
+    <value>Dead</value>
+  </data>
+  <data name="WarriorsGroupRetired" xml:space="preserve">
+    <value>Retired</value>
+  </data>
+  <data name="InventoryHeading" xml:space="preserve">
+    <value>Inventory</value>
+  </data>
+  <data name="InventoryEquip" xml:space="preserve">
+    <value>Equip</value>
+  </data>
+  <data name="InventoryEquipTitle" xml:space="preserve">
+    <value>Carried by</value>
+  </data>
+  <data name="InventorySell" xml:space="preserve">
+    <value>Sell</value>
+  </data>
+  <data name="WarriorsExperienceHeading" xml:space="preserve">
+    <value>Experience</value>
+  </data>
+  <data name="WarriorsInjuriesHeading" xml:space="preserve">
+    <value>Injuries</value>
+  </data>
+  <data name="WarriorsEquipmentHeading" xml:space="preserve">
+    <value>Equipment</value>
+  </data>
+  <data name="WarriorsSkillsHeading" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="TabLibrary" xml:space="preserve">
+    <value>Codex</value>
+  </data>
+  <data name="TabTradingPost" xml:space="preserve">
+    <value>Trading Post</value>
+  </data>
+  <data name="LibTabTradingPost" xml:space="preserve">
+    <value>Trading Post</value>
+  </data>
+  <data name="BtnSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="LibDescriptionPh" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="StatMovementAbbr" xml:space="preserve">
+    <value>M</value>
+  </data>
+  <data name="StatWeaponSkillAbbr" xml:space="preserve">
+    <value>WS</value>
+  </data>
+  <data name="StatBallisticSkillAbbr" xml:space="preserve">
+    <value>BS</value>
+  </data>
+  <data name="StatStrengthAbbr" xml:space="preserve">
+    <value>S</value>
+  </data>
+  <data name="StatToughnessAbbr" xml:space="preserve">
+    <value>T</value>
+  </data>
+  <data name="StatWoundsAbbr" xml:space="preserve">
+    <value>W</value>
+  </data>
+  <data name="StatInitiativeAbbr" xml:space="preserve">
+    <value>I</value>
+  </data>
+  <data name="StatAttacksAbbr" xml:space="preserve">
+    <value>A</value>
+  </data>
+  <data name="StatLeadershipAbbr" xml:space="preserve">
+    <value>Ld</value>
+  </data>
+  <data name="LibSpecialRulesPh" xml:space="preserve">
+    <value>Special rules</value>
+  </data>
+  <data name="LibRestrictedToWarbandsPh" xml:space="preserve">
+    <value>Restricted to warbands</value>
+  </data>
+  <data name="LibRestrictedToAllHint" xml:space="preserve">
+    <value>Common to every warband</value>
+  </data>
+  <data name="LibRestrictedToAllExceptPh" xml:space="preserve">
+    <value>Every warband except</value>
+  </data>
+  <data name="LibRestrictionSwitchToExcludePh" xml:space="preserve">
+    <value>Switch to "all except..." mode</value>
+  </data>
+  <data name="LibRestrictionSwitchToIncludePh" xml:space="preserve">
+    <value>Switch to "only..." mode</value>
+  </data>
+  <data name="LibNoDescription" xml:space="preserve">
+    <value>No description.</value>
+  </data>
+  <data name="LibFieldRequired" xml:space="preserve">
+    <value>This field is required.</value>
+  </data>
+  <data name="LibDetailsTooltip" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="LibGoldCrownsAbbr" xml:space="preserve">
+    <value>GC</value>
+  </data>
+  <data name="LibFreePh" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="LibRollAbbr" xml:space="preserve">
+    <value>Roll</value>
+  </data>
+  <data name="LibDifficultyAbbr" xml:space="preserve">
+    <value>Diff.</value>
+  </data>
+  <data name="LibFilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="LibFilterCategory" xml:space="preserve">
+    <value>Filter by category</value>
+  </data>
+  <data name="LibStepLabel" xml:space="preserve">
+    <value>Step {0}/{1}</value>
+  </data>
+  <data name="LibBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="LibNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="LibNoneOption" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="WarbandArchetypeNamePh" xml:space="preserve">
+    <value>Warband name</value>
+  </data>
+  <data name="WarbandArchetypeTreasuryPh" xml:space="preserve">
+    <value>Starting treasury</value>
+  </data>
+  <data name="WarbandArchetypePh" xml:space="preserve">
+    <value>Archetype</value>
+  </data>
+  <data name="WarbandChooseArchetypePh" xml:space="preserve">
+    <value>Choose an archetype</value>
+  </data>
+  <data name="WarbandArchetypeMaxWarriorsPh" xml:space="preserve">
+    <value>Maximum warriors</value>
+  </data>
+  <data name="WarbandArchetypeMinWarriorsPh" xml:space="preserve">
+    <value>Minimum warriors</value>
+  </data>
+  <data name="WarbandArchetypeTabGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="WarbandArchetypeTabRules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="WarbandArchetypeTabMagic" xml:space="preserve">
+    <value>Magic</value>
+  </data>
+  <data name="WarbandArchetypeTabWarriors" xml:space="preserve">
+    <value>Warriors</value>
+  </data>
+  <data name="WarbandCreateTabEquipment" xml:space="preserve">
+    <value>Equipment</value>
+  </data>
+  <data name="WarbandCreateTabProfile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="WarbandCreateProfileBasePrefix" xml:space="preserve">
+    <value>Reference profile: </value>
+  </data>
+  <data name="WarbandCreateProfileReset" xml:space="preserve">
+    <value>Back to the reference profile</value>
+  </data>
+  <data name="WarbandCreateProfileHint" xml:space="preserve">
+    <value>Enter the current profile from the paper roster. If you change it here, the penalties of the injuries entered are not applied a second time.</value>
+  </data>
+  <data name="WarbandCreateTabNames" xml:space="preserve">
+    <value>Names</value>
+  </data>
+  <data name="WarbandCreateTabHiredSwordNames" xml:space="preserve">
+    <value>Names (Hired Swords)</value>
+  </data>
+  <data name="WarbandArchetypeTabEquipment" xml:space="preserve">
+    <value>Equipment Lists</value>
+  </data>
+  <data name="WarbandArchetypeEditTitle" xml:space="preserve">
+    <value>Edit Warband Type</value>
+  </data>
+  <data name="WarbandArchetypeCreateTitle" xml:space="preserve">
+    <value>New Warband Type</value>
+  </data>
+  <data name="WarriorArchetypeNamePh" xml:space="preserve">
+    <value>Warrior name</value>
+  </data>
+  <data name="WarriorArchetypeIsHero" xml:space="preserve">
+    <value>Hero</value>
+  </data>
+  <data name="WarriorArchetypeCanBuyMutations" xml:space="preserve">
+    <value>Mutant/Possessed</value>
+  </data>
+  <data name="WarriorArchetypeMustStartWithMutation" xml:space="preserve">
+    <value>Must start with a mutation</value>
+  </data>
+  <data name="WarbandsMandatoryMutationMissing" xml:space="preserve">
+    <value>{0} must start the game with at least one mutation.</value>
+  </data>
+  <data name="WarriorArchetypeIsLargeCreature" xml:space="preserve">
+    <value>Large creature</value>
+  </data>
+  <data name="WarriorArchetypeCanUseEquipment" xml:space="preserve">
+    <value>Can carry equipment</value>
+  </data>
+  <data name="WarriorArchetypeRolePh" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="WarriorArchetypeCostPh" xml:space="preserve">
+    <value>Cost</value>
+  </data>
+  <data name="WarriorArchetypeMaxCountPh" xml:space="preserve">
+    <value>Maximum count</value>
+  </data>
+  <data name="WarriorArchetypeMinCountPh" xml:space="preserve">
+    <value>Minimum count</value>
+  </data>
+  <data name="WarriorArchetypeStartingExperiencePh" xml:space="preserve">
+    <value>Starting XP</value>
+  </data>
+  <data name="WarriorArchetypeEditTitle" xml:space="preserve">
+    <value>Edit Warrior Type</value>
+  </data>
+  <data name="WarriorArchetypeCreateTitle" xml:space="preserve">
+    <value>New Warrior Type</value>
+  </data>
+  <data name="EquipmentItemNamePh" xml:space="preserve">
+    <value>Item name</value>
+  </data>
+  <data name="EquipmentItemCategoryPh" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="EquipmentItemCostPh" xml:space="preserve">
+    <value>Cost</value>
+  </data>
+  <data name="EquipmentItemRarityPh" xml:space="preserve">
+    <value>Rarity</value>
+  </data>
+  <data name="EquipmentItemCostRandomMaxPh" xml:space="preserve">
+    <value>Max random supplement (e.g. 3D6 = 18)</value>
+  </data>
+  <data name="SpecialRuleCostMultiplierPh" xml:space="preserve">
+    <value>Material: price multiplier (e.g. x4) - blank if not applicable</value>
+  </data>
+  <data name="SpecialRuleAbbreviationPh" xml:space="preserve">
+    <value>Material: abbreviation shown on the weapon (e.g. G)</value>
+  </data>
+  <data name="EquipmentItemEditTitle" xml:space="preserve">
+    <value>Edit Item</value>
+  </data>
+  <data name="EquipmentItemCreateTitle" xml:space="preserve">
+    <value>New Item</value>
+  </data>
+  <data name="EquipmentCategoryMeleeWeapon" xml:space="preserve">
+    <value>Melee Weapon</value>
+  </data>
+  <data name="EquipmentCategoryMissileWeapon" xml:space="preserve">
+    <value>Missile Weapon</value>
+  </data>
+  <data name="EquipmentCategoryBlackPowderWeapon" xml:space="preserve">
+    <value>Black Powder Weapon</value>
+  </data>
+  <data name="EquipmentCategoryAmmunition" xml:space="preserve">
+    <value>Ammunition</value>
+  </data>
+  <data name="EquipmentCategoryArmour" xml:space="preserve">
+    <value>Armour</value>
+  </data>
+  <data name="EquipmentCategoryMiscellaneousEquipment" xml:space="preserve">
+    <value>Miscellaneous Equipment</value>
+  </data>
+  <data name="EquipmentCategoryConsumable" xml:space="preserve">
+    <value>Consumable</value>
+  </data>
+  <data name="EquipmentCategoryDrugsAndPoisons" xml:space="preserve">
+    <value>Drugs and Poisons</value>
+  </data>
+  <data name="EquipmentCategoryMagicalArtefact" xml:space="preserve">
+    <value>Magical Artefact</value>
+  </data>
+  <data name="EquipmentCategoryAnimal" xml:space="preserve">
+    <value>Animals</value>
+  </data>
+  <data name="TabSkills" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="TabInjuries" xml:space="preserve">
+    <value>Injuries</value>
+  </data>
+  <data name="InjuryNamePh" xml:space="preserve">
+    <value>Injury name</value>
+  </data>
+  <data name="InjuryCreateTitle" xml:space="preserve">
+    <value>New Injury</value>
+  </data>
+  <data name="InjuryEditTitle" xml:space="preserve">
+    <value>Edit Injury</value>
+  </data>
+  <data name="SpellNamePh" xml:space="preserve">
+    <value>Spell name</value>
+  </data>
+  <data name="LibSpellsPh" xml:space="preserve">
+    <value>Spells</value>
+  </data>
+  <data name="SpellCreateTitle" xml:space="preserve">
+    <value>New Spell</value>
+  </data>
+  <data name="SpellEditTitle" xml:space="preserve">
+    <value>Edit Spell</value>
+  </data>
+  <data name="SpellSelectTitle" xml:space="preserve">
+    <value>Select Spell</value>
+  </data>
+  <data name="WarriorsSpellsHeading" xml:space="preserve">
+    <value>Known spells</value>
+  </data>
+  <data name="SpellRollValuePh" xml:space="preserve">
+    <value>Roll value</value>
+  </data>
+  <data name="SpellDifficultyPh" xml:space="preserve">
+    <value>Difficulty</value>
+  </data>
+  <data name="LibTabSpells" xml:space="preserve">
+    <value>Spells</value>
+  </data>
+  <data name="LibTabProfile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="InjurySelectTitle" xml:space="preserve">
+    <value>Select Injury</value>
+  </data>
+  <data name="LibTabSpecialRules" xml:space="preserve">
+    <value>Special Rules</value>
+  </data>
+  <data name="SpecialRuleNamePh" xml:space="preserve">
+    <value>Rule name</value>
+  </data>
+  <data name="SpecialRuleCreateTitle" xml:space="preserve">
+    <value>New special rule</value>
+  </data>
+  <data name="SpecialRuleEditTitle" xml:space="preserve">
+    <value>Edit special rule</value>
+  </data>
+  <data name="SpecialRuleSelectTitle" xml:space="preserve">
+    <value>Select special rule</value>
+  </data>
+  <data name="WarriorsSpecialRulesHeading" xml:space="preserve">
+    <value>Special rules</value>
+  </data>
+  <data name="WarriorsHatredChipFormat" xml:space="preserve">
+    <value>Hatred: {0}</value>
+  </data>
+  <data name="WarriorsPairHireFeeFormat" xml:space="preserve">
+    <value>Fee: {0} gc</value>
+  </data>
+  <data name="WarriorsHostileToggleLabel" xml:space="preserve">
+    <value>Mark hostile</value>
+  </data>
+  <data name="WarriorsHostileActiveLabel" xml:space="preserve">
+    <value>Hostile</value>
+  </data>
+  <data name="WarriorsHatredHeading" xml:space="preserve">
+    <value>Hatred</value>
+  </data>
+  <data name="HatredTargetSpellcasters" xml:space="preserve">
+    <value>Spellcasters</value>
+  </data>
+  <data name="HatredRuleDescription" xml:space="preserve">
+    <value>Hatred is a very powerful emotion, and during this era of strife and war, bitter rivalry is commonplace.
+
+Warriors who fight enemies they hate in hand-to-hand combat may re-roll any misses when they attack in the first turn of each hand-to-hand combat. This bonus applies only in the first turn of each combat and represents the warrior venting his pent-up hatred on his foe. After the initial round of hand-to-hand combat he loses some impetus and subsequently fights as normal for the rest of the combat.</value>
+  </data>
+  <data name="LibTabMutations" xml:space="preserve">
+    <value>Mutations</value>
+  </data>
+  <data name="LibTabHiredSwords" xml:space="preserve">
+    <value>Hired Swords</value>
+  </data>
+  <data name="HiredSwordNamePh" xml:space="preserve">
+    <value>Hired Sword name</value>
+  </data>
+  <data name="HiredSwordHireCostPh" xml:space="preserve">
+    <value>Hire cost (gc)</value>
+  </data>
+  <data name="HiredSwordUpkeepPh" xml:space="preserve">
+    <value>Upkeep (gc)</value>
+  </data>
+  <data name="HiredSwordBaseRatingPh" xml:space="preserve">
+    <value>Base Rating</value>
+  </data>
+  <data name="HiredSwordAllowedSkillCategoriesPh" xml:space="preserve">
+    <value>Allowed skill categories</value>
+  </data>
+  <data name="HiredSwordNoAllowedSkillCategories" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="HiredSwordStartingEquipmentPh" xml:space="preserve">
+    <value>Starting equipment</value>
+  </data>
+  <data name="HiredSwordMagicSchoolPh" xml:space="preserve">
+    <value>Magic school</value>
+  </data>
+  <data name="HiredSwordNoMagicSchool" xml:space="preserve">
+    <value>None (not a spellcaster)</value>
+  </data>
+  <data name="HiredSwordStartingEquipmentChoicesPh" xml:space="preserve">
+    <value>Equipment options</value>
+  </data>
+  <data name="HiredSwordStartingEquipmentChoicesHint" xml:space="preserve">
+    <value>None: the starting equipment is fixed.</value>
+  </data>
+  <data name="HiredSwordStartingEquipmentOneOfPh" xml:space="preserve">
+    <value>+ one set of your choice</value>
+  </data>
+  <data name="HiredSwordStartingEquipmentChoiceTitle" xml:space="preserve">
+    <value>Option {0}</value>
+  </data>
+  <data name="HiredSwordAddStartingEquipmentChoice" xml:space="preserve">
+    <value>Add an option</value>
+  </data>
+  <data name="HiredSwordRemoveStartingEquipmentChoice" xml:space="preserve">
+    <value>Remove this option</value>
+  </data>
+  <data name="HiredSwordAddToStartingEquipmentChoice" xml:space="preserve">
+    <value>Add an item to this option</value>
+  </data>
+  <data name="HiredSwordLoadoutAlways" xml:space="preserve">
+    <value>Always: {0}</value>
+  </data>
+  <data name="HiredSwordLoadoutChange" xml:space="preserve">
+    <value>Change equipment</value>
+  </data>
+  <data name="DramatisPersonaAlternativePaymentItemPh" xml:space="preserve">
+    <value>Alternative payment item</value>
+  </data>
+  <data name="DramatisPersonaNoAlternativePaymentItem" xml:space="preserve">
+    <value>None (gold only)</value>
+  </data>
+  <data name="HiredSwordCreateTitle" xml:space="preserve">
+    <value>New Hired Sword</value>
+  </data>
+  <data name="HiredSwordEditTitle" xml:space="preserve">
+    <value>Edit Hired Sword</value>
+  </data>
+  <data name="LibTabDramatisPersonae" xml:space="preserve">
+    <value>Dramatis Personae</value>
+  </data>
+  <data name="DramatisPersonaNamePh" xml:space="preserve">
+    <value>Character name</value>
+  </data>
+  <data name="DramatisPersonaFeeKindPh" xml:space="preserve">
+    <value>Fee type</value>
+  </data>
+  <data name="DramatisPersonaFeeKindGold" xml:space="preserve">
+    <value>Gold (hire fee + upkeep)</value>
+  </data>
+  <data name="DramatisPersonaFeeKindNone" xml:space="preserve">
+    <value>Free (conditional)</value>
+  </data>
+  <data name="DramatisPersonaFeeKindWyrdstone" xml:space="preserve">
+    <value>Wyrdstone</value>
+  </data>
+  <data name="DramatisPersonaFeeKindPair" xml:space="preserve">
+    <value>Shared fee (pair)</value>
+  </data>
+  <data name="DramatisPersonaFeeNone" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="DramatisPersonaFeeWyrdstone" xml:space="preserve">
+    <value>Wyrdstone</value>
+  </data>
+  <data name="DramatisPersonaFeePairFormat" xml:space="preserve">
+    <value>{0} gc (pair)</value>
+  </data>
+  <data name="DramatisPersonaRatingBonusPh" xml:space="preserve">
+    <value>Warband Rating</value>
+  </data>
+  <data name="DramatisPersonaIsWandererPh" xml:space="preserve">
+    <value>Wanderer (one battle only)</value>
+  </data>
+  <data name="DramatisPersonaPairProfilesPh" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="DramatisPersonaRequiresRatingDisadvantagePh" xml:space="preserve">
+    <value>Only aids if the enemy warband has a higher Rating (Rating-gap table)</value>
+  </data>
+  <data name="DramatisPersonaCreateTitle" xml:space="preserve">
+    <value>New Dramatis Persona</value>
+  </data>
+  <data name="DramatisPersonaEditTitle" xml:space="preserve">
+    <value>Edit Dramatis Persona</value>
+  </data>
+  <data name="MutationNamePh" xml:space="preserve">
+    <value>Mutation name</value>
+  </data>
+  <data name="MutationCostPh" xml:space="preserve">
+    <value>Cost (gc)</value>
+  </data>
+  <data name="MutationCreateTitle" xml:space="preserve">
+    <value>New mutation</value>
+  </data>
+  <data name="MutationEditTitle" xml:space="preserve">
+    <value>Edit mutation</value>
+  </data>
+  <data name="MutationSelectTitle" xml:space="preserve">
+    <value>Select mutation</value>
+  </data>
+  <data name="WarriorsMutationsHeading" xml:space="preserve">
+    <value>Mutations</value>
+  </data>
+  <data name="WarbandArchetypeSelectTitle" xml:space="preserve">
+    <value>Select warbands</value>
+  </data>
+  <data name="WarriorAnimalHeading" xml:space="preserve">
+    <value>Animal</value>
+  </data>
+  <data name="WarriorPhotoHeading" xml:space="preserve">
+    <value>Miniature photo</value>
+  </data>
+  <data name="WarriorPhotoTake" xml:space="preserve">
+    <value>Take a photo</value>
+  </data>
+  <data name="WarriorPhotoRetake" xml:space="preserve">
+    <value>Retake the photo</value>
+  </data>
+  <data name="WarriorPhotoPick" xml:space="preserve">
+    <value>Choose from gallery</value>
+  </data>
+  <data name="WarriorPhotoPickFile" xml:space="preserve">
+    <value>Choose an image</value>
+  </data>
+  <data name="WarriorPhotoRemove" xml:space="preserve">
+    <value>Remove the photo</value>
+  </data>
+  <data name="WarriorPhotoError" xml:space="preserve">
+    <value>The camera or photo gallery isn't available on this device.</value>
+  </data>
+  <data name="LibTabMagicSchools" xml:space="preserve">
+    <value>Magic schools</value>
+  </data>
+  <data name="MagicSchoolNamePh" xml:space="preserve">
+    <value>School name</value>
+  </data>
+  <data name="MagicSchoolCreateTitle" xml:space="preserve">
+    <value>New magic school</value>
+  </data>
+  <data name="MagicSchoolEditTitle" xml:space="preserve">
+    <value>Edit magic school</value>
+  </data>
+  <data name="MagicSchoolSelectTitle" xml:space="preserve">
+    <value>Select magic school</value>
+  </data>
+  <data name="WarriorArchetypeIsSpellcaster" xml:space="preserve">
+    <value>Spellcaster</value>
+  </data>
+  <data name="LibMagicSchoolsPh" xml:space="preserve">
+    <value>Granted magic schools</value>
+  </data>
+  <data name="SpellMagicSchoolPh" xml:space="preserve">
+    <value>Magic school</value>
+  </data>
+  <data name="SkillNamePh" xml:space="preserve">
+    <value>Skill name</value>
+  </data>
+  <data name="SkillCategoryPh" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="SkillEditTitle" xml:space="preserve">
+    <value>Edit Skill</value>
+  </data>
+  <data name="SkillCreateTitle" xml:space="preserve">
+    <value>New Skill</value>
+  </data>
+  <data name="SkillCategoryCombat" xml:space="preserve">
+    <value>Combat</value>
+  </data>
+  <data name="SkillCategoryShooting" xml:space="preserve">
+    <value>Shooting</value>
+  </data>
+  <data name="SkillCategoryAcademic" xml:space="preserve">
+    <value>Academic</value>
+  </data>
+  <data name="SkillCategoryStrength" xml:space="preserve">
+    <value>Strength</value>
+  </data>
+  <data name="SkillCategorySpeed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="SkillCategorySpecial" xml:space="preserve">
+    <value>Special</value>
+  </data>
+  <data name="LibConfirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="LibCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="EquipmentItemSelectTitle" xml:space="preserve">
+    <value>Select Item</value>
+  </data>
+  <data name="SkillSelectTitle" xml:space="preserve">
+    <value>Select Skill</value>
+  </data>
+  <data name="BtnPlay" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="TabRoster" xml:space="preserve">
+    <value>Roster</value>
+  </data>
+  <data name="TabHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="EndOfGameTitle" xml:space="preserve">
+    <value>End of Game</value>
+  </data>
+  <data name="EndOfGameNoWarriors" xml:space="preserve">
+    <value>No active warrior in this warband.</value>
+  </data>
+  <data name="EndOfGameExitConfirmTitle" xml:space="preserve">
+    <value>Abandon this End of Game?</value>
+  </data>
+  <data name="EndOfGameExitConfirmMessage" xml:space="preserve">
+    <value>Nothing has been saved yet. Leaving now discards everything entered in this wizard.</value>
+  </data>
+  <data name="DialogDiscardChangesTitle" xml:space="preserve">
+    <value>Discard changes?</value>
+  </data>
+  <data name="DialogDiscardChangesMessage" xml:space="preserve">
+    <value>Your changes in this window have not been saved and will be lost.</value>
+  </data>
+  <data name="EndOfGameResultPh" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="EndOfGameResultVictory" xml:space="preserve">
+    <value>Victory</value>
+  </data>
+  <data name="EndOfGameResultDefeat" xml:space="preserve">
+    <value>Defeat</value>
+  </data>
+  <data name="EndOfGameResultDraw" xml:space="preserve">
+    <value>Draw</value>
+  </data>
+  <data name="EndOfGameExplorationHeading" xml:space="preserve">
+    <value>Income</value>
+  </data>
+  <data name="EndOfGameExplorationDiceHint" xml:space="preserve">
+    <value>Roll one dice per surviving Hero who didn't go out of action, plus one if you won the battle (maximum 6 dice).</value>
+  </data>
+  <data name="EndOfGameExplorationDiceCountLabel" xml:space="preserve">
+    <value>Dice:</value>
+  </data>
+  <data name="EndOfGameExplorationDiceCountWarning" xml:space="preserve">
+    <value>The rulebook gives {0} dice here. You can still roll a different number.</value>
+  </data>
+  <data name="EndOfGamePendingBonusDieReminder" xml:space="preserve">
+    <value>Thanks to your last exploration: roll one dice more than usual and discard any one dice before entering your rolls.</value>
+  </data>
+  <data name="EndOfGameCatacombRerollReminder" xml:space="preserve">
+    <value>Thanks to the Entrance to the Catacombs: you may re-roll one dice of your choice among your Exploration rolls.</value>
+  </data>
+  <data name="EndOfGameIndependentThresholdLabel" xml:space="preserve">
+    <value>Threshold {0}+</value>
+  </data>
+  <data name="EndOfGameAutoGoldRowLabel" xml:space="preserve">
+    <value>Gold found</value>
+  </data>
+  <data name="EndOfGameThresholdGoldRowLabel" xml:space="preserve">
+    <value>Additional gold</value>
+  </data>
+  <data name="EndOfGameThresholdGoldEarnedLabel" xml:space="preserve">
+    <value>Additional gold won</value>
+  </data>
+  <data name="EndOfGameWyrdstoneEarnedLabel" xml:space="preserve">
+    <value>Wyrdstone shards won</value>
+  </data>
+  <data name="EndOfGameWyrdstoneRowLabel" xml:space="preserve">
+    <value>Wyrdstone shard(s)</value>
+  </data>
+  <data name="EndOfGameArtefactRowLabel" xml:space="preserve">
+    <value>Magical Artefact</value>
+  </data>
+  <data name="EndOfGameIndependentOutcomeMissed" xml:space="preserve">
+    <value>Missed - nothing this time.</value>
+  </data>
+  <data name="EndOfGameExplorationGoldLabel" xml:space="preserve">
+    <value>Gold found (gc)</value>
+  </data>
+  <data name="EndOfGameExplorationWyrdstoneLabel" xml:space="preserve">
+    <value>Wyrdstone shards found</value>
+  </data>
+  <data name="EndOfGameExplorationFoundValueLabel" xml:space="preserve">
+    <value>Found value (gc)</value>
+  </data>
+  <data name="EndOfGameStatTestHeroPh" xml:space="preserve">
+    <value>Choose a Hero</value>
+  </data>
+  <data name="EndOfGameStatTestAutoPass" xml:space="preserve">
+    <value>Automatically passed for this warband.</value>
+  </data>
+  <data name="EndOfGameFreeHiredSwordOutsideWarning" xml:space="preserve">
+    <value>The rulebook doesn't offer this Hired Sword to your warband. You can still keep it.</value>
+  </data>
+  <data name="EndOfGameStatTestAutoPassOption" xml:space="preserve">
+    <value>Automatic success (no roll)</value>
+  </data>
+  <data name="EndOfGameStatTestNotLeaderWarning" xml:space="preserve">
+    <value>The rulebook has the warband leader take this test. You can still keep this Hero.</value>
+  </data>
+  <data name="EndOfGameBranchReservedWarning" xml:space="preserve">
+    <value>The rulebook reserves this choice for: {0}. You can still keep it.</value>
+  </data>
+  <data name="EndOfGameBranchOtherWarbandsWarning" xml:space="preserve">
+    <value>The rulebook gives your warband another option. You can still keep this one.</value>
+  </data>
+  <data name="EndOfGameSentHeroPh" xml:space="preserve">
+    <value>Send a Hero (optional)</value>
+  </data>
+  <data name="EndOfGamePassByOption" xml:space="preserve">
+    <value>Move on</value>
+  </data>
+  <data name="EndOfGameDoNotRecruitOption" xml:space="preserve">
+    <value>Do not recruit</value>
+  </data>
+  <data name="EndOfGameWeaponBlessingPh" xml:space="preserve">
+    <value>Weapon to bless</value>
+  </data>
+  <data name="EndOfGameDoNotBlessOption" xml:space="preserve">
+    <value>Do not bless a weapon</value>
+  </data>
+  <data name="EndOfGameEquippedHenchmanGroupPh" xml:space="preserve">
+    <value>Group to reinforce</value>
+  </data>
+  <data name="EndOfGameEquippedHenchmanTreasuryAfterLabel" xml:space="preserve">
+    <value>Treasury after recruitment</value>
+  </data>
+  <data name="EndOfGameStatFieldToughness" xml:space="preserve">
+    <value>Toughness</value>
+  </data>
+  <data name="EndOfGameStatFieldLeadership" xml:space="preserve">
+    <value>Leadership</value>
+  </data>
+  <data name="EndOfGameXpPh" xml:space="preserve">
+    <value>XP gained</value>
+  </data>
+  <data name="EndOfGameOutOfAction" xml:space="preserve">
+    <value>Out of action</value>
+  </data>
+  <data name="EndOfGameRoll" xml:space="preserve">
+    <value>Roll</value>
+  </data>
+  <data name="EndOfGameArtefactTableLabel" xml:space="preserve">
+    <value>Magical Artefacts table (1-6)</value>
+  </data>
+  <data name="EndOfGameChoiceRequired" xml:space="preserve">
+    <value>Choice required before continuing.</value>
+  </data>
+  <data name="EndOfGameRollRequired" xml:space="preserve">
+    <value>Roll required before continuing.</value>
+  </data>
+  <data name="EndOfGameAmountRequired" xml:space="preserve">
+    <value>Amount required before continuing.</value>
+  </data>
+  <data name="EndOfGamePairCorruptionOptionFormat" xml:space="preserve">
+    <value>Corruption of {0} (A Fistful of Crowns)</value>
+  </data>
+  <data name="EndOfGamePairCorruptionHint" xml:space="preserve">
+    <value>Only if your opponent had them in their warband and you bribed them during the game: your warband pays the agreed amount. Otherwise, leave unchecked and move on.</value>
+  </data>
+  <data name="EndOfGamePairRetentionHint" xml:space="preserve">
+    <value>A Fistful of Crowns: amount paid to keep them after an enemy bribery attempt - leave at 0 if no attempt happened.</value>
+  </data>
+  <data name="EndOfGameEquippedHenchmanUnaffordable" xml:space="preserve">
+    <value>Insufficient treasury to equip this prisoner - choose another group or "Do not recruit".</value>
+  </data>
+  <data name="HistoryAddNote" xml:space="preserve">
+    <value>Add a note</value>
+  </data>
+  <data name="HistoryNotePromptTitle" xml:space="preserve">
+    <value>New note</value>
+  </data>
+  <data name="HistoryResultSentence" xml:space="preserve">
+    <value>Battle: {0}.</value>
+  </data>
+  <data name="HistoryTreasurySentence" xml:space="preserve">
+    <value>Treasury: +{0} gc.</value>
+  </data>
+  <data name="HistoryExplorationItemSentence" xml:space="preserve">
+    <value>The warband found {0}x {1} (added to the inventory).</value>
+  </data>
+  <data name="HistoryExplorationWyrdstoneSentence" xml:space="preserve">
+    <value>The warband found {0} shard(s) of wyrdstone.</value>
+  </data>
+  <data name="HistoryExplorationNoteSentence" xml:space="preserve">
+    <value>Exploration: {0}.</value>
+  </data>
+  <data name="HistorySicknessSentence" xml:space="preserve">
+    <value>{0} is unavailable and will miss the next game.</value>
+  </data>
+  <data name="HistoryPitDevouredSentence" xml:space="preserve">
+    <value>{0} was sent into the Pit and devoured by its guardians.</value>
+  </data>
+  <data name="HistoryLeaderExperienceSentence" xml:space="preserve">
+    <value>{0} gains {1} Experience.</value>
+  </data>
+  <data name="HistoryFreeHenchmanSentence" xml:space="preserve">
+    <value>The warband welcomes {0}x {1} for free.</value>
+  </data>
+  <data name="HistoryDistributedExperienceSentence" xml:space="preserve">
+    <value>Experience distributed among the Heroes: {0}.</value>
+  </data>
+  <data name="HistoryEquippedHenchmanSentence" xml:space="preserve">
+    <value>A prisoner joins the {0} group as a new Henchman (equipment: {1} gc).</value>
+  </data>
+  <data name="HistoryWeaponBlessingSentence" xml:space="preserve">
+    <value>{0} blesses a weapon: {1}.</value>
+  </data>
+  <data name="HistoryCatacombRerollSentence" xml:space="preserve">
+    <value>The warband discovers an Entrance to the Catacombs: it may now re-roll one dice on every future Exploration roll.</value>
+  </data>
+  <data name="HistoryXpSentence" xml:space="preserve">
+    <value>{0} gained {1} XP.</value>
+  </data>
+  <data name="HistoryDeathSentence" xml:space="preserve">
+    <value>{0} died.</value>
+  </data>
+  <data name="HistoryForcedRetirementSentence" xml:space="preserve">
+    <value>{0} loses their second eye and must retire from the warband.</value>
+  </data>
+  <data name="HistoryInjurySentence" xml:space="preserve">
+    <value>{0} was taken out of action: {1}</value>
+  </data>
+  <data name="HistorySoldToPitsRerollSentence" xml:space="preserve">
+    <value>{0}, reroll after losing in the Pits: {1}</value>
+  </data>
+  <data name="HistoryHenchmanDeathSentence" xml:space="preserve">
+    <value>{0} loses {1} model(s), {2} remaining.</value>
+  </data>
+  <data name="HistoryHenchmanWipedSentence" xml:space="preserve">
+    <value>{0} is wiped out.</value>
+  </data>
+  <data name="WarriorEditTitle" xml:space="preserve">
+    <value>Edit Warrior</value>
+  </data>
+  <data name="WarriorExperiencePh" xml:space="preserve">
+    <value>Experience points</value>
+  </data>
+  <data name="WarriorStatusActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="WarriorStatusDead" xml:space="preserve">
+    <value>Dead</value>
+  </data>
+  <data name="WarriorStatusSick" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="WarriorStatusSickCount" xml:space="preserve">
+    <value>Unavailable ({0})</value>
+  </data>
+  <data name="WarriorStatusRetired" xml:space="preserve">
+    <value>Retired</value>
+  </data>
+  <data name="StartGameButtonText" xml:space="preserve">
+    <value>Start the game</value>
+  </data>
+  <data name="StartGameTitle" xml:space="preserve">
+    <value>Before the game</value>
+  </data>
+  <data name="StartGameNothingToShow" xml:space="preserve">
+    <value>Nothing to report before this game.</value>
+  </data>
+  <data name="StartGameUnavailableHeading" xml:space="preserve">
+    <value>Unavailable warriors</value>
+  </data>
+  <data name="StartGameOldWoundHeading" xml:space="preserve">
+    <value>Pre-battle rolls</value>
+  </data>
+  <data name="StartGameOldWoundSubtitle" xml:space="preserve">
+    <value>Old battle wound: 1D6, fails on a 1</value>
+  </data>
+  <data name="StartGameOldWoundRollLabel" xml:space="preserve">
+    <value>Roll</value>
+  </data>
+  <data name="StartGameOldWoundPass" xml:space="preserve">
+    <value>Can fight</value>
+  </data>
+  <data name="StartGameOldWoundFail" xml:space="preserve">
+    <value>Can't fight</value>
+  </data>
+  <data name="StartGameAidHeading" xml:space="preserve">
+    <value>Conditional aid</value>
+  </data>
+  <data name="StartGameAidEnemyRatingPh" xml:space="preserve">
+    <value>Enemy warband Rating</value>
+  </data>
+  <data name="StartGameAidWontCome" xml:space="preserve">
+    <value>Won't agree to help this time (gap too small)</value>
+  </data>
+  <data name="StartGameAidRequiredRollFormat" xml:space="preserve">
+    <value>Roll required: {0}+</value>
+  </data>
+  <data name="StartGameAidSuccess" xml:space="preserve">
+    <value>Agrees to help</value>
+  </data>
+  <data name="StartGameAidFailure" xml:space="preserve">
+    <value>Doesn't help this time</value>
+  </data>
+  <data name="StartGameAidExplanation" xml:space="preserve">
+    <value>This character only agrees to personally join the fight if the enemy warband's Rating is higher than yours. Enter the enemy warband's Rating below to find out what roll is needed:</value>
+  </data>
+  <data name="StartGameAidWillLeaveWarband" xml:space="preserve">
+    <value>Will leave the warband once confirmed - a new search will be needed to bring them back.</value>
+  </data>
+  <data name="StartGameAidTierWontComeFormat" xml:space="preserve">
+    <value>Under {0} points of difference: won't come</value>
+  </data>
+  <data name="StartGameAidTierRangeFormat" xml:space="preserve">
+    <value>{0} to {1} points of difference: roll {2}+</value>
+  </data>
+  <data name="StartGameAidTierOpenFormat" xml:space="preserve">
+    <value>{0} points of difference or more: roll {1}+</value>
+  </data>
+  <data name="StartGameNextGameNoteHeading" xml:space="preserve">
+    <value>Active effects for this game</value>
+  </data>
+  <data name="StartGameConfirm" xml:space="preserve">
+    <value>Begin the game</value>
+  </data>
+  <data name="HistoryOldWoundFailSentence" xml:space="preserve">
+    <value>{0} can't fight this battle (Old battle wound).</value>
+  </data>
+  <data name="EndOfGameRollPh" xml:space="preserve">
+    <value>D66</value>
+  </data>
+  <data name="EndOfGameHenchmanRollPh" xml:space="preserve">
+    <value>D6</value>
+  </data>
+  <data name="EndOfGameDistributedExperienceRemainingLabel" xml:space="preserve">
+    <value>Remaining:</value>
+  </data>
+  <data name="HenchmanInjuryDead" xml:space="preserve">
+    <value>Dead. The warrior is lost.</value>
+  </data>
+  <data name="HenchmanInjuryRecovered" xml:space="preserve">
+    <value>Full recovery.</value>
+  </data>
+  <data name="WarriorRoleHenchmanSingular" xml:space="preserve">
+    <value>Henchman</value>
+  </data>
+  <data name="WarriorRoleHeroSingular" xml:space="preserve">
+    <value>Hero</value>
+  </data>
+  <data name="EndOfGameInjuriesHeading" xml:space="preserve">
+    <value>Serious Injuries</value>
+  </data>
+  <data name="EndOfGameExperienceHeading" xml:space="preserve">
+    <value>Experience</value>
+  </data>
+  <data name="EndOfGameDeadLabel" xml:space="preserve">
+    <value>Dead</value>
+  </data>
+  <data name="EndOfGameRecapHeading" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="EndOfGameRecapProjectedRatingFormat" xml:space="preserve">
+    <value>Projected warband rating: {0}</value>
+  </data>
+  <data name="EndOfGameRecapWyrdstoneHeading" xml:space="preserve">
+    <value>Wyrdstone sale</value>
+  </data>
+  <data name="EndOfGameRecapVeteransHeading" xml:space="preserve">
+    <value>Availability of veterans</value>
+  </data>
+  <data name="EndOfGameRecapVeteransFormat" xml:space="preserve">
+    <value>Roll: {0} XP</value>
+  </data>
+  <data name="EndOfGameRecapRareItemsHeading" xml:space="preserve">
+    <value>Rare items</value>
+  </data>
+  <data name="EndOfGameRecapRareCharacterFormat" xml:space="preserve">
+    <value>{0} found: {1}</value>
+  </data>
+  <data name="EndOfGameRecapRareItemFormat" xml:space="preserve">
+    <value>{0} bought: {1} ({2} gc)</value>
+  </data>
+  <data name="EndOfGameRecapDramatisPersonaeHeading" xml:space="preserve">
+    <value>Dramatis Personae</value>
+  </data>
+  <data name="EndOfGameRecapPaidFormat" xml:space="preserve">
+    <value>{0}: paid ({1})</value>
+  </data>
+  <data name="EndOfGameRecapDismissedFormat" xml:space="preserve">
+    <value>{0}: dismissed</value>
+  </data>
+  <data name="EndOfGameRecapPairHeading" xml:space="preserve">
+    <value>A Fistful of Crowns</value>
+  </data>
+  <data name="EndOfGameRecapPairDuelFormat" xml:space="preserve">
+    <value>{0}: duel - {1}</value>
+  </data>
+  <data name="EndOfGameRecapPairCorruptionFormat" xml:space="preserve">
+    <value>{0}: corruption of {1} gc</value>
+  </data>
+  <data name="EndOfGameRecapPairRetentionFormat" xml:space="preserve">
+    <value>{0}: retention of {1} gc</value>
+  </data>
+  <data name="EndOfGameRecapHiredSwordsHeading" xml:space="preserve">
+    <value>Hired Swords</value>
+  </data>
+  <data name="EndOfGameRecapHiredSwordPrepaidFormat" xml:space="preserve">
+    <value>{0}: upkeep already paid</value>
+  </data>
+  <data name="EndOfGameRecapHiredSwordHiredFormat" xml:space="preserve">
+    <value>Hired: {0} ({1} gc)</value>
+  </data>
+  <data name="EndOfGameRecapRosterChangesHeading" xml:space="preserve">
+    <value>Roster changes</value>
+  </data>
+  <data name="EndOfGameRecapItemConsumedFormat" xml:space="preserve">
+    <value>{0}: used up.</value>
+  </data>
+  <data name="EndOfGameRecapDismissedHeading" xml:space="preserve">
+    <value>Dismissed</value>
+  </data>
+  <data name="EndOfGameRecapDismissedWholeGroupFormat" xml:space="preserve">
+    <value>{0}: whole group ({1})</value>
+  </data>
+  <data name="EndOfGameRecapDismissedPartOfGroupFormat" xml:space="preserve">
+    <value>{0}: {1} of {2}</value>
+  </data>
+  <data name="EndOfGameRecapEquipmentTradingHeading" xml:space="preserve">
+    <value>Buy/Sell Equipment</value>
+  </data>
+  <data name="EndOfGameRecapRecruitmentHeading" xml:space="preserve">
+    <value>Recruitment</value>
+  </data>
+  <data name="EndOfGameRecapHenchmanGroupFormat" xml:space="preserve">
+    <value>{0} ×{1}</value>
+  </data>
+  <data name="EndOfGameRecapVeteranTopUpFormat" xml:space="preserve">
+    <value>{0}: +{1}</value>
+  </data>
+  <data name="EndOfGameRecapExplorationJoinFormat" xml:space="preserve">
+    <value>{0} ×{1} (Exploration)</value>
+  </data>
+  <data name="EndOfGameRecapExplorationExperienceFormat" xml:space="preserve">
+    <value>+{0} XP from Exploration</value>
+  </data>
+  <data name="EndOfGameNoChange" xml:space="preserve">
+    <value>{0}: no change</value>
+  </data>
+  <data name="EndOfGameAdvanceHeading" xml:space="preserve">
+    <value>Progression</value>
+  </data>
+  <data name="EndOfGameMilestoneLabel" xml:space="preserve">
+    <value>Milestone {0}</value>
+  </data>
+  <data name="EndOfGamePickSkill" xml:space="preserve">
+    <value>Pick a skill</value>
+  </data>
+  <data name="EndOfGameAdvanceSkillResultText" xml:space="preserve">
+    <value>Skill gained: {0}</value>
+  </data>
+  <data name="EndOfGameAdvanceSpellResultText" xml:space="preserve">
+    <value>Spell gained: {0}</value>
+  </data>
+  <data name="EndOfGameAdvanceRollPh" xml:space="preserve">
+    <value>2D6</value>
+  </data>
+  <data name="EndOfGamePickSpell" xml:space="preserve">
+    <value>Roll a spell</value>
+  </data>
+  <data name="EndOfGameOr" xml:space="preserve">
+    <value>OR</value>
+  </data>
+  <data name="WarbandsSpellRollAlreadyKnownMessage" xml:space="preserve">
+    <value>This warrior already knows this spell - roll again.</value>
+  </data>
+  <data name="EndOfGameAdvanceSubRollPh" xml:space="preserve">
+    <value>1D6</value>
+  </data>
+  <data name="EndOfGameAdvanceChoicePh" xml:space="preserve">
+    <value>Characteristic</value>
+  </data>
+  <data name="EndOfGameSubRollRequired" xml:space="preserve">
+    <value>The 1D6 sub-roll is required</value>
+  </data>
+  <data name="EndOfGameAdvanceChoiceRequired" xml:space="preserve">
+    <value>Pick a characteristic</value>
+  </data>
+  <data name="EndOfGameAdvanceSkillRequired" xml:space="preserve">
+    <value>Pick a skill or a spell</value>
+  </data>
+  <data name="EndOfGamePromotionBlockedRequired" xml:space="preserve">
+    <value>6 Heroes already reached - change this roll</value>
+  </data>
+  <data name="EndOfGamePromotionNameRequired" xml:space="preserve">
+    <value>The new Hero's name is required</value>
+  </data>
+  <data name="EndOfGamePromotionCategoriesRequired" xml:space="preserve">
+    <value>Pick the 2 skill tables</value>
+  </data>
+  <data name="EndOfGamePromotionHeroRollRequired" xml:space="preserve">
+    <value>New Hero: {0}</value>
+  </data>
+  <data name="EndOfGamePromotionRemainderRollRequired" xml:space="preserve">
+    <value>Remaining group: {0}</value>
+  </data>
+  <data name="EndOfGamePromotionHeading" xml:space="preserve">
+    <value>Promotion!</value>
+  </data>
+  <data name="EndOfGamePromotionBlockedBanner" xml:space="preserve">
+    <value>6 Heroes already reached - re-roll, no promotion possible this time.</value>
+  </data>
+  <data name="EndOfGamePromotionCategoryPh1" xml:space="preserve">
+    <value>First skill table</value>
+  </data>
+  <data name="EndOfGamePromotionCategoryPh2" xml:space="preserve">
+    <value>Second skill table</value>
+  </data>
+  <data name="EndOfGamePromotionNamePh" xml:space="preserve">
+    <value>New Hero's name</value>
+  </data>
+  <data name="EndOfGamePromotionHeroRollHeading" xml:space="preserve">
+    <value>New Hero's Advance</value>
+  </data>
+  <data name="EndOfGamePromotionRemainderHeading" xml:space="preserve">
+    <value>Remaining group's Advance</value>
+  </data>
+  <data name="EndOfGamePromotionRerollHint" xml:space="preserve">
+    <value>A 10-12 here re-rolls: only one promotion per Advance roll.</value>
+  </data>
+  <data name="EndOfGameMultipleInjuriesHeading" xml:space="preserve">
+    <value>Multiple Injuries</value>
+  </data>
+  <data name="EndOfGameMultipleInjuryLabel" xml:space="preserve">
+    <value>Roll {0}/{1}</value>
+  </data>
+  <data name="EndOfGameFigureLabel" xml:space="preserve">
+    <value>Model {0}/{1}</value>
+  </data>
+  <data name="EndOfGameOutOfActionHint" xml:space="preserve">
+    <value>Check the warriors who are out of action at the end of the game.</value>
+  </data>
+  <data name="EndOfGameInjuryProgressLabel" xml:space="preserve">
+    <value>Injured {0}/{1}</value>
+  </data>
+  <data name="EndOfGameAdvanceProgressLabel" xml:space="preserve">
+    <value>Advance {0}/{1}</value>
+  </data>
+  <data name="EndOfGameMultipleInjuryCountPh" xml:space="preserve">
+    <value>1D6</value>
+  </data>
+  <data name="EndOfGameHatredHeading" xml:space="preserve">
+    <value>Who does he hate now?</value>
+  </data>
+  <data name="EndOfGameHatredScopeHint" xml:space="preserve">
+    <value>1-3: the individual responsible (or the enemy leader if it was a Henchman) — 4: the leader of the responsible warband — 5: the entire warband — 6: all warbands of that type.</value>
+  </data>
+  <data name="EndOfGameHatredSubRollPh" xml:space="preserve">
+    <value>1D6</value>
+  </data>
+  <data name="EndOfGameInjuryBranchSubRollPh" xml:space="preserve">
+    <value>1D6</value>
+  </data>
+  <data name="EndOfGameDeepWoundSubRollPh" xml:space="preserve">
+    <value>1D3</value>
+  </data>
+  <data name="EndOfGameDeepWoundResultFormat" xml:space="preserve">
+    <value>{0} game(s) missed</value>
+  </data>
+  <data name="EndOfGameCapturedRansomLabel" xml:space="preserve">
+    <value>Ransomed back</value>
+  </data>
+  <data name="EndOfGameCapturedRansomAmountPh" xml:space="preserve">
+    <value>Amount (gc)</value>
+  </data>
+  <data name="EndOfGamePairCorruptionAmountPh" xml:space="preserve">
+    <value>Amount paid (gc)</value>
+  </data>
+  <data name="EndOfGameSoldToPitsHeading" xml:space="preserve">
+    <value>Gladiator fight</value>
+  </data>
+  <data name="EndOfGameSoldToPitsWonLabel" xml:space="preserve">
+    <value>Won the fight (+50 gc, +2 XP, keeps their equipment)</value>
+  </data>
+  <data name="EndOfGameSoldToPitsInlineHint" xml:space="preserve">
+    <value>This sub-roll itself triggered a gladiator fight - see the dedicated step.</value>
+  </data>
+  <data name="EndOfGameSoldToPitsRerollHeading" xml:space="preserve">
+    <value>Loss: reroll on the same chart</value>
+  </data>
+  <data name="EndOfGameSoldToPitsRerollHint" xml:space="preserve">
+    <value>The usual rule only keeps 11-35 for this reroll, but any result is accepted.</value>
+  </data>
+  <data name="EndOfGameSoldToPitsRerollOutOfRangeWarning" xml:space="preserve">
+    <value>Outside the usual rule's 11-35 range - result accepted anyway.</value>
+  </data>
+  <data name="EndOfGameSoldToPitsRerollLabel" xml:space="preserve">
+    <value>New roll</value>
+  </data>
+  <data name="EndOfGameWheresMoneyHeading" xml:space="preserve">
+    <value>Where's the Money?</value>
+  </data>
+  <data name="EndOfGameWheresMoneyHint" xml:space="preserve">
+    <value>The warband can't pay in gold - does the stash cover it? It's seized automatically. Otherwise, duel with the leader.</value>
+  </data>
+  <data name="EndOfGameWheresMoneyDuelNote" xml:space="preserve">
+    <value>The stash isn't enough: duel with the leader (next step).</value>
+  </data>
+  <data name="EndOfGameSeizedEquipmentTotalFormat" xml:space="preserve">
+    <value>Seized items: {0} gc (needed: {1} gc)</value>
+  </data>
+  <data name="EndOfGameDramatisPersonaeBaselineTreasuryFormat" xml:space="preserve">
+    <value>Treasury available for this payment: {0} gc</value>
+  </data>
+  <data name="EndOfGamePairDuelWonLabel" xml:space="preserve">
+    <value>The leader won the duel</value>
+  </data>
+  <data name="EndOfGamePairDuelLostNote" xml:space="preserve">
+    <value>Defeat: the leader is killed.</value>
+  </data>
+  <data name="EndOfGamePairDuelHeading" xml:space="preserve">
+    <value>Duel with the leader</value>
+  </data>
+  <data name="EndOfGameCaptivesHeading" xml:space="preserve">
+    <value>Enemy prisoners</value>
+  </data>
+  <data name="EndOfGameCapturedEnemiesToggle" xml:space="preserve">
+    <value>Enemy heroes were captured this game</value>
+  </data>
+  <data name="EndOfGameCapturedEnemyCountLabel" xml:space="preserve">
+    <value>Number of captured heroes</value>
+  </data>
+  <data name="EndOfGameCapturedEnemyFatePh" xml:space="preserve">
+    <value>Prisoner's fate</value>
+  </data>
+  <data name="EndOfGameCapturedEnemyGoldPh" xml:space="preserve">
+    <value>Amount (gc)</value>
+  </data>
+  <data name="EndOfGameCapturedEnemiesSummary" xml:space="preserve">
+    <value>{0} enemy prisoner(s) captured</value>
+  </data>
+  <data name="EndOfGameHiredSwordsHeading" xml:space="preserve">
+    <value>Hired Swords</value>
+  </data>
+  <data name="EndOfGameDramatisPersonaeHeading" xml:space="preserve">
+    <value>Dramatis Personae</value>
+  </data>
+  <data name="EndOfGamePairEngagementHeading" xml:space="preserve">
+    <value>A Fistful of Crowns</value>
+  </data>
+  <data name="EndOfGameRareItemsHeading" xml:space="preserve">
+    <value>Rare items</value>
+  </data>
+  <data name="EndOfGameRareItemsIntro" xml:space="preserve">
+    <value>At most one 2D6 roll per living Hero - optional, never required.</value>
+  </data>
+  <data name="EndOfGameRareItemTreasuryFormat" xml:space="preserve">
+    <value>Remaining treasury: {0} gc</value>
+  </data>
+  <data name="EndOfGameEquipmentReallocationHeading" xml:space="preserve">
+    <value>Reallocate Equipment</value>
+  </data>
+  <data name="EndOfGameEquipmentReallocationHint" xml:space="preserve">
+    <value>Move an item to another Hero or to the stash, for free.</value>
+  </data>
+  <data name="EndOfGameEquipmentReallocationDestinationTitle" xml:space="preserve">
+    <value>Move to…</value>
+  </data>
+  <data name="EndOfGameReallocationQuantityTitle" xml:space="preserve">
+    <value>Move how many?</value>
+  </data>
+  <data name="EndOfGameReallocationQuantityPrompt" xml:space="preserve">
+    <value>How many to move? (1-{0})</value>
+  </data>
+  <data name="HistoryEquipmentReallocatedSentence" xml:space="preserve">
+    <value>{0} moves to {1}.</value>
+  </data>
+  <data name="EndOfGameDismissHeading" xml:space="preserve">
+    <value>Dismiss Warriors</value>
+  </data>
+  <data name="EndOfGameDismissHint" xml:space="preserve">
+    <value>A dismissed warrior returns their equipment to the warband's stash.</value>
+  </data>
+  <data name="EndOfGameDismissRecoveredEquipmentHeading" xml:space="preserve">
+    <value>Recovered equipment</value>
+  </data>
+  <data name="HistoryWarriorPartlyDismissedSentence" xml:space="preserve">
+    <value>{0}: {1} of {2} model(s) dismissed, their equipment joins the stash.</value>
+  </data>
+  <data name="HistoryWarriorDismissedSentence" xml:space="preserve">
+    <value>{0} was dismissed, their equipment joins the stash.</value>
+  </data>
+  <data name="EndOfGameEquipmentTradingHeading" xml:space="preserve">
+    <value>Buy/Sell Equipment</value>
+  </data>
+  <data name="EndOfGameEquipmentTradingBuyHeading" xml:space="preserve">
+    <value>Buy</value>
+  </data>
+  <data name="EndOfGameEquipmentTradingSellHeading" xml:space="preserve">
+    <value>Sell</value>
+  </data>
+  <data name="EndOfGameEquipmentTradingStashSource" xml:space="preserve">
+    <value>Stash</value>
+  </data>
+  <data name="EndOfGameSellEquipmentTotalLabel" xml:space="preserve">
+    <value>Sale total</value>
+  </data>
+  <data name="EndOfGameNoSellableEquipment" xml:space="preserve">
+    <value>Nothing to sell.</value>
+  </data>
+  <data name="EndOfGameEquipmentTradingBuyCostLabel" xml:space="preserve">
+    <value>Purchase cost</value>
+  </data>
+  <data name="EndOfGameEquipmentTradingSellGainLabel" xml:space="preserve">
+    <value>Sale gain</value>
+  </data>
+  <data name="EndOfGameEquipmentTradingNetTotalLabel" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="EndOfGameRecruitmentHeading" xml:space="preserve">
+    <value>Recruitment — Heroes</value>
+  </data>
+  <data name="EndOfGameRecruitmentHeroesHeading" xml:space="preserve">
+    <value>Heroes</value>
+  </data>
+  <data name="EndOfGameRecruitHeroDetailHeading" xml:space="preserve">
+    <value>Hero details</value>
+  </data>
+  <data name="EndOfGameRecruitHeroProgressLabel" xml:space="preserve">
+    <value>Hero {0}/{1}</value>
+  </data>
+  <data name="EndOfGameRecruitVeteranTopUpHeading" xml:space="preserve">
+    <value>Recruiting veterans</value>
+  </data>
+  <data name="EndOfGameRecruitHenchmenExistingHeading" xml:space="preserve">
+    <value>Existing groups</value>
+  </data>
+  <data name="EndOfGameRecruitHenchmenExistingHint" xml:space="preserve">
+    <value>Available veteran budget: {0} XP (rolled in the Available Veterans step). Each recruit costs the type's normal price + its equipment (same as the rest of the group) + 2 gc per Experience point of the group.</value>
+  </data>
+  <data name="EndOfGameRecruitHenchmenNewHeading" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="EndOfGameRecruitHenchmenEquipmentHeading" xml:space="preserve">
+    <value>New group — Equipment</value>
+  </data>
+  <data name="EndOfGameRecruitHenchmenNamesHeading" xml:space="preserve">
+    <value>Name your new groups</value>
+  </data>
+  <data name="EndOfGameRecruitStashUsedFormat" xml:space="preserve">
+    <value>{0} item(s) taken from the reserve instead of bought new.</value>
+  </data>
+  <data name="EndOfGameRecruitHenchmenRecruitmentCostLabel" xml:space="preserve">
+    <value>Recruitment</value>
+  </data>
+  <data name="EndOfGameRecruitHenchmenSurchargeLabel" xml:space="preserve">
+    <value>Experience surcharge</value>
+  </data>
+  <data name="EndOfGameRecruitHenchmenTotalLabel" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="EndOfGameCharacterWyrdstoneCostValue" xml:space="preserve">
+    <value>1 wyrdstone shard</value>
+  </data>
+  <data name="EndOfGameWyrdstoneShardsRemainingFormat" xml:space="preserve">
+    <value>Remaining wyrdstone shards: {0}</value>
+  </data>
+  <data name="EndOfGameRareItemSearchButton" xml:space="preserve">
+    <value>Search for a rare item</value>
+  </data>
+  <data name="EndOfGameCharacterSearchButton" xml:space="preserve">
+    <value>Search for a character</value>
+  </data>
+  <data name="EndOfGameCharacterRecruitLabel" xml:space="preserve">
+    <value>Recruit</value>
+  </data>
+  <data name="EndOfGameCharacterHireCostPh" xml:space="preserve">
+    <value>Hire fee</value>
+  </data>
+  <data name="EndOfGameCharacterHireCostFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="EndOfGameCharacterAlternativePaymentFormat" xml:space="preserve">
+    <value>Pay with {0} instead</value>
+  </data>
+  <data name="EndOfGameRareItemRarityFormat" xml:space="preserve">
+    <value>Rare {0}</value>
+  </data>
+  <data name="EndOfGameRareItemSuccessFormat" xml:space="preserve">
+    <value>Found it! (total roll {0})</value>
+  </data>
+  <data name="EndOfGameRareItemFailureFormat" xml:space="preserve">
+    <value>Not found this time (total roll {0})</value>
+  </data>
+  <data name="EndOfGameRareItemPurchaseHeading" xml:space="preserve">
+    <value>Buying what you found</value>
+  </data>
+  <data name="EndOfGameRareItemPurchaseBlockedMessage" xml:space="preserve">
+    <value>Not enough gold - uncheck an item or adjust the rolls before continuing.</value>
+  </data>
+  <data name="EndOfGameTreasuryBlockedMessage" xml:space="preserve">
+    <value>Not enough gold - adjust your choices before continuing.</value>
+  </data>
+  <data name="EndOfGameRareItemPurchaseWyrdstoneBlockedMessage" xml:space="preserve">
+    <value>Not enough wyrdstone shards to pay Nicodemus - sell fewer at the previous step or uncheck his recruitment.</value>
+  </data>
+  <data name="EndOfGameRareItemFixedCostFormat" xml:space="preserve">
+    <value>{0} gc</value>
+  </data>
+  <data name="EndOfGameRareItemRollPricePrompt" xml:space="preserve">
+    <value>Roll for the price</value>
+  </data>
+  <data name="EndOfGameRareItemModeObjectLabel" xml:space="preserve">
+    <value>Rare item</value>
+  </data>
+  <data name="EndOfGameRareItemModeCharacterLabel" xml:space="preserve">
+    <value>Special character</value>
+  </data>
+  <data name="EndOfGameRareItemCharacterNamePh" xml:space="preserve">
+    <value>Name of the character sought</value>
+  </data>
+  <data name="EndOfGameRareItemCharacterInitiativeFormat" xml:space="preserve">
+    <value>Initiative {0}</value>
+  </data>
+  <data name="EndOfGameBaselineWyrdstoneFormat" xml:space="preserve">
+    <value>Dice total: {0} → Wyrdstone found: {1} shard(s)</value>
+  </data>
+  <data name="EndOfGameWyrdstoneSaleHeading" xml:space="preserve">
+    <value>Selling Wyrdstone</value>
+  </data>
+  <data name="EndOfGameWyrdstoneSaleIntro" xml:space="preserve">
+    <value>You don't have to sell it all now - the rest of the stock stays in reserve.</value>
+  </data>
+  <data name="EndOfGameWyrdstoneFoundThisGameFormat" xml:space="preserve">
+    <value>Thanks to your exploration, you found {0} wyrdstone shard(s).</value>
+  </data>
+  <data name="EndOfGameWyrdstoneExistingStockFormat" xml:space="preserve">
+    <value>Already in reserve: {0} shard(s).</value>
+  </data>
+  <data name="EndOfGameWyrdstoneSaleTableTitle" xml:space="preserve">
+    <value>Price table (shards sold × warband size)</value>
+  </data>
+  <data name="EndOfGameWyrdstoneSaleTableShardsHeader" xml:space="preserve">
+    <value>Shards</value>
+  </data>
+  <data name="EndOfGameWyrdstoneShardsToSellLabel" xml:space="preserve">
+    <value>Shards to sell</value>
+  </data>
+  <data name="EndOfGameWyrdstoneSaleValueFormat" xml:space="preserve">
+    <value>Sell {0} shard(s) for {1} gc</value>
+  </data>
+  <data name="EndOfGameAvailableVeteransHeading" xml:space="preserve">
+    <value>Check Available Veterans</value>
+  </data>
+  <data name="EndOfGameAvailableVeteransIntro" xml:space="preserve">
+    <value>Roll 2D6: total Experience worth of veterans available to reinforce an existing Henchman group, good for this sequence only - doesn't carry over to the next End of Game.</value>
+  </data>
+  <data name="EndOfGameHiredSwordPayAction" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="EndOfGameHiredSwordPrepaidLabel" xml:space="preserve">
+    <value>Upkeep already covered (Returning a Favour)</value>
+  </data>
+  <data name="EndOfGameHiredSwordRecruitHeading" xml:space="preserve">
+    <value>Hire a new Hired Sword (optional)</value>
+  </data>
+  <data name="EndOfGameHiredSwordRecruitPh" xml:space="preserve">
+    <value>Choose a Hired Sword</value>
+  </data>
+  <data name="EndOfGameHiredSwordNamePh" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CapturedEnemyFateRansomed" xml:space="preserve">
+    <value>Ransomed</value>
+  </data>
+  <data name="CapturedEnemyFateSoldToSlavers" xml:space="preserve">
+    <value>Sold to slavers</value>
+  </data>
+  <data name="CapturedEnemyFateKilledForZombie" xml:space="preserve">
+    <value>Killed (becomes a Zombie)</value>
+  </data>
+  <data name="CapturedEnemyFateSacrificedForXp" xml:space="preserve">
+    <value>Sacrificed (+1 XP for the leader)</value>
+  </data>
+  <data name="HistoryCapturedEnemyRansomedSentence" xml:space="preserve">
+    <value>An enemy prisoner was ransomed back ({0} gc).</value>
+  </data>
+  <data name="HistoryCapturedEnemySoldSentence" xml:space="preserve">
+    <value>An enemy prisoner was sold to slavers ({0} gc).</value>
+  </data>
+  <data name="HistoryCapturedEnemyKilledSentence" xml:space="preserve">
+    <value>An enemy prisoner was killed and turned into a Zombie.</value>
+  </data>
+  <data name="HistoryCapturedEnemySacrificedSentence" xml:space="preserve">
+    <value>An enemy prisoner was sacrificed: {0} gains 1 XP.</value>
+  </data>
+  <data name="HistoryBaselineWyrdstoneSentence" xml:space="preserve">
+    <value>The warband found {0} wyrdstone shard(s) while exploring.</value>
+  </data>
+  <data name="HistoryWyrdstoneSaleSentence" xml:space="preserve">
+    <value>The warband sells {0} wyrdstone shard(s) for {1} gc.</value>
+  </data>
+  <data name="HistoryAvailableVeteransSentence" xml:space="preserve">
+    <value>Veterans available today to reinforce Henchman groups: {0} XP (doesn't carry over).</value>
+  </data>
+  <data name="HistoryRareItemFoundSentence" xml:space="preserve">
+    <value>{0} finds a rare item: {1}.</value>
+  </data>
+  <data name="HistoryDramatisPersonaRecruitedSentence" xml:space="preserve">
+    <value>{0} tracks down {1}, who joins the warband.</value>
+  </data>
+  <data name="HistoryDramatisPersonaRecruitedGoldSentence" xml:space="preserve">
+    <value>{0} tracks down {1}, who joins the warband for {2} gc.</value>
+  </data>
+  <data name="HistoryDramatisPersonaPairRecruitedGoldSentence" xml:space="preserve">
+    <value>{0} tracks down {1} and {2}, who join the warband for {3} gc.</value>
+  </data>
+  <data name="HistoryDramatisPersonaRecruitedWithItemSentence" xml:space="preserve">
+    <value>{0} tracks down {1}, who joins the warband in exchange for {2}.</value>
+  </data>
+  <data name="HistoryDramatisPersonaRecruitedWyrdstoneSentence" xml:space="preserve">
+    <value>{0} tracks down {1}, who joins the warband in exchange for a wyrdstone shard.</value>
+  </data>
+  <data name="HistoryDramatisPersonaWyrdstoneUpkeepPaidSentence" xml:space="preserve">
+    <value>{0} receives their wyrdstone shard.</value>
+  </data>
+  <data name="HistoryDramatisPersonaUpkeepRefusedSentence" xml:space="preserve">
+    <value>{0} leaves the warband, their upkeep unpaid - a new search will be needed to get them back.</value>
+  </data>
+  <data name="HistoryDramatisPersonaDepartedSentence" xml:space="preserve">
+    <value>{0} leaves the warband (Wanderer) - a new search will be needed before the next battle.</value>
+  </data>
+  <data name="HistoryDramatisPersonaCorruptedSentence" xml:space="preserve">
+    <value>{0} fought for the enemy this battle (bribed via A Fistful of Crowns) - a new search will be needed before the next battle.</value>
+  </data>
+  <data name="HistoryPairCorruptionPaidSentence" xml:space="preserve">
+    <value>The warband bribed {0} for {1} gc (A Fistful of Crowns).</value>
+  </data>
+  <data name="HistoryPairRetentionPaidSentence" xml:space="preserve">
+    <value>The warband paid {1} gc to keep {0} against a bribery attempt (A Fistful of Crowns).</value>
+  </data>
+  <data name="HistoryPairEquipmentSeizedSentence" xml:space="preserve">
+    <value>{0} seized {1} gc worth of the warband's equipment for lack of payment (Where's the Money?).</value>
+  </data>
+  <data name="HistoryPairDuelWonSentence" xml:space="preserve">
+    <value>{0} fought {1} in a duel and survived (Where's the Money?).</value>
+  </data>
+  <data name="HistoryPairDuelLostSentence" xml:space="preserve">
+    <value>{0} fought {1} in a duel and died (Where's the Money?).</value>
+  </data>
+  <data name="HistoryCapturedRansomedSentence" xml:space="preserve">
+    <value>{0} was captured and ransomed back for {1} gc.</value>
+  </data>
+  <data name="HistoryCapturedLostSentence" xml:space="preserve">
+    <value>{0} was captured and never returned - considered dead.</value>
+  </data>
+  <data name="HistorySoldToPitsWonSentence" xml:space="preserve">
+    <value>{0} won their gladiator fight and returns with +50 gc and +2 XP.</value>
+  </data>
+  <data name="HistorySoldToPitsLostSentence" xml:space="preserve">
+    <value>{0} lost their gladiator fight but survives, returning with no armour or weapons.</value>
+  </data>
+  <data name="EndOfGameHatredIndividualNamePh" xml:space="preserve">
+    <value>Name of the one responsible</value>
+  </data>
+  <data name="EndOfGameHatredBandNamePh" xml:space="preserve">
+    <value>Warband name</value>
+  </data>
+  <data name="EndOfGameHatredPickWarbandArchetype" xml:space="preserve">
+    <value>Which type of warband?</value>
+  </data>
+  <data name="EndOfGameHatredTargetRequired" xml:space="preserve">
+    <value>Fill in the target before continuing.</value>
+  </data>
+  <data name="HistoryAdvanceSentence" xml:space="preserve">
+    <value>{0} advanced: {1}</value>
+  </data>
+  <data name="HistoryPromotionSentence" xml:space="preserve">
+    <value>{0}: a group member becomes a Hero ({1})!</value>
+  </data>
+  <data name="HistoryHiredSwordUpkeepPaidSentence" xml:space="preserve">
+    <value>Upkeep paid to {0} ({1} GC).</value>
+  </data>
+  <data name="HistoryHiredSwordUpkeepPrepaidSentence" xml:space="preserve">
+    <value>{0}'s upkeep already covered (Returning a Favour).</value>
+  </data>
+  <data name="HistoryHiredSwordLeftSentence" xml:space="preserve">
+    <value>{0} leaves the warband, his upkeep went unpaid.</value>
+  </data>
+  <data name="HistoryHiredSwordHiredSentence" xml:space="preserve">
+    <value>{0} the {1} joins the warband.</value>
+  </data>
+  <data name="HistoryRecruitedSentence" xml:space="preserve">
+    <value>{0} the {1} joins the warband (recruitment).</value>
+  </data>
+  <data name="HistoryEquipmentPurchasedSentence" xml:space="preserve">
+    <value>{0} bought and added to the stash.</value>
+  </data>
+  <data name="HistoryEquipmentSoldSentence" xml:space="preserve">
+    <value>{0} sold for {1} gc.</value>
+  </data>
+  <data name="HistoryHenchmanTopUpSentence" xml:space="preserve">
+    <value>{0} new recruit(s) added to the {1} group.</value>
+  </data>
+  <data name="HistoryHiredSwordFreeGrantSentence" xml:space="preserve">
+    <value>{0} joins the warband free of charge for the next battle (Returning a Favour).</value>
+  </data>
+  <data name="AdvanceHero2" xml:space="preserve">
+    <value>Skill: pick a skill from a table available to this warrior (or a new random spell if Wizard).</value>
+  </data>
+  <data name="AdvanceHero3" xml:space="preserve">
+    <value>Skill: pick a skill from a table available to this warrior (or a new random spell if Wizard).</value>
+  </data>
+  <data name="AdvanceHero4" xml:space="preserve">
+    <value>Skill: pick a skill from a table available to this warrior (or a new random spell if Wizard).</value>
+  </data>
+  <data name="AdvanceHero5" xml:space="preserve">
+    <value>Skill: pick a skill from a table available to this warrior (or a new random spell if Wizard).</value>
+  </data>
+  <data name="AdvanceHero6" xml:space="preserve">
+    <value>Physical advance: roll 1D6 - on 1-3 Strength +1, on 4-6 Attacks +1.</value>
+  </data>
+  <data name="AdvanceHero7" xml:space="preserve">
+    <value>Combat advance: WS +1 or BS +1, your choice.</value>
+  </data>
+  <data name="AdvanceHero8" xml:space="preserve">
+    <value>Physical advance: roll 1D6 - on 1-3 Initiative +1, on 4-6 Leadership +1.</value>
+  </data>
+  <data name="AdvanceHero9" xml:space="preserve">
+    <value>Physical advance: roll 1D6 - on 1-3 Wounds +1, on 4-6 Toughness +1.</value>
+  </data>
+  <data name="AdvanceHero10" xml:space="preserve">
+    <value>Skill: pick a skill from a table available to this warrior (or a new random spell if Wizard).</value>
+  </data>
+  <data name="AdvanceHero11" xml:space="preserve">
+    <value>Skill: pick a skill from a table available to this warrior (or a new random spell if Wizard).</value>
+  </data>
+  <data name="AdvanceHero12" xml:space="preserve">
+    <value>Skill: pick a skill from a table available to this warrior (or a new random spell if Wizard).</value>
+  </data>
+  <data name="AdvanceHenchman2" xml:space="preserve">
+    <value>Initiative +1 for the whole group.</value>
+  </data>
+  <data name="AdvanceHenchman3" xml:space="preserve">
+    <value>Initiative +1 for the whole group.</value>
+  </data>
+  <data name="AdvanceHenchman4" xml:space="preserve">
+    <value>Initiative +1 for the whole group.</value>
+  </data>
+  <data name="AdvanceHenchman5" xml:space="preserve">
+    <value>Strength +1 for the whole group.</value>
+  </data>
+  <data name="AdvanceHenchman6" xml:space="preserve">
+    <value>WS +1 or BS +1, your choice, for the whole group.</value>
+  </data>
+  <data name="AdvanceHenchman7" xml:space="preserve">
+    <value>WS +1 or BS +1, your choice, for the whole group.</value>
+  </data>
+  <data name="AdvanceHenchman8" xml:space="preserve">
+    <value>Attacks +1 for the whole group.</value>
+  </data>
+  <data name="AdvanceHenchman9" xml:space="preserve">
+    <value>Leadership +1 for the whole group.</value>
+  </data>
+  <data name="AdvanceHenchman10" xml:space="preserve">
+    <value>This guy's gone up in the world: one group member becomes a Hero, keeps their profile and XP, picks two Hero skill tables available to the warband, and immediately gets a Hero progression roll.</value>
+  </data>
+  <data name="AdvanceHenchman11" xml:space="preserve">
+    <value>This guy's gone up in the world: one group member becomes a Hero, keeps their profile and XP, picks two Hero skill tables available to the warband, and immediately gets a Hero progression roll.</value>
+  </data>
+  <data name="AdvanceHenchman12" xml:space="preserve">
+    <value>This guy's gone up in the world: one group member becomes a Hero, keeps their profile and XP, picks two Hero skill tables available to the warband, and immediately gets a Hero progression roll.</value>
+  </data>
+  <data name="InjurySerious11" xml:space="preserve">
+    <value>Dead. The warrior is lost, all their equipment is lost.</value>
+  </data>
+  <data name="InjurySerious12" xml:space="preserve">
+    <value>Dead. The warrior is lost, all their equipment is lost.</value>
+  </data>
+  <data name="InjurySerious13" xml:space="preserve">
+    <value>Dead. The warrior is lost, all their equipment is lost.</value>
+  </data>
+  <data name="InjurySerious14" xml:space="preserve">
+    <value>Dead. The warrior is lost, all their equipment is lost.</value>
+  </data>
+  <data name="InjurySerious15" xml:space="preserve">
+    <value>Dead. The warrior is lost, all their equipment is lost.</value>
+  </data>
+  <data name="InjurySerious16" xml:space="preserve">
+    <value>Multiple injuries: not dead. Roll 1D6 times more on this table (reroll any Dead, Captured or further Multiple injuries) and stack every effect obtained.</value>
+  </data>
+  <data name="InjurySerious21" xml:space="preserve">
+    <value>Multiple injuries: not dead. Roll 1D6 times more on this table (reroll any Dead, Captured or further Multiple injuries) and stack every effect obtained.</value>
+  </data>
+  <data name="InjurySerious22" xml:space="preserve">
+    <value>Leg wound: Movement permanently reduced by 1.</value>
+  </data>
+  <data name="InjurySerious23" xml:space="preserve">
+    <value>Arm wound (1D6): on a 1, arm amputated, can only use one-handed weapons from now on (permanent); on 2-6, minor wound, misses the next battle.</value>
+  </data>
+  <data name="InjurySerious23Light" xml:space="preserve">
+    <value>Minor wound: misses the next battle.</value>
+  </data>
+  <data name="InjurySerious23Severe" xml:space="preserve">
+    <value>Arm amputated: can only use one-handed weapons from now on (permanent).</value>
+  </data>
+  <data name="InjurySerious24" xml:space="preserve">
+    <value>Madness (1D6): on 1-3 becomes permanently Stupid; on 4-6 becomes permanently Frenzied.</value>
+  </data>
+  <data name="InjurySerious24Stupidity" xml:space="preserve">
+    <value>Becomes permanently Stupid.</value>
+  </data>
+  <data name="InjurySerious24Frenzy" xml:space="preserve">
+    <value>Becomes permanently Frenzied.</value>
+  </data>
+  <data name="InjurySerious25" xml:space="preserve">
+    <value>Crushed leg (1D6): on a 1, can no longer run but can still charge (permanent); on 2-6, misses the next battle.</value>
+  </data>
+  <data name="InjurySerious25Light" xml:space="preserve">
+    <value>Minor wound: misses the next battle.</value>
+  </data>
+  <data name="InjurySerious25Severe" xml:space="preserve">
+    <value>Can no longer run but can still charge (permanent).</value>
+  </data>
+  <data name="InjurySerious26" xml:space="preserve">
+    <value>Chest wound: Toughness permanently reduced by 1.</value>
+  </data>
+  <data name="InjurySerious31" xml:space="preserve">
+    <value>Eye put out: Ballistic Skill permanently reduced by 1; losing the second eye forces retirement from the warband.</value>
+  </data>
+  <data name="InjurySerious32" xml:space="preserve">
+    <value>Old wound: before every future battle, roll 1D6 - on a 1, can't fight that battle (permanent, retest every game).</value>
+  </data>
+  <data name="InjurySerious33" xml:space="preserve">
+    <value>Nervous condition: Initiative permanently reduced by 1.</value>
+  </data>
+  <data name="InjurySerious34" xml:space="preserve">
+    <value>Hand injury: Weapon Skill permanently reduced by 1.</value>
+  </data>
+  <data name="InjurySerious35" xml:space="preserve">
+    <value>Deep wound: out of action for 1D3 battles, can do nothing during that time.</value>
+  </data>
+  <data name="InjurySerious36" xml:space="preserve">
+    <value>Robbed: escapes but loses all weapons, armor and equipment.</value>
+  </data>
+  <data name="InjurySerious41" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious42" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious43" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious44" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious45" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious46" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious51" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious52" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious53" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious54" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious55" xml:space="preserve">
+    <value>Full recovery: knocked out or lightly wounded, recovers completely, fights normally next battle.</value>
+  </data>
+  <data name="InjurySerious56" xml:space="preserve">
+    <value>Bitter enmity: recovers fully but now hates (1D6) whoever's responsible or their warband.</value>
+  </data>
+  <data name="InjurySerious61" xml:space="preserve">
+    <value>Captured: ransom, exchange, or sold as a slave (1D6x5 gc). Equipment kept if exchanged or sold back alive.</value>
+  </data>
+  <data name="InjurySerious62" xml:space="preserve">
+    <value>Hardened: becomes permanently immune to Fear.</value>
+  </data>
+  <data name="InjurySerious63" xml:space="preserve">
+    <value>Hardened: becomes permanently immune to Fear.</value>
+  </data>
+  <data name="InjurySerious64" xml:space="preserve">
+    <value>Horrible scars: now permanently causes Fear.</value>
+  </data>
+  <data name="InjurySerious65" xml:space="preserve">
+    <value>Sold to the pits: fights a gladiator (Hired Sword). Win: +50 gc, +2 XP, joins the warband with their equipment. Loss: reroll keeping only 11-35; if they survive, joins the warband with no armor or weapons.</value>
+  </data>
+  <data name="InjurySerious66" xml:space="preserve">
+    <value>Miraculous survival: survives and rejoins the warband, gains 1 Experience point.</value>
+  </data>
+  <data name="SpellFilterAllSchools" xml:space="preserve">
+    <value>All schools</value>
+  </data>
+  <data name="SpellFilterMagicSchoolTitle" xml:space="preserve">
+    <value>Filter by magic school</value>
+  </data>
+  <data name="LibManageMagicSchools" xml:space="preserve">
+    <value>Manage magic schools</value>
+  </data>
+  <data name="LibManageRaces" xml:space="preserve">
+    <value>Manage races</value>
+  </data>
+  <data name="RaceCreateTitle" xml:space="preserve">
+    <value>New race</value>
+  </data>
+  <data name="RaceEditTitle" xml:space="preserve">
+    <value>Edit race</value>
+  </data>
+  <data name="RaceNamePh" xml:space="preserve">
+    <value>Race</value>
+  </data>
+  <data name="LibManageRacialProfiles" xml:space="preserve">
+    <value>Manage racial profiles</value>
+  </data>
+  <data name="RacialProfileCreateTitle" xml:space="preserve">
+    <value>New racial profile</value>
+  </data>
+  <data name="RacialProfileEditTitle" xml:space="preserve">
+    <value>Edit racial profile</value>
+  </data>
+  <data name="RacialProfileNamePh" xml:space="preserve">
+    <value>Racial profile</value>
+  </data>
+  <data name="RacialProfileMaxPh" xml:space="preserve">
+    <value>Characteristic maximums</value>
+  </data>
+  <data name="WarriorArchetypeRacialProfilePh" xml:space="preserve">
+    <value>Creature type (Advance)</value>
+  </data>
+  <data name="WarbandGradePh" xml:space="preserve">
+    <value>Grade</value>
+  </data>
+  <data name="WarbandGradeCore" xml:space="preserve">
+    <value>Core Rulebook</value>
+  </data>
+  <data name="WarbandGradeGrade1a" xml:space="preserve">
+    <value>Grade 1a</value>
+  </data>
+  <data name="WarbandGradeGrade1b" xml:space="preserve">
+    <value>Grade 1b</value>
+  </data>
+  <data name="WarbandGradeGrade1c" xml:space="preserve">
+    <value>Grade 1c</value>
+  </data>
+  <data name="WarbandGradeGrade2a" xml:space="preserve">
+    <value>Grade 2a</value>
+  </data>
+  <data name="WarbandGradeFilterAll" xml:space="preserve">
+    <value>All warbands</value>
+  </data>
+  <data name="WarbandGradeFilterTitle" xml:space="preserve">
+    <value>Filter by grade</value>
+  </data>
+  <data name="LibFilterCommon" xml:space="preserve">
+    <value>Common</value>
+  </data>
+  <data name="LibFilterSpecialRuleWarbands" xml:space="preserve">
+    <value>Warbands</value>
+  </data>
+  <data name="LibFilterSpecialRuleWarriors" xml:space="preserve">
+    <value>Warriors</value>
+  </data>
+  <data name="LibFilterSpecialRuleItems" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="LibFilterUncategorized" xml:space="preserve">
+    <value>Uncategorized</value>
+  </data>
+  <data name="LibRestrictedToWarriorsPh" xml:space="preserve">
+    <value>Restricted to these warriors</value>
+  </data>
+  <data name="LibRestrictedToWarriorsHint" xml:space="preserve">
+    <value>Empty = every warrior of the selected warband(s)</value>
+  </data>
+  <data name="WarriorArchetypeSelectTitle" xml:space="preserve">
+    <value>Select warriors</value>
+  </data>
+  <data name="EquipmentListCreateTitle" xml:space="preserve">
+    <value>New equipment list</value>
+  </data>
+  <data name="EquipmentListEditTitle" xml:space="preserve">
+    <value>Edit equipment list</value>
+  </data>
+  <data name="EquipmentListNamePh" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="EquipmentListItemsPh" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="WarriorArchetypeEquipmentListPh" xml:space="preserve">
+    <value>Equipment list</value>
+  </data>
+  <data name="WarriorArchetypeEquipmentListNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="InjuryCategoryPh" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="InjuryCategoryHero" xml:space="preserve">
+    <value>Heroes</value>
+  </data>
+  <data name="InjuryCategoryHenchman" xml:space="preserve">
+    <value>Henchmen</value>
+  </data>
+  <data name="InjuryRollRangePh" xml:space="preserve">
+    <value>Dice roll (e.g. 22, 41-55)</value>
+  </data>
+  <data name="LibSelectSectionTitle" xml:space="preserve">
+    <value>Select a section</value>
+  </data>
+  <data name="PaletteAshAndWarpstone" xml:space="preserve">
+    <value>Ash &amp;  Wyrdstone</value>
+  </data>
+  <data name="PaletteShadowAndGold" xml:space="preserve">
+    <value>Shadow &amp; Gold</value>
+  </data>
+  <data name="WarbandArchetype" xml:space="preserve">
+    <value>Warband type</value>
+  </data>
+  <data name="WarbandCreateTitle" xml:space="preserve">
+    <value>New warband</value>
+  </data>
+  <data name="WarbandEditTitle" xml:space="preserve">
+    <value>Edit warband</value>
+  </data>
+  <data name="WarbandArchetypeAddWarriorLabel" xml:space="preserve">
+    <value>Add warrior</value>
+  </data>
+  <data name="SpecialRuleTabMaterials" xml:space="preserve">
+    <value>Materials</value>
+  </data>
+  <data name="SpecialRuleIsMaterialRule" xml:space="preserve">
+    <value>Material rule (cost multiplier)</value>
+  </data>
+  <data name="WarriorArchetypeIsChief" xml:space="preserve">
+    <value>Leader</value>
+  </data>
+  <data name="WarriorArchetypeNeverGainsExperience" xml:space="preserve">
+    <value>Never Gains Experience</value>
+  </data>
+  <data name="EndOfGameScenarioRewardsHeading" xml:space="preserve">
+    <value>Scenario rewards</value>
+  </data>
+  <data name="EndOfGameScenarioRewardsHint" xml:space="preserve">
+    <value>Depends on the scenario played - leave empty if it grants nothing.</value>
+  </data>
+  <data name="EndOfGameScenarioGoldLabel" xml:space="preserve">
+    <value>Gold (gc)</value>
+  </data>
+  <data name="EndOfGameScenarioWyrdstoneLabel" xml:space="preserve">
+    <value>Wyrdstone shards</value>
+  </data>
+  <data name="EndOfGameScenarioItemsHeading" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="EndOfGameScenarioItemsHint" xml:space="preserve">
+    <value>Added to the stash - give them to a Hero at the Reallocate step.</value>
+  </data>
+  <data name="EndOfGameScenarioGoldRecapFormat" xml:space="preserve">
+    <value>+{0} gc</value>
+  </data>
+  <data name="EndOfGameScenarioWyrdstoneRecapFormat" xml:space="preserve">
+    <value>+{0} wyrdstone shard(s)</value>
+  </data>
+  <data name="HistoryScenarioGoldSentence" xml:space="preserve">
+    <value>The scenario earned {0} gc.</value>
+  </data>
+  <data name="HistoryScenarioWyrdstoneSentence" xml:space="preserve">
+    <value>The scenario earned {0} wyrdstone shard(s).</value>
+  </data>
+  <data name="HistoryScenarioItemSentence" xml:space="preserve">
+    <value>The scenario earned {0} (added to the stash).</value>
+  </data>
+  <data name="EndOfGameExperienceHint" xml:space="preserve">
+    <value>Pre-filled from the rulebook: survival, winning leader and underdog. Add enemies taken out of action and the scenario bonus.</value>
+  </data>
+  <data name="OnboardingWarbandTitle" xml:space="preserve">
+    <value>Build your warband</value>
+  </data>
+  <data name="OnboardingWarbandBody" xml:space="preserve">
+    <value>Pick a warband type from the official lists, recruit your heroes and henchmen within your treasury, then equip them. The wizard walks you through each step and checks the recruitment rules.</value>
+  </data>
+  <data name="OnboardingPlayTitle" xml:space="preserve">
+    <value>Play your games</value>
+  </data>
+  <data name="OnboardingPlayBody" xml:space="preserve">
+    <value>Start the game from your warband's sheet. Afterwards, the End of Game wizard takes you through injuries, experience and advances, exploration, selling wyrdstone and new recruits. Everything is logged in the warband's history.</value>
+  </data>
+  <data name="OnboardingCodexTitle" xml:space="preserve">
+    <value>The Codex</value>
+  </data>
+  <data name="OnboardingCodexBody" xml:space="preserve">
+    <value>Every official warband, the Trading Post, skills, spells, injuries and special rules, available at any time. Fix an official entry (it becomes Modified) or add your own content.</value>
+  </data>
+  <data name="OnboardingReadyTitle" xml:space="preserve">
+    <value>Your turn</value>
+  </data>
+  <data name="OnboardingLoadSample" xml:space="preserve">
+    <value>Load the sample warband</value>
+  </data>
+  <data name="OnboardingLoadSampleDesc" xml:space="preserve">
+    <value>Reiklander Mercenaries already recruited and equipped, to explore the warband sheet right away.</value>
+  </data>
+  <data name="OnboardingStartEmpty" xml:space="preserve">
+    <value>Start from scratch</value>
+  </data>
+  <data name="OnboardingPrevious" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="OnboardingNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="SampleWarbandName" xml:space="preserve">
+    <value>The Bleeding Roses</value>
+  </data>
+  <data name="SampleWarbandWarriors" xml:space="preserve">
+    <value>Reik Blades</value>
+  </data>
+  <data name="SampleWarbandMarksmen" xml:space="preserve">
+    <value>Dawn Bows</value>
+  </data>
+  <data name="SampleWarbandMissingContent" xml:space="preserve">
+    <value>The sample warband uses the official Reiklander Mercenaries from the Codex, which can't be found. Sync the official content from Settings, then try again.</value>
+  </data>
+  <data name="SampleImportDone" xml:space="preserve">
+    <value>The sample warband was added to your warbands.</value>
+  </data>
+  <data name="SettingsHelpTitle" xml:space="preserve">
+    <value>Discover Mordheim Ledger</value>
+  </data>
+  <data name="SettingsSampleDesc" xml:space="preserve">
+    <value>A ready-to-play warband</value>
+  </data>
+  <data name="SettingsSampleButton" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="SettingsSampleAlreadyImported" xml:space="preserve">
+    <value>The sample warband is already loaded. Add a second copy?</value>
+  </data>
+  <data name="SettingsTourDesc" xml:space="preserve">
+    <value>Guided tours</value>
+  </data>
+  <data name="SettingsTourButton" xml:space="preserve">
+    <value>Replay</value>
+  </data>
+  <data name="SettingsWelcomeDesc" xml:space="preserve">
+    <value>Welcome screen</value>
+  </data>
+  <data name="SettingsWelcomeButton" xml:space="preserve">
+    <value>Replay</value>
+  </data>
+  <data name="TourNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="TourDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="TourSkip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="TourWarbandsIntroTitle" xml:space="preserve">
+    <value>Your warbands</value>
+  </data>
+  <data name="TourWarbandsIntroBody" xml:space="preserve">
+    <value>Every warband you track shows up here, with its type and warband rating. Let's see how to manage it.</value>
+  </data>
+  <data name="TourWarbandRowTitle" xml:space="preserve">
+    <value>A warband</value>
+  </data>
+  <data name="TourWarbandRowBody" xml:space="preserve">
+    <value>Tap the row to select the warband: the buttons at the bottom then act on it.</value>
+  </data>
+  <data name="TourWarbandPlayTitle" xml:space="preserve">
+    <value>Open the sheet</value>
+  </data>
+  <data name="TourWarbandPlayBody" xml:space="preserve">
+    <value>Play opens the warband's sheet: its roster, its treasury, and starting a game.</value>
+  </data>
+  <data name="TourWarbandCreateTitle" xml:space="preserve">
+    <value>New warband</value>
+  </data>
+  <data name="TourWarbandCreateBody" xml:space="preserve">
+    <value>Builds a warband step by step: warband type, recruits, equipment and names.</value>
+  </data>
+  <data name="TourWarbandEditTitle" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="TourWarbandEditBody" xml:space="preserve">
+    <value>Reopens the selected warband in the same wizard, to rename, recruit or re-equip.</value>
+  </data>
+  <data name="TourWarbandDeleteTitle" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="TourWarbandDeleteBody" xml:space="preserve">
+    <value>Deletes the selected warband and all its warriors, after confirmation.</value>
+  </data>
+  <data name="TourDetailIntroTitle" xml:space="preserve">
+    <value>The warband sheet</value>
+  </data>
+  <data name="TourDetailIntroBody" xml:space="preserve">
+    <value>The app's take on the paper roster sheet: your warriors, their profiles, equipment and experience, updated game after game.</value>
+  </data>
+  <data name="TourDetailSummaryTitle" xml:space="preserve">
+    <value>Treasury and rating</value>
+  </data>
+  <data name="TourDetailSummaryBody" xml:space="preserve">
+    <value>Gold crowns in the coffers, wyrdstone shards in store and warband rating, always up to date.</value>
+  </data>
+  <data name="TourDetailGameTitle" xml:space="preserve">
+    <value>Start the game</value>
+  </data>
+  <data name="TourDetailGameBody" xml:space="preserve">
+    <value>Starts a game. The button then becomes End of Game: the wizard that applies injuries, experience, exploration and recruitment.</value>
+  </data>
+  <data name="TourDetailInventoryTitle" xml:space="preserve">
+    <value>Inventory</value>
+  </data>
+  <data name="TourDetailInventoryBody" xml:space="preserve">
+    <value>The warband's stash: items found or bought that nobody carries yet, to hand out or sell.</value>
+  </data>
+  <data name="TourDetailTabsTitle" xml:space="preserve">
+    <value>Roster and history</value>
+  </data>
+  <data name="TourDetailTabsBody" xml:space="preserve">
+    <value>Switch between the warband's warriors and its history: each game leaves an entry there, and you can add your own notes.</value>
+  </data>
+  <data name="TourDetailGroupTitle" xml:space="preserve">
+    <value>Heroes and henchmen</value>
+  </data>
+  <data name="TourDetailGroupBody" xml:space="preserve">
+    <value>Warriors are grouped like on the paper sheet. Tap a header to fold or unfold it.</value>
+  </data>
+  <data name="TourDetailCardTitle" xml:space="preserve">
+    <value>A warrior</value>
+  </data>
+  <data name="TourDetailCardBody" xml:space="preserve">
+    <value>Its card holds everything its roster entry says: name, role, profile, special rules, equipment and experience.</value>
+  </data>
+  <data name="TourDetailCardPhotoTitle" xml:space="preserve">
+    <value>Miniature photo</value>
+  </data>
+  <data name="TourDetailCardPhotoBody" xml:space="preserve">
+    <value>Tap the thumbnail to see the miniature's photo full size. Without a photo, it opens the warrior's editor so you can add one: camera or gallery on Android, file on Windows.</value>
+  </data>
+  <data name="TourDetailCardEditTitle" xml:space="preserve">
+    <value>Edit the warrior</value>
+  </data>
+  <data name="TourDetailCardEditBody" xml:space="preserve">
+    <value>The miniature's name and photo. “Correct the sheet” fixes a mistake; purchases, sales and advances happen in the End of Game.</value>
+  </data>
+  <data name="TourDetailCardStatsTitle" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="TourDetailCardStatsBody" xml:space="preserve">
+    <value>Its current characteristics, advances and injuries included.</value>
+  </data>
+  <data name="TourDetailCardChipsTitle" xml:space="preserve">
+    <value>Chips</value>
+  </data>
+  <data name="TourDetailCardChipsBody" xml:space="preserve">
+    <value>Equipment, skills, special rules, injuries... Tap a chip to read the full rule.</value>
+  </data>
+  <data name="TourDetailCardXpTitle" xml:space="preserve">
+    <value>Experience</value>
+  </data>
+  <data name="TourDetailCardXpBody" xml:space="preserve">
+    <value>The paper sheet's experience track: thick-bordered boxes mark the advance thresholds.</value>
+  </data>
+  <data name="TourCodexIntroTitle" xml:space="preserve">
+    <value>The Codex</value>
+  </data>
+  <data name="TourCodexIntroBody" xml:space="preserve">
+    <value>All the rules content in the app. An official entry you change becomes Modified, and you can create your own content.</value>
+  </data>
+  <data name="TourCodexSectionTitle" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="TourCodexSectionBody" xml:space="preserve">
+    <value>Switch section: warbands, Trading Post, skills, injuries, spells, special rules, mutations, Hired Swords and Dramatis Personae.</value>
+  </data>
+  <data name="TourCodexFilterTitle" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="TourCodexFilterBody" xml:space="preserve">
+    <value>Filters warbands by grade. The icons next to it manage races and racial profiles.</value>
+  </data>
+  <data name="TourCodexTileTitle" xml:space="preserve">
+    <value>An entry</value>
+  </data>
+  <data name="TourCodexTileBody" xml:space="preserve">
+    <value>Tap a tile to select it, before editing or deleting it.</value>
+  </data>
+  <data name="TourCodexTileInfoTitle" xml:space="preserve">
+    <value>Full details</value>
+  </data>
+  <data name="TourCodexTileInfoBody" xml:space="preserve">
+    <value>The info button opens the full read-only sheet: warriors, rules, equipment...</value>
+  </data>
+  <data name="TourCodexActionsTitle" xml:space="preserve">
+    <value>Add, edit, delete</value>
+  </data>
+  <data name="TourCodexActionsBody" xml:space="preserve">
+    <value>Create your own entry, or edit and delete the selected one.</value>
+  </data>
+  <data name="TourWizardIntroTitle" xml:space="preserve">
+    <value>Building a warband</value>
+  </data>
+  <data name="TourWizardIntroBody" xml:space="preserve">
+    <value>The wizard goes step by step: general, warriors, equipment, names, Hired Swords, then a summary before saving.</value>
+  </data>
+  <data name="TourWizardStepTitle" xml:space="preserve">
+    <value>Current step</value>
+  </data>
+  <data name="TourWizardStepBody" xml:space="preserve">
+    <value>Shows where you are in the wizard.</value>
+  </data>
+  <data name="TourWizardNameTitle" xml:space="preserve">
+    <value>Warband name</value>
+  </data>
+  <data name="TourWizardNameBody" xml:space="preserve">
+    <value>Your warband's name, required.</value>
+  </data>
+  <data name="TourWizardArchetypeTitle" xml:space="preserve">
+    <value>Warband type</value>
+  </data>
+  <data name="TourWizardArchetypeBody" xml:space="preserve">
+    <value>Pick the official warband (or your own): it sets the starting treasury, which warriors can be recruited and their equipment lists. Tap it to read its sheet.</value>
+  </data>
+  <data name="TourWizardFreeModeTitle" xml:space="preserve">
+    <value>Free mode</value>
+  </data>
+  <data name="TourWizardFreeModeBody" xml:space="preserve">
+    <value>To bring in a warband already played on paper: no costs are applied and you type the treasury yourself.</value>
+  </data>
+  <data name="TourWizardNavTitle" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="TourWizardNavBody" xml:space="preserve">
+    <value>Next checks the step before moving on; Back returns without losing anything.</value>
+  </data>
+  <data name="TourWizardBudgetTitle" xml:space="preserve">
+    <value>Roster and treasury</value>
+  </data>
+  <data name="TourWizardBudgetBody" xml:space="preserve">
+    <value>How many warriors you've recruited against the warband's maximum, and the gold crowns you have left.</value>
+  </data>
+  <data name="TourWizardRecruitsTitle" xml:space="preserve">
+    <value>Recruits</value>
+  </data>
+  <data name="TourWizardRecruitsBody" xml:space="preserve">
+    <value>The + and − buttons add or remove a warrior of each type, up to its maximum; tap a name to read its profile.</value>
+  </data>
+  <data name="TourWizardEquipmentTitle" xml:space="preserve">
+    <value>Equipment</value>
+  </data>
+  <data name="TourWizardEquipmentBody" xml:space="preserve">
+    <value>Equip each hero, and each group of henchmen with a single purchase for the whole group. The first dagger is free; split a group to equip part of it differently.</value>
+  </data>
+  <data name="EffectsHeading" xml:space="preserve">
+    <value>Effects</value>
+  </data>
+  <data name="EffectsEditHint" xml:space="preserve">
+    <value>Tap an effect to edit it. The rest of the description stays free text.</value>
+  </data>
+  <data name="EffectsEditEmpty" xml:space="preserve">
+    <value>No effect: the skill stays free text, applied by the player.</value>
+  </data>
+  <data name="EffectsLegend" xml:space="preserve">
+    <value>“Applied”: the app calculates or offers. “Info” and “Reminder”: the app shows, the player decides.</value>
+  </data>
+  <data name="EffectsAdd" xml:space="preserve">
+    <value>Add an effect</value>
+  </data>
+  <data name="EffectHandlingApplied" xml:space="preserve">
+    <value>Applied</value>
+  </data>
+  <data name="EffectHandlingInfo" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="EffectHandlingReminder" xml:space="preserve">
+    <value>Reminder</value>
+  </data>
+  <data name="EffectDialogTitle" xml:space="preserve">
+    <value>Effect: {0}</value>
+  </data>
+  <data name="EffectDialogSubtitle" xml:space="preserve">
+    <value>What the app will offer, and when</value>
+  </data>
+  <data name="EffectMomentPh" xml:space="preserve">
+    <value>Moment</value>
+  </data>
+  <data name="EffectKindPh" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="EffectValuePh" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="EffectValueHint" xml:space="preserve">
+    <value>E.g. +2, 1, 2D6</value>
+  </data>
+  <data name="EffectMinimumPricePh" xml:space="preserve">
+    <value>Minimum price (gc)</value>
+  </data>
+  <data name="EffectConditionPh" xml:space="preserve">
+    <value>Condition</value>
+  </data>
+  <data name="EffectFrequencyPh" xml:space="preserve">
+    <value>Frequency</value>
+  </data>
+  <data name="EffectNotePh" xml:space="preserve">
+    <value>Reminder text (optional)</value>
+  </data>
+  <data name="EffectNotePlaceholder" xml:space="preserve">
+    <value>Shown next to the effect in the wizard</value>
+  </data>
+  <data name="EffectTargetsPh" xml:space="preserve">
+    <value>Opens</value>
+  </data>
+  <data name="EffectTargetsEmpty" xml:space="preserve">
+    <value>Nothing opened yet: tap + to choose.</value>
+  </data>
+  <data name="EffectTargetsNoChoice" xml:space="preserve">
+    <value>No choice offered for this moment: existing targets are kept as they are.</value>
+  </data>
+  <data name="EffectConditionTargetsCarriesPh" xml:space="preserve">
+    <value>Carried items</value>
+  </data>
+  <data name="EffectConditionTargetsExceptPh" xml:space="preserve">
+    <value>Excluded warbands</value>
+  </data>
+  <data name="EffectAddTargetTitle" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="EffectMomentRareItemSearch" xml:space="preserve">
+    <value>Rare item search</value>
+  </data>
+  <data name="EffectMomentPurchase" xml:space="preserve">
+    <value>Purchase</value>
+  </data>
+  <data name="EffectMomentExplorationRoll" xml:space="preserve">
+    <value>Exploration</value>
+  </data>
+  <data name="EffectMomentSeriousInjuryRoll" xml:space="preserve">
+    <value>Serious injury</value>
+  </data>
+  <data name="EffectMomentSkillChoice" xml:space="preserve">
+    <value>Skill choice</value>
+  </data>
+  <data name="EffectMomentEquipmentChoice" xml:space="preserve">
+    <value>Equipment choice</value>
+  </data>
+  <data name="EffectMomentSpellChoice" xml:space="preserve">
+    <value>Spell choice</value>
+  </data>
+  <data name="EffectMomentCharacteristicIncrease" xml:space="preserve">
+    <value>Characteristic increase</value>
+  </data>
+  <data name="EffectMomentInGame" xml:space="preserve">
+    <value>In game</value>
+  </data>
+  <data name="EffectKindModifier" xml:space="preserve">
+    <value>Roll bonus</value>
+  </data>
+  <data name="EffectKindReroll" xml:space="preserve">
+    <value>Re-roll (second result stands)</value>
+  </data>
+  <data name="EffectKindAdjustDie" xml:space="preserve">
+    <value>Adjust a die (±n)</value>
+  </data>
+  <data name="EffectKindExtraDie" xml:space="preserve">
+    <value>Extra die</value>
+  </data>
+  <data name="EffectKindDiscount" xml:space="preserve">
+    <value>Price discount</value>
+  </data>
+  <data name="EffectKindAllow" xml:space="preserve">
+    <value>Opens a picker</value>
+  </data>
+  <data name="EffectKindPrerequisite" xml:space="preserve">
+    <value>Prerequisite</value>
+  </data>
+  <data name="EffectKindReminder" xml:space="preserve">
+    <value>Reminder only</value>
+  </data>
+  <data name="EffectSummaryModifier" xml:space="preserve">
+    <value>{0} bonus</value>
+  </data>
+  <data name="EffectSummaryReroll" xml:space="preserve">
+    <value>Re-roll</value>
+  </data>
+  <data name="EffectSummaryRerollMany" xml:space="preserve">
+    <value>Re-roll {0} dice</value>
+  </data>
+  <data name="EffectSummaryAdjustDie" xml:space="preserve">
+    <value>Adjust a die ±{0}</value>
+  </data>
+  <data name="EffectSummaryExtraDie" xml:space="preserve">
+    <value>+{0} die</value>
+  </data>
+  <data name="EffectSummaryDiscount" xml:space="preserve">
+    <value>−{0} gc discount</value>
+  </data>
+  <data name="EffectSummaryAllow" xml:space="preserve">
+    <value>Opens {0}</value>
+  </data>
+  <data name="EffectSummaryPrerequisite" xml:space="preserve">
+    <value>Prerequisite</value>
+  </data>
+  <data name="EffectSummaryReminder" xml:space="preserve">
+    <value>Reminder</value>
+  </data>
+  <data name="EffectConditionNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="EffectConditionNotOutOfAction" xml:space="preserve">
+    <value>Not out of action</value>
+  </data>
+  <data name="EffectConditionNotDead" xml:space="preserve">
+    <value>Not killed</value>
+  </data>
+  <data name="EffectConditionLeader" xml:space="preserve">
+    <value>Warband leader</value>
+  </data>
+  <data name="EffectConditionSpellcaster" xml:space="preserve">
+    <value>Spellcaster</value>
+  </data>
+  <data name="EffectConditionCarriesItem" xml:space="preserve">
+    <value>Carries an item</value>
+  </data>
+  <data name="EffectConditionNotInWarbandOrArchetype" xml:space="preserve">
+    <value>Not in some warbands</value>
+  </data>
+  <data name="EffectConditionCarriesItemFormat" xml:space="preserve">
+    <value>carries {0}</value>
+  </data>
+  <data name="EffectConditionExceptFormat" xml:space="preserve">
+    <value>except {0}</value>
+  </data>
+  <data name="EffectFrequencyPermanent" xml:space="preserve">
+    <value>Permanent</value>
+  </data>
+  <data name="EffectFrequencyOncePerPostBattle" xml:space="preserve">
+    <value>Once per post-battle</value>
+  </data>
+  <data name="EffectFrequencyOnceDetail" xml:space="preserve">
+    <value>once per post-battle sequence</value>
+  </data>
+  <data name="EffectMinimumPriceDetail" xml:space="preserve">
+    <value>min. price {0} gc</value>
+  </data>
+  <data name="EquipmentOpenedByGroup" xml:space="preserve">
+    <value>Opened by {0}</value>
+  </data>
+  <data name="SkillPrereqThisWarrior" xml:space="preserve">
+    <value>This warrior</value>
+  </data>
+  <data name="SkillPrereqLeader" xml:space="preserve">
+    <value>{0} is for the warband leader only. {1} is not the leader.</value>
+  </data>
+  <data name="SkillPrereqSpellcaster" xml:space="preserve">
+    <value>{0} is for spellcasters only. {1} is not one.</value>
+  </data>
+  <data name="SkillPrereqExcluded" xml:space="preserve">
+    <value>{0} is not available to: {2}. {1} is one of them.</value>
+  </data>
+  <data name="SkillPrereqCarries" xml:space="preserve">
+    <value>{0} requires carrying: {2}.</value>
+  </data>
+  <data name="SkillPrereqOther" xml:space="preserve">
+    <value>{0}: {1} does not meet the prerequisite ({2}).</value>
+  </data>
+  <data name="EffectSourceSkillOf" xml:space="preserve">
+    <value>{0}'s skill</value>
+  </data>
+  <data name="EffectSourceItemOf" xml:space="preserve">
+    <value>carried by {0}</value>
+  </data>
+  <data name="EffectSourceTitle" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="EffectUnmetNone" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="EffectUnmetNotOutOfAction" xml:space="preserve">
+    <value>{0} was taken out of action: the condition is not met.</value>
+  </data>
+  <data name="EffectUnmetNotDead" xml:space="preserve">
+    <value>{0} was killed: the condition is not met.</value>
+  </data>
+  <data name="EffectUnmetLeader" xml:space="preserve">
+    <value>{0} is not the warband's leader.</value>
+  </data>
+  <data name="EffectUnmetSpellcaster" xml:space="preserve">
+    <value>{0} cannot cast spells.</value>
+  </data>
+  <data name="EffectUnmetCarriesItem" xml:space="preserve">
+    <value>{0} does not carry the required item.</value>
+  </data>
+  <data name="EffectUnmetNotInWarbandOrArchetype" xml:space="preserve">
+    <value>Excluded for {0}'s warband or type.</value>
+  </data>
+  <data name="EffectDetectedBonuses" xml:space="preserve">
+    <value>Detected bonuses</value>
+  </data>
+  <data name="EffectFreeModifier" xml:space="preserve">
+    <value>Free modifier</value>
+  </data>
+  <data name="EffectFreeModifierHint" xml:space="preserve">
+    <value>situation, house rule…</value>
+  </data>
+  <data name="EffectExtraDieOne" xml:space="preserve">
+    <value>+1 die</value>
+  </data>
+  <data name="EffectExtraDieMany" xml:space="preserve">
+    <value>+{0} dice</value>
+  </data>
+  <data name="EffectRerollAction" xml:space="preserve">
+    <value>Re-roll</value>
+  </data>
+  <data name="EffectRerollRollDescription" xml:space="preserve">
+    <value>re-roll this roll once, the second result stands</value>
+  </data>
+  <data name="EffectRerollDieDescription" xml:space="preserve">
+    <value>re-roll one die, the second result stands</value>
+  </data>
+  <data name="EffectAdjustAction" xml:space="preserve">
+    <value>Adjust</value>
+  </data>
+  <data name="EffectAdjustDieDescription" xml:space="preserve">
+    <value>modify one die by ±{0}</value>
+  </data>
+  <data name="EffectUndoReroll" xml:space="preserve">
+    <value>Undo re-roll</value>
+  </data>
+  <data name="EffectUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="EffectRerollDoneFormat" xml:space="preserve">
+    <value>Re-rolled: {0} → {1}</value>
+  </data>
+  <data name="EffectDieOption" xml:space="preserve">
+    <value>Die {0}: {1}</value>
+  </data>
+  <data name="EffectDieChangeFormat" xml:space="preserve">
+    <value>Die {0}: {1} → {2}</value>
+  </data>
+  <data name="EffectPickDieTitle" xml:space="preserve">
+    <value>Which die?</value>
+  </data>
+  <data name="EffectRollFirst" xml:space="preserve">
+    <value>Roll first.</value>
+  </data>
+  <data name="EffectRollDiceFirst" xml:space="preserve">
+    <value>Roll all the dice first.</value>
+  </data>
+  <data name="EffectReminderTitle" xml:space="preserve">
+    <value>Reminder · {0} · {1}</value>
+  </data>
+  <data name="HaggleUseHere" xml:space="preserve">
+    <value>Use here</value>
+  </data>
+  <data name="HaggleRelease" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="HaggleFreeSubtitle" xml:space="preserve">
+    <value>−{0} gc off one purchase, min. {1} gc</value>
+  </data>
+  <data name="HaggleUsedElsewhereSubtitle" xml:space="preserve">
+    <value>in use elsewhere</value>
+  </data>
+  <data name="HaggleUsedElsewhereWarning" xml:space="preserve">
+    <value>Already used at the {0} step, on {1}. Using it here removes it from {1}, back to {2} gc.</value>
+  </data>
+  <data name="HaggleRollPending" xml:space="preserve">
+    <value>{0}: {1} gc, roll the discount</value>
+  </data>
+  <data name="HaggleAppliedFormat" xml:space="preserve">
+    <value>{0}: {1} → {2} gc</value>
+  </data>
+  <data name="HagglePickPurchaseTitle" xml:space="preserve">
+    <value>Which purchase?</value>
+  </data>
+  <data name="HagglePurchaseOption" xml:space="preserve">
+    <value>{0} · {1} gc</value>
+  </data>
+  <data name="HaggleStepRareItems" xml:space="preserve">
+    <value>Rare items</value>
+  </data>
+  <data name="HaggleStepTrading" xml:space="preserve">
+    <value>Buy/Sell</value>
+  </data>
+  <data name="HaggleStepRecruitment" xml:space="preserve">
+    <value>Recruitment</value>
+  </data>
+  <data name="HistoryHaggleSentence" xml:space="preserve">
+    <value>Haggle: {0} gc saved on {1}.</value>
+  </data>
+  <data name="EquipmentCarriersEveryone" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="EquipmentCarriersNobody" xml:space="preserve">
+    <value>Nobody</value>
+  </data>
+  <data name="EquipmentCarriersExcept" xml:space="preserve">
+    <value>Except {0}</value>
+  </data>
+  <data name="EquipmentOutOfListWarning" xml:space="preserve">
+    <value>{0}: outside {1}'s equipment list.</value>
+  </data>
+  <data name="WarbandArchetypeSelectSingleTitle" xml:space="preserve">
+    <value>Select a warband</value>
+  </data>
+  <data name="DialogDiscardAction" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="DialogKeepEditingAction" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="EndOfGameRecapExplorationLootHeading" xml:space="preserve">
+    <value>Exploration loot</value>
+  </data>
+  <data name="EndOfGameRecapLootWyrdstoneFormat" xml:space="preserve">
+    <value>Wyrdstone: {0} shard(s)</value>
+  </data>
+  <data name="EndOfGameRecapLootGoldFormat" xml:space="preserve">
+    <value>Gold: {0} gc</value>
+  </data>
+  <data name="EndOfGameRecapPromotionFormat" xml:space="preserve">
+    <value>{0} promoted to Hero</value>
+  </data>
+  <data name="EndOfGameRecapPromotionWithResultFormat" xml:space="preserve">
+    <value>{0} promoted to Hero ({1})</value>
+  </data>
+  <data name="EndOfGameRecapHiredSwordFreeFormat" xml:space="preserve">
+    <value>{0}: free for the next battle</value>
+  </data>
+  <data name="InventoryNotEnoughTitle" xml:space="preserve">
+    <value>Not enough copies</value>
+  </data>
+  <data name="InventoryNotEnoughMessage" xml:space="preserve">
+    <value>{2} needs {0} × {1} (one per model): {3} in the stash.</value>
+  </data>
+  <data name="WhatsNewTitle" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="WhatsNewVersion" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="WhatsNewAllVersions" xml:space="preserve">
+    <value>All versions</value>
+  </data>
+  <data name="SettingsWhatsNewDesc" xml:space="preserve">
+    <value>What's new in {0}</value>
+  </data>
+  <data name="SettingsWhatsNewButton" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="FeedbackTitle" xml:space="preserve">
+    <value>Contact us</value>
+  </data>
+  <data name="FeedbackSend" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="FeedbackKindHeading" xml:space="preserve">
+    <value>What is it about?</value>
+  </data>
+  <data name="FeedbackKindBug" xml:space="preserve">
+    <value>A problem</value>
+  </data>
+  <data name="FeedbackKindBugDesc" xml:space="preserve">
+    <value>Crash, stuck screen, wrong display</value>
+  </data>
+  <data name="FeedbackKindContent" xml:space="preserve">
+    <value>Wrong rule or data</value>
+  </data>
+  <data name="FeedbackKindContentDesc" xml:space="preserve">
+    <value>Profile, price, rule applied wrongly</value>
+  </data>
+  <data name="FeedbackKindTranslation" xml:space="preserve">
+    <value>Translation to review</value>
+  </data>
+  <data name="FeedbackKindTranslationDesc" xml:space="preserve">
+    <value>Badly translated term or text</value>
+  </data>
+  <data name="FeedbackKindIdea" xml:space="preserve">
+    <value>An idea</value>
+  </data>
+  <data name="FeedbackKindIdeaDesc" xml:space="preserve">
+    <value>Improvement, new feature</value>
+  </data>
+  <data name="FeedbackKindOther" xml:space="preserve">
+    <value>Something else</value>
+  </data>
+  <data name="FeedbackKindOtherDesc" xml:space="preserve">
+    <value>Question, thanks…</value>
+  </data>
+  <data name="FeedbackTranslationNote" xml:space="preserve">
+    <value>Most of the French text is a machine translation of mordheimer.net: corrections are very welcome, especially with the official term from the French rulebook.</value>
+  </data>
+  <data name="FeedbackSummary" xml:space="preserve">
+    <value>In one sentence</value>
+  </data>
+  <data name="FeedbackWhere" xml:space="preserve">
+    <value>Where? (warband, warrior, item, rule)</value>
+  </data>
+  <data name="FeedbackWherePh" xml:space="preserve">
+    <value>E.g. Witch Hunters › Flagellant</value>
+  </data>
+  <data name="FeedbackDetailsBug" xml:space="preserve">
+    <value>What happened</value>
+  </data>
+  <data name="FeedbackDetailsBugHint" xml:space="preserve">
+    <value>What you were doing, what happened, what you expected.</value>
+  </data>
+  <data name="FeedbackDetailsContent" xml:space="preserve">
+    <value>What is wrong</value>
+  </data>
+  <data name="FeedbackDetailsContentHint" xml:space="preserve">
+    <value>The value shown, the right value, and your source if possible (rulebook, page, Town Cryer…).</value>
+  </data>
+  <data name="FeedbackDetailsTranslation" xml:space="preserve">
+    <value>Current text and your suggestion</value>
+  </data>
+  <data name="FeedbackDetailsTranslationHint" xml:space="preserve">
+    <value>The text shown, what you suggest, and the official term if you know it.</value>
+  </data>
+  <data name="FeedbackDetailsIdea" xml:space="preserve">
+    <value>Your idea</value>
+  </data>
+  <data name="FeedbackDetailsIdeaHint" xml:space="preserve">
+    <value>What you miss while playing and what the app could do instead.</value>
+  </data>
+  <data name="FeedbackDetailsOther" xml:space="preserve">
+    <value>Your message</value>
+  </data>
+  <data name="FeedbackScreenshots" xml:space="preserve">
+    <value>Screenshots</value>
+  </data>
+  <data name="FeedbackScreenshotsMax" xml:space="preserve">
+    <value>(3 at most)</value>
+  </data>
+  <data name="FeedbackScreenshotAdd" xml:space="preserve">
+    <value>Add a screenshot</value>
+  </data>
+  <data name="FeedbackScreenshotRemove" xml:space="preserve">
+    <value>Remove the screenshot</value>
+  </data>
+  <data name="FeedbackAttachTechnical" xml:space="preserve">
+    <value>Attach technical information</value>
+  </data>
+  <data name="FeedbackShowTechnical" xml:space="preserve">
+    <value>See what is sent</value>
+  </data>
+  <data name="FeedbackPrivacy" xml:space="preserve">
+    <value>Your message is read by the developer. It is also analysed by an AI (Claude, by Anthropic) to sort it.</value>
+  </data>
+  <data name="FeedbackSentTitle" xml:space="preserve">
+    <value>Thank you!</value>
+  </data>
+  <data name="FeedbackSent" xml:space="preserve">
+    <value>Your message has arrived. Thank you for taking the time to write to us!</value>
+  </data>
+  <data name="FeedbackQueuedTitle" xml:space="preserve">
+    <value>No connection</value>
+  </data>
+  <data name="FeedbackQueued" xml:space="preserve">
+    <value>Your message is kept on the device and will be sent automatically the next time the app starts with a connection.</value>
+  </data>
+  <data name="FeedbackRateLimitedTitle" xml:space="preserve">
+    <value>Too many messages</value>
+  </data>
+  <data name="FeedbackRateLimited" xml:space="preserve">
+    <value>Too many messages were sent from this device recently. Yours is kept and will be sent automatically the next time the app starts.</value>
+  </data>
+  <data name="FeedbackRejectedTitle" xml:space="preserve">
+    <value>Couldn't send</value>
+  </data>
+  <data name="FeedbackRejected" xml:space="preserve">
+    <value>The server refused this message. Your text is still in the form: check it or try again later.</value>
+  </data>
+  <data name="LeaderDeathSectionTitle" xml:space="preserve">
+    <value>Death of the leader</value>
+  </data>
+  <data name="WarriorArchetypeIsDesignatedSuccessor" xml:space="preserve">
+    <value>Designated successor</value>
+  </data>
+  <data name="WarriorArchetypeIsDesignatedSuccessorHint" xml:space="preserve">
+    <value>Takes command when the leader dies, whatever the Leadership and Experience of the other Heroes. Without one, the warband collapses.</value>
+  </data>
+  <data name="WarriorArchetypeCanBeRehiredAfterDeath" xml:space="preserve">
+    <value>Can be bought again after death</value>
+  </data>
+  <data name="WarriorArchetypeCanBeRehiredAfterDeathHint" xml:space="preserve">
+    <value>May be recruited again from the game after its death, then takes command back (e.g. the Vampire).</value>
+  </data>
+  <data name="WarbandArchetypeSuccessorLearnsMagic" xml:space="preserve">
+    <value>The successor learns magic</value>
+  </data>
+  <data name="WarbandArchetypeSuccessorLearnsMagicHint" xml:space="preserve">
+    <value>The new leader gains the warband's magic schools and picks a spell or prayer at their first advance instead of rolling.</value>
+  </data>
+  <data name="WarbandsActiveTabFormat" xml:space="preserve">
+    <value>Active ({0})</value>
+  </data>
+  <data name="WarbandsArchivedTabFormat" xml:space="preserve">
+    <value>Archived ({0})</value>
+  </data>
+  <data name="WarbandsNoArchived" xml:space="preserve">
+    <value>No archived warband. An archived warband can still be viewed, but not played or edited.</value>
+  </data>
+  <data name="BtnView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="A11yViewWarband" xml:space="preserve">
+    <value>View, {0}</value>
+  </data>
+  <data name="WarbandArchivedOnFormat" xml:space="preserve">
+    <value>{0} · archived on {1}</value>
+  </data>
+  <data name="BtnUnarchive" xml:space="preserve">
+    <value>Unarchive</value>
+  </data>
+  <data name="BtnArchiveWarband" xml:space="preserve">
+    <value>Archive the warband</value>
+  </data>
+  <data name="WarbandArchivedBannerFormat" xml:space="preserve">
+    <value>Warband archived on {0}. View only: no games, no changes.</value>
+  </data>
+  <data name="EndOfGameScenarioNamePh" xml:space="preserve">
+    <value>Scenario</value>
+  </data>
+  <data name="EndOfGameScenarioNameHint" xml:space="preserve">
+    <value>Optional. Free text, written to the History.</value>
+  </data>
+  <data name="EndOfGameScenarioNamePlaceholder" xml:space="preserve">
+    <value>e.g. Street Fight</value>
+  </data>
+  <data name="HistoryResultWithScenarioSentence" xml:space="preserve">
+    <value>Battle ({1}): {0}.</value>
+  </data>
+  <data name="EndOfGameExperienceNoOpponentRating" xml:space="preserve">
+    <value>No opponent rating entered at the start of the game: add any underdog bonus yourself.</value>
+  </data>
+  <data name="EndOfGameExperienceUnderdogFormat" xml:space="preserve">
+    <value>Underdog: rating gap of {0}, +{1} XP per Hero and group.</value>
+  </data>
+  <data name="EndOfGameExperienceNotUnderdog" xml:space="preserve">
+    <value>No underdog bonus for this game.</value>
+  </data>
+  <data name="EndOfGameXpPartSurvival" xml:space="preserve">
+    <value>survival {0}</value>
+  </data>
+  <data name="EndOfGameXpPartWinningLeader" xml:space="preserve">
+    <value>winning leader {0}</value>
+  </data>
+  <data name="EndOfGameXpPartUnderdog" xml:space="preserve">
+    <value>underdog {0}</value>
+  </data>
+  <data name="EndOfGameXpPrefillTipFormat" xml:space="preserve">
+    <value>Pre-filled: {0}.</value>
+  </data>
+  <data name="StartGameOpponentsHeading" xml:space="preserve">
+    <value>Opponents</value>
+  </data>
+  <data name="StartGameOpponentsHint" xml:space="preserve">
+    <value>Rating of each opposing warband, optional. Used to pre-fill the underdog bonus at the end of the game and for Dramatis Personae aid.</value>
+  </data>
+  <data name="StartGameOpponentLabel" xml:space="preserve">
+    <value>Opposing warband rating</value>
+  </data>
+  <data name="StartGameOpponentNumberFormat" xml:space="preserve">
+    <value>Opponent {0}</value>
+  </data>
+  <data name="StartGameAddOpponent" xml:space="preserve">
+    <value>Add an opponent</value>
+  </data>
+  <data name="StartGameRemoveOpponent" xml:space="preserve">
+    <value>Remove this opponent</value>
+  </data>
+  <data name="StartGameOwnRatingFormat" xml:space="preserve">
+    <value>Your warband: {0}</value>
+  </data>
+  <data name="StartGameNotUnderdog" xml:space="preserve">
+    <value>You are not the underdog: no extra XP.</value>
+  </data>
+  <data name="StartGameNotLowestRating" xml:space="preserve">
+    <value>You are not the lowest-rated warband: no underdog XP.</value>
+  </data>
+  <data name="StartGameNextHighestFormat" xml:space="preserve">
+    <value> with the next highest warband ({0})</value>
+  </data>
+  <data name="StartGameUnderdogFormat" xml:space="preserve">
+    <value>Gap of {0}{1}: underdog, +{2} XP.</value>
+  </data>
+  <data name="StartGameGapTooSmallFormat" xml:space="preserve">
+    <value>Gap of {0}{1}: too small for a bonus.</value>
+  </data>
+  <data name="LeaderSuccessionHeading" xml:space="preserve">
+    <value>New leader</value>
+  </data>
+  <data name="LeaderSuccessionDeadFormat" xml:space="preserve">
+    <value>{0} ({1}) is dead.</value>
+  </data>
+  <data name="LeaderSuccessionNoLeader" xml:space="preserve">
+    <value>The warband has no leader.</value>
+  </data>
+  <data name="LeaderSuccessionBookRule" xml:space="preserve">
+    <value>Choose the Hero who takes command. The rulebook names the one with the highest Leadership, then the most Experience, then a D6: they are pre-selected.</value>
+  </data>
+  <data name="LeaderSuccessionDesignatedRule" xml:space="preserve">
+    <value>Choose the Hero who takes command. The rulebook names the designated successor, whatever the others' Leadership and Experience: they are pre-selected.</value>
+  </data>
+  <data name="LeaderSuccessionTieFormat" xml:space="preserve">
+    <value>{0} are tied on Leadership and Experience. Break the tie with a D6, or choose directly.</value>
+  </data>
+  <data name="LeaderSuccessionRollTie" xml:space="preserve">
+    <value>Roll a D6 each</value>
+  </data>
+  <data name="LeaderSuccessionOffProposalFormat" xml:space="preserve">
+    <value>{0} had the best Leadership (Ld {1}, {2} XP). {3} takes command instead.</value>
+  </data>
+  <data name="LeaderSuccessionOffDesignatedFormat" xml:space="preserve">
+    <value>The rulebook names {0}. {1} takes command instead.</value>
+  </data>
+  <data name="LeaderSuccessionCollapseFormat" xml:space="preserve">
+    <value>Without a {0}, the rulebook says the warband collapses. You can archive it (it stays viewable), or name a Hero to carry on.</value>
+  </data>
+  <data name="LeaderSuccessionNoCandidate" xml:space="preserve">
+    <value>No Hero can take command and the rulebook doesn't cover this case. You can archive the warband (it stays viewable), or carry on without a leader: a Hero recruited or promoted later can be named at the next end of game.</value>
+  </data>
+  <data name="LeaderSuccessionKeepWarband" xml:space="preserve">
+    <value>Don't archive</value>
+  </data>
+  <data name="LeaderSuccessionArchiveNote" xml:space="preserve">
+    <value>The warband will be archived when you finish.</value>
+  </data>
+  <data name="LeaderRuleName" xml:space="preserve">
+    <value>Leader</value>
+  </data>
+  <data name="LeaderSuccessionGainsFormat" xml:space="preserve">
+    <value>{0} gains: {1}.</value>
+  </data>
+  <data name="LeaderSuccessionGainsMagicFormat" xml:space="preserve">
+    <value>{0} gains: {1}. At their first advance, a spell or prayer of choice instead of rolling.</value>
+  </data>
+  <data name="LeaderSuccessionNoHireNoteFormat" xml:space="preserve">
+    <value>The rulebook forbids hiring a new {0}: recruitment will show it in amber.</value>
+  </data>
+  <data name="LeaderSuccessionRehireNoteFormat" xml:space="preserve">
+    <value>A {0} may be bought again after the next game: it will then take command back.</value>
+  </data>
+  <data name="LeaderCandidateLeadershipFormat" xml:space="preserve">
+    <value>Ld {0}</value>
+  </data>
+  <data name="LeaderCandidateExperienceFormat" xml:space="preserve">
+    <value>{0} XP</value>
+  </data>
+  <data name="LeaderCandidatePromoted" xml:space="preserve">
+    <value>promoted this game</value>
+  </data>
+  <data name="LeaderCandidateDesignated" xml:space="preserve">
+    <value>designated successor</value>
+  </data>
+  <data name="LeaderCandidateProposed" xml:space="preserve">
+    <value>proposed</value>
+  </data>
+  <data name="RecruitLeaderNotAllowedFormat" xml:space="preserve">
+    <value>The rulebook forbids hiring a new {0}: when the leader dies, a Hero of the warband takes over.</value>
+  </data>
+  <data name="RecruitLeaderRehireNextGameFormat" xml:space="preserve">
+    <value>The rulebook only allows buying a new {0} after the next game.</value>
+  </data>
+  <data name="HeroLimitFormat" xml:space="preserve">
+    <value>{0} Heroes in the warband: the maximum is {1} (Tuomas Pirinen, the game's author, Mordheim FAQ).</value>
+  </data>
+  <data name="RecruitLeaderReplacesActingFormat" xml:space="preserve">
+    <value>The {0} takes command back: {1} loses the Leader rule.</value>
+  </data>
+  <data name="HistoryNewLeaderSentence" xml:space="preserve">
+    <value>{0} takes command of the warband.</value>
+  </data>
+  <data name="HistoryWarbandArchivedSentence" xml:space="preserve">
+    <value>The warband is archived.</value>
+  </data>
+  <data name="EndOfGameSuccessorSpellHint" xml:space="preserve">
+    <value>New leader: for this first advance, a spell or prayer of choice instead of rolling. Normal table afterwards.</value>
+  </data>
+  <data name="EndOfGameSuccessorSpellButton" xml:space="preserve">
+    <value>Choose a spell</value>
+  </data>
+  <data name="EndOfGameSuccessorSpellUndo" xml:space="preserve">
+    <value>Roll instead</value>
+  </data>
+  <data name="EndOfGameSuccessorSpellResult" xml:space="preserve">
+    <value>Spell of choice (new leader)</value>
+  </data>
+  <data name="SpellRollDuplicateFormat" xml:space="preserve">
+    <value>{0} is already known: as the rulebook says, the duplicate lowers its difficulty by 1 ({1} → {2}).</value>
+  </data>
+  <data name="SpellRollDuplicateNoDifficultyFormat" xml:space="preserve">
+    <value>{0} is already known: the duplicate lowers its difficulty by 1.</value>
+  </data>
+  <data name="TomeHeading" xml:space="preserve">
+    <value>Tome of Magic</value>
+  </data>
+  <data name="TomeIntro" xml:space="preserve">
+    <value>A Tome of Magic was acquired at this end of game. Its effect applies once, to a single warrior: giving it to someone else later has no effect.</value>
+  </data>
+  <data name="TomeUsersWizard" xml:space="preserve">
+    <value>Spellcaster who uses it: one more spell, permanently</value>
+  </data>
+  <data name="TomeUsersArcaneLore" xml:space="preserve">
+    <value>Hero who uses it (no spellcaster in the warband)</value>
+  </data>
+  <data name="TomeArcaneLoreHint" xml:space="preserve">
+    <value>Thanks to Arcane Lore, they learn Lesser Magic: they become a spellcaster and roll their first spell below.</value>
+  </data>
+  <data name="TomeListLabel" xml:space="preserve">
+    <value>Spell list</value>
+  </data>
+  <data name="TomeOwnListFormat" xml:space="preserve">
+    <value>{0} (own list)</value>
+  </data>
+  <data name="TomeNobody" xml:space="preserve">
+    <value>The warband has no spellcaster and no Hero with Arcane Lore: nobody can use this Tome. It goes to the stash with no effect (its effect only applies when acquired).</value>
+  </data>
+  <data name="HistoryTomeSpellSentence" xml:space="preserve">
+    <value>{0} learns {1} from the Tome of Magic.</value>
+  </data>
+  <data name="HistoryTomeLesserMagicSentence" xml:space="preserve">
+    <value>{0} learns Lesser Magic from the Tome of Magic, and the spell {1}.</value>
+  </data>
+  <data name="HistoryTomeDuplicateSentence" xml:space="preserve">
+    <value>The Tome of Magic lowers the difficulty of {1} by 1 for {0}.</value>
+  </data>
+  <data name="HistoryTomeUnusedSentence" xml:space="preserve">
+    <value>Nobody can use the Tome of Magic: it goes to the stash with no effect.</value>
+  </data>
+  <data name="TomeAlreadyUsedWarning" xml:space="preserve">
+    <value>Tome of Magic already used: it has no effect on the warrior who receives it.</value>
+  </data>
+  <data name="RacePickerLabel" xml:space="preserve">
+    <value>Race</value>
+  </data>
+  <data name="RaceOfWarband" xml:space="preserve">
+    <value>Warband's race</value>
+  </data>
+  <data name="PublicationPickerLabel" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="PublicationUnspecified" xml:space="preserve">
+    <value>Not specified</value>
+  </data>
+  <data name="PublicationGradeUnspecified" xml:space="preserve">
+    <value>Not specified</value>
+  </data>
+  <data name="PublicationOther" xml:space="preserve">
+    <value>Other…</value>
+  </data>
+  <data name="PublicationOtherTitle" xml:space="preserve">
+    <value>Other publication</value>
+  </data>
+  <data name="PublicationOtherMessage" xml:space="preserve">
+    <value>Publication title, as printed in the official material.</value>
+  </data>
+  <data name="PublicationLine" xml:space="preserve">
+    <value>Source: {0}</value>
+  </data>
+  <data name="RaceUnspecified" xml:space="preserve">
+    <value>Not specified</value>
+  </data>
+  <data name="RaceOfTypeHint" xml:space="preserve">
+    <value>Empty = the warband's race. Useful when a type isn't of its warband's race (Necromancer: Human among the Undead). Used by items with "No effect on".</value>
+  </data>
+  <data name="RaceOfCharacterHint" xml:space="preserve">
+    <value>Used by items with "No effect on".</value>
+  </data>
+  <data name="RaceDeleteUsedConfirm" xml:space="preserve">
+    <value>Delete "{0}"? It is used by {1}. They will have no race any more (a warrior type falls back to its warband's).</value>
+  </data>
+  <data name="RaceUsageWarbands" xml:space="preserve">
+    <value>{0} warband(s)</value>
+  </data>
+  <data name="RaceUsageWarriorTypes" xml:space="preserve">
+    <value>{0} warrior type(s)</value>
+  </data>
+  <data name="RaceUsageHiredSwords" xml:space="preserve">
+    <value>{0} Hired Sword(s)</value>
+  </data>
+  <data name="RaceUsagePersonae" xml:space="preserve">
+    <value>{0} Dramatis Persona(e)</value>
+  </data>
+  <data name="RaceUsageItems" xml:space="preserve">
+    <value>{0} item(s)</value>
+  </data>
+  <data name="SingleUsePh" xml:space="preserve">
+    <value>Single use</value>
+  </data>
+  <data name="SingleUseNone" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="SingleUseBeforeBattle" xml:space="preserve">
+    <value>Taken before the battle</value>
+  </data>
+  <data name="SingleUseLastsOneGame" xml:space="preserve">
+    <value>Lasts one game (used or not)</value>
+  </data>
+  <data name="SingleUseDuringBattle" xml:space="preserve">
+    <value>Used during the battle</value>
+  </data>
+  <data name="SingleUseHint" xml:space="preserve">
+    <value>Offered at the start of a game (taken before the battle, lasts one game) or ticked at the end of the game (used during the battle).</value>
+  </data>
+  <data name="NoEffectOnRacesPh" xml:space="preserve">
+    <value>No effect on</value>
+  </data>
+  <data name="NoEffectOnRacesEmpty" xml:space="preserve">
+    <value>Works on every race.</value>
+  </data>
+  <data name="SingleUseAddictedFormat" xml:space="preserve">
+    <value>Addicted · {0}: one dose before every battle, or he leaves the warband (reminded at the start of a game).</value>
+  </data>
+  <data name="SingleUseBandBannerFormat" xml:space="preserve">
+    <value>Game in progress · for the whole warband: {0}.</value>
+  </data>
+  <data name="SingleUseWithoutEffectShort" xml:space="preserve">
+    <value>no effect</value>
+  </data>
+  <data name="SingleUseGameProfileFormat" xml:space="preserve">
+    <value>For this game: {0}</value>
+  </data>
+  <data name="SingleUseThisGameHeading" xml:space="preserve">
+    <value>This game</value>
+  </data>
+  <data name="SingleUseEntryProfileFormat" xml:space="preserve">
+    <value>{0} for this game: {1}</value>
+  </data>
+  <data name="SingleUseAddictionKeptWarning" xml:space="preserve">
+    <value>Without a dose, the rulebook says he leaves the warband. He stays anyway (a dose found during a scenario, for instance).</value>
+  </data>
+  <data name="SingleUseWithoutEffectWarning" xml:space="preserve">
+    <value>No effect on this warrior's race: the item is used for nothing.</value>
+  </data>
+  <data name="SingleUseNoPoisonableWeaponWarning" xml:space="preserve">
+    <value>No weapon to coat: no close combat or missile weapon (never a blackpowder weapon).</value>
+  </data>
+  <data name="SingleUseBeforeBattleHeading" xml:space="preserve">
+    <value>Before the battle</value>
+  </data>
+  <data name="SingleUseBeforeBattleHint" xml:space="preserve">
+    <value>Tick the items used for this game: they will be removed from the sheet at the end of the game.</value>
+  </data>
+  <data name="SingleUseLockedHint" xml:space="preserve">
+    <value>Lasts one game, used or not: ticked automatically.</value>
+  </data>
+  <data name="SingleUsePoisonedWeaponPh" xml:space="preserve">
+    <value>Coated weapon</value>
+  </data>
+  <data name="SingleUsePoisonHint" xml:space="preserve">
+    <value>One vial for a single weapon, not blackpowder weapons.</value>
+  </data>
+  <data name="SingleUseWholeWarband" xml:space="preserve">
+    <value>Whole warband</value>
+  </data>
+  <data name="SingleUseTheWarband" xml:space="preserve">
+    <value>the warband</value>
+  </data>
+  <data name="SingleUseAddictLeavesTitle" xml:space="preserve">
+    <value>{0} leaves the warband</value>
+  </data>
+  <data name="SingleUseAddictLeavesSubtitle" xml:space="preserve">
+    <value>Addicted · {0}: no dose in the warband</value>
+  </data>
+  <data name="HistoryAddictionLeftSentence" xml:space="preserve">
+    <value>{0} leaves the warband for lack of a dose ({1})</value>
+  </data>
+  <data name="SingleUseStepHeading" xml:space="preserve">
+    <value>Single-use items</value>
+  </data>
+  <data name="SingleUseTakenHeading" xml:space="preserve">
+    <value>Taken before the battle</value>
+  </data>
+  <data name="SingleUseTakenHint" xml:space="preserve">
+    <value>Removed from the sheet on Finish.</value>
+  </data>
+  <data name="SingleUseUsedHeading" xml:space="preserve">
+    <value>Used during the battle?</value>
+  </data>
+  <data name="SingleUseUsedHint" xml:space="preserve">
+    <value>Tick those that were used: they will be removed from the sheet.</value>
+  </data>
+  <data name="SingleUseAfterBattleHeading" xml:space="preserve">
+    <value>After the battle</value>
+  </data>
+  <data name="SingleUseOutcomeNone" xml:space="preserve">
+    <value>No effect.</value>
+  </data>
+  <data name="SingleUseOutcomeAddiction" xml:space="preserve">
+    <value>Addicted: one dose before every battle, or he leaves the warband.</value>
+  </data>
+  <data name="SingleUseOutcomeCharacteristic" xml:space="preserve">
+    <value>{0} {1} permanently.</value>
+  </data>
+  <data name="SingleUseOutcomeRule" xml:space="preserve">
+    <value>Gains {0} permanently.</value>
+  </data>
+  <data name="WarriorAddictedCheckbox" xml:space="preserve">
+    <value>Addicted · {0}</value>
+  </data>
+  <data name="SingleUseOutOfActionLossFormat" xml:space="preserve">
+    <value>{0} · {1} taken out of action: 1D6 (1-{2}: ruined)</value>
+  </data>
+  <data name="SingleUseOutOfActionLost" xml:space="preserve">
+    <value>Ruined: removed from the sheet.</value>
+  </data>
+  <data name="SingleUseOutOfActionKept" xml:space="preserve">
+    <value>Kept.</value>
+  </data>
+  <data name="HistoryOutOfActionLossSentence" xml:space="preserve">
+    <value>{1}'s {0} are ruined</value>
+  </data>
+  <data name="StatMovementName" xml:space="preserve">
+    <value>Movement</value>
+  </data>
+  <data name="StatWeaponSkillName" xml:space="preserve">
+    <value>Weapon Skill</value>
+  </data>
+  <data name="StatBallisticSkillName" xml:space="preserve">
+    <value>Ballistic Skill</value>
+  </data>
+  <data name="StatStrengthName" xml:space="preserve">
+    <value>Strength</value>
+  </data>
+  <data name="StatToughnessName" xml:space="preserve">
+    <value>Toughness</value>
+  </data>
+  <data name="StatWoundsName" xml:space="preserve">
+    <value>Wounds</value>
+  </data>
+  <data name="StatInitiativeName" xml:space="preserve">
+    <value>Initiative</value>
+  </data>
+  <data name="StatAttacksName" xml:space="preserve">
+    <value>Attacks</value>
+  </data>
+  <data name="StatLeadershipName" xml:space="preserve">
+    <value>Leadership</value>
+  </data>
+  <data name="SingleUseNoDie" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="SingleUseKindAddiction" xml:space="preserve">
+    <value>Addiction</value>
+  </data>
+  <data name="SingleUseKindCharacteristicChange" xml:space="preserve">
+    <value>Characteristic</value>
+  </data>
+  <data name="SingleUseKindGainSpecialRule" xml:space="preserve">
+    <value>Special rule</value>
+  </data>
+  <data name="SingleUseRemoveBonusFormat" xml:space="preserve">
+    <value>Remove the {0} bonus</value>
+  </data>
+  <data name="SingleUseRemoveRowFormat" xml:space="preserve">
+    <value>Remove row {0}-{1}</value>
+  </data>
+  <data name="SingleUseNoRuleChosen" xml:space="preserve">
+    <value>No rule chosen</value>
+  </data>
+  <data name="SingleUseTargetWarrior" xml:space="preserve">
+    <value>Warrior</value>
+  </data>
+  <data name="SingleUseTargetWeapon" xml:space="preserve">
+    <value>Weapon</value>
+  </data>
+  <data name="SingleUseTargetWarband" xml:space="preserve">
+    <value>Warband</value>
+  </data>
+  <data name="SingleUseTargetHintWarrior" xml:space="preserve">
+    <value>The warrior carrying the item (Crimson Shade, Mandrake Root).</value>
+  </data>
+  <data name="SingleUseTargetHintWeapon" xml:space="preserve">
+    <value>Poison: one of the carrier's weapons, picked at the start of the game (never blackpowder).</value>
+  </data>
+  <data name="SingleUseTargetHintWarband" xml:space="preserve">
+    <value>The whole warband (Bugman's Ale): banner on the sheet.</value>
+  </data>
+  <data name="SingleUseTargetPh" xml:space="preserve">
+    <value>Taken by</value>
+  </data>
+  <data name="SingleUseBonusesHeading" xml:space="preserve">
+    <value>Bonuses for the game</value>
+  </data>
+  <data name="SingleUseStatPh" xml:space="preserve">
+    <value>Characteristic</value>
+  </data>
+  <data name="SingleUseFixedValuePh" xml:space="preserve">
+    <value>Fixed value</value>
+  </data>
+  <data name="SingleUseDiePh" xml:space="preserve">
+    <value>Die</value>
+  </data>
+  <data name="SingleUseAddBonus" xml:space="preserve">
+    <value>Add a bonus</value>
+  </data>
+  <data name="SingleUseNoBonus" xml:space="preserve">
+    <value>No bonus for the game.</value>
+  </data>
+  <data name="SingleUseBonusPreviewFormat" xml:space="preserve">
+    <value>Preview: {0} for the game</value>
+  </data>
+  <data name="SingleUseAfterBattleTableHeading" xml:space="preserve">
+    <value>Roll after the battle</value>
+  </data>
+  <data name="SingleUseDiceCountPh" xml:space="preserve">
+    <value>Number of dice</value>
+  </data>
+  <data name="SingleUseFromPh" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="SingleUseToPh" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="SingleUseEffectPh" xml:space="preserve">
+    <value>Effect</value>
+  </data>
+  <data name="SingleUseDeltaPh" xml:space="preserve">
+    <value>Value (+ or −)</value>
+  </data>
+  <data name="SingleUseChangeRule" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="SingleUseAddRow" xml:space="preserve">
+    <value>Add a row</value>
+  </data>
+  <data name="SingleUseTableHint" xml:space="preserve">
+    <value>Results missing from the table have no effect. No row: no roll after the battle.</value>
+  </data>
+  <data name="SingleUseOverlapWarning" xml:space="preserve">
+    <value>Rows {0} and {1} overlap: the first one wins.</value>
+  </data>
+  <data name="SingleUseOutsideDiceWarning" xml:space="preserve">
+    <value>Row {0} can't come up on {1}D{2} (results from {3} to {4}).</value>
+  </data>
+  <data name="SingleUseLossPh" xml:space="preserve">
+    <value>Lost if the carrier is taken out of action</value>
+  </data>
+  <data name="SingleUseLossUpToPh" xml:space="preserve">
+    <value>On 1D6, lost from 1 to</value>
+  </data>
+  <data name="SingleUseLossLeaderOnlyPh" xml:space="preserve">
+    <value>Only when carried by the leader</value>
+  </data>
+  <data name="SingleUseOutcomeShortAddiction" xml:space="preserve">
+    <value>addicted</value>
+  </data>
+  <data name="SingleUseOutcomeShortCharacteristic" xml:space="preserve">
+    <value>{0} {1} permanently</value>
+  </data>
+  <data name="SingleUseOutcomeShortRule" xml:space="preserve">
+    <value>gains {0}</value>
+  </data>
+  <data name="SingleUseAfterBattleDiceFormat" xml:space="preserve">
+    <value>After the battle ({0}D{1})</value>
+  </data>
+  <data name="SingleUseLossFormat" xml:space="preserve">
+    <value>Lost on 1-{0} if the carrier is taken out of action.</value>
+  </data>
+  <data name="SingleUseLossLeaderFormat" xml:space="preserve">
+    <value>Lost on 1-{0} if the leader carrying it is taken out of action.</value>
+  </data>
+  <data name="SingleUseOtherResultsNone" xml:space="preserve">
+    <value>Other results: no effect.</value>
+  </data>
+  <data name="LibTabRaces" xml:space="preserve">
+    <value>Races</value>
+  </data>
+  <data name="LibTabRacialProfiles" xml:space="preserve">
+    <value>Racial profiles</value>
+  </data>
+  <data name="WarriorsGroupHonorableMentions" xml:space="preserve">
+    <value>Honourable mentions</value>
+  </data>
+  <data name="HonorableMentionDied" xml:space="preserve">
+    <value>Dead</value>
+  </data>
+  <data name="HonorableMentionLeft" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="HonorableMentionDismissed" xml:space="preserve">
+    <value>Dismissed</value>
+  </data>
+  <data name="HonorableMentionLost" xml:space="preserve">
+    <value>Lost</value>
+  </data>
+  <data name="HonorableMentionEquipmentFormat" xml:space="preserve">
+    <value>Equipment when leaving: {0}</value>
+  </data>
+  <data name="BackupTitle" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="BackupExportDesc" xml:space="preserve">
+    <value>Saves all your warbands, the Codex, photos and settings to a file, to keep or to open on another device.</value>
+  </data>
+  <data name="BackupExportButton" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="BackupExportDone" xml:space="preserve">
+    <value>Backup saved: {0}</value>
+  </data>
+  <data name="BackupRestoreDesc" xml:space="preserve">
+    <value>Replaces all the data on this device with the content of a backup file.</value>
+  </data>
+  <data name="BackupRestoreButton" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="BackupRestorePick" xml:space="preserve">
+    <value>Choose a backup</value>
+  </data>
+  <data name="BackupRestoreTitle" xml:space="preserve">
+    <value>Restore a backup</value>
+  </data>
+  <data name="BackupRestoreConfirm" xml:space="preserve">
+    <value>Backup from {0} ({1} warband(s)).
+
+All the current data on this device will be replaced. A copy is kept: you can undo this restore from the Settings.</value>
+  </data>
+  <data name="BackupRestoreAction" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="BackupRestoreDone" xml:space="preserve">
+    <value>Backup restored. Restart the app to refresh the screens already open and apply the settings.</value>
+  </data>
+  <data name="BackupUndoDesc" xml:space="preserve">
+    <value>Go back to the data from before the restore of {0}.</value>
+  </data>
+  <data name="BackupUndoButton" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="BackupUndoTitle" xml:space="preserve">
+    <value>Undo the restore</value>
+  </data>
+  <data name="BackupUndoConfirm" xml:space="preserve">
+    <value>The data from before the last restore will replace the current data.</value>
+  </data>
+  <data name="BackupUndoAction" xml:space="preserve">
+    <value>Go back</value>
+  </data>
+  <data name="BackupUndoDone" xml:space="preserve">
+    <value>Restore undone. Restart the app to refresh the screens already open.</value>
+  </data>
+  <data name="BackupNotABackup" xml:space="preserve">
+    <value>This file is not a Mordheim Ledger backup.</value>
+  </data>
+  <data name="BackupDamaged" xml:space="preserve">
+    <value>This backup is damaged: nothing was changed.</value>
+  </data>
+  <data name="BackupFromNewerApp" xml:space="preserve">
+    <value>This backup comes from a newer version of the app: update it to restore the backup.</value>
+  </data>
+  <data name="ShareButton" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ImportButton" xml:space="preserve">
+    <value>Import a file</value>
+  </data>
+  <data name="ImportPick" xml:space="preserve">
+    <value>Choose a Mordheim Ledger file</value>
+  </data>
+  <data name="ImportTitle" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="ImportAction" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="ImportWarbandHeading" xml:space="preserve">
+    <value>Warband</value>
+  </data>
+  <data name="ImportWarbandDetail" xml:space="preserve">
+    <value>{0} · {1} model(s)</value>
+  </data>
+  <data name="ImportWarbandExisting" xml:space="preserve">
+    <value>Already on this device ("{0}").</value>
+  </data>
+  <data name="ImportReplace" xml:space="preserve">
+    <value>Replace my version</value>
+  </data>
+  <data name="ImportReplaceHint" xml:space="preserve">
+    <value>It becomes the one from the file.</value>
+  </data>
+  <data name="ImportAddCopy" xml:space="preserve">
+    <value>Add a copy</value>
+  </data>
+  <data name="ImportAddCopyHint" xml:space="preserve">
+    <value>Both warbands are kept.</value>
+  </data>
+  <data name="ImportNewHeading" xml:space="preserve">
+    <value>New in your Codex</value>
+  </data>
+  <data name="ImportNewOfficial" xml:space="preserve">
+    <value>{0} · official, from a newer version of the app</value>
+  </data>
+  <data name="ImportConflictNote" xml:space="preserve">
+    <value>Different from yours.</value>
+  </data>
+  <data name="ImportReceived" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="ImportTakeIncoming" xml:space="preserve">
+    <value>Take the received one</value>
+  </data>
+  <data name="ImportUnchanged" xml:space="preserve">
+    <value>{0} Codex entr(y/ies) already present: nothing to do.</value>
+  </data>
+  <data name="ImportMissingContent" xml:space="preserve">
+    <value>This file uses content this device doesn't know: update the app, then try again.</value>
+  </data>
+  <data name="ImportUnreadable" xml:space="preserve">
+    <value>This file is not a Mordheim Ledger file, or it comes from a newer version of the app.</value>
+  </data>
+  <data name="ImportDone" xml:space="preserve">
+    <value>Import done: {0} warband(s), {1} entr(y/ies) added to the Codex, {2} replaced.</value>
+  </data>
+  <data name="ImportNothing" xml:space="preserve">
+    <value>Everything in this file is already on this device: nothing to import.</value>
+  </data>
+  <data name="ShareTitle" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ShareAsFile" xml:space="preserve">
+    <value>File (photos and Codex included)</value>
+  </data>
+  <data name="ShareAsQr" xml:space="preserve">
+    <value>QR code</value>
+  </data>
+  <data name="QrTooLarge" xml:space="preserve">
+    <value>Too large for QR codes: share the file instead.</value>
+  </data>
+  <data name="QrPosition" xml:space="preserve">
+    <value>QR {0}/{1}</value>
+  </data>
+  <data name="QrWarbandHint" xml:space="preserve">
+    <value>Scan with Mordheim Ledger: Warbands › Import › Scan a QR code. The warband travels alone: its custom or modified Codex entries are shared separately, with their own QR.</value>
+  </data>
+  <data name="QrCatalogHint" xml:space="preserve">
+    <value>Scan with Mordheim Ledger: Warbands › Import › Scan a QR code.</value>
+  </data>
+  <data name="QrScanTitle" xml:space="preserve">
+    <value>Scan a QR code</value>
+  </data>
+  <data name="QrScanHint" xml:space="preserve">
+    <value>Point at the QR code shown on the other device.</value>
+  </data>
+  <data name="QrScanProgress" xml:space="preserve">
+    <value>QR {0}/{1} read. Still to read: {2}.</value>
+  </data>
+  <data name="QrScanProgressPopup" xml:space="preserve">
+    <value>QR {0}/{1} read. Now show on the other device: {2}, then point at it.</value>
+  </data>
+  <data name="QrScanForeign" xml:space="preserve">
+    <value>This QR is not a Mordheim Ledger code.</value>
+  </data>
+  <data name="QrScanPickFile" xml:space="preserve">
+    <value>Choose a file</value>
+  </data>
+  <data name="QrScanNoCamera" xml:space="preserve">
+    <value>Without camera access the app can't read QR codes. You can allow it in Android settings, or import the file.</value>
+  </data>
+  <data name="QrCodeName" xml:space="preserve">
+    <value>QR code</value>
+  </data>
+  <data name="ImportChooseFile" xml:space="preserve">
+    <value>Choose a file</value>
+  </data>
+  <data name="ImportScanQr" xml:space="preserve">
+    <value>Scan a QR code</value>
+  </data>
+  <data name="ImportMissingCustom" xml:space="preserve">
+    <value>This warband uses {0} Codex entr(y/ies) that are not on this device. Have them shared first (QR or file), then try again.</value>
+  </data>
+  <data name="StartGameSolo" xml:space="preserve">
+    <value>Solo game</value>
+  </data>
+  <data name="StartGameConnected" xml:space="preserve">
+    <value>Connected game (other players on the same Wi-Fi)</value>
+  </data>
+  <data name="LobbyTitle" xml:space="preserve">
+    <value>Connected game</value>
+  </data>
+  <data name="LobbySubtitleHost" xml:space="preserve">
+    <value>You are the host</value>
+  </data>
+  <data name="LobbySubtitleGuest" xml:space="preserve">
+    <value>Waiting for the host to start</value>
+  </data>
+  <data name="LobbyAddress" xml:space="preserve">
+    <value>Local network · {0}</value>
+  </data>
+  <data name="LobbyOrCode" xml:space="preserve">
+    <value>Scan the QR, or enter the code:</value>
+  </data>
+  <data name="LobbyHostHint" xml:space="preserve">
+    <value>Other players: Warbands › Join a game. Everyone must be on the same Wi-Fi, or on one phone's hotspot.</value>
+  </data>
+  <data name="LobbyStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="LobbyWaitingHost" xml:space="preserve">
+    <value>Waiting…</value>
+  </data>
+  <data name="LobbyCloseGame" xml:space="preserve">
+    <value>Close the game</value>
+  </data>
+  <data name="LobbyLeave" xml:space="preserve">
+    <value>Leave the game</value>
+  </data>
+  <data name="LobbyLeaveTitle" xml:space="preserve">
+    <value>Leave the connected game</value>
+  </data>
+  <data name="LobbyLeaveConfirm" xml:space="preserve">
+    <value>Opposing warbands will no longer be available. If you are the host, the game closes for everyone.</value>
+  </data>
+  <data name="LobbyYou" xml:space="preserve">
+    <value>{0} (you)</value>
+  </data>
+  <data name="LobbyPlayerWarband" xml:space="preserve">
+    <value>{0} · {1} · Rating {2}</value>
+  </data>
+  <data name="LobbyChoosingWarband" xml:space="preserve">
+    <value>choosing a warband…</value>
+  </data>
+  <data name="LobbyPlayers" xml:space="preserve">
+    <value>Players ({0}/{1})</value>
+  </data>
+  <data name="LobbyWrongCode" xml:space="preserve">
+    <value>Wrong code, or a device with another version of the app.</value>
+  </data>
+  <data name="LobbyFull" xml:space="preserve">
+    <value>The game is full (4 players).</value>
+  </data>
+  <data name="LobbyAlreadyStarted" xml:space="preserve">
+    <value>The game has already started.</value>
+  </data>
+  <data name="LobbyHostClosed" xml:space="preserve">
+    <value>The host closed the game.</value>
+  </data>
+  <data name="LobbyConnectionLost" xml:space="preserve">
+    <value>The connection to the game was lost. Check that you are on the same Wi-Fi as the host.</value>
+  </data>
+  <data name="ConnectedGameEndedCaptives" xml:space="preserve">
+    <value>Captive exchanges still in progress are now decided at the table.</value>
+  </data>
+  <data name="LobbyNoNetworkTitle" xml:space="preserve">
+    <value>No local network</value>
+  </data>
+  <data name="LobbyNoNetwork" xml:space="preserve">
+    <value>Devices must be on the same Wi-Fi. Without Wi-Fi, one player turns on their phone's hotspot and the others connect to it: the game uses no mobile data. Offline, you can still exchange warbands by QR code or file.</value>
+  </data>
+  <data name="LobbyJoinTitle" xml:space="preserve">
+    <value>Join a game</value>
+  </data>
+  <data name="LobbyJoinAction" xml:space="preserve">
+    <value>Join</value>
+  </data>
+  <data name="LobbyYourName" xml:space="preserve">
+    <value>Your name</value>
+  </data>
+  <data name="LobbyNearbyGames" xml:space="preserve">
+    <value>Nearby games</value>
+  </data>
+  <data name="LobbySearching" xml:space="preserve">
+    <value>Looking for open games on this network…</value>
+  </data>
+  <data name="LobbyGameOf" xml:space="preserve">
+    <value>{0}'s game</value>
+  </data>
+  <data name="LobbyGamePlayers" xml:space="preserve">
+    <value>{0}/{1} players</value>
+  </data>
+  <data name="LobbyScanQr" xml:space="preserve">
+    <value>Scan the QR</value>
+  </data>
+  <data name="LobbyEnterCode" xml:space="preserve">
+    <value>Enter the code</value>
+  </data>
+  <data name="LobbyEnterCodeTitle" xml:space="preserve">
+    <value>Game code</value>
+  </data>
+  <data name="LobbyEnterCodeMessage" xml:space="preserve">
+    <value>The code shown in the host's waiting room (6 characters).</value>
+  </data>
+  <data name="LobbyCodeInvalid" xml:space="preserve">
+    <value>This code is not valid: 6 letters and digits.</value>
+  </data>
+  <data name="LobbyCodeNotFound" xml:space="preserve">
+    <value>No game with this code on this network. Check the code and that you are on the same Wi-Fi as the host, or scan their QR.</value>
+  </data>
+  <data name="LobbyYourWarband" xml:space="preserve">
+    <value>Your warband</value>
+  </data>
+  <data name="LobbyNoWarband" xml:space="preserve">
+    <value>No warband available (a warband already in a game can't join another).</value>
+  </data>
+  <data name="LobbyWarbandChoiceDetail" xml:space="preserve">
+    <value>{0} · Rating {1}</value>
+  </data>
+  <data name="LobbyScanHint" xml:space="preserve">
+    <value>Point at the QR in the host's waiting room.</value>
+  </data>
+  <data name="LobbyScanForeign" xml:space="preserve">
+    <value>This QR is not a connected game.</value>
+  </data>
+  <data name="TabOpponents" xml:space="preserve">
+    <value>Opponents</value>
+  </data>
+  <data name="OpponentSubtitle" xml:space="preserve">
+    <value>{0}'s warband · read only</value>
+  </data>
+  <data name="OpponentSummary" xml:space="preserve">
+    <value>{0} · Treasury: {1} GC · Wyrdstone: {2} · Rating {3}</value>
+  </data>
+  <data name="OpponentInjuries" xml:space="preserve">
+    <value>Injuries</value>
+  </data>
+  <data name="ConnectedWinnerHeading" xml:space="preserve">
+    <value>Winner of the game (shared with the other players)</value>
+  </data>
+  <data name="ConnectedWinnerYou" xml:space="preserve">
+    <value>You ({0})</value>
+  </data>
+  <data name="ConnectedWinnerPlayer" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="ConnectedResultChosenBy" xml:space="preserve">
+    <value>Chosen by {0}: {1}. You can change it if you disagree.</value>
+  </data>
+  <data name="ConnectedResultDisagreeDraw" xml:space="preserve">
+    <value>{0} declared a draw.</value>
+  </data>
+  <data name="ConnectedResultDisagreeYou" xml:space="preserve">
+    <value>{0} declared your warband the winner.</value>
+  </data>
+  <data name="ConnectedResultDisagreeSelf" xml:space="preserve">
+    <value>{0} declared themselves the winner.</value>
+  </data>
+  <data name="ConnectedResultDisagreeOther" xml:space="preserve">
+    <value>{0} declared {1} the winner.</value>
+  </data>
+  <data name="ConnectedCaptorPh" xml:space="preserve">
+    <value>Captured by</value>
+  </data>
+  <data name="ConnectedCaptureWaiting" xml:space="preserve">
+    <value>Waiting for {0}'s ransom offer…</value>
+  </data>
+  <data name="ConnectedCapturePaid" xml:space="preserve">
+    <value>Ransom paid ({0} gc): the warrior returns.</value>
+  </data>
+  <data name="ConnectedCaptureRefused" xml:space="preserve">
+    <value>Ransom refused: the warrior is lost.</value>
+  </data>
+  <data name="ConnectedCaptureManual" xml:space="preserve">
+    <value>Decided at the table: enter the outcome below.</value>
+  </data>
+  <data name="ConnectedCaptureChooseCaptor" xml:space="preserve">
+    <value>Choose who captured this warrior.</value>
+  </data>
+  <data name="ConnectedCaptureOffer" xml:space="preserve">
+    <value>{0} offers to return them for {1} gc.</value>
+  </data>
+  <data name="ConnectedCaptureTreasury" xml:space="preserve">
+    <value>Treasury: {0} gc → {1} gc</value>
+  </data>
+  <data name="ConnectedCapturePendingError" xml:space="preserve">
+    <value>Answer the offer, or decide at the table.</value>
+  </data>
+  <data name="ConnectedRansomPay" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="ConnectedRansomRefuse" xml:space="preserve">
+    <value>Refuse</value>
+  </data>
+  <data name="ConnectedRansomSend" xml:space="preserve">
+    <value>Offer ransom</value>
+  </data>
+  <data name="ConnectedDecideAtTable" xml:space="preserve">
+    <value>Decide at the table</value>
+  </data>
+  <data name="ConnectedCaptiveDetail" xml:space="preserve">
+    <value>{1}'s {0} ({2})</value>
+  </data>
+  <data name="ConnectedCaptiveOffered" xml:space="preserve">
+    <value>Ransom of {0} gc offered, waiting for {1}'s answer…</value>
+  </data>
+  <data name="ConnectedCaptiveAccepted" xml:space="preserve">
+    <value>Ransom paid: {0} gc received.</value>
+  </data>
+  <data name="ConnectedCaptiveRefused" xml:space="preserve">
+    <value>{0} refused the ransom: choose the prisoner's fate.</value>
+  </data>
+  <data name="ConnectedCaptiveManual" xml:space="preserve">
+    <value>Decided at the table: enter them in the prisoners below if needed.</value>
+  </data>
+  <data name="ConnectedCaptiveOfferRequired" xml:space="preserve">
+    <value>Offer a ransom, or decide at the table.</value>
+  </data>
+  <data name="ConnectedCaptiveAwaitingAnswer" xml:space="preserve">
+    <value>Waiting for the answer to your offer.</value>
+  </data>
+  <data name="HistoryConnectedCaptiveRansomedSentence" xml:space="preserve">
+    <value>{0} was returned to {1} for a ransom of {2} gc.</value>
+  </data>
+  <data name="ConnectedPairCorruptionOptionFormat" xml:space="preserve">
+    <value>Corruption of {0}, with {1} (A Fistful of Crowns)</value>
+  </data>
+  <data name="CancelGameButton" xml:space="preserve">
+    <value>Cancel game</value>
+  </data>
+  <data name="CancelGameTitle" xml:space="preserve">
+    <value>Cancel this game?</value>
+  </data>
+  <data name="CancelGameConfirm" xml:space="preserve">
+    <value>The warband will no longer be in a game and can start a new one. Nothing is recorded: no experience, income or injuries. What was noted before the game stays in the History.</value>
+  </data>
+  <data name="CancelGameKeep" xml:space="preserve">
+    <value>Keep playing</value>
+  </data>
+  <data name="SupportReminderMessage" xml:space="preserve">
+    <value>Mordheim Ledger is free and will stay free, connected games included. If it helps at your table, a coffee helps keep it going.</value>
+  </data>
+  <data name="SupportReminderSupport" xml:space="preserve">
+    <value>Buy me a coffee</value>
+  </data>
+  <data name="SupportReminderLater" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="SupportReminderNever" xml:space="preserve">
+    <value>Don't ask again</value>
+  </data>
+  <data name="OnboardingMultiplayerTitle" xml:space="preserve">
+    <value>Play together</value>
+  </data>
+  <data name="OnboardingMultiplayerBody" xml:space="preserve">
+    <value>On the same Wi-Fi, everyone keeps their warband on their own device. The host picks “Connected game” when starting the game; the others join with the Wi-Fi button on the warband list. The winner, captives and ransoms are then settled together at the End of Game.</value>
+  </data>
+  <data name="TourLobbyIntroTitle" xml:space="preserve">
+    <value>Connected game</value>
+  </data>
+  <data name="TourLobbyIntroBody" xml:space="preserve">
+    <value>Everyone plays their own warband on their own device. The app shares the winner, captives and ransoms at the End of Game; opposing warbands can be viewed in the sheet's Opponents tab, and never join your data.</value>
+  </data>
+  <data name="TourLobbyCodeTitle" xml:space="preserve">
+    <value>Bring the others in</value>
+  </data>
+  <data name="TourLobbyCodeBody" xml:space="preserve">
+    <value>The other players scan this QR code or type this code from Warbands › Join a game. Everyone must be on the same Wi-Fi, or on one of the phones' hotspot.</value>
+  </data>
+  <data name="TourLobbyPlayersTitle" xml:space="preserve">
+    <value>The players</value>
+  </data>
+  <data name="TourLobbyPlayersBody" xml:space="preserve">
+    <value>Each player shows up here with their warband and its rating. The crown marks the host.</value>
+  </data>
+  <data name="TourLobbyStartTitle" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="TourLobbyStartBody" xml:space="preserve">
+    <value>Once everyone is here, Start launches the game for all: each player goes through Before the game. Close the game ends it for everyone.</value>
+  </data>
+  <data name="TourLobbyWaitTitle" xml:space="preserve">
+    <value>Waiting for the host</value>
+  </data>
+  <data name="TourLobbyWaitBody" xml:space="preserve">
+    <value>The host starts the game: you will then go through Before the game, on your warband's sheet. Leave the game takes you out of the room.</value>
+  </data>
+</root>

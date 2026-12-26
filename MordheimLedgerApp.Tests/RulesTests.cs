@@ -809,6 +809,32 @@ public class RulesTests
         Assert.False(PromotionRules.CanPromoteToHero(currentHeroCount));
     }
 
+    [Theory]
+    [InlineData(6, false)]
+    [InlineData(7, true)]
+    public void PromotionRules_ExceedsHeroLimit(int heroCount, bool expected) =>
+        Assert.Equal(expected, PromotionRules.ExceedsHeroLimit(heroCount));
+
+    /// <summary>Ni Franc-Tireur, ni Dramatis Persona, ni guerrier passé à l'adversaire, ni Homme de main.</summary>
+    [Fact]
+    public void PromotionRules_WarbandHero()
+    {
+        Assert.True(PromotionRules.IsWarbandHero(new Warrior { IsHero = true }));
+        Assert.False(PromotionRules.IsWarbandHero(new Warrior { IsHero = false }));
+        Assert.False(PromotionRules.IsWarbandHero(new Warrior { IsHero = true, HiredSwordId = 3 }));
+        Assert.False(PromotionRules.IsWarbandHero(new Warrior { IsHero = true, DramatisPersonaId = 3 }));
+        Assert.False(PromotionRules.IsWarbandHero(new Warrior { IsHero = true, IsHostileThisBattle = true }));
+    }
+
+    [Theory]
+    [InlineData(true, WarriorStatus.Active, true)]
+    [InlineData(true, WarriorStatus.Sick, true)]
+    [InlineData(true, WarriorStatus.Dead, false)]
+    [InlineData(true, WarriorStatus.Retired, false)]
+    [InlineData(false, WarriorStatus.Active, false)]
+    public void PromotionRules_CountsTowardHeroLimit(bool isWarbandHero, WarriorStatus status, bool expected) =>
+        Assert.Equal(expected, PromotionRules.CountsTowardHeroLimit(isWarbandHero, status));
+
     // --- SpellRules -------------------------------------------------------------------------------
 
     [Fact]
@@ -2225,18 +2251,6 @@ public class RulesTests
         Assert.Null(ledger.UsedAt("haggle"));
     }
 
-    /// <summary>Deux Marchandages (deux Héros) ne se cumulent pas sur le même achat.</summary>
-    [Fact]
-    public void Ledger_LocationHoldsASingleEffect()
-    {
-        var ledger = new OncePerPostBattleLedger();
-        ledger.Use("haggle:gunther", "pick:1");
-
-        Assert.True(ledger.IsTakenByOther("pick:1", "haggle:ulrike"));
-        Assert.False(ledger.IsTakenByOther("pick:1", "haggle:gunther"));
-        Assert.False(ledger.IsTakenByOther("pick:2", "haggle:ulrike"));
-    }
-
     /// <summary>Le même objet sur deux lignes, ou une compétence reçue en double : chaque exemplaire a sa propre
     /// clé (les étapes indexent leurs lignes dessus), la même d'un appel à l'autre.</summary>
     [Fact]
@@ -3084,6 +3098,167 @@ public class RulesTests
         Assert.Equal(expected is not null, HonorableMentionRules.IsHonorableMention(warrior));
     }
 
+    // ===== WarriorOutcomeRules =====
+
+    [Fact]
+    public void WarriorOutcome_HeroCrossesFirstMilestoneAtTwo()
+    {
+        Assert.Equal(1, WarriorOutcomeRules.MilestonesCrossed(isHero: true, experienceBefore: 0, experienceGained: 2));
+    }
+
+    [Fact]
+    public void WarriorOutcome_HenchmanCrossesFirstMilestoneAtTwo()
+    {
+        Assert.Equal(1, WarriorOutcomeRules.MilestonesCrossed(isHero: false, experienceBefore: 1, experienceGained: 1));
+    }
+
+    [Fact]
+    public void WarriorOutcome_ExplorationDoesNotRecountMilestoneCrossedInBattle()
+    {
+        // Héros 0 XP, +2 en bataille : palier 2 déjà franchi ; +1 d'Exploration (3) n'en franchit pas d'autre.
+        Assert.Equal(0, WarriorOutcomeRules.ExplorationMilestonesCrossed(isHero: true, experienceAfterBattle: 2, explorationExperience: 1));
+    }
+
+    [Theory]
+    [InlineData(true, 11, WarriorStatus.Dead)]
+    [InlineData(true, 34, WarriorStatus.Active)]
+    [InlineData(false, 1, WarriorStatus.Dead)]
+    [InlineData(false, 4, WarriorStatus.Active)]
+    public void WarriorOutcome_StatusAfterInjuryRoll(bool isHero, int roll, WarriorStatus expected)
+    {
+        Assert.Equal(expected, WarriorOutcomeRules.StatusAfterRoll(isHero, roll));
+    }
+
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(3, 3, true)]
+    [InlineData(3, 2, false)]
+    public void WarriorOutcome_GroupWipedOutWhenEveryFigureDies(int headCount, int figureDeaths, bool expected)
+    {
+        Assert.Equal(expected, WarriorOutcomeRules.IsGroupWipedOut(headCount, figureDeaths));
+    }
+
+    // ===== InjuryStatusRules =====
+
+    [Theory]
+    [InlineData(SeriousInjuryEffectKind.MissNextGame, WarriorStatus.Sick)]
+    [InlineData(SeriousInjuryEffectKind.MissGamesRollD3, WarriorStatus.Sick)]
+    [InlineData(SeriousInjuryEffectKind.ForcedRetirement, WarriorStatus.Retired)]
+    public void InjuryStatus_EffectImposesItsStatus(SeriousInjuryEffectKind kind, WarriorStatus expected)
+    {
+        Assert.Equal(expected, InjuryStatusRules.StatusImposedBy(kind));
+    }
+
+    [Theory]
+    [InlineData(SeriousInjuryEffectKind.CharacteristicPenalty)]
+    [InlineData(SeriousInjuryEffectKind.LoseAllEquipment)]
+    [InlineData(SeriousInjuryEffectKind.GainExperience)]
+    public void InjuryStatus_OtherEffects_KeepTheStatus(SeriousInjuryEffectKind kind)
+    {
+        Assert.Null(InjuryStatusRules.StatusImposedBy(kind));
+    }
+
+    [Theory]
+    [InlineData(31, true)]
+    [InlineData(32, false)]
+    [InlineData(13, false)]
+    public void InjuryStatus_BlindedInOneEyeIsRoll31(int roll, bool expected)
+    {
+        Assert.Equal(expected, InjuryStatusRules.LosesAnEye(roll));
+    }
+
+    [Fact]
+    public void InjuryStatus_AlreadyBlinded_WhenAnInjuryCoversRoll31()
+    {
+        static WarriorInjury Injury(string range) => new() { Item = new Injury { Name = range, RollRange = range } };
+
+        Assert.True(InjuryStatusRules.HasLostAnEye([Injury("41-55"), Injury("31")]));
+        Assert.False(InjuryStatusRules.HasLostAnEye([Injury("32"), Injury("11-15")]));
+        Assert.False(InjuryStatusRules.HasLostAnEye([]));
+    }
+
+    [Fact]
+    public void InjuryStatus_CapturedWithoutRansom_IsLostWithHisEquipment()
+    {
+        Assert.True(InjuryStatusRules.IsLostToCapture(ransom: null));
+        Assert.False(InjuryStatusRules.IsLostToCapture(ransom: 0));
+        Assert.False(InjuryStatusRules.IsLostToCapture(ransom: 40));
+    }
+
+    // ===== InjuryProfileEffects =====
+
+    [Fact]
+    public void InjuryProfileEffect_CharacteristicPenalty_LowersTheFieldByOne()
+    {
+        var effect = InjuryProfileEffects.Of(new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty, Field = CharacteristicField.Toughness });
+
+        Assert.Equal(new InjuryProfileEffect(CharacteristicField.Toughness, -1, 0, false), effect);
+    }
+
+    [Fact]
+    public void InjuryProfileEffect_PenaltyWithoutField_ChangesNothing()
+    {
+        Assert.Equal(InjuryProfileEffect.None, InjuryProfileEffects.Of(new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.CharacteristicPenalty }));
+    }
+
+    [Fact]
+    public void InjuryProfileEffect_Robbed_LosesAllEquipment()
+    {
+        Assert.Equal(new InjuryProfileEffect(null, 0, 0, true), InjuryProfileEffects.Of(new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.LoseAllEquipment }));
+    }
+
+    [Fact]
+    public void InjuryProfileEffect_SurvivesAgainstTheOdds_GainsOneExperience()
+    {
+        Assert.Equal(new InjuryProfileEffect(null, 0, 1, false), InjuryProfileEffects.Of(new SeriousInjuryOutcome { Kind = SeriousInjuryEffectKind.GainExperience }));
+    }
+
+    [Theory]
+    [InlineData(SeriousInjuryEffectKind.MissNextGame)]
+    [InlineData(SeriousInjuryEffectKind.MissGamesRollD3)]
+    [InlineData(SeriousInjuryEffectKind.ForcedRetirement)]
+    public void InjuryProfileEffect_StatusEffects_LeaveTheProfile(SeriousInjuryEffectKind kind)
+    {
+        Assert.Equal(InjuryProfileEffect.None, InjuryProfileEffects.Of(new SeriousInjuryOutcome { Kind = kind }));
+    }
+
+    // ===== CaptiveRules =====
+
+    [Fact]
+    public void Captive_ZombieJoinsALivingZombieGroup()
+    {
+        Assert.True(CaptiveRules.IsLivingZombieGroup(isHero: false, warriorArchetypeId: 4, WarriorStatus.Active, headCount: 2, zombieArchetypeId: 4));
+    }
+
+    [Theory]
+    [InlineData(true, 4, WarriorStatus.Active, 2)]
+    [InlineData(false, 5, WarriorStatus.Active, 2)]
+    [InlineData(false, 4, WarriorStatus.Dead, 2)]
+    [InlineData(false, 4, WarriorStatus.Active, 0)]
+    public void Captive_ZombieDoesNotJoin_AHeroAnotherTypeOrAWipedOutGroup(bool isHero, int archetypeId, WarriorStatus status, int headCount)
+    {
+        Assert.False(CaptiveRules.IsLivingZombieGroup(isHero, archetypeId, status, headCount, zombieArchetypeId: 4));
+    }
+
+    // ===== SicknessRules =====
+
+    [Theory]
+    [InlineData(3, 2)]
+    [InlineData(1, 0)]
+    [InlineData(0, 0)]
+    public void Sickness_EachGameCountsDownOneGame(int remaining, int expected)
+    {
+        Assert.Equal(expected, SicknessRules.GamesRemainingAfterGame(remaining));
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, true)]
+    [InlineData(2, false)]
+    public void Sickness_RecoversWhenNoGameIsLeftToMiss(int remaining, bool expected)
+    {
+        Assert.Equal(expected, SicknessRules.RecoversAfterGame(remaining));
+    }
     // --- PublicationText -----------------------------------------------------------------------
 
     [Theory]

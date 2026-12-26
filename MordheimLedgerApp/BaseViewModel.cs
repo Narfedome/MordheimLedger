@@ -14,8 +14,7 @@ public abstract partial class BaseViewModel : ObservableObject
     // meanwhile. Résolu ici plutôt qu'injecté (exception assumée au plan Clean Code, lot 3) : ~60 ViewModels en
     // héritent, dont tous les dialogs construits avec new.
     private LoadingService? _loading;
-    public LoadingService Loading =>
-        _loading ??= IPlatformApplication.Current!.Services.GetRequiredService<LoadingService>();
+    public LoadingService Loading => _loading ??= IPlatformApplication.Current!.Services.GetRequiredService<LoadingService>();
 
     // Shell.Current d'abord - c'est l'ancre stable que les ~10 XxxPickerService utilisent déjà pour
     // leurs propres Push/PopModalAsync (voir DialogNavigationGate). Windows[0].Page n'est PAS un
@@ -27,7 +26,7 @@ public abstract partial class BaseViewModel : ObservableObject
     // page Shell à part - flèche retour sur Android - au lieu d'une carte superposée). Repli sur
     // Windows[0].Page uniquement pendant la fenêtre d'onboarding, avant que le Shell ne soit la page
     // active (OnboardingViewModel appelle déjà ShowActionSheetAsync à ce moment-là).
-    private static Page CurrentPage => (Page?)Shell.Current ?? Application.Current!.Windows[0].Page!;
+    internal static Page CurrentPage => (Page?)Shell.Current ?? Application.Current!.Windows[0].Page!;
 
     protected Task<bool> ConfirmDeleteAsync(string itemName) =>
         ConfirmAsync(Loc["DialogDelete"], string.Format(Loc["DialogDeleteConfirm"], itemName), Loc["BtnDelete"], Loc["BtnCancel"], destructive: true);
@@ -128,28 +127,10 @@ public abstract partial class BaseViewModel : ObservableObject
         return ShowDialogAsync(popup);
     }
 
-    /// <summary>Choix du lot d'équipement d'un Franc-Tireur qu'on engage (assistant de création, Fin de partie, Exploration) :
-    /// une ligne par lot, rappel de l'équipement fixe en tête, le lot courant (le premier par défaut) en évidence. Null = ✕,
-    /// le Franc-Tireur n'est pas engagé. Sans lots, rien n'est demandé : l'équipement fixe est renvoyé tel quel.</summary>
-    protected async Task<Components.HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(Core.Models.Library.HiredSword hiredSword,
-        IReadOnlyCollection<Core.Models.Library.EquipmentItem> catalogue, int? currentChoiceIndex = null)
-    {
-        var choiceIndex = currentChoiceIndex;
-        if (hiredSword.StartingEquipmentChoices.Count > 0)
-        {
-            var highlighted = Core.Rules.HiredSwordLoadouts.EffectiveChoiceIndex(hiredSword, currentChoiceIndex);
-            var options = new List<ActionSheetOption>();
-            if (hiredSword.StartingEquipmentIds.Count > 0)
-                options.Add(new ActionSheetOption(-1, string.Format(Loc["HiredSwordLoadoutAlways"],
-                    Components.HiredSwordLoadoutPick.Label(hiredSword.StartingEquipmentIds, catalogue)), IsHeader: true));
-            options.AddRange(hiredSword.StartingEquipmentChoices.Select((choice, index) =>
-                new ActionSheetOption(index, Components.HiredSwordLoadoutPick.Label(choice, catalogue), IsSelected: index == highlighted)));
-
-            choiceIndex = await ShowActionSheetIndexAsync(Loc["HiredSwordStartingEquipmentPh"], options);
-            if (choiceIndex < 0) return null;
-        }
-        return Components.HiredSwordLoadoutPick.For(hiredSword, choiceIndex, catalogue);
-    }
+    /// <summary>Choix du lot d'équipement d'un Franc-Tireur qu'on engage - voir Components.HiredSwordLoadoutChooser.</summary>
+    protected Task<Presentation.Components.HiredSwordLoadoutPick?> ChooseHiredSwordLoadoutAsync(Core.Models.Library.HiredSword hiredSword,
+        IReadOnlyCollection<Core.Models.Library.EquipmentItem> catalogue, int? currentChoiceIndex = null) =>
+        Components.HiredSwordLoadoutChooser.ChooseAsync(hiredSword, catalogue, currentChoiceIndex, ShowActionSheetIndexAsync);
 
     /// <summary>Pre-built option list variant - lets a caller mix in non-selectable header rows.</summary>
     protected Task<int> ShowActionSheetIndexAsync(string title, IEnumerable<ActionSheetOption> options)

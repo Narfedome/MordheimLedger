@@ -15,8 +15,8 @@ using MordheimLedgerApp.Presentation.Warbands;
 namespace MordheimLedgerApp.Presentation.EndOfGame;
 
 /// <summary>Les guerriers de la Fin de partie, et qui est encore dans la bande : chaque groupe d'étapes les lit ici, par
-/// l'interface qui dit ce dont il a besoin. Rien n'y est copié : une mort se lit sur la ligne du guerrier et un promu dans son groupe,
-/// donc un jet changé en revenant en arrière se voit partout.</summary>
+/// l'interface qui dit ce dont il a besoin. Rien n'y est copié, sauf les Indisponibles d'avant la partie (<see cref="PreviouslySick"/>) :
+/// une mort se lit sur la ligne du guerrier et un promu dans son groupe, donc un jet changé en revenant en arrière se voit partout.</summary>
 public sealed class EndOfGameRoster(ILocalizer loc, EndOfGameSession session, EndOfGameGroups groups)
     : IResultRoster, IInjuryRoster, IAdvanceRoster, IExplorationRoster, ITradingRoster, IMercenaryRoster, IRecruitmentRoster
 {

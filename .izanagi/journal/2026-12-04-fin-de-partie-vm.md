@@ -364,3 +364,5 @@ Revue de jalon : préexistants à proposer à part : récap du Grimoire (sort d�
 Revue de jalon, tour 2 : 0 Important (Spec 1 Jugement sur la décision 22, Standards 2 Nit corrigés, Sécurité 2 Préexistant de plus dans CaptureLedger, à proposer avec les deux premiers). Revue convergée.
 Revue de jalon : essai à la main sur dbaa02d (émulateur) : « 12 » tapé d'une traite dans le 2D6 de l'Ombre Cramoisie, XP vidée restée vide puis retapée, promu dévoré par la Fosse ; effectif 8/15, valeur projetée 136 égale à la fiche, base conforme.
 Revue de jalon : 2 tours, niveau eleve.
+
+Correctif batailles-manquees : niveau normal, 1 tour de revue. Les Indisponibles étaient relus à l’enregistrement, après les blessures du jour, et décomptaient aussitôt la bataille jouée ; la liste est figée à l’ouverture (PR 140 vers master, PR 141 vers le jalon).

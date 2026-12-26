@@ -86,7 +86,7 @@ internal static class LobbyProtocol
         if (length <= 0 || length > LobbyMessage.MaxBytes) throw new InvalidDataException($"Message de {length} octets");
         var body = new byte[length];
         if (!await ReadExactlyOrEndAsync(stream, body, cancellationToken)) return null;
-        return JsonSerializer.Deserialize<LobbyMessage>(body, Options);
+        return LobbyValidation.Clean(JsonSerializer.Deserialize<LobbyMessage>(body, Options));
     }
 
     private static async Task<bool> ReadExactlyOrEndAsync(Stream stream, byte[] buffer, CancellationToken cancellationToken)
@@ -108,7 +108,7 @@ internal static class LobbyProtocol
         try
         {
             var announcement = JsonSerializer.Deserialize<LobbyAnnouncement>(bytes, Options);
-            return announcement?.App == LobbyAnnouncement.AppName ? announcement : null;
+            return LobbyValidation.IsValid(announcement) ? announcement : null;
         }
         catch (JsonException)
         {

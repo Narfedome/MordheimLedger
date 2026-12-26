@@ -392,6 +392,15 @@ public class ExchangeServiceTests : IDisposable
         Assert.Equal([CatalogEntry.OfficialPrefix + persona.OfficialId], Core.Lobby.OpponentRosterFacts.DramatisPersonaKeys(json));
         Assert.Empty(Core.Lobby.OpponentRosterFacts.DramatisPersonaKeys("pas du json"));
 
+        // Statut de guerrier illisible : la bande est ignorée, comme un paquet illisible.
+        foreach (var status in new[] { "\"Inconnu\"", "null", "{}" })
+        {
+            var package = ExchangeArchive.FromJson(json);
+            foreach (var warrior in package.Warbands.Single().Children[nameof(WarriorEntity)])
+                warrior.Values[nameof(WarriorEntity.Status)] = System.Text.Json.JsonDocument.Parse(status).RootElement;
+            Assert.Empty(Core.Lobby.OpponentRosterFacts.DramatisPersonaKeys(ExchangeArchive.ToJson(package)));
+        }
+
         // 1.6 : un Dramatis Persona parti (ou mort) reste dans la bande comme Mention honorable, mais n'est plus aligné.
         await _alice.Db.Connection.ExecuteAsync("UPDATE WarriorEntity SET Status = ? WHERE DramatisPersonaId = ?",
             (int)WarriorStatus.Retired, persona.Id);

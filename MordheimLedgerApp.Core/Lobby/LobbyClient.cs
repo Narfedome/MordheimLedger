@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Text.Json;
 
 namespace MordheimLedgerApp.Core.Lobby;
 
@@ -59,7 +60,7 @@ public sealed class LobbyClient : ILobbyConnection
             client.Dispose();
             throw;
         }
-        catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException or InvalidDataException)
+        catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException or InvalidDataException or JsonException)
         {
             client.Dispose();
             if (cancellationToken.IsCancellationRequested) throw;

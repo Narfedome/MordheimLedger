@@ -375,6 +375,9 @@ public partial class WarbandDetailViewModel : BaseViewModel
             bandWideSpecialRules, bandMagicSchools, warbandArchetypeNames, await _libraryService.GetMagicSchoolsAsync(language), leaderRule);
         var rows = rosterBuilder.Build(loaded).Select(w => new WarriorRow(w)).ToList();
 
+        foreach (var row in rows)
+            row.HasEnemiesCounter = !warband.IsArchived && EnemiesOutOfActionRules.HasCounter(warband.GameInProgress, row.Warrior);
+
         var inventory = await _warbandService.GetWarbandEquipmentAsync(id, language);
         var history = await _warbandService.GetHistoryEntriesAsync(id);
         var gameBanner = await ApplySingleUsesAsync(warband, rows, language);
@@ -539,6 +542,22 @@ public partial class WarbandDetailViewModel : BaseViewModel
             r.Warrior.IsLargeCreature, r.Warrior.Experience, r.Warrior.HeadCount, r.Warrior.HiredSwordBaseRating, r.Warrior.DramatisPersonaRatingBonus));
     }
 
+    // AllowConcurrentExecutions : une seule commande pour toutes les cartes, qui se griseraient sinon à chaque appui.
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task AddEnemyOutOfAction(WarriorRow row) => ChangeEnemiesOutOfActionAsync(row, 1);
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task RemoveEnemyOutOfAction(WarriorRow row) => ChangeEnemiesOutOfActionAsync(row, -1);
+
+    /// <summary>Enregistré à chaque appui : l'appli peut être fermée en pleine partie.</summary>
+    private async Task ChangeEnemiesOutOfActionAsync(WarriorRow row, int delta)
+    {
+        if (!row.HasEnemiesCounter || row.EnemiesOutOfAction + delta < 0) return;
+        row.EnemiesOutOfAction += delta;
+        row.Warrior.EnemiesOutOfAction = row.EnemiesOutOfAction;
+        await _warbandService.AddEnemiesOutOfActionAsync(row.Warrior.Id, delta);
+    }
+
     [RelayCommand]
     private async Task EditWarrior(WarriorRow row)
     {
@@ -568,6 +587,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
             DramatisPersonaId = w.DramatisPersonaId,
             DramatisPersonaRatingBonus = w.DramatisPersonaRatingBonus,
             IsHostileThisBattle = w.IsHostileThisBattle,
+            EnemiesOutOfAction = w.EnemiesOutOfAction,
             Name = w.Name,
             PhotoPath = w.PhotoPath,
             IsHero = w.IsHero,

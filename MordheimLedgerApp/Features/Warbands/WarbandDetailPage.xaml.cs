@@ -11,6 +11,7 @@ public partial class WarbandDetailPage : ContentPage
         InitializeComponent();
         BindingContext = viewModel;
         _tourService = tourService;
+        viewModel.GameStarted += async (_, _) => await RunPendingToursAsync();
 
         // Cf. SettingsPage.xaml.cs / CategoryListPage de DmTools : plafonne/centre sur Desktop
         // uniquement, en code plutôt qu'en XAML (MaximumWidthRequest n'a pas de valeur sentinelle
@@ -32,34 +33,53 @@ public partial class WarbandDetailPage : ContentPage
     // Visite de cet écran, la première fois qu'une fiche de bande s'ouvre (cf. AppTourService), une fois
     // le roster chargé par le paramètre de navigation. Remonte d'abord en haut du roster : les étapes sur
     // la carte d'un guerrier visent la première du roster, et le plugin ne fait pas défiler. Visite déjà
-    // faite : seule l'étape photo, arrivée après coup, est proposée, dès qu'une carte de héros l'affiche.
+    // faite : seules les étapes arrivées après coup sont proposées (photo, puis compteur d'ennemis), dès qu'une carte
+    // de héros les affiche.
     protected override async void OnNavigatedTo(NavigatedToEventArgs args)
     {
         base.OnNavigatedTo(args);
+        await RunPendingToursAsync();
+    }
 
-        if (!_tourService.IsDetailTourPending && !_tourService.IsDetailPhotoTourPending) return;
+    private bool _isRunningTours;
+
+    /// <summary>À l'arrivée sur la fiche et au lancement d'une partie (le compteur d'ennemis vient d'apparaître).</summary>
+    private async Task RunPendingToursAsync()
+    {
+        if (_isRunningTours) return;
+        if (!_tourService.IsDetailTourPending && !_tourService.IsDetailPhotoTourPending && !_tourService.IsDetailEnemiesTourPending) return;
         if (BindingContext is not WarbandDetailViewModel vm) return;
         if (Components.Dialogs.DialogStack.Instance.IsClosingReadOnlyDialog) return;
 
+        _isRunningTours = true;
         try
         {
             await vm.InitialLoad;
             if (vm.Warband is null) return;
             var hasHeroes = vm.Heroes.Count > 0;
-            if (!_tourService.IsDetailTourPending && !hasHeroes) return;
+            bool HasEnemiesCounter() => vm.Heroes.Any(h => h.HasEnemiesCounter);
+            if (!_tourService.IsDetailTourPending
+                && !(hasHeroes && _tourService.IsDetailPhotoTourPending)
+                && !(HasEnemiesCounter() && _tourService.IsDetailEnemiesTourPending)) return;
             // Un formulaire ouvert pendant le chargement (crayon touché tout de suite) : la visite ne démarre pas par-
             // dessus, elle reste en attente et reviendra au retour sur la fiche (OnNavigatedTo).
             if (Shell.Current?.CurrentPage != this) return;
             await RosterScroll.ScrollToAsync(0, 0, false);
             if (_tourService.IsDetailTourPending)
-                await _tourService.StartDetailTourAsync(hasHeroes, vm.HasInventory, this);
-            else
+                await _tourService.StartDetailTourAsync(hasHeroes, vm.HasInventory, HasEnemiesCounter(), this);
+            else if (hasHeroes && _tourService.IsDetailPhotoTourPending)
                 await _tourService.StartDetailPhotoTourAsync(this);
+            if (HasEnemiesCounter() && _tourService.IsDetailEnemiesTourPending)
+                await _tourService.StartDetailEnemiesTourAsync(this);
         }
         catch (Exception ex)
         {
             // Une visite qui échoue ne doit jamais bloquer l'appli : on la perd, sans plus.
             System.Diagnostics.Debug.WriteLine($"[Tour] {ex}");
+        }
+        finally
+        {
+            _isRunningTours = false;
         }
     }
 

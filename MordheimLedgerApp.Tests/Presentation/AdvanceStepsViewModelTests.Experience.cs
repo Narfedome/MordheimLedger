@@ -26,6 +26,23 @@ public partial class AdvanceStepsViewModelTests
         Assert.Equal((prefilled, tip), (row.ExperienceGainedText, row.ExperiencePrefillTip));
     }
 
+    /// <summary>Compteur de la partie : ajouté pour le Héros, sauf hors d'une partie lancée (guerriers sans compteur : RulesTests).</summary>
+    [Theory]
+    [InlineData(true, "3", "Pré-rempli : survie 1, hors de combat 2.")]
+    [InlineData(false, "1", "Pré-rempli : survie 1.")]
+    public void EnemiesOutOfAction_PrefilledDuringAGame(bool gameInProgress, string prefilled, string tip)
+    {
+        _warband.GameInProgress = gameInProgress;
+        var hero = Hero();
+        hero.EnemiesOutOfAction = 2;
+        var row = Row(hero);
+        var vm = Open([row]);
+
+        vm.ApplyExperiencePrefill();
+
+        Assert.Equal((prefilled, tip), (row.ExperienceGainedText, row.ExperiencePrefillTip));
+    }
+
     [Fact]
     public void ExperienceStepper_NeverBelowZero()
     {

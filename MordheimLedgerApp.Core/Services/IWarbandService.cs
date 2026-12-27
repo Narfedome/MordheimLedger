@@ -63,6 +63,15 @@ public interface IWarbandService
     Task InsertWarriorAsync(Warrior warrior);
 
     Task SaveWarriorAsync(Warrior warrior);
+
+    /// <summary>± un ennemi au compteur d'un Héros. Seule cette colonne est écrite, en relatif : des appuis rapides
+    /// s'additionnent quel que soit leur ordre d'arrivée. À l'appelant de ne pas descendre sous zéro et de
+    /// mettre à jour ce qu'il affiche : DataVersion ne bouge pas.</summary>
+    Task AddEnemiesOutOfActionAsync(int warriorId, int delta);
+
+    /// <summary>Début de partie : remet à zéro le compteur de tous les guerriers de la bande.</summary>
+    Task ResetEnemiesOutOfActionAsync(int warbandId);
+
     Task DeleteWarriorAsync(int warriorId);
 
     /// <param name="materialRule">Optional material (e.g. "Gromril") chosen for this specific carried

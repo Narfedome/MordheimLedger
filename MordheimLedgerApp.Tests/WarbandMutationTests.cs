@@ -362,6 +362,34 @@ public class WarbandMutationTests : IDisposable
         Assert.False(File.Exists(photo));
     }
 
+    // --- Ennemis hors de combat (compteur de la partie en cours) ---
+
+    [Fact]
+    public async Task EnemiesOutOfAction_CountedPerWarrior_KeptByAFullSave_ResetForTheWarbandOnly()
+    {
+        var archetype = await GetReiklandersAsync();
+        var captain = (await _library.GetWarriorArchetypesAsync(archetype.Id, "en")).First(a => a.IsLeader);
+        var warband = await _warbands.CreateWarbandAsync("Une", archetype);
+        var other = await _warbands.CreateWarbandAsync("Autre", archetype);
+        var otto = await _warbands.RecruitWarriorAsync(warband.Id, captain, "Otto");
+        var karl = await _warbands.RecruitWarriorAsync(other.Id, captain, "Karl");
+        async Task<Warrior> ReadAsync(Warband band) => Assert.Single(await _warbands.GetWarriorsAsync(band.Id, "en"));
+        // Colonne ajoutée par la mise à jour : vide pour un guerrier déjà recruté.
+        await _db.Connection.ExecuteAsync("UPDATE WarriorEntity SET EnemiesOutOfAction = NULL WHERE Id = ?", otto.Id);
+
+        await _warbands.AddEnemiesOutOfActionAsync(otto.Id, 1);
+        await _warbands.AddEnemiesOutOfActionAsync(otto.Id, 1);
+        await _warbands.AddEnemiesOutOfActionAsync(otto.Id, -1);
+        await _warbands.AddEnemiesOutOfActionAsync(otto.Id, 1);
+        await _warbands.AddEnemiesOutOfActionAsync(karl.Id, 3);
+        await _warbands.SaveWarriorAsync(await ReadAsync(warband));
+
+        Assert.Equal((2, 3), ((await ReadAsync(warband)).EnemiesOutOfAction, (await ReadAsync(other)).EnemiesOutOfAction));
+
+        await _warbands.ResetEnemiesOutOfActionAsync(warband.Id);
+        Assert.Equal((0, 3), ((await ReadAsync(warband)).EnemiesOutOfAction, (await ReadAsync(other)).EnemiesOutOfAction));
+    }
+
     // --- Duo de Dramatis Personae (partenaire choisi dans le Codex, 2026-11-14) ---------------------------------
 
     private async Task<(DramatisPersona Marquand, DramatisPersona Ulli, DramatisPersona Other)> PersonaeAsync()

@@ -78,6 +78,11 @@ public class Warrior
     /// (IsWanderer) whether or not they were hostile this battle. False for every other warrior.</summary>
     public bool IsHostileThisBattle { get; set; }
 
+    /// <summary>Ennemis mis hors de combat par ce Héros pendant la partie en cours, comptés sur la fiche et proposés en XP à la
+    /// Fin de partie. Remis à zéro au début de chaque partie (WarbandService.ResetEnemiesOutOfActionAsync) : hors partie, la
+    /// valeur gardée ne veut rien dire, passer par Rules.EnemiesOutOfActionRules.</summary>
+    public int EnemiesOutOfAction { get; set; }
+
     public string Name { get; set; } = string.Empty;
 
     /// <summary>Photo of the player's own miniature (a Hero, or the whole Henchman group) - a path

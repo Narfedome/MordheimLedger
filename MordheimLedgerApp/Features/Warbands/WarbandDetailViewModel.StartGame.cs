@@ -62,6 +62,9 @@ public partial class WarbandDetailViewModel
         return false;
     }
 
+    /// <summary>Partie lancée et fiche rechargée : la page présente le compteur d'ennemis la première fois.</summary>
+    public event EventHandler? GameStarted;
+
     /// <summary>Lancement proprement dit : rappels, Vieilles blessures, aide des Dramatis Personae, puis partie en cours.</summary>
     private async Task RunStartGameAsync()
     {
@@ -156,11 +159,13 @@ public partial class WarbandDetailViewModel
 
             // Valeurs adverses (1.6) : remplacées à chaque partie, lues par la Fin de partie pour l'outsider.
             Warband.OpponentRatings = dialogViewModel.OpponentRatings;
+            await _warbandService.ResetEnemiesOutOfActionAsync(Warband.Id);
             Warband.GameInProgress = true;
             await _warbandService.SaveWarbandAsync(Warband);
             _lobby.MarkLocalGameStarted(Warband.Id);
             await LoadAsync(Warband.Id);
         });
+        GameStarted?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Section « Avant la bataille » : chaque objet à usage unique proposé avant la bataille (pris ou valable une

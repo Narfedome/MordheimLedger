@@ -52,9 +52,9 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
     public IReadOnlyList<WarriorOutcomeRow> WarriorRows => _rows;
 
     // --- Expérience (StepKind.Experience) ----------------------------------------------------------------------------
-    // XP pré-remplie (1.6) : l'appli propose la part de l'XP qu'elle connaît (survie, chef vainqueur, outsider -
-    // Core.Rules.ExperiencePrefill) et dit d'où elle vient dans une ligne d'astuce ; le total reste une saisie libre, les
-    // ennemis mis hors de combat et le bonus du scénario sont ajoutés par les joueurs. L'outsider n'est pré-rempli que si
+    // XP pré-remplie (1.6) : l'appli propose la part de l'XP qu'elle connaît (survie, chef vainqueur, outsider, ennemis comptés pendant la partie -
+    // Core.Rules.ExperiencePrefill) et dit d'où elle vient dans une ligne d'astuce ; le total reste une saisie libre, le
+    // bonus du scénario est ajouté par les joueurs. L'outsider n'est pré-rempli que si
     // les valeurs adverses ont été saisies au début de partie (Warband.OpponentRatings).
 
     private IReadOnlyList<int> OpponentRatings => _warband?.OpponentRatings ?? (IReadOnlyList<int>)Array.Empty<int>();
@@ -90,12 +90,14 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
         foreach (var row in _rows.Where(r => r.ShowsInExperienceStep))
         {
             var prefill = ExperiencePrefill.For(row.GainsExperience, survived: !row.IsDeadFromInjuries,
-                wasLeaderDuringBattle: row.Warrior.IsLeader, victory: _roster?.IsVictory == true, underdogBonus: underdog);
+                wasLeaderDuringBattle: row.Warrior.IsLeader, victory: _roster?.IsVictory == true, underdogBonus: underdog,
+                enemiesOutOfAction: EnemiesOutOfActionRules.CountFor(_warband?.GameInProgress == true, row.Warrior));
 
             var parts = new List<string>();
             if (prefill.Survival > 0) parts.Add(string.Format(Loc["EndOfGameXpPartSurvival"], prefill.Survival));
             if (prefill.WinningLeader > 0) parts.Add(string.Format(Loc["EndOfGameXpPartWinningLeader"], prefill.WinningLeader));
             if (prefill.Underdog > 0) parts.Add(string.Format(Loc["EndOfGameXpPartUnderdog"], prefill.Underdog));
+            if (prefill.EnemiesOutOfAction > 0) parts.Add(string.Format(Loc["EndOfGameXpPartEnemies"], prefill.EnemiesOutOfAction));
             row.ExperiencePrefillTip = parts.Count == 0 ? string.Empty
                 : string.Format(Loc["EndOfGameXpPrefillTipFormat"], string.Join(", ", parts));
 

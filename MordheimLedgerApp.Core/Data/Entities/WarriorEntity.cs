@@ -40,6 +40,8 @@ public class WarriorEntity
     /// <summary>See Models.Warrior.IsHostileThisBattle.</summary>
     public bool IsHostileThisBattle { get; set; }
 
+    public int EnemiesOutOfAction { get; set; }
+
     public string Name { get; set; } = string.Empty;
 
     /// <summary>See Models.Warrior.PhotoPath.</summary>

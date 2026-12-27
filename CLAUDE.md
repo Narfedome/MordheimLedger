@@ -447,6 +447,13 @@ partie » ou partie). Le ticket est oublié à la Fin de partie enregistrée, au
 d'arrivée, « Plus tard » laisse une puce. Android : service au premier plan `ConnectedGameService` (notification ; déclaration
 Google Play faite par l'utilisateur). Règles testées dans `Tests/Lobby/`. Non vérifié : Windows à l'écran, hôte en veille.
 
+**Ennemis hors de combat (branche `feature/compteur-hors-de-combat`, 2026-12-27)** : maquette « Compteur d'ennemis hors de
+combat » (claude.ai), version **B** : pendant une partie, l'en-tête de la carte d'un Héros montre − ☠ n + **à la place du
+crayon**. `Core/Rules/EnemiesOutOfActionRules` dit qui a un compteur (Héros actif qui gagne de l'XP) ; +1 chacun dans
+`ExperiencePrefill`. `Warrior.EnemiesOutOfAction` n'est remis à zéro qu'au début de partie : hors partie, ne pas le lire
+directement. Créé seulement s'il s'affiche (`WarriorRow.EnemiesCounter`, liste de zéro ou un élément).
+Présenté par une visite d'une étape à la première partie lancée (`WarbandDetailViewModel.GameStarted`).
+
 **Rappel « Soutenir le projet » (branche `feature/support-reminder`, 2026-11-20)** : décision de l'utilisateur (le
 multijoueur reste gratuit, pas de fonction payante : contenu Games Workshop). Petite fenêtre `SupportReminderDialog` sur la
 fiche juste après une Fin de partie enregistrée, la 3e d'abord ; « Plus tard » (ou ✕) redemande 10 Fins de partie plus loin,

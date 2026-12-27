@@ -142,13 +142,49 @@
                             <components:FaIconButtonView Grid.Column="3" Style="{StaticResource GhostIconButtonStyle}"
                                                           Icon="{x:Static icons:SolidFont.Pen}"
                                                           IconSize="12" ButtonWidthRequest="22" ButtonHeightRequest="22"
-                                                          IsVisible="{Binding IsEditable}"
+                                                          IsVisible="{Binding ShowsEditButton}"
                                                           Command="{Binding Source={RelativeSource AncestorType={x:Type vm:WarbandDetailViewModel}}, Path=EditWarriorCommand}"
                                                           CommandParameter="{Binding .}">
                                 <components:FaIconButtonView.Behaviors>
                                     <onboarding:OnboardingTargetBehavior Key="{x:Static services:AppTourService.DetailCardEditKey}"/>
                                 </components:FaIconButtonView.Behaviors>
                             </components:FaIconButtonView>
+                            <!-- Ennemis hors de combat (Héros, partie en cours) : à la place du crayon (maquette du
+                                 2026-12-27, version B). Zéro ou un élément : rien n'est construit pour les autres cartes. -->
+                            <HorizontalStackLayout Grid.Column="3" VerticalOptions="Center" BindableLayout.ItemsSource="{Binding EnemiesCounter}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:WarriorRow">
+                                        <Border Style="{StaticResource ChipBorderStyle}" Padding="0" VerticalOptions="Center">
+                                            <Border.Behaviors>
+                                                <onboarding:OnboardingTargetBehavior Key="{x:Static services:AppTourService.DetailCardEnemiesKey}"/>
+                                            </Border.Behaviors>
+                                            <HorizontalStackLayout>
+                                                <components:FaIconButtonView Style="{StaticResource GhostIconButtonStyle}"
+                                                                              Icon="{x:Static icons:SolidFont.Minus}"
+                                                                              Tooltip="{loc:Loc WarriorsEnemiesOutRemove}" AccessibleName="{Binding RemoveEnemyDescription}"
+                                                                              IconSize="14" ButtonWidthRequest="40" ButtonHeightRequest="44"
+                                                                              AutomationId="WarriorsEnemiesOutRemove"
+                                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type vm:WarbandDetailViewModel}}, Path=RemoveEnemyOutOfActionCommand}"
+                                                                              CommandParameter="{Binding .}"/>
+                                                <HorizontalStackLayout Spacing="5" VerticalOptions="Center"
+                                                                       SemanticProperties.Description="{Binding EnemiesOutOfActionDescription}">
+                                                    <Label Text="{x:Static icons:SolidFont.SkullCrossbones}" FontFamily="FontSolid" FontSize="14"
+                                                           TextColor="{DynamicResource AppTextMuted}" VerticalOptions="Center"/>
+                                                    <Label Text="{Binding EnemiesOutOfAction}" FontAttributes="Bold" FontSize="16" MinimumWidthRequest="16"
+                                                           HorizontalTextAlignment="Center" VerticalOptions="Center"/>
+                                                </HorizontalStackLayout>
+                                                <components:FaIconButtonView Style="{StaticResource GhostIconButtonStyle}"
+                                                                              Icon="{x:Static icons:SolidFont.Plus}"
+                                                                              Tooltip="{loc:Loc WarriorsEnemiesOutAdd}" AccessibleName="{Binding AddEnemyDescription}"
+                                                                              IconSize="14" ButtonWidthRequest="40" ButtonHeightRequest="44"
+                                                                              AutomationId="WarriorsEnemiesOutAdd"
+                                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type vm:WarbandDetailViewModel}}, Path=AddEnemyOutOfActionCommand}"
+                                                                              CommandParameter="{Binding .}"/>
+                                            </HorizontalStackLayout>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </HorizontalStackLayout>
                         </Grid>
 
                         <!-- Une Poignée d'Or (2026-09-01) : Ulli & Marquand uniquement

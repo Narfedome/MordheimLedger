@@ -2602,7 +2602,7 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
     <value>The scenario earned {0} (added to the stash).</value>
   </data>
   <data name="EndOfGameExperienceHint" xml:space="preserve">
-    <value>Pre-filled from the rulebook: survival, winning leader and underdog. Add enemies taken out of action and the scenario bonus.</value>
+    <value>Pre-filled from the rulebook: survival, winning leader, underdog and enemies out of action counted on the roster (+1 each, Heroes only). Add any you did not count, and the scenario bonus.</value>
   </data>
   <data name="OnboardingWarbandTitle" xml:space="preserve">
     <value>Build your warband</value>
@@ -2765,6 +2765,12 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   </data>
   <data name="TourDetailCardBody" xml:space="preserve">
     <value>Its card holds everything its roster entry says: name, role, profile, special rules, equipment and experience.</value>
+  </data>
+  <data name="TourDetailCardEnemiesTitle" xml:space="preserve">
+    <value>Enemies out of action</value>
+  </data>
+  <data name="TourDetailCardEnemiesBody" xml:space="preserve">
+    <value>Did this Hero take an enemy out of action? Tap + (− to correct). Each enemy counted gives them 1 experience point, added for you at the End of Game. The counter only shows during a game, in place of the pencil.</value>
   </data>
   <data name="TourDetailCardPhotoTitle" xml:space="preserve">
     <value>Miniature photo</value>
@@ -3485,6 +3491,18 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   </data>
   <data name="EndOfGameXpPartUnderdog" xml:space="preserve">
     <value>underdog {0}</value>
+  </data>
+  <data name="EndOfGameXpPartEnemies" xml:space="preserve">
+    <value>enemies out of action {0}</value>
+  </data>
+  <data name="WarriorsEnemiesOutAdd" xml:space="preserve">
+    <value>Add an enemy out of action</value>
+  </data>
+  <data name="WarriorsEnemiesOutRemove" xml:space="preserve">
+    <value>Remove an enemy out of action</value>
+  </data>
+  <data name="WarriorsEnemiesOutCount" xml:space="preserve">
+    <value>Enemies out of action: {0}</value>
   </data>
   <data name="EndOfGameXpPrefillTipFormat" xml:space="preserve">
     <value>Pre-filled: {0}.</value>

@@ -538,4 +538,30 @@ public sealed class ExchangePromptViewModelTests : IDisposable
 
         Assert.Equal((0, 0), (_game.ChangedSubscribers, _game.EndedSubscribers));
     }
+
+    [Fact]
+    public void View_FollowsTheShownExchange_ThenEmpties()
+    {
+        var current = new Displayed<string?>(_prompt, nameof(_prompt.Current), () => _prompt.Current?.CaptureId);
+        var captor = new Displayed<bool>(_prompt, nameof(_prompt.IsCaptor), () => _prompt.IsCaptor);
+        var owner = new Displayed<bool>(_prompt, nameof(_prompt.IsOwner), () => _prompt.IsOwner);
+        var title = new Displayed<string>(_prompt, nameof(_prompt.Title), () => _prompt.Title);
+        var position = new Displayed<string>(_prompt, nameof(_prompt.PositionText), () => _prompt.PositionText);
+        var count = new Displayed<int>(_prompt, nameof(_prompt.PendingCount), () => _prompt.PendingCount);
+
+        var hans = Captive(_marc, 1, "Hans");
+        Assert.Equal((hans, true, false), (current.Value, captor.Value, owner.Value));
+        Assert.Equal(("Captif à négocier", "1 sur 1", 1), (title.Value, position.Value, count.Value));
+
+        var ulrike = Offer(_zoe, 7, "Ulrike", 40);
+        Assert.Equal(("1 sur 2", 2), (position.Value, count.Value));
+        Deliver(_marc, _marc.Cancel(1));
+        Assert.Equal((ulrike, false, true), (current.Value, captor.Value, owner.Value));
+        Assert.Equal(("Rançon proposée", "1 sur 1", 1), (title.Value, position.Value, count.Value));
+
+        Deliver(_zoe, _zoe.GoManual(ulrike));
+        Assert.Equal((null, false, false), (current.Value, captor.Value, owner.Value));
+        Assert.Equal((string.Empty, string.Empty, 0), (title.Value, position.Value, count.Value));
+        Assert.Equal(string.Empty, _prompt.Text);
+    }
 }

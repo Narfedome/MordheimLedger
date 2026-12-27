@@ -171,20 +171,17 @@ public partial class EquipmentItemViewModel : BaseViewModel
     /// le nom de cette compétence (titre de leur groupe).</summary>
     private readonly Dictionary<int, string> _openedBySkill = new();
 
+    private readonly HashSet<int> _createdHere = new();
+
     public bool ShowBudget => AvailableGold.HasValue;
 
     /// <summary>Stepper -/+ par tuile : seulement là où un budget s'applique (ShowBudget) ET où plusieurs
     /// exemplaires ont un sens - jamais en SingleSelectMode (ex. Objets rares du wizard Fin de Partie, un
     /// seul objet recherché par Héros), où "+" contournait en plus la sélection unique (IncrementQuantity
     /// ajoute la tuile sans désélectionner les autres, contrairement à Select) - retour utilisateur
-    /// 2026-09-24.</summary>
-    public bool ShowQuantityStepper => ShowBudget && !SingleSelectMode && AllowQuantity;
-
-    /// <summary>Set by EquipmentPickerService (before LoadData) - false hides the -/+ stepper even when a
-    /// budget applies: equipping a Henchman group (creation wizard, End of Game recruitment, warrior edit
-    /// dialog) buys one kit per model, a tile is simply picked or not (user request 2026-11-04). True
-    /// (default) everywhere else.</summary>
-    public bool AllowQuantity { get; set; } = true;
+    /// 2026-09-24. Pour un groupe d'Hommes de main, la quantité est PAR MODÈLE (deux dagues chacun, Support #6) et le
+    /// coût est multiplié par UnitCount.</summary>
+    public bool ShowQuantityStepper => ShowBudget && !SingleSelectMode;
 
     /// <summary>Live "spent this session / remaining" line, recomputed on every Select/quantity change -
     /// ignores any material-rule cost multiplier (Gromril...), only decided by the caller after the
@@ -341,6 +338,11 @@ public partial class EquipmentItemViewModel : BaseViewModel
             filtered = filtered.Where(i => !i.Rarity.HasValue
                 || (i.RestrictedToWarriorArchetypeIds.Count > 0 && AllowedWarriorArchetypeId is { } commonWa && i.RestrictedToWarriorArchetypeIds.Contains(commonWa)));
 
+        // Un objet créé par le « + » de ce sélecteur reste proposé même hors de la liste d'équipement ou de la
+        // catégorie filtrée : le joueur vient de le créer pour s'en servir ici.
+        if (_createdHere.Count > 0)
+            filtered = _allItems.Where(i => _createdHere.Contains(i.Id)).Concat(filtered).DistinctBy(i => i.Id);
+
         var groups = new ObservableCollection<EquipmentItemGroup>();
         var reserveGroup = ReserveQuantities is { Count: > 0 } ? new EquipmentItemGroup(LocalizationService.Instance["EndOfGameEquipmentTradingStashSource"]) : null;
         var openedGroups = new List<EquipmentItemGroup>();
@@ -402,7 +404,7 @@ public partial class EquipmentItemViewModel : BaseViewModel
             // illimitée" - les deux tuiles cohabitent et peuvent être choisies en même temps (ex. 2 en
             // réserve + 1 achetée), chacune avec son propre stepper/prix/plafond.
             if (reserveGroup is not null && ReserveQuantities!.TryGetValue(item.Id, out var reserveStock) && reserveStock.Quantity > 0)
-                reserveGroup.Add(new EquipmentItemRow(item, reserveStock.Quantity, reserveStock.MaterialRule));
+                reserveGroup.Add(new EquipmentItemRow(item, reserveStock.Quantity, reserveStock.MaterialRule) { UnitCount = UnitCount });
         }
         foreach (var opened in openedGroups) groups.Add(opened);
         if (reserveGroup is { Count: > 0 }) groups.Insert(0, reserveGroup);
@@ -537,6 +539,23 @@ public partial class EquipmentItemViewModel : BaseViewModel
         ApplyFilter();
     }
 
+    /// <summary>ApplyFilter reconstruit les tuiles : reporte sur les nouvelles la quantité de celles déjà cochées. Un
+    /// objet peut avoir plusieurs tuiles (marché, réserve, matériau) : chacune retrouve la sienne.</summary>
+    private void RestoreTicked(List<EquipmentItemRow> ticked)
+    {
+        foreach (var old in ticked)
+        {
+            var row = EquipmentItemGroups.AllRows.FirstOrDefault(r => r.Item.Id == old.Item.Id
+                && r.IsReserveRow == old.IsReserveRow && r.MaterialRule?.Id == old.MaterialRule?.Id);
+            if (row is null) continue;
+            row.Quantity = old.Quantity;
+            row.IsSelected = true;
+            SelectedRows.Add(row);
+        }
+        OnPropertyChanged(nameof(HasSelectedRows));
+        OnPropertyChanged(nameof(BudgetDisplay));
+    }
+
     [RelayCommand]
     private async Task Create()
     {
@@ -546,13 +565,15 @@ public partial class EquipmentItemViewModel : BaseViewModel
 
         await _libraryService.SaveEquipmentItemAsync(newItem, LocalizationService.Instance.Language);
         _allItems.Add(newItem);
+        if (IsSelectorMode) _createdHere.Add(newItem.Id);
+        var ticked = SelectedRows.ToList();
         ApplyFilter();
 
-        // Sélecteur : le "+" doit se comporter comme si on avait tapé la nouvelle tuile - coché et
-        // ajouté à SelectedRows, sans fermer le picker. Ne trouve rien si un filtre de catégorie actif
-        // exclut la catégorie du nouvel item - cas limite accepté, pas de changement de filtre forcé.
+        // Sélecteur : le « + » s'ajoute au choix en cours, comme si on avait tapé la nouvelle tuile.
         if (IsSelectorMode)
         {
+            RestoreTicked(ticked);
+
             // AllRows : la nouvelle tuile peut être dans une page pas encore chargée (PagedGroupCollection).
             var row = EquipmentItemGroups.AllRows.FirstOrDefault(r => r.Item.Id == newItem.Id);
             if (row != null)
@@ -581,6 +602,8 @@ public partial class EquipmentItemViewModel : BaseViewModel
             NameKey = s.NameKey,
             DescriptionKey = s.DescriptionKey,
             Source = s.Source,
+            Publication = s.Publication,
+            Grade = s.Grade,
             OfficialId = s.OfficialId,
             ImagePath = s.ImagePath,
             RestrictedToWarbandArchetypeIds = new List<int>(s.RestrictedToWarbandArchetypeIds),

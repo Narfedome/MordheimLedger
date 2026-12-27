@@ -50,6 +50,7 @@
                         <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                         <Editor Text="{Binding Item.Description}" HeightRequest="100"/>
                     </VerticalStackLayout>
+                    <components:PublicationChoiceView Choice="{Binding Publication}"/>
                     <HorizontalStackLayout Spacing="10">
                         <CheckBox IsChecked="{Binding IsMaterialRule}" VerticalOptions="Center"/>
                         <Label Text="{loc:Loc SpecialRuleIsMaterialRule}" VerticalOptions="Center"/>

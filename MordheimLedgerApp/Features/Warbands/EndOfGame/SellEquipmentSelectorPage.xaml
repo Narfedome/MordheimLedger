@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:trading="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;assembly=MordheimLedgerApp.Presentation"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:picker="clr-namespace:MordheimLedgerApp.Components.PickerSelectorLayout"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
@@ -14,9 +14,7 @@
     </Shell.BackButtonBehavior>
 
     <!-- Poussée nue (pas de NavigationPage, voir SellEquipmentPickerService) - voir PickerSelectorLayout
-         pour le pourquoi. Même famille que EquipmentItemSelectorPage/MutationSelectorPage (retour
-         utilisateur 2026-09-21 - "on utilise le sélecteur qu'on a toujours eu dans l'appli... fin le
-         classique d'un sélecteur qu'on avait jusque-là") : grille de tuiles groupée (CollectionView
+         pour le pourquoi. Même famille que EquipmentItemSelectorPage/MutationSelectorPage : grille de tuiles groupée (CollectionView
          IsGrouped="True", CodexGroupHeaderStyle/CodexTileFrameStyle) plutôt qu'un popup ou un affichage en
          ligne sur le wizard - Réserve en premier puis une section par guerrier porteur. -->
     <picker:PickerSelectorLayout Title="{loc:Loc EndOfGameEquipmentTradingSellHeading}" BackCommand="{Binding CancelCommand}">
@@ -42,12 +40,12 @@
                     <GridItemsLayout Span="3" VerticalItemSpacing="{OnPlatform Default=5, Android=0}" HorizontalItemSpacing="5" Orientation="Vertical"/>
                 </CollectionView.ItemsLayout>
                 <CollectionView.GroupHeaderTemplate>
-                    <DataTemplate x:DataType="local:SellableEquipmentGroup">
+                    <DataTemplate x:DataType="trading:SellableEquipmentGroup">
                         <Label Text="{Binding Name}" Style="{StaticResource CodexGroupHeaderStyle}"/>
                     </DataTemplate>
                 </CollectionView.GroupHeaderTemplate>
                 <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="local:SellableEquipmentCandidate">
+                    <DataTemplate x:DataType="trading:SellableEquipmentCandidate">
                         <Border Style="{StaticResource SelectableGridItemBorderStyle}" Stroke="Grey" Margin="{OnPlatform Default='0', Android='0,0,0,5'}">
                             <VisualStateManager.VisualStateGroups>
                                 <VisualStateGroupList/>

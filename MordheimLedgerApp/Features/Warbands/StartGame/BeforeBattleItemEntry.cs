@@ -24,8 +24,7 @@ public partial class DiceModifierEntry : ObservableObject
     {
         Modifier = modifier;
         _changed = changed;
-        var loc = LocalizationService.Instance;
-        Label = $"{loc[$"Stat{modifier.Field}Abbr"]} {(modifier.Value != 0 ? $"{modifier.Value:+0;-0} " : "+")}1D{modifier.DiceSides}";
+        Label = SingleUseText.Modifier(modifier);
     }
 
     /// <summary>Jet saisi, borné aux faces du dé ; vide = pas encore lancé (compte 0).</summary>
@@ -84,7 +83,7 @@ public partial class BeforeBattleItemEntry : ObservableObject
         WithoutEffect = withoutEffect;
         this.isChecked = isChecked || isLocked;
         if (item?.SingleUse is { } profile)
-            foreach (var modifier in profile.StatModifiers.Where(m => m.DiceSides is > 0))
+            foreach (var modifier in profile.StatModifiers.Where(m => SingleUseRules.BonusDie(m) is not null))
                 DiceModifiers.Add(new DiceModifierEntry(modifier, () => { OnPropertyChanged(nameof(ProfileText)); OnPropertyChanged(nameof(HasProfile)); }));
         if (weapons is not null) WeaponOptions.AddRange(weapons);
         selectedWeapon = WeaponOptions.FirstOrDefault();

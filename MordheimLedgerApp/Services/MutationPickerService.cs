@@ -9,8 +9,10 @@ public interface IMutationPickerService
     /// <summary>warbandArchetypeId: only mutations whose RestrictedToWarbandArchetypeIds is empty
     /// (common) or contains this id are selectable - see WarriorEditDialogViewModel.AddMutation.
     /// availableGold: non-null shows a live "spent/remaining" line (see MutationViewModel.BudgetDisplay) - set at
-    /// recruitment, where mutations are paid for; unitCount multiplies the cost for a Henchman group.</summary>
-    Task<IReadOnlyList<Mutation>> PickMutationsAsync(int warbandArchetypeId, int? availableGold = null, int unitCount = 1);
+    /// recruitment, where mutations are paid for; unitCount multiplies the cost for a Henchman group,
+    /// alreadyChosen counts the mutations the model already has (the next ones cost double, see MutationPricing).</summary>
+    Task<IReadOnlyList<Mutation>> PickMutationsAsync(int warbandArchetypeId, int? availableGold = null, int unitCount = 1,
+        IReadOnlyList<Mutation>? alreadyChosen = null);
 }
 
 public class MutationPickerService : IMutationPickerService
@@ -19,7 +21,8 @@ public class MutationPickerService : IMutationPickerService
 
     public MutationPickerService(IServiceProvider provider) => _provider = provider;
 
-    public async Task<IReadOnlyList<Mutation>> PickMutationsAsync(int warbandArchetypeId, int? availableGold = null, int unitCount = 1)
+    public async Task<IReadOnlyList<Mutation>> PickMutationsAsync(int warbandArchetypeId, int? availableGold = null, int unitCount = 1,
+        IReadOnlyList<Mutation>? alreadyChosen = null)
     {
         var tcs = new TaskCompletionSource<IReadOnlyList<Mutation>>();
 
@@ -32,6 +35,7 @@ public class MutationPickerService : IMutationPickerService
         viewModel.AllowedWarbandArchetypeId = warbandArchetypeId;
         viewModel.AvailableGold = availableGold;
         viewModel.UnitCount = unitCount;
+        viewModel.AlreadyChosen = alreadyChosen ?? [];
         // Poussée nue (pas de NavigationPage) - voir PickerSelectorLayout pour le pourquoi.
         var page = new MutationSelectorPage(viewModel);
 

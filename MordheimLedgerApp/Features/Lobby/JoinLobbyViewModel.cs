@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Components.Dialogs;
 using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Presentation.Text;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Lobby;

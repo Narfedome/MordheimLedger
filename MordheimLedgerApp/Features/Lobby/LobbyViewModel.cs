@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MordheimLedgerApp.Components.Dialogs;
 using MordheimLedgerApp.Core.Lobby;
+using MordheimLedgerApp.Presentation.Text;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Lobby;
@@ -78,7 +79,7 @@ public partial class LobbyViewModel : DialogViewModel<bool>
                 player.Warband is { } w ? string.Format(Loc["LobbyPlayerWarband"], w.Name, w.ArchetypeName, w.Rating) : Loc["LobbyChoosingWarband"],
                 player.Warband is null,
                 player.IsHost ? Resources.Icons.SolidFont.Crown : Resources.Icons.SolidFont.User,
-                showPresence && !player.Connected ? LobbyTexts.Presence(player, _session.DisconnectedSince(player.Id)) : string.Empty,
+                showPresence && !player.Connected ? LobbyTexts.Presence(Loc, player, _session.DisconnectedSince(player.Id)) : string.Empty,
                 CanRemove: IsHost && !player.IsHost && !player.Connected));
         PlayersHeader = string.Format(Loc["LobbyPlayers"], state.Players.Count, LobbyHost.MaxPlayers);
         CanStart = IsHost && state.Players.Count >= 2 && state.Players.All(p => p.Warband is not null);
@@ -108,31 +109,4 @@ public partial class LobbyViewModel : DialogViewModel<bool>
         await ShowInfoAsync(Title, Loc[LobbyTexts.CloseReasonKey(reason)]);
         Close(false);
     }
-}
-
-/// <summary>Textes de la partie connectée : raisons de fermeture ou de refus, présence d'un joueur.</summary>
-public static class LobbyTexts
-{
-    /// <summary>Présence d'un joueur : « Connecté » ou « Déconnecté depuis n min » (disconnectedSince :
-    /// LobbySession.DisconnectedSince).</summary>
-    public static string Presence(LobbyPlayer player, DateTime? disconnectedSince)
-    {
-        var loc = LocalizationService.Instance;
-        if (player.Connected) return loc["LobbyConnected"];
-        var since = disconnectedSince ?? DateTime.UtcNow;
-        // Au moins 1 min : le joueur n'est annoncé qu'après un silence de 45 s.
-        return string.Format(loc["LobbyDisconnectedSince"], Math.Max(1, (int)(DateTime.UtcNow - since).TotalMinutes));
-    }
-
-    public static string CloseReasonKey(LobbyCloseReason reason) => reason switch
-    {
-        LobbyCloseReason.WrongCode => "LobbyWrongCode",
-        LobbyCloseReason.Full => "LobbyFull",
-        LobbyCloseReason.AlreadyStarted => "LobbyAlreadyStarted",
-        LobbyCloseReason.HostClosed => "LobbyHostClosed",
-        LobbyCloseReason.EncryptionUnsupported => "LobbyEncryptionUnsupported",
-        LobbyCloseReason.Removed => "LobbyClosedRemoved",
-        LobbyCloseReason.Left => "LobbyClosedLeft",
-        _ => "LobbyConnectionLost",
-    };
 }

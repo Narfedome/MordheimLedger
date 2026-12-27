@@ -1,14 +1,16 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
+             xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:effects="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame.Effects"
+             xmlns:peffects="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Effects;assembly=MordheimLedgerApp.Presentation"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:library="clr-namespace:MordheimLedgerApp.Core.Models.Library;assembly=MordheimLedgerApp.Core"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.InjuryStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="presentation:EndOfGameWizardViewModel">
             <!-- Étape : Blessure - une carte par guerrier/groupe coché hors de combat, un seul à la
                  fois (CurrentInjuryWarrior), pas une liste. Héros et groupe d'Hommes de main divergent
                  ici : un Héros a un seul jet (+ ses éventuels sous-jets de Blessures multiples) ;
@@ -48,7 +50,7 @@
                                     </Entry.Behaviors>
                                 </Entry>
                                 <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                              Command="{Binding AutoRollCommand}"
+                                                              Command="{Binding Injuries.AutoRollCommand}"
                                                               CommandParameter="{Binding CurrentInjuryWarrior}"
                                                               Tooltip="{loc:Loc EndOfGameRoll}"/>
                             </Grid>
@@ -59,7 +61,7 @@
                                  le premier jet. -->
                             <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding CurrentInjuryWarrior.InjuryEffectActions}">
                                 <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="effects:EffectActionRow">
+                                    <DataTemplate x:DataType="peffects:EffectActionRow">
                                         <effects:EffectActionRowView/>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
@@ -78,7 +80,7 @@
                                         </Entry.Behaviors>
                                     </Entry>
                                     <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                  Command="{Binding AutoRollMultipleInjuryCountCommand}"
+                                                                  Command="{Binding Injuries.AutoRollMultipleInjuryCountCommand}"
                                                                   CommandParameter="{Binding CurrentInjuryWarrior}"
                                                                   Tooltip="{loc:Loc EndOfGameRoll}"/>
                                 </Grid>
@@ -86,7 +88,7 @@
                                        IsVisible="{Binding CurrentInjuryWarrior.MultipleInjuryCountError, Converter={StaticResource IsNotNullConverter}}"/>
                                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding CurrentInjuryWarrior.MultipleInjuryRolls}" Spacing="6">
                                     <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="local:InjurySubRollEntry">
+                                        <DataTemplate x:DataType="warriors:InjurySubRollEntry">
                                             <VerticalStackLayout Spacing="4">
                                                 <Label Text="{Binding Label}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"/>
                                                 <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
@@ -97,7 +99,7 @@
                                                         </Entry.Behaviors>
                                                     </Entry>
                                                     <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollSubInjuryCommand}"
+                                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Injuries.AutoRollSubInjuryCommand}"
                                                                                   CommandParameter="{Binding .}"
                                                                                   Tooltip="{loc:Loc EndOfGameRoll}"/>
                                                 </Grid>
@@ -116,7 +118,7 @@
                                                             </Entry.Behaviors>
                                                         </Entry>
                                                         <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollSubDeepWoundCommand}"
+                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Injuries.AutoRollSubDeepWoundCommand}"
                                                                                       CommandParameter="{Binding .}"
                                                                                       Tooltip="{loc:Loc EndOfGameRoll}"/>
                                                     </Grid>
@@ -158,7 +160,7 @@
                                                             </Entry.Behaviors>
                                                         </Entry>
                                                         <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollSubHatredCommand}"
+                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Injuries.AutoRollSubHatredCommand}"
                                                                                       CommandParameter="{Binding .}"
                                                                                       Tooltip="{loc:Loc EndOfGameRoll}"/>
                                                     </Grid>
@@ -168,7 +170,7 @@
                                                     <Button Text="{loc:Loc EndOfGameHatredPickWarbandArchetype}" Style="{StaticResource DialogSecondaryButtonStyle}"
                                                             FontSize="12" Padding="8,4" HorizontalOptions="Start"
                                                             IsVisible="{Binding ShowHatredArchetypePicker}"
-                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=PickSubHatredWarbandArchetypeCommand}"
+                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Injuries.PickSubHatredWarbandArchetypeCommand}"
                                                             CommandParameter="{Binding .}"/>
                                                     <Label Text="{Binding HatredRollError}" FontSize="11" TextColor="{StaticResource AppDanger}"
                                                            IsVisible="{Binding HatredRollError, Converter={StaticResource IsNotNullConverter}}"/>
@@ -177,8 +179,8 @@
                                                     <components:ChipView IsVisible="{Binding HatredTargetWarbandArchetype, Converter={StaticResource IsNotNullConverter}}"
                                                                           Item="{Binding HatredTargetWarbandArchetype}"
                                                                           IconGlyph="{x:Static icons:SolidFont.Users}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowHatredArchetypeDetailCommand}"
-                                                                          RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=RemoveHatredArchetypeCommand}"/>
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowHatredArchetypeDetailCommand}"
+                                                                          RemoveCommand="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Injuries.RemoveHatredArchetypeCommand}"/>
                                                 </VerticalStackLayout>
 
                                                 <!-- Sous-jet imbriqué : ce sous-jet "Blessures multiples"
@@ -195,7 +197,7 @@
                                                             </Entry.Behaviors>
                                                         </Entry>
                                                         <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollSubInjuryBranchCommand}"
+                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Injuries.AutoRollSubInjuryBranchCommand}"
                                                                                       CommandParameter="{Binding .}"
                                                                                       Tooltip="{loc:Loc EndOfGameRoll}"/>
                                                     </Grid>
@@ -209,7 +211,7 @@
                                                             <DataTemplate x:DataType="library:SpecialRule">
                                                                 <components:ChipView Item="{Binding .}"
                                                                                       IconGlyph="{x:Static icons:SolidFont.Scroll}"
-                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowInjuryBranchSpecialRuleDetailCommand}"/>
+                                                                                      Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowInjuryBranchSpecialRuleDetailCommand}"/>
                                                             </DataTemplate>
                                                         </BindableLayout.ItemTemplate>
                                                     </FlexLayout>
@@ -249,7 +251,7 @@
                                         </Entry.Behaviors>
                                     </Entry>
                                     <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                  Command="{Binding AutoRollHatredCommand}"
+                                                                  Command="{Binding Injuries.AutoRollHatredCommand}"
                                                                   CommandParameter="{Binding CurrentInjuryWarrior}"
                                                                   Tooltip="{loc:Loc EndOfGameRoll}"/>
                                 </Grid>
@@ -261,7 +263,7 @@
                                 <Button Text="{loc:Loc EndOfGameHatredPickWarbandArchetype}" Style="{StaticResource DialogSecondaryButtonStyle}"
                                         FontSize="12" Padding="8,4" HorizontalOptions="Start"
                                         IsVisible="{Binding CurrentInjuryWarrior.ShowHatredArchetypePicker}"
-                                        Command="{Binding PickHatredWarbandArchetypeCommand}"
+                                        Command="{Binding Injuries.PickHatredWarbandArchetypeCommand}"
                                         CommandParameter="{Binding CurrentInjuryWarrior}"/>
 
                                 <Label Text="{Binding CurrentInjuryWarrior.HatredRollError}" FontSize="11" TextColor="{StaticResource AppDanger}"
@@ -279,7 +281,7 @@
                                                       Item="{Binding CurrentInjuryWarrior.HatredTargetWarbandArchetype}"
                                                       IconGlyph="{x:Static icons:SolidFont.Users}"
                                                       Command="{Binding ShowHatredArchetypeDetailCommand}"
-                                                      RemoveCommand="{Binding RemoveHatredArchetypeCommand}"/>
+                                                      RemoveCommand="{Binding Injuries.RemoveHatredArchetypeCommand}"/>
                             </VerticalStackLayout>
 
                             <!-- Résultat "Blessure au bras" (23) / "Jambe écrasée" (25) : le texte des
@@ -295,7 +297,7 @@
                                         </Entry.Behaviors>
                                     </Entry>
                                     <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                  Command="{Binding AutoRollInjuryBranchCommand}"
+                                                                  Command="{Binding Injuries.AutoRollInjuryBranchCommand}"
                                                                   CommandParameter="{Binding CurrentInjuryWarrior}"
                                                                   Tooltip="{loc:Loc EndOfGameRoll}"/>
                                 </Grid>
@@ -317,7 +319,7 @@
                                         <DataTemplate x:DataType="library:SpecialRule">
                                             <components:ChipView Item="{Binding .}"
                                                                   IconGlyph="{x:Static icons:SolidFont.Scroll}"
-                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowInjuryBranchSpecialRuleDetailCommand}"/>
+                                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowInjuryBranchSpecialRuleDetailCommand}"/>
                                         </DataTemplate>
                                     </BindableLayout.ItemTemplate>
                                 </FlexLayout>
@@ -335,7 +337,7 @@
                                         </Entry.Behaviors>
                                     </Entry>
                                     <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                  Command="{Binding AutoRollDeepWoundCommand}"
+                                                                  Command="{Binding Injuries.AutoRollDeepWoundCommand}"
                                                                   CommandParameter="{Binding CurrentInjuryWarrior}"
                                                                   Tooltip="{loc:Loc EndOfGameRoll}"/>
                                 </Grid>
@@ -355,7 +357,7 @@
                                  repasse à la saisie habituelle ci-dessous. -->
                             <VerticalStackLayout IsVisible="{Binding CurrentInjuryWarrior.ShowConnectedCapture}" Spacing="6">
                                 <Picker Title="{loc:Loc ConnectedCaptorPh}" ItemsSource="{Binding CurrentInjuryWarrior.ConnectedCapture.Captors}"
-                                        ItemDisplayBinding="{Binding Label, x:DataType=local:CaptorOption}"
+                                        ItemDisplayBinding="{Binding Label, x:DataType=warriors:CaptorOption}"
                                         SelectedItem="{Binding CurrentInjuryWarrior.ConnectedCapture.SelectedCaptor}"
                                         IsVisible="{Binding CurrentInjuryWarrior.ConnectedCapture.HasSeveralCaptors}"/>
                                 <Label Text="{Binding CurrentInjuryWarrior.ConnectedCapture.StatusText}" FontSize="13"
@@ -365,16 +367,16 @@
                                     <Label Text="{Binding CurrentInjuryWarrior.ConnectedCapture.TreasuryText}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                                     <HorizontalStackLayout Spacing="8">
                                         <Button Text="{loc:Loc ConnectedRansomPay}" Padding="12,6" AutomationId="ConnectedRansomPay"
-                                                Command="{Binding PayRansomCommand}" CommandParameter="{Binding CurrentInjuryWarrior}"/>
+                                                Command="{Binding Injuries.PayRansomCommand}" CommandParameter="{Binding CurrentInjuryWarrior}"/>
                                         <Button Text="{loc:Loc ConnectedRansomRefuse}" Style="{StaticResource DialogSecondaryButtonStyle}" Padding="12,6"
                                                 AutomationId="ConnectedRansomRefuse"
-                                                Command="{Binding RefuseRansomCommand}" CommandParameter="{Binding CurrentInjuryWarrior}"/>
+                                                Command="{Binding Injuries.RefuseRansomCommand}" CommandParameter="{Binding CurrentInjuryWarrior}"/>
                                     </HorizontalStackLayout>
                                 </VerticalStackLayout>
                                 <Button Text="{loc:Loc ConnectedDecideAtTable}" Style="{StaticResource DialogSecondaryButtonStyle}"
                                         FontSize="12" Padding="8,4" HorizontalOptions="Start" AutomationId="ConnectedCaptureToTable"
                                         IsVisible="{Binding CurrentInjuryWarrior.ConnectedCapture.IsSettled, Converter={StaticResource InverseBoolConverter}}"
-                                        Command="{Binding CaptureToTableCommand}" CommandParameter="{Binding CurrentInjuryWarrior}"/>
+                                        Command="{Binding Injuries.CaptureToTableCommand}" CommandParameter="{Binding CurrentInjuryWarrior}"/>
                                 <Label Text="{Binding CurrentInjuryWarrior.CapturedChoiceError}" FontSize="11" TextColor="{StaticResource AppDanger}"
                                        IsVisible="{Binding CurrentInjuryWarrior.CapturedChoiceError, Converter={StaticResource IsNotNullConverter}}"/>
                             </VerticalStackLayout>
@@ -400,7 +402,7 @@
                         <VerticalStackLayout IsVisible="{Binding CurrentInjuryWarrior.IsHero, Converter={StaticResource InverseBoolConverter}}" Spacing="10">
                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding CurrentInjuryWarrior.FigureInjuryRolls}" Spacing="6">
                                 <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="local:InjurySubRollEntry">
+                                    <DataTemplate x:DataType="warriors:InjurySubRollEntry">
                                         <VerticalStackLayout Spacing="4">
                                             <Label Text="{Binding Label}" FontSize="11" TextColor="{DynamicResource AppTextMuted}"/>
                                             <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
@@ -411,7 +413,7 @@
                                                     </Entry.Behaviors>
                                                 </Entry>
                                                 <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollSubInjuryCommand}"
+                                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Injuries.AutoRollSubInjuryCommand}"
                                                                               CommandParameter="{Binding .}"
                                                                               Tooltip="{loc:Loc EndOfGameRoll}"/>
                                             </Grid>

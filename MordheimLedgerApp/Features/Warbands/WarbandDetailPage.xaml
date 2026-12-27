@@ -240,8 +240,8 @@
                              Haine du guerrier (2026-08-28) derrière le même format de chip "Haine : X" :
                              un jet de Rancune (Blessure Grave 56, Item réel sur la chip) et toute règle
                              spéciale à cible de Haine mécanisée (SpecialRule.
-                             HatredTargetWarbandArchetypeIds, Item null - voir WarbandDetailViewModel.
-                             BuildRuleHatredChips) apparaissent ici côte à côte. Ces dernières restent
+                             HatredTargetWarbandArchetypeIds, Item null - voir WarriorRosterBuilder.
+                             HatredsOf) apparaissent ici côte à côte. Ces dernières restent
                              AUSSI dans les Règles spéciales ci-dessus (pas retirées, juste dupliquées ici) -
                              leur tap y ouvre toujours la vraie fiche de la règle source ; ici, le tap
                              ouvre un recap générique de la règle de Haine elle-même (toujours la même,

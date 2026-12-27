@@ -1,0 +1,18 @@
+﻿{
+  "stryker-config": {
+    "project": "MordheimLedgerApp.Presentation.csproj",
+    "mutate": [
+      "**/EndOfGame/**/*.cs",
+      "**/Text/*.cs",
+      "**/Warbands/**/*.cs",
+      "**/Components/MaterialChoice*.cs",
+      "!**/EndOfGame/Effects/*.cs"
+    ],
+    "since": { "enabled": false, "ignore-changes-in": [ "**/stryker-*.json" ] },
+    "coverage-analysis": "off",
+    "test-case-filter": "FullyQualifiedName~Tests.Presentation|FullyQualifiedName~EndOfGameSaveTests|FullyQualifiedName~EndOfGameLoaderTests",
+    "reporters": [ "html", "json", "progress" ],
+    "concurrency": 4,
+    "thresholds": { "high": 90, "low": 80, "break": 80 }
+  }
+}

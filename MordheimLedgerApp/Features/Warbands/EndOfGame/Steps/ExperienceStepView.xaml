@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
+             xmlns:warriors="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Warriors;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:xp="clr-namespace:MordheimLedgerApp.Components.ExperienceTrack"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.ExperienceStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="presentation:EndOfGameWizardViewModel">
             <!-- Étape : Expérience (livre - saisie libre, pas de calcul assisté). Pas de Statut ici :
                  entièrement auto-géré depuis l'étape Blessure. Le jet de progression (palier franchi)
                  est déplacé dans sa propre étape juste après, voir IsAdvanceStep - un guerrier peut
@@ -18,11 +19,11 @@
                     <!-- Toute l'XP de la partie se saisit ici, scénario et victoire compris (pas d'étape
                          XP séparée dans Récompenses du scénario - retirée comme doublon, 2026-09-25). -->
                     <Label Text="{loc:Loc EndOfGameExperienceHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
-                    <Label Text="{Binding ExperienceUnderdogHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}" FontAttributes="Italic"/>
+                    <Label Text="{Binding Advances.ExperienceUnderdogHint}" FontSize="12" TextColor="{DynamicResource AppTextMuted}" FontAttributes="Italic"/>
                 </VerticalStackLayout>
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding WarriorRows}" Spacing="10">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:WarriorOutcomeRow">
+                        <DataTemplate x:DataType="warriors:WarriorOutcomeRow">
                             <!-- Un guerrier mort (étape Blessure) ou qui ne gagne jamais d'XP (règle
                                  "Never Gains Experience", ex. Zombies) n'a rien à faire ici - retiré de
                                  cette étape plutôt que juste grisé, voir ShowsInExperienceStep. -->
@@ -33,7 +34,7 @@
                                         <components:ChipView Grid.Column="0" Item="{Binding .}"
                                                               IconGlyph="{x:Static icons:RpgFont.RaKnightHelmet}"
                                                               IconFontFamily="RpgAwesome"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=ShowWarriorRecapCommand}"/>
+                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=ShowWarriorRecapCommand}"/>
                                         <Label Grid.Column="1" Text="{Binding ArchetypeName}" TextColor="{DynamicResource AppTextMuted}" VerticalOptions="Center"/>
                                     </Grid>
                                     <!-- Steppeur −/+ plutôt qu'une saisie clavier (retour utilisateur 2026-09-25,
@@ -43,7 +44,7 @@
                                                TextColor="{DynamicResource AppTextMuted}"/>
                                         <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
                                             <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Minus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=DecrementExperienceGainedCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.DecrementExperienceGainedCommand}"
                                                                           CommandParameter="{Binding .}"/>
                                             <Entry Text="{Binding ExperienceGainedText}" Keyboard="Numeric" Placeholder="0"
                                                    WidthRequest="56" HorizontalTextAlignment="Center" VerticalOptions="Center">
@@ -52,7 +53,7 @@
                                                 </Entry.Behaviors>
                                             </Entry>
                                             <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Plus}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=IncrementExperienceGainedCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type presentation:EndOfGameWizardViewModel}}, Path=Advances.IncrementExperienceGainedCommand}"
                                                                           CommandParameter="{Binding .}"/>
                                         </HorizontalStackLayout>
                                     </Grid>

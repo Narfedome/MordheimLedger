@@ -206,6 +206,7 @@ public class SingleUseServiceTests : IDisposable
         {
             new AfterBattleResult(klaus.Id, 1, new AfterBattleOutcome { Kind = AfterBattleOutcomeKind.CharacteristicChange, Field = CharacteristicField.Strength }),
             new AfterBattleResult(klaus.Id, 1, new AfterBattleOutcome { Kind = AfterBattleOutcomeKind.CharacteristicChange, Delta = 1 }),
+            new AfterBattleResult(klaus.Id, 1, new AfterBattleOutcome { Kind = AfterBattleOutcomeKind.CharacteristicChange, Field = CharacteristicField.Strength, Delta = 2_000_000_000 }),
             new AfterBattleResult(klaus.Id, 1, new AfterBattleOutcome { Kind = AfterBattleOutcomeKind.GainSpecialRule }),
             new AfterBattleResult(klaus.Id, 1, new AfterBattleOutcome { Kind = AfterBattleOutcomeKind.GainSpecialRule, SpecialRuleId = "rule.unknown" }),
         }, "en");

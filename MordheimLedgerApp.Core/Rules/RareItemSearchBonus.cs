@@ -11,5 +11,5 @@ namespace MordheimLedgerApp.Core.Rules;
 public static class RareItemSearchBonus
 {
     public static int EffectiveBonus(Warrior warrior) =>
-        warrior.Equipment.Sum(e => e.Item.GrantsRareItemSearchBonus ?? 0);
+        warrior.Equipment.Sum(e => ReceivedBounds.Amount(e.Item.GrantsRareItemSearchBonus));
 }

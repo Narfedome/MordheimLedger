@@ -13,6 +13,8 @@ public static class SkillEffectJson
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
+        // Une liste à null (JSON reçu) rend la valeur illisible, au lieu de planter ce qui la parcourt.
+        RespectNullableAnnotations = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         // Texte lisible tel quel ("+2", accents d'une note) : la colonne s'affiche dans l'écran des conflits
         // de synchro. Jamais injecté dans du HTML, l'échappement par défaut n'apporte rien ici.
@@ -30,7 +32,9 @@ public static class SkillEffectJson
         if (string.IsNullOrWhiteSpace(json)) return new List<SkillEffect>();
         try
         {
-            return JsonSerializer.Deserialize<List<SkillEffect>>(json, Options) ?? new List<SkillEffect>();
+            var effects = JsonSerializer.Deserialize<List<SkillEffect>>(json, Options) ?? new List<SkillEffect>();
+            effects.RemoveAll(e => e is null);
+            return effects;
         }
         catch (JsonException)
         {

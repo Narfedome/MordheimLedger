@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+             xmlns:mercenaries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Mercenaries;assembly=MordheimLedgerApp.Presentation"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.HiredSwordsStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:MercenaryStepsViewModel"
+             BindingContext="{Binding Mercenaries, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Francs-Tireurs - solde des Francs-Tireurs déjà engagés (Picker Payer/Renvoyer,
                  même idiome que le Picker de sort de Prisonniers ci-dessus) ET recrutement optionnel d'un
-                 nouveau (Picker + nom, gratuit ou payant selon CanAffordNewHiredSword/
-                 EndOfGameTreasuryRemaining) - voir EndOfGamePageViewModel.HiredSwords.cs. Entièrement
+                 nouveau (Picker + nom, gratuit ou payant selon CanAffordNewHiredSword et le
+                 solde du brouillon) - voir MercenaryStepsViewModel. Entièrement
                  absente si aucun Franc-Tireur n'est concerné (HasAnyHiredSwordRelevance, voir Steps dans
                  le ViewModel). -->
             <VerticalStackLayout Spacing="12">
@@ -18,7 +21,7 @@
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding LivingHiredSwordUpkeepEntries}" Spacing="8"
                                       IsVisible="{Binding HasHiredSwordUpkeep}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:HiredSwordUpkeepEntry">
+                        <DataTemplate x:DataType="mercenaries:HiredSwordUpkeepEntry">
                             <Border Style="{StaticResource SectionCardBorderStyle}">
                                 <VerticalStackLayout Spacing="6">
                                     <Grid ColumnDefinitions="*,Auto">
@@ -48,7 +51,7 @@
                     <VerticalStackLayout Spacing="6">
                         <Label Text="{loc:Loc EndOfGameHiredSwordRecruitHeading}" FontAttributes="Bold"/>
                         <components:SelectFieldView Title="{loc:Loc EndOfGameHiredSwordRecruitPh}"
-                                ItemsSource="{Binding AvailableHiredSwordRecruitOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=local:EndOfGamePageViewModel+HiredSwordRecruitOption}"
+                                ItemsSource="{Binding AvailableHiredSwordRecruitOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=mercenaries:HiredSwordRecruitOption}"
                                 SelectedItem="{Binding SelectedNewHiredSwordOption}"/>
                         <VerticalStackLayout Spacing="4" IsVisible="{Binding SelectedNewHiredSword, Converter={StaticResource IsNotNullConverter}}">
                             <Entry Text="{Binding NewHiredSwordName}" Placeholder="{loc:Loc EndOfGameHiredSwordNamePh}"/>
@@ -58,6 +61,8 @@
                                 <Label Grid.Column="0" Text="{loc:Loc HiredSwordHireCostPh}" VerticalOptions="Center"/>
                                 <Label Grid.Column="1" Text="{Binding SelectedNewHiredSword.HireCost}" VerticalOptions="Center"/>
                             </Grid>
+                            <components:HiredSwordLoadoutView Loadout="{Binding NewHiredSwordLoadout}"
+                                                               ChangeCommand="{Binding ChangeNewHiredSwordLoadoutCommand}"/>
                             <Label Text="{Binding NewHiredSwordAffordError}" FontSize="11" TextColor="{StaticResource AppDanger}"
                                    IsVisible="{Binding NewHiredSwordAffordError, Converter={StaticResource IsNotNullConverter}}"/>
                         </VerticalStackLayout>

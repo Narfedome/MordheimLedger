@@ -44,6 +44,7 @@
                     <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                     <Editor Text="{Binding Item.Description}" HeightRequest="100"/>
                 </VerticalStackLayout>
+                <components:PublicationChoiceView Choice="{Binding Publication}"/>
 
                 <!-- Réservé à ces bandes : vide = commun à toutes les bandes (voir Skill.
                      RestrictedToWarbandArchetypeIds). Contrôle unique factorisant chips + bascule

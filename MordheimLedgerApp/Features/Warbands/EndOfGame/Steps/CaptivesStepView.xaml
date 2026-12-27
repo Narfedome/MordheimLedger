@@ -1,12 +1,15 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+             xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
+             xmlns:pres="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps;assembly=MordheimLedgerApp.Presentation"
+             xmlns:injuries="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame.Steps.Injuries;assembly=MordheimLedgerApp.Presentation"
              xmlns:components="clr-namespace:MordheimLedgerApp.Components"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
              xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.Steps.CaptivesStepView"
-             x:DataType="local:EndOfGamePageViewModel">
+             x:DataType="pres:InjuryStepsViewModel"
+             BindingContext="{Binding Injuries, x:DataType=presentation:EndOfGameWizardViewModel}">
             <!-- Étape : Prisonniers ennemis - une seule fois pour toute la bande (pas par guerrier),
                  juste après les étapes Blessure. Ce que CETTE bande a capturé sur l'adversaire, sans
                  rapport avec Capturé (61, l'inverse - un DE NOS guerriers capturé PAR l'adversaire, voir
@@ -21,7 +24,7 @@
                      = saisi dans la liste habituelle ci-dessous. -->
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding ConnectedCaptives}" Spacing="8" IsVisible="{Binding HasConnectedCaptives}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="local:ConnectedCaptiveRow">
+                        <DataTemplate x:DataType="injuries:ConnectedCaptiveRow">
                             <Border Style="{StaticResource SectionCardBorderStyle}">
                                 <VerticalStackLayout Spacing="6">
                                     <Label Text="{Binding Title}" FontAttributes="Bold"/>
@@ -34,7 +37,7 @@
                                             </Entry.Behaviors>
                                         </Entry>
                                         <Button Grid.Column="1" Text="{loc:Loc ConnectedRansomSend}" Padding="12,6" AutomationId="ConnectedRansomSend"
-                                                Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=OfferRansomCommand}"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type pres:InjuryStepsViewModel}}, Path=OfferRansomCommand}"
                                                 CommandParameter="{Binding .}"/>
                                     </Grid>
                                     <Label Text="{Binding StatusText}" FontSize="13"
@@ -51,7 +54,7 @@
                                                 </Entry.Behaviors>
                                             </Entry>
                                             <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollConnectedSoldToSlaversCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type pres:InjuryStepsViewModel}}, Path=AutoRollConnectedSoldToSlaversCommand}"
                                                                           CommandParameter="{Binding .}"
                                                                           Tooltip="{loc:Loc EndOfGameRoll}"/>
                                         </Grid>
@@ -61,7 +64,7 @@
                                     <Button Text="{loc:Loc ConnectedDecideAtTable}" Style="{StaticResource DialogSecondaryButtonStyle}"
                                             FontSize="12" Padding="8,4" HorizontalOptions="Start"
                                             IsVisible="{Binding CanOffer}"
-                                            Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=CaptiveToTableCommand}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type pres:InjuryStepsViewModel}}, Path=CaptiveToTableCommand}"
                                             CommandParameter="{Binding .}"/>
                                     <Label Text="{Binding Error}" FontSize="11" TextColor="{StaticResource AppDanger}"
                                            IsVisible="{Binding Error, Converter={StaticResource IsNotNullConverter}}"/>
@@ -97,7 +100,7 @@
 
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding CapturedEnemies}" Spacing="8">
                         <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="local:CapturedEnemyEntry">
+                            <DataTemplate x:DataType="injuries:CapturedEnemyEntry">
                                 <Border Style="{StaticResource SectionCardBorderStyle}">
                                     <VerticalStackLayout Spacing="6">
                                         <Label Text="{Binding Index, StringFormat='{0}'}" FontAttributes="Bold"/>
@@ -112,7 +115,7 @@
                                                 </Entry.Behaviors>
                                             </Entry>
                                             <components:FaIconButtonView AutomationId="AutoRollButton" Grid.Column="1" Icon="{x:Static icons:SolidFont.Dice}" Style="{StaticResource GhostIconButtonStyle}"
-                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:EndOfGamePageViewModel}}, Path=AutoRollSoldToSlaversCommand}"
+                                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type pres:InjuryStepsViewModel}}, Path=AutoRollSoldToSlaversCommand}"
                                                                           CommandParameter="{Binding .}"
                                                                           Tooltip="{loc:Loc EndOfGameRoll}"/>
                                         </Grid>

@@ -103,6 +103,24 @@ public class PostBattleSequenceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Captives_ZombieGroupWipedThisBattle_KeepsItsLastHeadCount_IsNotRevived()
+    {
+        var warband = await WarbandAsync();
+        var zombie = await ZombieAsync();
+        var wiped = await _warbands.RecruitWarriorAsync(warband.Id, zombie, "Zombies", headCount: 1);
+        InjuryService.RemoveDeadFigures(wiped, 1);
+        await _warbands.SaveWarriorAsync(wiped);
+
+        await _service.ApplyCaptivesAsync(warband, [new(CaptiveFate.KilledForZombie)], [wiped], zombie, null);
+
+        var zombies = (await RosterAsync(warband)).Where(w => w.WarriorArchetypeId == zombie.Id).ToList();
+        var dead = Assert.Single(zombies, w => w.Id == wiped.Id);
+        var recruited = Assert.Single(zombies, w => w.Id != wiped.Id);
+        Assert.Equal((WarriorStatus.Dead, 1), (dead.Status, dead.HeadCount));
+        Assert.Equal((WarriorStatus.Active, 1), (recruited.Status, recruited.HeadCount));
+    }
+
+    [Fact]
     public async Task Captives_KilledForZombie_WithoutTheZombieType_DoesNothing()
     {
         var warband = await WarbandAsync();

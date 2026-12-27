@@ -103,7 +103,7 @@ public partial class EquipmentItemRow : ObservableObject
     /// une fois ReserveAvailable atteint pour une tuile Réserve (jamais de plafond pour un achat
     /// normal).</summary>
     public bool CanDecrement => Quantity > 0;
-    public bool CanIncrement => !IsReserveRow || Quantity < ReserveAvailable;
+    public bool CanIncrement => !IsReserveRow || (Quantity + 1) * UnitCount <= ReserveAvailable;
 
     /// <summary>True when this row is the Dagger and this picker session is a warband purchase
     /// (EquipmentItemViewModel.AvailableGold set) for a target that doesn't already carry one
@@ -142,9 +142,9 @@ public partial class EquipmentItemRow : ObservableObject
 
             if (IsFreeForThisPurchase)
             {
-                return Quantity <= 1
-                    ? LocalizationService.Instance["LibFreePh"]
-                    : $"{TotalCost} {LocalizationService.Instance["LibGoldCrownsAbbr"]}";
+                if (Quantity <= 1) return LocalizationService.Instance["LibFreePh"];
+                var total = UnitCount > 1 ? $"{UnitCount} × {TotalCost}" : TotalCost.ToString();
+                return $"{total} {LocalizationService.Instance["LibGoldCrownsAbbr"]}";
             }
 
             var abbr = LocalizationService.Instance["LibGoldCrownsAbbr"];

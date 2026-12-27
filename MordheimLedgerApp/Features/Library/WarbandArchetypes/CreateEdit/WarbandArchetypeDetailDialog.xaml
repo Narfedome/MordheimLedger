@@ -117,6 +117,7 @@
                         <components:WarriorRoleChipListView ItemsSource="{Binding Warriors}"
                                                   Command="{Binding ShowWarriorDetailCommand}"/>
                     </VerticalStackLayout>
+                    <components:PublicationLabel Item="{Binding Item}"/>
                 </VerticalStackLayout>
             </dialogs:AnimatedHeightScrollView>
         </Grid>

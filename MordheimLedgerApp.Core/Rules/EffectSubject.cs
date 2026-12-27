@@ -28,9 +28,10 @@ public sealed record ActiveEffect(
     int SourceId,
     int EffectIndex,
     SkillEffect Effect,
-    bool ConditionMet)
+    bool ConditionMet,
+    int Copy = 0)
 {
     /// <summary>Identifie cet effet de ce guerrier de façon stable pendant tout le wizard - clé de
-    /// OncePerPostBattleLedger.</summary>
-    public string Key => $"{Warrior.Id}:{SourceKind}:{SourceId}:{EffectIndex}";
+    /// OncePerPostBattleLedger. Copy distingue les exemplaires d'une même source (deux gemmes identiques).</summary>
+    public string Key => $"{Warrior.Id}:{SourceKind}:{SourceId}:{EffectIndex}:{Copy}";
 }

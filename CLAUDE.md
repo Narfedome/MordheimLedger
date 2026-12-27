@@ -22,6 +22,8 @@ que de réinventer :
 - `MordheimLedgerApp.Core` (net10.0, **sans dépendance MAUI**) : `Models/` (modèles purs),
   `Data/` (`Entities/` SQLite + `AppDatabase.cs` + `EntityMapping.cs`), `Services/` (CRUD),
   `Rules/` (décisions de règles pures - voir § Règles dans Core ci-dessous)
+- `MordheimLedgerApp.Presentation` (net10.0, **sans dépendance MAUI**) : l'assistant de Fin de partie (`EndOfGame/`), les textes
+  (`Strings/AppStrings*.resx`, lus par `ILocalizer`) et ce que ces écrans partagent avec la fiche de bande (`Warbands/`, `Components/`)
 - `MordheimLedgerApp` (tête MAUI) : `Features/<Domaine>/` (Page + Page.xaml.cs + ViewModel),
   `Components/Dialogs/` (Confirm/Prompt/ActionSheet réutilisables, portés de DmTools),
   `Services/` (LocalizationService/ThemeService/LoadingService), `BaseViewModel`,
@@ -34,7 +36,7 @@ que de réinventer :
 mécaniques (§ ci-dessous n'existe que dans l'historique de conversation, pas ce fichier - retenir la
 conclusion), une partie du code de règles vivait dans la tête MAUI (`MordheimLedgerApp/Services/`,
 `Features/Warbands/CreateEdit/`) plutôt que dans Core, donc hors de portée de
-`MordheimLedgerApp.Tests` qui ne référence que Core. Déplacé vers `MordheimLedgerApp.Core/Rules/` :
+`MordheimLedgerApp.Tests`, qui ne référence que Core et (depuis) Presentation. Déplacé vers `MordheimLedgerApp.Core/Rules/` :
 `WeaponLimits`, `ExperienceMilestones`, `SeriousInjuryTable`, `HenchmanInjuryTable`,
 `HeroAdvanceTable`, `HenchmanAdvanceTable`, et une nouvelle `RecruitmentRules` (extraite de la
 logique jusque-là inline dans `WarbandEditDialogViewModel.IncrementWarrior`/`UpdateRecruitability`/
@@ -44,8 +46,8 @@ résolvaient jusque-là le texte affiché directement via `LocalizationService.I
 précisément pourquoi elles vivaient dans la tête MAUI (Core doit rester sans dépendance de
 localisation). Scindé : Core garde le jet de dés + la classification pure (`IsDeath`/`IsSkill`/
 validité du jet) et expose une **clé de ressource** (`TryGetTextKey`, ex. `"InjurySerious34"`) plutôt
-que le texte résolu ; `EndOfGameDialogViewModel` (seul consommateur) résout cette clé via
-`LocalizationService` lui-même. Effet de bord positif : ce découpage rend explicite, pour n'importe
+que le texte résolu ; la Fin de partie (`Presentation/EndOfGame/`, lignes de guerrier et de jet) résout cette clé via
+`ILocalizer`. Effet de bord positif : ce découpage rend explicite, pour n'importe
 quelle règle du livre, si elle est déjà appliquée (testée dans `RulesTests.cs`) ou seulement décrite
 en texte libre pour le joueur.
 
@@ -64,6 +66,18 @@ décision explicite de l'utilisateur, pas juste un refactor ponctuel.
 MVVM via **CommunityToolkit.Mvvm** (`[ObservableProperty]`, `[RelayCommand]`, `ObservableObject`)
 partout, y compris dans les ViewModels de dialogues. Navigation Shell classique avec routes
 enregistrées dans `AppShell.xaml.cs` et paramètres passés en query string (`[QueryProperty]`).
+
+**Équipement de départ au choix des Francs-Tireurs (branche `fix/ogre-equipement`, ticket Support #3, 2026-12-18)** :
+`HiredSword.StartingEquipmentIds` = équipement toujours fourni, `StartingEquipmentChoices` = lots complets au choix (Ogre :
+Armure légère + deux Gourdins/Épées/Haches mélangés ou une Arme à deux mains, Gourdins en premier ; Tueur de Trolls : deux
+Haches ou une Arme à deux mains). Pas de table en plus : `HiredSwordEquipmentEntity.ChoiceIndex` (null = fixe, k = lot k),
+déclarée comme `GroupColumn` de la jointure dans `OfficialContentSchema` - la synchro, l'empreinte (suffixe `@k`) et le format
+d'échange (`<clé>@k`) recopient le groupe et gardent les doublons. Règle : `Core/Rules/HiredSwordLoadouts` (fixe + lot, choix
+absent ou hors bornes = premier lot) ; les trois engagements (assistant, Fin de partie, Exploration) passent par elle, l'assistant par
+`BaseViewModel.ChooseHiredSwordLoadoutAsync`, les deux autres par `IEndOfGameDialogs.ChooseHiredSwordLoadoutAsync` (liste d'action, ✕ = pas engagé, rien demandé sans lots), lot affiché et
+modifiable par `Components/HiredSwordLoadout/HiredSwordLoadoutView`. `RecruitHiredSwordAsync` groupe les doublons en une
+ligne « x2 » comme les Dramatis Personae (deux Épées en donnaient une). Lots éditables dans le Codex ; dans le récap, une puce par lot (« Épée + Hache », maquette du 2026-12-18), qui ouvre la fiche de l'objet ou, pour un lot mélangé, une fiche à un onglet par objet (`EquipmentLotDetailDialog`, contenu partagé avec la fiche d'objet par `EquipmentItemDetailView`).
+Les Francs-Tireurs déjà engagés gardent leur équipement.
 
 ## Séparation Library vs Campagne
 
@@ -150,7 +164,7 @@ officiels, + `Services/SampleWarbandService.cs` côté appli), visites « projec
 (`Services/AppTourService.cs`, plugin intégré en source dans `ThirdParty/PluginMauiOnboarding/`, voir son
 README pour les écarts avec l'original) : liste des bandes, fiche de bande, Codex (section Bandes) et
 assistant de création (une visite par étape Général/Guerriers/Équipement). Cibles posées en XAML via
-`OnboardingTargetBehavior` + clés `AppTourService.XxxKey`. Section « Découvrir » des Paramètres pour
+`OnboardingTargetBehavior` + clés `AppTourService.XxxKey`. Depuis la 2.0 : diapo « Jouer à plusieurs » et visite de la salle d'attente d'une partie connectée (hôte : QR/code, joueurs, Commencer ; invité : sans le QR). Section « Découvrir » des Paramètres pour
 recharger l'exemple, revoir les visites ou l'accueil.
 
 **Photo de la figurine (branche `feature/warrior-photo`, 1.3, 2026-10-26)** : `Warrior.PhotoPath` ne garde
@@ -188,7 +202,7 @@ n'ouvre que le tir (la poudre noire est une catégorie distincte, modifiable dan
 même hors de combat, pas si le Héros est tué (condition `NotDead`, FAQ). Les effets d'objets magiques/règles spéciales
 suivront le même modèle plus tard (migration des `Grants*` à ce moment-là). Pas de fusion Achat/Réallouer (décidé). Fait depuis : section « Effets » du Codex (popup d'un effet,
 `Core/Rules/EffectHandling`), groupe « Ouvert par … » et prérequis ambre dans les sélecteurs, wizard Fin de partie
-(`EndOfGamePageViewModel.Effects.cs` + `Features/Warbands/EndOfGame/Effects/`) : bonus d'Objets rares cochables +
+(groupes d'étapes de Presentation, vues dans `Features/Warbands/EndOfGame/Effects/`) : bonus d'Objets rares cochables +
 modificateur libre, Marchandage sur tout achat (objet rare, Achat, équipement de recrue ; réduction rendue à Terminer,
 `HaggleSavings`), dés en plus / relance / ajustement d'Exploration, relance de Blessure grave. Les lignes se reconstruisent
 si l'état hors de combat/tué change en revenant en arrière. Case à cocher plutôt qu'interrupteur pour les bonus (contrôle du
@@ -202,9 +216,9 @@ l'équiper » du récap d'objet (maquettes, non demandés). Écran des conflits 
 
 **Dialogs restants (branche `feature/dialogs-refresh`, 2026-11-11)** : placement commun posé par `DialogPage` (centrés verticalement partout - sur mobile dans la zone au-dessus de la barre d'onglets du Shell, `DialogSizing.BottomBarInset` = hauteur de la fenêtre - hauteur de la page Shell visible, `Shell.Height` valant -1 sur Android ; plafond de défilement à 70 % de cette zone -, plus de `Margin 0,80` Android ni de `WidthRequest` par dialog ; largeur `DialogSizing.CardWidth` = écran - 32, plafonnée à 480/560 Windows), zone défilante à 70 % de l'écran, titre (et pied de boutons) hors de la zone défilante (`Grid Auto,*,Auto`). `ActionSheetDialog` : ✕ dans le titre au lieu d'un bouton Annuler, liste plafonnée par `DialogSizing.MaxListHeight` (plus de 320 px fixes). Confirmations : libellés d'action (Supprimer/Annuler, Abandonner/Continuer) et bouton rouge (`ConfirmAsync(..., destructive: true)`, `ConfirmDeleteAsync`). Rechargement seulement après une écriture : `IWarbandService.DataVersion` (= `AppDatabase.DataVersion`), `IsUpToDate` sur `WarbandListViewModel`/`WarbandDetailViewModel` - consultation, formulaire annulé ou aller-retour d'onglet ne relisent plus rien. Voile des dialogs = jeton `AppScrim` (ThemeService.Apply, noir 45 % clair / 70 % sombre, vérifié sur les 2 palettes) : ne pas revenir à `AppSurfaceTranslucent`, beige en clair, qui délavait le fond au lieu de l'assombrir.
 
-**Promotion d'un Homme de main (branches `feature/promotion-fixes` + `feature/group-equipment-cost`, 2026-11-11)** : règles et FAQ fournies par l'utilisateur (« The lad's got talent »). Le promu garde l'XP de la partie (clone recopié à l'enregistrement) et part avec une copie de l'équipement du groupe ; listes proposées = celles des Héros de la bande, liste spéciale comprise (`PromotionContext`) ; le plafond de 6 Héros compte les promotions déjà obtenues dans la même Fin de partie ; le promu est Héros dès l'étape Expérience : il ajoute un dé d'Exploration et fait sa recherche d'objet rare (`EndOfGamePageViewModel.Promotion`). Désignable aussi pour un effet d'Exploration qui vise « un de vos Héros » (branche `feature/promoted-hero-exploration`) : Héros envoyé de la Fosse, test du Puits, XP répartie - pas l'Arme bénie (vise une ligne d'équipement déjà en base). Le wizard tient une ligne par promu (`_promotedHeroRows`, reconstruite si l'aperçu change, `AllOutcomeRows` = `WarriorRows` + promus) ; l'Exploration étant enregistrée avant la promotion, son XP répartie passe par `PromoteHenchmanAsync(..., explorationExperience)` et ses paliers d'Exploration sont appliqués juste après, Malade/Mort ensuite par `ApplySicknessLifecycleAsync`. Le récap a une ligne par promu (XP d'Exploration, progressions) et annonce le Puits raté (« Indisponible »). Équipement d'un groupe d'Hommes de main : prix × effectif dans tous les formulaires (sauf mode libre), « Équiper » depuis l'inventaire exige un exemplaire identique par modèle (`IWarbandService.EquipWarbandItemToWarriorAsync`, tests dans `WarbandMutationTests`).
+**Promotion d'un Homme de main (branches `feature/promotion-fixes` + `feature/group-equipment-cost`, 2026-11-11)** : règles et FAQ fournies par l'utilisateur (« The lad's got talent »). Le promu garde l'XP de la partie (clone recopié à l'enregistrement) et part avec une copie de l'équipement du groupe ; listes proposées = celles des Héros de la bande, liste spéciale comprise (`PromotionContext`) ; le plafond de 6 Héros compte les promotions déjà obtenues dans la même Fin de partie ; le promu est Héros dès l'étape Expérience : il ajoute un dé d'Exploration et fait sa recherche d'objet rare (`AdvanceStepsViewModel.Promotion`). Désignable aussi pour un effet d'Exploration qui vise « un de vos Héros » (branche `feature/promoted-hero-exploration`) : Héros envoyé de la Fosse, test du Puits, XP répartie - pas l'Arme bénie (vise une ligne d'équipement déjà en base). Le groupe Progression tient une ligne par promu (`PromotedHeroRows`, reconstruite si l'aperçu change, `AllOutcomeRows` = `WarriorRows` + promus) ; l'Exploration étant enregistrée avant la promotion, son XP répartie passe par `PromoteHenchmanAsync(..., explorationExperience)` et ses paliers d'Exploration sont appliqués juste après, Malade/Mort ensuite par `PostBattleSequenceService.ApplySicknessAsync`. Le récap a une ligne par promu (XP d'Exploration, progressions) et annonce le Puits raté (« Indisponible »). Équipement d'un groupe d'Hommes de main : prix × effectif dans tous les formulaires (sauf mode libre), « Équiper » depuis l'inventaire exige un exemplaire identique par modèle (`IWarbandService.EquipWarbandItemToWarriorAsync`, tests dans `WarbandMutationTests`).
 
-**Enregistrement de la Fin de partie vers Core (branche `feature/eog-core-tests`, 2026-11-11)** : les 1 600 lignes `EndOfGamePageViewModel.Apply.*` vivent dans l'appli MAUI, hors de portée de `MordheimLedgerApp.Tests` - d'où les bugs de la promotion trouvés seulement en recette. Méthode retenue, morceau par morceau : chaque règle d'écriture passe dans un service Core qui reçoit des décisions déjà prises (aucun jet, aucune phrase d'Historique - le wizard garde l'UI, les jets et `Loc`), et chaque morceau arrive avec ses tests d'intégration sur base temporaire. Fait : `Core/Services/AdvancementService` (progression, promotion d'un Homme de main ; `AdvancementServiceTests`, vérifiés en sabotant les correctifs), `Core/Services/ExplorationRewardService` (or, pierres, rappels, Catacombes, XP du chef/répartie, Zombies offerts, prisonnier équipé, arme bénie, Franc-Tireur offert - le wizard remplit `ExplorationRewards` ; `ExplorationRewardServiceTests`). Les `Dispose` des tests attendent la fin du seed avant de supprimer la base (sinon « fichier utilisé » aléatoire). `Core/Services/PostBattleTradingService` (écart de la réserve, prix des objets rares, recrutement des personnages spéciaux payés en or/pierre/objet, paire Ulli et Marquand ; `PostBattleTradingServiceTests`). `Core/Services/RosterChangeService` (recrutement, renforts, renvois, ventes d'équipement porté, réallocation ; `RosterChangeServiceTests`) - l'extraction a révélé deux bugs, corrigés : un nouveau groupe recruté en Fin de partie recevait « Épée x3 » (quantité = effectif au lieu de par modèle) et un groupe renforcé gagnait une ligne d'équipement en plus. Les groupes déjà recrutés avant le correctif gardent leurs quantités (pas de réparation automatique : impossible de distinguer d'un vrai x2). `Core/Services/InjuryService` (catalogue des blessures, effets Palier 1 cumulés, Rancune, capture/rançon, combats de gladiateur, morts par figurine, suppression d'un groupe vide ; `InjuryServiceTests`) - `InjuryCatalogLookup` déplacé dans `Core/Rules` ; corrigé au passage : un jet hors table recréait une blessure du même nom à chaque fois. `Core/Services/PostBattleSequenceService` (branche `feature/eog-core-rest`) : captifs (rançon, vente, Zombie, sacrifice), vente de pierre magique, récompenses de scénario, soldes payées/refusées/prépayées, embauche d'un Franc-Tireur, départ des vagabonds (+ délai), paiement et duel de la paire, maladie/Puits/Fosse ; `PostBattleSequenceServiceTests` - corrigés au passage : deux captifs tués sans groupe de Zombies créaient deux groupes d'un Zombie, et un captif tué pouvait rejoindre un groupe de Zombies anéanti dans la même partie. Toutes les écritures de la Fin de partie passent désormais par un service Core testé (le wizard garde UI, jets et Historique) ; la saisie de la paire (« Où est l'Argent ? » : céder du matériel ou duel, objets pris du plus cher au moins cher) est dans `Core/Rules/PairDebtRules` depuis le 2026-11-14, la réserve qui en résulte étant écrite par `PostBattleTradingService.ApplyReserveAsync`.
+**Enregistrement de la Fin de partie vers Core (branche `feature/eog-core-tests`, 2026-11-11)** : les 1 600 lignes d'écriture vivaient dans la page de l'appli MAUI, hors de portée de `MordheimLedgerApp.Tests` - d'où les bugs de la promotion trouvés seulement en recette. Méthode retenue, morceau par morceau : chaque règle d'écriture passe dans un service Core qui reçoit des décisions déjà prises (aucun jet, aucune phrase d'Historique - le wizard garde l'UI, les jets et `Loc`), et chaque morceau arrive avec ses tests d'intégration sur base temporaire. Fait : `Core/Services/AdvancementService` (progression, promotion d'un Homme de main ; `AdvancementServiceTests`, vérifiés en sabotant les correctifs), `Core/Services/ExplorationRewardService` (or, pierres, rappels, Catacombes, XP du chef/répartie, Zombies offerts, prisonnier équipé, arme bénie, Franc-Tireur offert - le wizard remplit `ExplorationRewards` ; `ExplorationRewardServiceTests`). Les `Dispose` des tests attendent la fin du seed avant de supprimer la base (sinon « fichier utilisé » aléatoire). `Core/Services/PostBattleTradingService` (écart de la réserve, prix des objets rares, recrutement des personnages spéciaux payés en or/pierre/objet, paire Ulli et Marquand ; `PostBattleTradingServiceTests`). `Core/Services/RosterChangeService` (recrutement, renforts, renvois, ventes d'équipement porté, réallocation ; `RosterChangeServiceTests`) - l'extraction a révélé deux bugs, corrigés : un nouveau groupe recruté en Fin de partie recevait « Épée x3 » (quantité = effectif au lieu de par modèle) et un groupe renforcé gagnait une ligne d'équipement en plus. Les groupes déjà recrutés avant le correctif gardent leurs quantités (pas de réparation automatique : impossible de distinguer d'un vrai x2). `Core/Services/InjuryService` (catalogue des blessures, effets Palier 1 cumulés, Rancune, capture/rançon, combats de gladiateur, morts par figurine, suppression d'un groupe vide ; `InjuryServiceTests`) - `InjuryCatalogLookup` déplacé dans `Core/Rules` ; corrigé au passage : un jet hors table recréait une blessure du même nom à chaque fois. `Core/Services/PostBattleSequenceService` (branche `feature/eog-core-rest`) : captifs (rançon, vente, Zombie, sacrifice), vente de pierre magique, récompenses de scénario, soldes payées/refusées/prépayées, embauche d'un Franc-Tireur, départ des vagabonds (+ délai), paiement et duel de la paire, maladie/Puits/Fosse ; `PostBattleSequenceServiceTests` - corrigés au passage : deux captifs tués sans groupe de Zombies créaient deux groupes d'un Zombie, et un captif tué pouvait rejoindre un groupe de Zombies anéanti dans la même partie. Toutes les écritures de la Fin de partie passent désormais par un service Core testé (le wizard garde UI, jets et Historique) ; la saisie de la paire (« Où est l'Argent ? » : céder du matériel ou duel, objets pris du plus cher au moins cher) est dans `Core/Rules/PairDebtRules` depuis le 2026-11-14, la réserve qui en résulte étant écrite par `PostBattleTradingService.ApplyReserveAsync`.
 
 **Formulaires de correction (branche `feature/correction-forms`, 2026-11-14)** : décision de l'utilisateur, maquette
 « Fiche guerrier : modifier ou corriger » (claude.ai). Principe : **création = assistant avec les coûts, entre deux parties =
@@ -272,7 +286,7 @@ s'effondre, avertissement au recrutement d'un chef), `Services/LeaderSuccessionS
 le successeur porte `Warrior.CastsAsSuccessor`/`HasPendingSuccessorSpell` (sort au choix à sa première progression).
 Appli : valeurs adverses au début de partie (`Warband.OpponentRatings`, partagées avec l'aide des Dramatis Personae), nom du
 scénario en saisie libre (Historique), XP pré-remplie avec une ligne d'astuce (jamais imposée), étape « Nouveau chef » juste
-avant le recrutement (`EndOfGamePageViewModel.LeaderSuccession`), message ambre au recrutement d'un chef, bandes archivées
+avant le recrutement (`RecruitmentStepsViewModel.LeaderSuccession`), message ambre au recrutement d'un chef, bandes archivées
 (onglet « Archivées », fiche en lecture seule, désarchivables - `Warband.IsArchived`). Corrigé au passage : la copie faite
 avant l'édition d'un type de guerrier/de bande dans le Codex perdait `IsLeader`/`MinCount`/`MinWarriors` ; la case « Chef »
 du Codex pilote désormais `IsLeader`. **Vérifier l'UI sans Windows** : un projet jetable `net10.0` qui inclut les `.cs`/
@@ -282,7 +296,7 @@ recette sur appareil.
 Suite (2026-11-27) : **sort tiré en double** = difficulté -1, cumulable (`WarriorSpell.DifficultyReduction`, puce « (−1) »,
 `Rules/SpellRules.Learn`, `Services/SpellLearningService`, utilisé par `AdvancementService`) ; le dialog de tirage accepte le
 doublon en Fin de partie (`allowDuplicate`), pas au recrutement. **Grimoire** (Tome of Magic, livre + FAQ) : étape « Grimoire »
-quand un Grimoire est acquis pendant la Fin de partie (`EndOfGamePageViewModel.TomeOfMagic`, `Rules/TomeOfMagicRules`) - un
+quand un Grimoire est acquis pendant la Fin de partie (`TradingStepsViewModel.TomeOfMagic`, `Rules/TomeOfMagicRules`) - un
 lanceur gagne un sort (sa liste ou Magie Mineure), sinon un Héros avec Savoir Arcanique apprend la Magie Mineure
 (`Warrior.ExtraMagicSchoolId`) et tire son premier sort, sinon effet perdu ; effet unique à l'acquisition, message ambre
 « déjà utilisé » quand un Grimoire est donné ensuite (inventaire, Réallouer, correction). Interdit aux Chasseurs de
@@ -411,8 +425,8 @@ joueur qui part = ses échanges en cours passent à la table). Sous-jets (Blessu
 Résultat : le premier vainqueur choisi est proposé à tous (`LobbySession.GameResult`), modifiable, jamais écrasé une fois touché.
 « Une Poignée d'Or » ne propose la corruption que des personnages qu'un adversaire aligne (`OpponentRosterFacts`, lu dans son
 paquet sans l'importer, par clé officielle - une entrée Personnalisée n'est pas reconnue), « chez Marc ». Aide des Dramatis
-Personae : valeur de bande adverse pré-remplie (la plus haute). ViewModel : `EndOfGamePageViewModel.Connected.cs` +
-`ConnectedEndOfGameRows.cs` ; rien ne change hors partie connectée. Recette Android avec le joueur PC piloté par fichier de
+Personae : valeur de bande adverse pré-remplie (la plus haute). Les groupes Résultat, Blessures et Mercenaires voient la partie
+par `IConnectedGame` (`LobbyConnectedGame` dans l'appli) ; rien ne change hors partie connectée. Recette Android avec le joueur PC piloté par fichier de
 commandes (résultat reçu/envoyé, rançon payée, refusée puis vendu, à la table, Poignée d'Or ciblée, Historique et trésorerie),
 puis à 3 joueurs (deux joueurs PC : choix du capteur, changement de capteur retiré chez l'ancien) avec une bande importée
 portant Bertha (aide pré-remplie à 368, jet 3+) ; Windows rejoint aussi la partie du joueur PC (résultat, rançon payée des deux
@@ -439,18 +453,27 @@ l'accueil » (Paramètres) s'affiche en modale par-dessus le Shell - remplacer l
 
 **Clean Code / SOLID (plan `CLEAN_CODE_PLAN.md` de la branche `claude/loving-euler-0e1avt`, appliqué le 2026-12-02 sur
 `v2`)** : lot 1 - les 10 services Core de la Fin de partie ont leur interface (`IInjuryService`, `IAdvancementService`…),
-sont enregistrés dans `MauiProgram` et arrivent dans `EndOfGamePageViewModel` par un objet paramètre `PostBattleServices`
+sont enregistrés dans `MauiProgram` et arrivent dans l'assistant de Fin de partie par un objet paramètre `PostBattleServices`
 (`InjuryService` reçoit la langue par appel) ; lot 2 - `ILibraryReader`/`ILibraryWriter` (`ILibraryService` = les deux),
 les écrans qui ne font que lire reçoivent `ILibraryReader` ; lot 3 - `Func<OnboardingPage>` injecté dans les Paramètres, les
 autres localisateurs (`BaseViewModel.Loading`, partage du Codex, `WarbandEditForm`) commentés comme exceptions ; lot 4 -
 `AppDatabase` découpé en `partial` (`.Schema`, `.Repairs`, `.Seed`) - phase B (seeder à part) non faite, code sans test
 direct ; lot 5 - `WarbandEditDialogViewModel` découpé en `partial` par étape (`.General`, `.Recruitment`, `.Outfit`,
 `.Names`, `.Recap`) plutôt qu'en classes d'étape, pour ne pas toucher au XAML ; lot 6 - la trésorerie de la Fin de partie
-est une règle Core testée (`Rules/PostBattleTreasury`, `PostBattleTreasuryTests`, mutée par Stryker). **Reste du lot 6** :
-les ViewModels par groupe d'étapes de la Fin de partie (`EndOfGameSession` + `XxxStepsVm`), plusieurs jours, une branche
-par groupe, test E2E « partie complète » comme filet.
+est une règle Core testée (`Rules/PostBattleTreasury`, `PostBattleTreasuryTests`, mutée par Stryker), et la Fin de partie est découpée en
+ViewModels d'étape (lot 6 terminé, 2026-12-25 ; spec, « Fin de partie en ViewModels d'étape »).
 
-**Tests de mutation (Stryker.NET 5.1, 2026-11-11)** : `MordheimLedgerApp.Tests/stryker-config.json` mute les 5 services de la Fin de partie + `InjuryCatalogLookup` (95,38 %, les survivants restants sont équivalents). Local : `dotnet tool install -g dotnet-stryker` puis `dotnet stryker` depuis `MordheimLedgerApp.Tests` (~30 min ; `--since:master` pour les seuls fichiers modifiés), rapport dans `StrykerOutput/` (ignoré par git). CI : job « Mutation (Stryker) » de `.github/workflows/ci.yml` sur chaque PR, après les tests, en `--since` sur la branche cible, résumé markdown dans la page du check + rapport HTML en artefact ; casse sous 80 %. `coverage-analysis: off` (la capture de couverture rate l'async : faux « NoCoverage »). Les fichiers de requêtes sqlite-net (`AppDatabase*.cs`, `LibraryService`, `WarbandService`, `TranslationResolver`) portent `// Stryker disable all` : un mutant dans un arbre d'expression fait échouer le seed (« Cannot compile: Conditional ») et donne des scores faux. Service ajouté au mutate = l'ajouter aussi au `test-case-filter`.
+**Fin de partie, où est quoi** (`MordheimLedgerApp.Presentation/EndOfGame/`) : `EndOfGameWizardViewModel` mène d'une étape à
+l'autre (`WizardSteps`) et enregistre à Terminer ; `EndOfGameLoader` lit la bande et le Codex ; `EndOfGameRoster` tient les
+guerriers pour les groupes ; `Steps/` a un groupe par sujet (Result, Injury, Advance, Exploration, Trading, Mercenary,
+Recruitment, Recap + `StepsViewModel`). `EndOfGameSession.Draft(stade)` recalcule la bande projetée (le **brouillon**) depuis les
+décisions des groupes (`IDraftContributor`), jamais gardée en champ. La page `EndOfGamePage` ne fait que se lier à l'assistant,
+ses dialogs passent par `IEndOfGameDialogs`. **Règle : une étape = son groupe dans Presentation (décisions, contribution au
+brouillon, `SaveStep`), jamais dans la page.** Tests : groupes dans `Tests/Presentation`, base = brouillon final dans
+`EndOfGameSaveTests*` (dont deux parties complètes jouées par l'assistant, Historique compris), mutation avec
+`stryker-presentation.json`.
+
+**Tests de mutation (Stryker.NET 5.1, 2026-11-11)** : `MordheimLedgerApp.Tests/stryker-config.json` mute les 5 services de la Fin de partie + `InjuryCatalogLookup` (95,38 %, les survivants restants sont équivalents). Local : `dotnet tool install -g dotnet-stryker` puis `dotnet stryker` depuis `MordheimLedgerApp.Tests` (~30 min ; `--since:master` pour les seuls fichiers modifiés), rapport dans `StrykerOutput/` (ignoré par git). CI : job « Mutation (Stryker) » de `.github/workflows/ci.yml` sur chaque PR, après les tests, en `--since` sur la branche cible, résumé markdown dans la page du check + rapport HTML en artefact ; casse sous 80 %. Presentation a son job, « Mutation (Presentation, …) » (`stryker-presentation.json`), en trois parts : guerriers, commerce, reste ; un motif ajouté au `mutate` de ce fichier s'ajoute aussi à la part « reste ». `coverage-analysis: off` (la capture de couverture rate l'async : faux « NoCoverage »). Les fichiers de requêtes sqlite-net (`AppDatabase*.cs`, `LibraryService`, `WarbandService`, `TranslationResolver`) portent `// Stryker disable all` : un mutant dans un arbre d'expression fait échouer le seed (« Cannot compile: Conditional ») et donne des scores faux. Service ajouté au mutate = l'ajouter aussi au `test-case-filter`.
 
 **Tests de bout en bout (branche `feature/e2e-tests`, 2026-11-12)** : `MordheimLedgerApp.UITests` (xUnit + Appium.WebDriver, pilote UiAutomator2), en local seulement (choix de l'utilisateur, pas dans la CI) et ignorés sans `MORDHEIM_E2E=1` - mode d'emploi dans son `README.md`. Chaque test part d'une installation neuve (données effacées) avec les visites guidées coupées par l'extra d'Intent `mordheim_e2e` (`Services/E2EMode`, lu dans `MainActivity`). Repérage par `AutomationId` (exposé par MAUI comme identifiant de ressource Android, indépendant de la langue) : boutons du gabarit de formulaire, accueil, liste, assistant, ✓ des sélecteurs du Codex, lancement de partie, Historique, dés d'Exploration, et `AutoRollButton` sur les 39 boutons de dé. **L'APK doit embarquer ses assemblies** (`-p:EmbedAssembliesIntoApk=true`) : en Debug, le Fast Deployment les range dans les données de l'appli, que chaque test efface (crash « No assemblies found »). Scénarios : création d'une bande, partie complète sur la bande d'exemple (~2 min).
 
@@ -461,7 +484,7 @@ bande passait ~4,9 s à construire des vues jamais affichées. Règles retenues 
 optionnels tant qu'ils ne servent pas (`LazyIconButton` pour les boutons ⇄/✕/« + » des puces, image de fond de
 `FaIconButtonView`, `StatRowView` construit en code sa seule variante lecture **ou** édition) ; les lectures + mapping
 du catalogue d'un écran passent par `Task.Run` (`WarbandDetailViewModel.LoadRosterAsync`,
-`EndOfGamePageViewModel.LoadEndOfGameDataAsync`), seules les affectations restent sur le thread UI ; l'instantané
+`EndOfGameLoader.LoadAsync`), seules les affectations restent sur le thread UI ; l'instantané
 JSON des dialogs (`DialogSnapshot`) est préchauffé au démarrage ; un écran rappelé à chaque retour ne relit que si
 `ILibraryService.DataVersion` a changé (section Bandes du Codex).
 
@@ -856,6 +879,22 @@ une correction du contenu officiel sur les bases installées, modifier le JSON s
 `Backfill*` pour ça. Limite : un changement du seul code C# du seed (sans JSON modifié) ne change pas
 l'empreinte, donc ne déclenche rien - le bouton « Synchroniser » couvre ce cas. Seules restent les réparations des
 parties jouées (`RepairPlayedDataAsync`, guerriers déjà recrutés), que la synchro ne touche jamais.
+
+**Source du contenu (branche `claude/source-contenu-7b2592`, 2026-12-18, ticket Support #4)** : chaque entrée du catalogue
+(11 types, pas les Races ni les Profils raciaux) porte `Publication` (texte, en anglais comme mordheimer.net) et `Grade`
+(`PublicationGrade?`, ex-`WarbandGrade` renommé ; la bande garde son `Grade` non nullable et n'ajoute que `Publication`),
+via l'interface `Models/Library/IPublished`. Seed : `"publication"`/`"grade"` dans les JSON ; une entrée sans les siens hérite
+de son propriétaire (guerrier → bande, sort → école, objet propre à une bande → bande - `PublishedSeedData`,
+`AppDatabase.Seed` `Publish`/`InheritPublication`). Relevé fait sur mordheimer.net (Armurerie objet par objet, pages par grade
+des Francs-Tireurs/Dramatis Personae) ; les bandes du livre de base restent Core (décision, même si mordheimer classe le Culte
+en 1a). **Exception** : les 6 mutations hors livre de base (Corps cristallin, Morsure venimeuse, Brute épaisse, Queue
+préhensile, Peau écailleuse, Ailes) = « Corrupted Characters, Mutiny in Marienburg » 2a, source donnée par l'utilisateur,
+absente de mordheimer.net. Les préfixes « Source: … » des descriptions de Francs-Tireurs sont passés dans le champ. Synchro :
+le hash d'une ligne ignore les colonnes de source nulles (anciennes empreintes valides) et une entrée Modifiée dont seule la
+source officielle a changé la reçoit sans conflit (`ContentSync.TakePublicationAsync`). Colonnes simples : rien à déclarer dans
+`OfficialContentSchema`/`PlayedDataSchema`, le format d'échange les transporte. UI : `Components/PublicationChoice` (liste
+des publications connues `ILibraryReader.GetPublicationsAsync` + « Autre… » + grade) dans les 11 formulaires du Codex,
+`PublicationLabel` (« Source : X · 1a », `Rules/PublicationText`) en bas des 10 dialogs récap.
 
 mordheimer.net bloque WebFetch direct (403) — passer par le Browser pane (`preview_start` +
 `get_page_text`) fonctionne.

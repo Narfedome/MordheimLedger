@@ -14,6 +14,7 @@
             <converters:BoolToOpacityConverter x:Key="BoolToOpacityConverter" />
             <converters:EquipmentCategoryIconConverter x:Key="EquipmentCategoryIconConverter" />
             <converters:SkillCategoryIconConverter x:Key="SkillCategoryIconConverter" />
+            <converters:WarriorRoleIconConverter x:Key="WarriorRoleIconConverter" />
             <converters:FirstNonEmptyMultiConverter x:Key="FirstNonEmptyMultiConverter" />
             <converters:AllTrueMultiConverter x:Key="AllTrueMultiConverter" />
             <ResourceDictionary.MergedDictionaries>

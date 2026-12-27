@@ -42,7 +42,7 @@
                                 </FormattedString>
                             </Label.FormattedText>
                         </Label>
-                        <Entry Text="{Binding Item.Name}"/>
+                        <Entry AutomationId="EquipmentNameEntry" Text="{Binding Item.Name}"/>
                         <Label Text="{Binding NameError}" FontSize="11" TextColor="{StaticResource AppDanger}"
                                IsVisible="{Binding NameError, Converter={StaticResource IsNotNullConverter}}"/>
                     </VerticalStackLayout>
@@ -69,6 +69,7 @@
                         <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                         <Editor Text="{Binding Item.Description}" HeightRequest="100"/>
                     </VerticalStackLayout>
+                    <components:PublicationChoiceView Choice="{Binding Publication}"/>
 
                     <!-- Profil (Mouvement/CC/CT/F/E/PV/I/A/Cd) - uniquement pour la catégorie Animal (une
                          monture, ex. Cheval de guerre) : ces 9 champs n'ont pas de sens pour les autres

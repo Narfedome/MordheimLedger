@@ -95,15 +95,15 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   `public string Language { get; set; }` (lève `PropertyChanged` avec `"Item[]"`), `public static string GetString(string key, string languageCode)` ;
   clé absente → la clé elle-même.
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `AppTextTests.Indexer_ReturnsFrenchThenEnglish` : `Language = "fr"` → `this["ErrorTitle"]` = valeur du `.resx` neutre ;
     `Language = "en"` → valeur de `AppStrings.en.resx` ; les deux diffèrent.
   - `AppTextTests.Indexer_UnknownKey_ReturnsKey` : `this["NoSuchKey"] == "NoSuchKey"`.
   - `AppTextTests.LanguageChange_RaisesItemChanged` : changer `Language` lève `PropertyChanged("Item[]")`.
-- [ ] **Étape 2 : lancer `dotnet test MordheimLedgerApp.Tests --filter FullyQualifiedName~AppTextTests`, constater l'échec (type absent)**
-- [ ] **Étape 3 : créer le projet, déplacer les `.resx`, écrire `AppText`, brancher `LocalizationService` dessus**
-- [ ] **Étape 4 : tests verts ; `dotnet build MordheimLedgerApp/MordheimLedgerApp.csproj -f net10.0-windows10.0.19041.0` sans erreur ; `bash scripts/check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `dotnet test MordheimLedgerApp.Tests --filter FullyQualifiedName~AppTextTests`, constater l'échec (type absent)**
+- [x] **Étape 3 : créer le projet, déplacer les `.resx`, écrire `AppText`, brancher `LocalizationService` dessus**
+- [x] **Étape 4 : tests verts ; `dotnet build MordheimLedgerApp/MordheimLedgerApp.csproj -f net10.0-windows10.0.19041.0` sans erreur ; `bash scripts/check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 2 : session, brouillon de la réserve et de la trésorerie
 
@@ -135,17 +135,17 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   (neuf à chaque appel : instantané, puis chaque contributeur de stade ≤ `stage`, par stade puis ordre d'enregistrement),
   `void NotifyDecisionsChanged()` (lève `PropertyChanged(nameof(Draft))`).
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `Draft_Opening_EqualsSnapshot` : réserve de 2 lignes, trésorerie 100 → `Draft(Opening)` a les mêmes lignes et `Treasury == 100`.
   - `Draft_AppliesContributorsUpToStage` : contributeur `BeforeSales` (+1 Épée) et `AfterSales` (−1 Épée) → `Draft(BeforeSales)` a l'Épée, `Draft(Final)` ne l'a pas.
   - `Draft_SameStage_RegistrationOrder` : deux contributeurs du même stade s'appliquent dans l'ordre d'enregistrement.
   - `Draft_NeverMutatesOpening` : après `Draft(Final)` avec retraits, `Opening.Reserve` est inchangé.
   - `Draft_DecisionWithoutTarget_IgnoredNotErased` : un contributeur qui retire une clé absente ne lève rien ; quand un
     contributeur antérieur remet la ligne, le retrait s'applique de nouveau (point de revue 2).
-- [ ] **Étape 2 : lancer `--filter FullyQualifiedName~EndOfGameSessionTests`, constater l'échec**
-- [ ] **Étape 3 : écrire les types ; brancher `BuildReserve`/`TreasuryInput` de la page sur la session**
-- [ ] **Étape 4 : tests verts, build Windows vert, `bash scripts/check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `--filter FullyQualifiedName~EndOfGameSessionTests`, constater l'échec**
+- [x] **Étape 3 : écrire les types ; brancher `BuildReserve`/`TreasuryInput` de la page sur la session**
+- [x] **Étape 4 : tests verts, build Windows vert, `bash scripts/check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 3 : enregistrement ordonné et égalité base = brouillon (réserve)
 
@@ -182,15 +182,15 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   (chaque tranche y ajoute les sélecteurs et dialogs de son groupe) ; `MauiEndOfGameDialogs` l'implémente avec
   `LoadingService`, `DialogStack` et `Shell.Current.GoToAsync("..")`.
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `EndOfGameSaveOrderTests.Constructor_WrongOrder_Throws` et `.ApplyAsync_RunsStepsInOrder` (étapes factices qui notent leur nom).
   - `EndOfGameSaveTests.Reserve_SavedEqualsFinalDraft` : bande d'exemple ; session avec contributeurs : +1 objet acheté
     (`BeforeSales`), vente d'une ligne existante (`AfterSales`) ; `EndOfGameSave` avec `ReserveSaveStep` et des étapes
     vides pour les autres noms ; après `ApplyAsync`, `WarbandDraftComparison.Differences(session.Draft(Final), await WarbandSnapshot.LoadAsync(...))` est vide.
-- [ ] **Étape 2 : lancer `--filter "FullyQualifiedName~EndOfGameSave"`, constater l'échec**
-- [ ] **Étape 3 : écrire les types, câbler la page**
-- [ ] **Étape 4 : tests verts ; build Windows ; `bash scripts/check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `--filter "FullyQualifiedName~EndOfGameSave"`, constater l'échec**
+- [x] **Étape 3 : écrire les types, câbler la page**
+- [x] **Étape 4 : tests verts ; build Windows ; `bash scripts/check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 4 : mutation de Presentation en CI
 
@@ -203,7 +203,7 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
 - Modifier : `.github/workflows/ci.yml` (job « Mutation (Presentation) », copie du job Stryker existant avec
   `--config-file stryker-presentation.json`, `ubuntu-latest`, `timeout-minutes: 120`)
 
-- [ ] **Étape 1 : lancer `dotnet stryker --config-file stryker-presentation.json` en local depuis `MordheimLedgerApp.Tests`, score ≥ 80 % ; ajouter les tests qui tuent les survivants non équivalents**
+- [x] **Étape 1 : lancer `dotnet stryker --config-file stryker-presentation.json` en local depuis `MordheimLedgerApp.Tests`, score ≥ 80 % ; ajouter les tests qui tuent les survivants non équivalents**
 - [ ] **Étape 2 : commiter ; après le premier passage vert en CI, demander à l'utilisateur d'ajouter « Mutation (Presentation) » aux vérifications obligatoires de `v2` (décision 10)**
 
 ---
@@ -242,16 +242,16 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   `PairDuel`, `HiredSwordUpkeep`.
 - `IEndOfGameDialogs` gagne : `Task<HiredSword?> PickHiredSwordAsync(int? warbandArchetypeId, IReadOnlyList<int>? excludedIds)`.
 
-- [ ] **Étape 1 : écrire les tests**
+- [x] **Étape 1 : écrire les tests**
   - `HiredSwordUpkeep_Refused_TreasuryUnchanged_AndLeaves` : solde refusée → `Draft(Final).Treasury` = ouverture, la SaveStep `HiredSwordUpkeep` retire le Franc-Tireur.
   - `HiredSwordUpkeep_Unanswered_BlocksNext` : `CanGoNext(HiredSwords)` faux tant qu'une solde n'a pas de réponse.
   - `FistfulOfCrowns_NotEnoughGold_FallsBackToSeizureThenDuel` (règle `PairDebtRules.SettleInOrder`) : or insuffisant → ligne cédée retirée de `Draft(Final).Reserve`, puis duel requis.
   - `FistfulOfCrowns_OnlyPaidGoldLeavesTreasury` : une dette réglée par saisie ne baisse pas `Draft(Final).Treasury`.
   - `Connected_OnlyOpponentCharactersOffered` : `IConnectedGame` factice avec un adversaire qui aligne Bertha → seule elle est proposée.
-- [ ] **Étape 2 : lancer `--filter FullyQualifiedName~MercenaryStepsViewModelTests`, constater l'échec**
-- [ ] **Étape 3 : écrire `StepsViewModel`, `MercenaryStepsViewModel`, `LobbyConnectedGame` ; la page expose `public MercenaryStepsViewModel Mercenaries` et délègue `Validate*`/contributions/SaveSteps**
-- [ ] **Étape 4 : tests verts ; build Windows ; `check.sh` vert**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : lancer `--filter FullyQualifiedName~MercenaryStepsViewModelTests`, constater l'échec**
+- [x] **Étape 3 : écrire `StepsViewModel`, `MercenaryStepsViewModel`, `LobbyConnectedGame` ; la page expose `public MercenaryStepsViewModel Mercenaries` et délègue `Validate*`/contributions/SaveSteps**
+- [x] **Étape 4 : tests verts ; build Windows ; `check.sh` vert**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 6 : vues rebranchées et égalité étendue à la trésorerie
 
@@ -262,10 +262,10 @@ vente, Réallouer) se comporte exactement comme avant ; l'appli reste en frança
   (`x:DataType="pres:MercenaryStepsViewModel"`, `BindingContext="{Binding Mercenaries}"`, `xmlns` des types déplacés)
 - Modifier : `WarbandDraftComparison.cs` (compare la trésorerie), `EndOfGameSaveTests.cs`
 
-- [ ] **Étape 1 : test `EndOfGameSaveTests.Mercenaries_SavedEqualsFinalDraft`** : bande d'exemple + un Franc-Tireur engagé, solde payée ; un Dramatis Persona en solde refusée ; `Differences` vide (réserve et trésorerie).
-- [ ] **Étape 2 : constater l'échec, rebrancher les vues, faire passer**
-- [ ] **Étape 3 : build Windows avec `-p:MauiXamlInflator=XamlC` sans XC0045 ; E2E « partie complète » vert sur l'émulateur ; partie connectée rejouée (émulateur + joueur simulé PC, `adb forward`)**
-- [ ] **Étape 4 : commiter**
+- [x] **Étape 1 : test `EndOfGameSaveTests.Mercenaries_SavedEqualsFinalDraft`** : bande d'exemple + un Franc-Tireur engagé, solde payée ; un Dramatis Persona en solde refusée ; `Differences` vide (réserve et trésorerie).
+- [x] **Étape 2 : constater l'échec, rebrancher les vues, faire passer**
+- [x] **Étape 3 : build Windows avec `-p:MauiXamlInflator=XamlC` sans XC0045 ; E2E « partie complète » vert sur l'émulateur ; partie connectée rejouée (émulateur + joueur simulé PC, `adb forward`)**
+- [x] **Étape 4 : commiter**
 
 ---
 
@@ -294,21 +294,21 @@ conséquences) comme avant ; partie connectée : résultat partagé reçu et env
 - `IEndOfGameDialogs` gagne : `Task<IReadOnlyList<EquipmentItem>> PickEquipmentAsync(int warbandArchetypeId, bool allowCreate, bool unrestricted)`,
   `Task<IReadOnlyList<MaterialChoice>?> PickMaterialsAsync(IReadOnlyList<MaterialChoice> choices)` (`MaterialChoice` déplacé dans Presentation).
 
-- [ ] **Étape 1 : tests** — `DefaultResult_IsSetBeforeFirstBinding` (constructeur, régression du 2026-09-22) ;
+- [x] **Étape 1 : tests** — `DefaultResult_IsSetBeforeFirstBinding` (constructeur, régression du 2026-09-22) ;
   `ScenarioReward_Item_InDraftReserveBeforeSales` ; `SingleUse_TakenFromReserve_RemovedFromOpeningView` (`SingleUseReserve`) ;
   `Connected_SharedResult_PrefillsUntilTouched` (jamais écrasé une fois modifié) ; `ResultHistorySentence_FrenchAndEnglish`.
-- [ ] **Étape 2 : constater l'échec**
-- [ ] **Étape 3 : écrire le ViewModel ; la page expose `Result` et délègue**
-- [ ] **Étape 4 : tests verts ; build ; `check.sh`**
-- [ ] **Étape 5 : commiter**
+- [x] **Étape 2 : constater l'échec**
+- [x] **Étape 3 : écrire le ViewModel ; la page expose `Result` et délègue**
+- [x] **Étape 4 : tests verts ; build ; `check.sh`**
+- [x] **Étape 5 : commiter**
 
 ### Tâche 8 : vues et égalité
 
 **Fichiers :** `Steps/ResultStepView.xaml`, `ScenarioRewardsStepView.xaml`, `SingleUseStepView.xaml` ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `EndOfGameSaveTests.Result_SavedEqualsFinalDraft`** (victoire, récompense : une Épée en réserve + 20 CO, un objet à usage unique utilisé) ; `Differences` vide ; première phrase d'Historique = `ResultHistorySentence()`.
-- [ ] **Étape 2 : rebrancher les vues, faire passer ; XamlC sans XC0045 ; E2E vert ; partie connectée rejouée (résultat reçu/envoyé)**
-- [ ] **Étape 3 : commiter**
+- [x] **Étape 1 : test `EndOfGameSaveTests.Result_SavedEqualsFinalDraft`** (victoire, récompense : une Épée en réserve + 20 CO, un objet à usage unique utilisé) ; `Differences` vide ; première phrase d'Historique = `ResultHistorySentence()`.
+- [x] **Étape 2 : rebrancher les vues, faire passer ; XamlC sans XC0045 ; E2E vert ; partie connectée rejouée (résultat reçu/envoyé)**
+- [x] **Étape 3 : commiter**
 
 ---
 
@@ -333,9 +333,9 @@ conséquences) comme avant ; partie connectée : résultat partagé reçu et env
   `WarriorStatus StatusAfter(InjuryResolution resolution)` (nom du type de jet existant, à garder) ; valeurs reprises de
   `ExperienceMilestones` (Héros et Hommes de main).
 
-- [ ] **Étape 1 : tests** : Héros 0 XP +2 → 1 palier (premier palier à 2) ; Homme de main 1 XP +1 → 1 palier (2) ; XP
+- [x] **Étape 1 : tests** : Héros 0 XP +2 → 1 palier (premier palier à 2) ; Homme de main 1 XP +1 → 1 palier (2) ; XP
   d'Exploration qui franchit un palier déjà franchi par la bataille → 0 de plus.
-- [ ] **Étape 2 : échec ; Étape 3 : extraire, `WarriorOutcomeRow` appelle les règles ; Étape 4 : verts, `check.sh` ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : extraire, `WarriorOutcomeRow` appelle les règles ; Étape 4 : verts, `check.sh` ; Étape 5 : commiter**
 
 ### Tâche 10 : `WarriorOutcomeRow` dans Presentation, guerriers projetés
 
@@ -353,8 +353,8 @@ conséquences) comme avant ; partie connectée : résultat partagé reçu et env
   (`CharacteristicProfile` = M/CC/CT/F/E/PV/I/A/Cd ; type existant s'il y en a un dans Core, sinon créé ici).
 - Chaque `WarriorOutcomeRow` publie un contributeur `AfterInjuries` (statut, effectif) et `AfterExperience` (XP).
 
-- [ ] **Étape 1 : tests** : `Draft_AfterExperience_HasBattleExperience` ; `Draft_HeroKilledThenRevived_KeepsDecisions` (point de revue 1) ; `EndOfGameSaveTests.Warriors_SavedEqualsFinalDraft` (un Héros +3 XP, un Homme de main tué) ; `Differences` vide.
-- [ ] **Étape 2 : échec ; Étape 3 : déplacer, publier ; Étape 4 : verts, XamlC, E2E vert ; Étape 5 : commiter**
+- [x] **Étape 1 : tests** : `Draft_AfterExperience_HasBattleExperience` ; `Draft_HeroKilledThenRevived_KeepsDecisions` (point de revue 1) ; `EndOfGameSaveTests.Warriors_SavedEqualsFinalDraft` (un Héros +3 XP, un Homme de main tué) ; `Differences` vide.
+- [x] **Étape 2 : échec ; Étape 3 : déplacer, publier ; Étape 4 : verts, XamlC, E2E vert ; Étape 5 : commiter**
 
 ---
 
@@ -381,19 +381,19 @@ captifs (rançon, vente, Zombie, sacrifice) comme avant ; partie connectée : ca
   étape nommée, composée par `EndOfGameSave`), `CapturedEnemies`, `SicknessLifecycle`.
 - `IConnectedGame` gagne les membres de `CaptureLedger` utilisés aujourd'hui (déclarer, proposer une rançon, payer/refuser, « Décider à la table »).
 
-- [ ] **Étape 1 : tests** : `Injury_MissingRoll_BlocksNext_WithMessage` ; `MultipleInjuries_EachSubRollResolved` ;
+- [x] **Étape 1 : tests** : `Injury_MissingRoll_BlocksNext_WithMessage` ; `MultipleInjuries_EachSubRollResolved` ;
   `PitFight_OnlyForSoldToPits` ; `Captive_Connected_PendingBlocksNext_TableUnblocks` ;
   `Captive_Connected_MessageWhileStepHidden_AppliedOnReturn` (point de revue 5 : `IConnectedGame.Changed` levé hors de
   l'étape Captifs → l'état est dans la session, visible au retour) ; `HenchmanGroup_NoInjuryChip` (règle 2026-11-11).
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 12 : vues et égalité
 
 **Fichiers :** `Steps/OutOfActionStepView.xaml`, `InjuryStepView.xaml`, `PitFightStepView.xaml`, `InjuryRecapStepView.xaml`, `CaptivesStepView.xaml` ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `Injuries_SavedEqualsFinalDraft`** (Héros jambe blessée, Homme de main mort, captif vendu) ; Historique identique à l'ordre attendu.
-- [ ] **Étape 2 : rebrancher ; XamlC ; E2E ; partie connectée rejouée (captif payé, refusé puis vendu, à la table)**
-- [ ] **Étape 3 : commiter**
+- [x] **Étape 1 : test `Injuries_SavedEqualsFinalDraft`** (Héros jambe blessée, Homme de main mort, captif vendu) ; Historique identique à l'ordre attendu.
+- [x] **Étape 2 : rebrancher ; XamlC ; E2E ; partie connectée rejouée (captif payé, refusé puis vendu, à la table)**
+- [x] **Étape 3 : commiter**
 
 ---
 
@@ -411,7 +411,7 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
 **Fichiers :**
 - Créer : `MordheimLedgerApp.Presentation/EndOfGame/Steps/AdvanceStepsViewModel.cs`
 - Déplacer et adapter : `.Advance.cs`, `.Promotion.cs`, `.ExperiencePrefill.cs`, `.Effects.cs` (partie progression), `AdvanceRollEntry.cs`,
-  `Effects/EffectToggle.cs`, `EffectActionRow.cs`, `EffectTexts.cs`, partie progression d'`Apply.WarriorOutcomes.cs`
+  `EffectActionRow.cs`, `EffectTexts.cs`, partie progression d'`Apply.WarriorOutcomes.cs`
 - Test : `MordheimLedgerApp.Tests/Presentation/AdvanceStepsViewModelTests.cs`
 
 **Interfaces :**
@@ -419,16 +419,16 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
   quitte son groupe d'origine dans le brouillon) ; sa part de la `SaveStep` `WarriorOutcomes`.
 - `IEndOfGameDialogs` gagne : `PickSkillAsync`, `PickSpellsAsync`, `RollSpellAsync(IReadOnlyList<MagicSchool> schools, IReadOnlyCollection<int> knownSpellIds, bool allowDuplicate)` (signatures recopiées des services actuels).
 
-- [ ] **Étape 1 : tests** : `ExperiencePrefill_SurvivalAndWinningLeader` ; `Advance_SkillAlreadyKnown_Excluded` ;
+- [x] **Étape 1 : tests** : `ExperiencePrefill_SurvivalAndWinningLeader` ; `Advance_SkillAlreadyKnown_Excluded` ;
   `Promotion_HeroCapCountsPromotionsThisGame` ; `Promoted_InDraftOnce` (point de revue 3) ; `DuplicateSpell_DifficultyMinusOne`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 14 : vues et égalité
 
 **Fichiers :** `Steps/ExperienceStepView.xaml`, `AdvanceStepView.xaml`, `Effects/*View.xaml` (`xmlns`) ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `Advances_SavedEqualsFinalDraft`** (Héros +1 CC, compétence ; promotion d'un Homme de main) ; `Differences` vide.
-- [ ] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
+- [x] **Étape 1 : test `Advances_SavedEqualsFinalDraft`** (Héros +1 CC, compétence ; promotion d'un Homme de main) ; `Differences` vide.
+- [x] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
 
 ---
 
@@ -445,22 +445,23 @@ promotion d'un Homme de main, effets de compétences (bonus cochables, relance) 
 
 **Fichiers :**
 - Créer : `MordheimLedgerApp.Presentation/EndOfGame/Steps/ExplorationStepsViewModel.cs`
-- Déplacer et adapter : partie jets et résultats de `.Exploration.cs`, `ExplorationDieEntry.cs`
+- Déplacer et adapter : partie jets et résultats de `.Exploration.cs`, `ExplorationDieEntry.cs`,
+  `Effects/EffectToggle.cs` (servait seulement aux dés d'Exploration, retiré de la tranche 6)
 - Test : `MordheimLedgerApp.Tests/Presentation/ExplorationStepsViewModelTests.cs`
 
 **Interfaces :**
 - Produit : `ExplorationStepsViewModel : StepsViewModel` — contributeurs `AfterExploration` (or, pierres, objets trouvés
   dans la réserve, XP répartie aux Héros) ; `IEndOfGameDialogs` gagne `PickHiredSwordAsync` (déjà là), `PickEquipmentAsync` (déjà là).
 
-- [ ] **Étape 1 : tests** : `DiceCount_HeroesAndPromoted` ; `Doubles_ResolvedResult` ; `Branch_OtherThanWarband_ShowsWarning_NotBlocking` ;
+- [x] **Étape 1 : tests** : `DiceCount_HeroesAndPromoted` ; `Doubles_ResolvedResult` ; `Branch_OtherThanWarband_ShowsWarning_NotBlocking` ;
   `HeroOnlyChoices_RestrictedToHeroes` ; `ExplorationXp_ReachesDraftAfterExploration`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 16 : vues
 
 **Fichiers :** `Steps/ExplorationRollStepView.xaml`, `ExplorationResultStepView.xaml`.
 
-- [ ] **Étape 1 : rebrancher ; XamlC ; E2E (dés d'Exploration `AutoRollButton`) ; Étape 2 : commiter**
+- [x] **Étape 1 : rebrancher ; XamlC ; E2E (dés d'Exploration `AutoRollButton`) ; Étape 2 : commiter**
 
 ---
 
@@ -485,8 +486,8 @@ Tireur offert), vente de pierre magique, comme avant.
 - `ExplorationStepsViewModel` produit les `SaveStep` `ExplorationOutcome`, `WyrdstoneSale` ; contributeur `AfterExploration`
   pour `Wyrdstone` et `TreasuryWithGains`.
 
-- [ ] **Étape 1 : tests** : `WyrdstoneSale_TableByWarbandSize` ; `EndOfGameSaveTests.Exploration_SavedEqualsFinalDraft` (or, 2 pierres dont 1 vendue, un objet trouvé) ; `Differences` vide (réserve, trésorerie, pierre).
-- [ ] **Étape 2 : échec ; Étape 3 : déplacer ; Étape 4 : verts ; XamlC ; E2E ; Étape 5 : commiter**
+- [x] **Étape 1 : tests** : `WyrdstoneSale_TableByWarbandSize` ; `EndOfGameSaveTests.Exploration_SavedEqualsFinalDraft` (or, 2 pierres dont 1 vendue, un objet trouvé) ; `Differences` vide (réserve, trésorerie, pierre).
+- [x] **Étape 2 : échec ; Étape 3 : déplacer ; Étape 4 : verts ; XamlC ; E2E ; Étape 5 : commiter**
 
 ---
 
@@ -515,17 +516,17 @@ revenant), Réallouer (annulé en revenant), Grimoire, Marchandage, comme avant.
   `HaggleSavings`, `EquipmentReallocation` ; `SaveContext` gagne `HaggleSavings` figé.
 - `IEndOfGameDialogs` gagne : `PickRareEquipmentAsync`, `PickDramatisPersonaAsync`, `PickSaleAsync` (signatures actuelles).
 
-- [ ] **Étape 1 : tests** : `Sales_ClearedOnBack` ; `Reallocation_UndoneOnBack` ; `RecruitPickFromReserve_NoLongerCovered_BecomesPaid` (point de revue 2) ;
+- [x] **Étape 1 : tests** : `Sales_ClearedOnBack` ; `Reallocation_UndoneOnBack` ; `RecruitPickFromReserve_NoLongerCovered_BecomesPaid` (point de revue 2) ;
   `Haggle_AppliedToEveryPurchase` ; `Tome_GivenLater_WarnsAlreadyUsed` ; `DramatisPersona_NeverACarrier`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 19 : vues et égalité
 
 **Fichiers :** `Steps/RareItemsStepView.xaml`, `RareItemPurchaseStepView.xaml`, `EquipmentTradingStepView.xaml`,
 `EquipmentReallocationStepView.xaml`, `TomeOfMagicStepView.xaml`, `SellEquipmentSelectorPage.xaml` ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `Trading_SavedEqualsFinalDraft`** (achat d'un objet rare marchandé, vente, Réallouer d'un Héros vers la réserve) ; `Differences` vide.
-- [ ] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
+- [x] **Étape 1 : test `Trading_SavedEqualsFinalDraft`** (achat d'un objet rare marchandé, vente, Réallouer d'un Héros vers la réserve) ; `Differences` vide.
+- [x] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
 
 ---
 
@@ -554,17 +555,17 @@ prioritaire, prix × effectif), renforts de groupes existants, comme avant.
   les picks servis figés.
 - `IEndOfGameDialogs` gagne : `PickMutationsAsync`, `PickEquipmentAsync` (surcharge liste d'équipement), `ShowWeaponLimitWarningAsync`.
 
-- [ ] **Étape 1 : tests** : `TopUp_ReserveFirst_ThenBought` ; `NewHenchmanGroup_EquipmentQuantityPerModel` (régression « Épée x3 ») ;
+- [x] **Étape 1 : tests** : `TopUp_ReserveFirst_ThenBought` ; `NewHenchmanGroup_EquipmentQuantityPerModel` (régression « Épée x3 ») ;
   `LeaderDead_SuccessionStep_PrecheckedByLeadershipThenXp` ; `NoSuccessor_ArchiveChoice` ; `Dismissed_EquipmentToReserve`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 21 : vues et égalité
 
 **Fichiers :** `Steps/AvailableVeteransStepView.xaml`, `DismissWarriorsStepView.xaml`, `LeaderSuccessionStepView.xaml`,
 `Recruit*StepView.xaml` (6) ; `EndOfGameSaveTests.cs`.
 
-- [ ] **Étape 1 : test `Recruitment_SavedEqualsFinalDraft`** (un Héros recruté équipé depuis la réserve, un groupe renforcé, un renvoi) ; `Differences` vide.
-- [ ] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
+- [x] **Étape 1 : test `Recruitment_SavedEqualsFinalDraft`** (un Héros recruté équipé depuis la réserve, un groupe renforcé, un renvoi) ; `Differences` vide.
+- [x] **Étape 2 : rebrancher ; XamlC ; E2E ; Étape 3 : commiter**
 
 ---
 
@@ -588,8 +589,8 @@ rappel « Soutenir le projet » comme avant ; Fin de partie complète, partie co
 - Produit : `RecapStepsViewModel : StepsViewModel` — tout est lu dans `Draft(Final)` ; `ProjectedWarbandRating` calculé sur
   le brouillon final ; `SaveStep` `History`.
 
-- [ ] **Étape 1 : tests** : `ProjectedRating_EqualsRatingOfFinalDraft` ; `Recap_PromotedHasOwnLine` ; `Recap_FailedWell_ShowsUnavailable`.
-- [ ] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
+- [x] **Étape 1 : tests** : `ProjectedRating_EqualsRatingOfFinalDraft` ; `Recap_PromotedHasOwnLine` ; `Recap_FailedWell_ShowsUnavailable`.
+- [x] **Étape 2 : échec ; Étape 3 : écrire ; Étape 4 : verts ; Étape 5 : commiter**
 
 ### Tâche 23 : `EndOfGameWizardViewModel` et page réduite
 
@@ -608,9 +609,9 @@ rappel « Soutenir le projet » comme avant ; Fin de partie complète, partie co
   `Mercenaries`, `Recruitment`, `Recap` ; `StepKind CurrentStepKind` ; commandes `Next`, `Back`, `Finish`.
   `PostBattleServices` passe dans Presentation.
 
-- [ ] **Étape 1 : tests** : `Steps_ResultFirst_RecapLast` ; `Back_FromEquipmentTrading_ClearsSales` ;
+- [x] **Étape 1 : tests** : `Steps_ResultFirst_RecapLast` ; `Back_FromEquipmentTrading_ClearsSales` ;
   `Next_BlockedStep_DoesNotAdvance` ; `EndOfGameSaveTests.FullGame_SavedEqualsFinalDraft` (bande d'exemple, partie
   complète pilotée par le ViewModel : un blessé, une progression, Exploration, achat, recrue) ; `Differences` vide ;
   Historique = même suite de phrases que la version d'avant (attendu recopié d'une exécution sur `v2` avant la tranche).
-- [ ] **Étape 2 : échec ; Étape 3 : écrire, supprimer la page VM ; Étape 4 : verts ; XamlC ; E2E ; partie connectée rejouée ; `check.sh` ; Stryker Presentation ≥ 80 %**
-- [ ] **Étape 5 : commiter ; mettre à jour CLAUDE.md (section clean code : lot 6 fait) et la spec si un écart a été tranché en cours de route**
+- [x] **Étape 2 : échec ; Étape 3 : écrire, supprimer la page VM ; Étape 4 : verts ; XamlC ; E2E ; partie connectée rejouée ; `check.sh` ; Stryker Presentation ≥ 80 %**
+- [x] **Étape 5 : commiter ; mettre à jour CLAUDE.md (section clean code : lot 6 fait) et la spec si un écart a été tranché en cours de route**

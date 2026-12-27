@@ -1,5 +1,6 @@
 {
   "id": "warband.skaven-of-clan-eshin",
+  "publication": "Mordheim Rulebook",
   "grade": "Core",
   "raceId": "race.skaven",
   "imagePath": "skaven_clan_eschin.jpg",
@@ -385,6 +386,8 @@
   "equipment": [
     {
       "id": "equipment.fighting-claws",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Fighting Claws",
         "fr": "Griffes de Combat"
@@ -446,6 +449,8 @@
     },
     {
       "id": "equipment.weeping-blades",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Weeping Blades",
         "fr": "Lames Suintantes"
@@ -496,6 +501,8 @@
     },
     {
       "id": "equipment.blowpipe",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Blowpipe",
         "fr": "Sarbacane"
@@ -535,6 +542,8 @@
     },
     {
       "id": "equipment.warplock-pistol",
+      "publication": "Mordheim Rulebook",
+      "grade": "Core",
       "name": {
         "en": "Warplock Pistol",
         "fr": "Pistolet à Malepierre"

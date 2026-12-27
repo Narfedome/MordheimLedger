@@ -84,6 +84,10 @@ public interface ILibraryReader
     /// <summary>The MagicSchool catalog (e.g. "Nécromancie") - see Models.Library.MagicSchool.</summary>
     Task<List<MagicSchool>> GetMagicSchoolsAsync(string languageCode);
 
+    /// <summary>Publications citées par au moins une entrée du Codex (voir IPublished), chacune une fois, triées -
+    /// proposées par le sélecteur de source des formulaires.</summary>
+    Task<List<string>> GetPublicationsAsync();
+
     /// <summary>The Race catalog (Humain, Skaven, Orque...) - see Models.Library.Race.</summary>
     Task<List<Race>> GetRacesAsync(string languageCode);
 

@@ -1,5 +1,6 @@
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
+using MordheimLedgerApp.Core.Rules;
 
 namespace MordheimLedgerApp.Core.Services;
 
@@ -61,7 +62,7 @@ public sealed class PostBattleSequenceService : IPostBattleSequenceService
     public PostBattleSequenceService(IWarbandService warbands) => _warbands = warbands;
 
     /// <summary>Captifs : rançon et vente aux esclavagistes rapportent leur montant ; un captif tué devient un
-    /// Zombie qui rejoint le groupe de Zombies existant (ou en crée un) - seulement si zombieArchetype est connu ;
+    /// Zombie qui rejoint le groupe de Zombies vivant (ou en crée un) - seulement si zombieArchetype est connu ;
     /// un captif sacrifié donne +1 XP au chef s'il est encore là. Renvoie le nombre de sacrifices appliqués (0
     /// sans chef), pour l'Historique.</summary>
     public async Task<int> ApplyCaptivesAsync(Warband warband, IReadOnlyList<CaptiveOutcome> captives, IEnumerable<Warrior> roster,
@@ -77,7 +78,7 @@ public sealed class PostBattleSequenceService : IPostBattleSequenceService
                     break;
 
                 case CaptiveFate.KilledForZombie when zombieArchetype is not null:
-                    var group = roster.FirstOrDefault(w => !w.IsHero && w.HeadCount > 0 && w.WarriorArchetypeId == zombieArchetype.Id);
+                    var group = roster.FirstOrDefault(w => CaptiveRules.IsLivingZombieGroup(w.IsHero, w.WarriorArchetypeId, w.Status, w.HeadCount, zombieArchetype.Id));
                     if (group is not null)
                     {
                         group.HeadCount += 1;
@@ -198,8 +199,9 @@ public sealed class PostBattleSequenceService : IPostBattleSequenceService
     {
         foreach (var warrior in previouslySick)
         {
-            warrior.SickGamesRemaining = Math.Max(0, warrior.SickGamesRemaining - 1);
-            if (warrior.SickGamesRemaining == 0)
+            var recovers = SicknessRules.RecoversAfterGame(warrior.SickGamesRemaining);
+            warrior.SickGamesRemaining = SicknessRules.GamesRemainingAfterGame(warrior.SickGamesRemaining);
+            if (recovers)
             {
                 warrior.Status = WarriorStatus.Active;
                 await _warbands.RemoveTemporaryInjuriesAsync(warrior.Id);

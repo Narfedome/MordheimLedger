@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Components;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -25,7 +26,7 @@ public partial class WarbandArchetypeEditDialogViewModel : DialogViewModel<bool>
 {
     private const int StepCount = 5;
 
-    private readonly Dictionary<string, WarbandGrade> _gradeByLabel = new();
+    private readonly Dictionary<string, PublicationGrade> _gradeByLabel = new();
     private readonly Dictionary<string, Race> _raceByLabel = new();
     private readonly ISpecialRulePickerService _specialRulePicker;
     private readonly IMagicSchoolPickerService _magicSchoolPicker;
@@ -137,12 +138,16 @@ public partial class WarbandArchetypeEditDialogViewModel : DialogViewModel<bool>
     public System.Windows.Input.ICommand SecondaryButtonCommand => IsWizardMode ? BackCommand : CancelCommand;
     public bool SecondaryButtonEnabled => !IsWizardMode || CanGoBack;
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public WarbandArchetypeEditDialogViewModel(WarbandArchetype item, string title, ISpecialRulePickerService specialRulePicker,
         IMagicSchoolPickerService magicSchoolPicker, ILibraryService libraryService, IDetailDialogService detailDialogs,
         IEquipmentPickerService equipmentPicker, IReadOnlyList<Race> allRaces)
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item, libraryService, showsGrade: false);
         _specialRulePicker = specialRulePicker;
         _magicSchoolPicker = magicSchoolPicker;
         _libraryService = libraryService;
@@ -152,7 +157,7 @@ public partial class WarbandArchetypeEditDialogViewModel : DialogViewModel<bool>
         SpecialRules = new ObservableCollection<SpecialRule>(item.SpecialRules);
         MagicSchools = new ObservableCollection<MagicSchool>(item.MagicSchools);
 
-        foreach (var grade in Enum.GetValues<WarbandGrade>())
+        foreach (var grade in Enum.GetValues<PublicationGrade>())
         {
             var label = Loc[$"WarbandGrade{grade}"];
             _gradeByLabel[label] = grade;
@@ -344,6 +349,8 @@ public partial class WarbandArchetypeEditDialogViewModel : DialogViewModel<bool>
             IsHero = warrior.IsHero,
             Cost = warrior.Cost,
             Source = warrior.Source,
+            Publication = warrior.Publication,
+            Grade = warrior.Grade,
             OfficialId = warrior.OfficialId,
             MaxCount = warrior.MaxCount,
             Movement = warrior.Movement,

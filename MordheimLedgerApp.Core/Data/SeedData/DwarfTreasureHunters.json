@@ -1,5 +1,6 @@
 {
   "id": "warband.dwarf-treasure-hunters",
+  "publication": "Town Cryer #4, revised in Mordheim Annual 2002",
   "grade": "Grade1a",
   "raceId": "race.dwarf",
   "imagePath": "dwarf_treasure_hunters.jpg",
@@ -381,6 +382,8 @@
   "equipment": [
     {
       "id": "equipment.dwarf-axe",
+      "publication": "Town Cryer #4",
+      "grade": "Grade1a",
       "name": {
         "en": "Dwarf axe",
         "fr": "Hache Naine"

@@ -33,6 +33,33 @@ public partial class AppDatabase
         item.NoEffectOnRaceIds = eq.NoEffectOnRaceIds?.Select(id => _raceIdsByOfficialId[id]).ToList() ?? new List<int>();
     }
 
+    /// <summary>Publication dont hérite ce que le seed crée sans source propre (voir PublishedSeedData) - posée par
+    /// le propriétaire en cours (bande, objet, Franc-Tireur, Dramatis Persona, école, blessure) via
+    /// InheritPublication.</summary>
+    private PublicationRef _inheritedPublication;
+
+    /// <summary>Donne à l'entrée sa publication (la sienne, sinon celle héritée) et la renvoie.</summary>
+    private PublicationRef Publish(IPublished entry, PublishedSeedData seed)
+    {
+        var resolved = seed.ResolvePublication(_inheritedPublication);
+        entry.Publication = resolved.Publication;
+        entry.Grade = resolved.Grade;
+        return resolved;
+    }
+
+    /// <summary>Ce que le seed crée jusqu'au Dispose hérite de cette publication ; le Dispose rétablit la précédente.</summary>
+    private PublicationScope InheritPublication(PublicationRef publication)
+    {
+        var scope = new PublicationScope(this, _inheritedPublication);
+        _inheritedPublication = publication;
+        return scope;
+    }
+
+    private readonly struct PublicationScope(AppDatabase db, PublicationRef previous) : IDisposable
+    {
+        public void Dispose() => db._inheritedPublication = previous;
+    }
+
     /// <summary>Objet du catalogue commun (Equipment.json) tel que le seed l'insère.</summary>
     private static EquipmentItem NewCommonEquipmentItem(EquipmentSeedData eq) => new()
     {
@@ -229,7 +256,7 @@ public partial class AppDatabase
         {
             OfficialId = data.Id,
             Source = ContentSource.Official,
-            Grade = Enum.Parse<WarbandGrade>(data.Grade),
+            Grade = Enum.Parse<PublicationGrade>(data.Grade),
             StartingTreasury = data.StartingTreasury,
             SuccessorLearnsMagic = data.SuccessorLearnsMagic,
             MaxWarriors = data.MaxWarriors,
@@ -238,8 +265,10 @@ public partial class AppDatabase
             // Indexeur direct (pas GetValueOrDefault) : une bande sans race reconnue dans Races.json
             // (typo, ou Races.json pas encore seedé avant celle-ci) doit planter à la génération plutôt
             // que silencieusement RaceId=0.
-            RaceId = _raceIdsByOfficialId[data.RaceId]
+            RaceId = _raceIdsByOfficialId[data.RaceId],
+            Publication = data.Publication
         };
+        using var bandPublication = InheritPublication(new PublicationRef(warband.Publication, warband.Grade));
         warband.NameKey = await SeedTranslationAsync(data.Name.En, data.Name.Fr);
         warband.DescriptionKey = data.Description is null ? null : await SeedTranslationAsync(data.Description.En, data.Description.Fr);
         var warbandEntity = warband.ToEntity();
@@ -288,6 +317,7 @@ public partial class AppDatabase
                     CostRandomMax = eq.CostRandomMax,
                     Source = ContentSource.Official
                 };
+                using var itemPublication = InheritPublication(Publish(item, eq));
                 ApplySingleUse(item, eq);
                 item.NameKey = await SeedTranslationAsync(eq.Name.En, eq.Name.Fr);
                 item.DescriptionKey = eq.Description is null ? null : await SeedTranslationAsync(eq.Description.En, eq.Description.Fr);
@@ -379,6 +409,7 @@ public partial class AppDatabase
                 // Races.json est seedé avant les bandes : une race inconnue est une faute de frappe, fail-fast.
                 RaceId = w.RaceId is { } warriorRaceOfficialId ? _raceIdsByOfficialId[warriorRaceOfficialId] : null
             };
+            Publish(warrior, w);
             warrior.NameKey = await SeedTranslationAsync(w.Name.En, w.Name.Fr);
             warrior.DescriptionKey = w.Description is null ? null : await SeedTranslationAsync(w.Description.En, w.Description.Fr);
             var warriorEntity = warrior.ToEntity();
@@ -408,6 +439,7 @@ public partial class AppDatabase
                 Source = ContentSource.Official,
                 Effects = sk.Effects ?? new List<SkillEffect>()
             };
+            Publish(skill, sk);
             skill.NameKey = await SeedTranslationAsync(sk.Name.En, sk.Name.Fr);
             skill.DescriptionKey = sk.Description is null ? null : await SeedTranslationAsync(sk.Description.En, sk.Description.Fr);
             var skillEntity = skill.ToEntity();
@@ -437,6 +469,7 @@ public partial class AppDatabase
                 Difficulty = sp.Difficulty,
                 Source = ContentSource.Official
             };
+            Publish(spell, sp);
             spell.NameKey = await SeedTranslationAsync(sp.Name.En, sp.Name.Fr);
             spell.DescriptionKey = sp.Description is null ? null : await SeedTranslationAsync(sp.Description.En, sp.Description.Fr);
             await _db.InsertAsync(spell.ToEntity());
@@ -471,6 +504,7 @@ public partial class AppDatabase
         foreach (var eq in await LoadSeedArrayAsync<EquipmentSeedData>("Equipment.json"))
         {
             var item = NewCommonEquipmentItem(eq);
+            using var itemPublication = InheritPublication(Publish(item, eq));
             ApplySingleUse(item, eq);
             item.NameKey = await SeedTranslationAsync(eq.Name.En, eq.Name.Fr);
             item.DescriptionKey = eq.Description is null ? null : await SeedTranslationAsync(eq.Description.En, eq.Description.Fr);
@@ -508,6 +542,7 @@ public partial class AppDatabase
                 Source = ContentSource.Official,
                 Effects = sk.Effects ?? new List<SkillEffect>()
             };
+            Publish(skill, sk);
             skill.NameKey = await SeedTranslationAsync(sk.Name.En, sk.Name.Fr);
             skill.DescriptionKey = sk.Description is null ? null : await SeedTranslationAsync(sk.Description.En, sk.Description.Fr);
             var skillEntity = skill.ToEntity();
@@ -554,17 +589,17 @@ public partial class AppDatabase
                 hiredSword.MagicSchoolId = _magicSchoolIdsByOfficialId[magicSchoolOfficialId];
             if (hs.RaceId is { } hiredSwordRaceOfficialId)
                 hiredSword.RaceId = _raceIdsByOfficialId[hiredSwordRaceOfficialId];
+            using var hiredSwordPublication = InheritPublication(Publish(hiredSword, hs));
             hiredSword.NameKey = await SeedTranslationAsync(hs.Name.En, hs.Name.Fr);
             hiredSword.DescriptionKey = hs.Description is null ? null : await SeedTranslationAsync(hs.Description.En, hs.Description.Fr);
             var entity = hiredSword.ToEntity();
             await _db.InsertAsync(entity);
 
             foreach (var itemOfficialId in hs.StartingEquipmentIds)
-            {
-                if (!_equipmentIdsByOfficialId.TryGetValue(itemOfficialId, out var itemId))
-                    throw new InvalidOperationException($"HiredSwords.json references unknown equipment '{itemOfficialId}'");
-                await _db.InsertAsync(new HiredSwordEquipmentEntity { HiredSwordId = entity.Id, EquipmentItemId = itemId });
-            }
+                await _db.InsertAsync(new HiredSwordEquipmentEntity { HiredSwordId = entity.Id, EquipmentItemId = HiredSwordEquipmentId(itemOfficialId) });
+            for (var choiceIndex = 0; choiceIndex < hs.StartingEquipmentChoices.Count; choiceIndex++)
+                foreach (var itemOfficialId in hs.StartingEquipmentChoices[choiceIndex])
+                    await _db.InsertAsync(new HiredSwordEquipmentEntity { HiredSwordId = entity.Id, EquipmentItemId = HiredSwordEquipmentId(itemOfficialId), ChoiceIndex = choiceIndex });
 
             foreach (var sr in hs.SpecialRules)
             {
@@ -576,6 +611,11 @@ public partial class AppDatabase
                 _pendingSharedRestrictions.Add(new PendingSharedRestriction(SharedRestrictionKind.HiredSword, entity.Id, hsWarbandIds));
         }
     }
+
+    private int HiredSwordEquipmentId(string itemOfficialId) =>
+        _equipmentIdsByOfficialId.TryGetValue(itemOfficialId, out var itemId)
+            ? itemId
+            : throw new InvalidOperationException($"HiredSwords.json references unknown equipment '{itemOfficialId}'");
 
     /// <summary>Plain insert, no dedup - the only source of DramatisPersona data in the seed pipeline.
     /// Runs AFTER all 15 SeedWarbandFromJsonAsync calls (unlike SeedHiredSwordsAsync, which runs before
@@ -627,6 +667,7 @@ public partial class AppDatabase
                     throw new InvalidOperationException($"DramatisPersonae.json references unknown equipment '{alternativePaymentItemOfficialId}'");
                 persona.AlternativePaymentItemId = alternativePaymentItemId;
             }
+            using var personaPublication = InheritPublication(Publish(persona, dp));
             persona.NameKey = await SeedTranslationAsync(dp.Name.En, dp.Name.Fr);
             persona.DescriptionKey = dp.Description is null ? null : await SeedTranslationAsync(dp.Description.En, dp.Description.Fr);
             persona.PairDescriptionKey = dp.PairDescription is null ? null : await SeedTranslationAsync(dp.PairDescription.En, dp.PairDescription.Fr);
@@ -688,6 +729,7 @@ public partial class AppDatabase
                 BranchRange = inj.BranchRange,
                 Source = ContentSource.Official
             };
+            using var injuryPublication = InheritPublication(Publish(injury, inj));
             injury.NameKey = await SeedTranslationAsync(inj.Name.En, inj.Name.Fr);
             injury.DescriptionKey = inj.Description is null ? null : await SeedTranslationAsync(inj.Description.En, inj.Description.Fr);
             var entity = injury.ToEntity();
@@ -776,7 +818,9 @@ public partial class AppDatabase
     {
         foreach (var school in await LoadSeedArrayAsync<MagicSchoolWithSpellsSeedData>("MagicSchools.json"))
         {
-            var schoolId = await FindOrCreateMagicSchoolAsync(new MagicSchoolSeedData { Id = school.Id, Name = school.Name, Description = school.Description });
+            var schoolSeed = new MagicSchoolSeedData { Id = school.Id, Name = school.Name, Description = school.Description, Publication = school.Publication, Grade = school.Grade };
+            var schoolId = await FindOrCreateMagicSchoolAsync(schoolSeed);
+            using var schoolPublication = InheritPublication(schoolSeed.ResolvePublication(_inheritedPublication));
 
             foreach (var sp in school.Spells)
             {
@@ -788,6 +832,7 @@ public partial class AppDatabase
                     Difficulty = sp.Difficulty,
                     Source = ContentSource.Official
                 };
+                Publish(spell, sp);
                 spell.NameKey = await SeedTranslationAsync(sp.Name.En, sp.Name.Fr);
                 spell.DescriptionKey = sp.Description is null ? null : await SeedTranslationAsync(sp.Description.En, sp.Description.Fr);
                 await _db.InsertAsync(spell.ToEntity());
@@ -820,6 +865,7 @@ public partial class AppDatabase
             return existingId;
 
         var rule = new SpecialRule { OfficialId = seed.Id, Source = ContentSource.Official, CostMultiplier = seed.CostMultiplier, Abbreviation = seed.Abbreviation, Rarity = seed.Rarity, IsResaleUpgrade = seed.IsResaleUpgrade, HatredTargetsSpellcasters = seed.HatredTargetsSpellcasters };
+        Publish(rule, seed);
         rule.NameKey = await SeedTranslationAsync(seed.Name.En, seed.Name.Fr);
         rule.DescriptionKey = seed.Description is null ? null : await SeedTranslationAsync(seed.Description.En, seed.Description.Fr);
         var entity = rule.ToEntity();
@@ -846,6 +892,7 @@ public partial class AppDatabase
             return existingId;
 
         var mutation = new Mutation { OfficialId = seed.Id, Source = ContentSource.Official, Cost = seed.Cost };
+        Publish(mutation, seed);
         mutation.NameKey = await SeedTranslationAsync(seed.Name.En, seed.Name.Fr);
         mutation.DescriptionKey = seed.Description is null ? null : await SeedTranslationAsync(seed.Description.En, seed.Description.Fr);
         var entity = mutation.ToEntity();
@@ -873,6 +920,7 @@ public partial class AppDatabase
             return existingId;
 
         var school = new MagicSchool { OfficialId = seed.Id, Source = ContentSource.Official };
+        Publish(school, seed);
         school.NameKey = await SeedTranslationAsync(seed.Name.En, seed.Name.Fr);
         school.DescriptionKey = seed.Description is null ? null : await SeedTranslationAsync(seed.Description.En, seed.Description.Fr);
         var entity = school.ToEntity();

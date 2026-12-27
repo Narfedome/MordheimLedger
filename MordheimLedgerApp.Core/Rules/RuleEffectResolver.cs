@@ -18,6 +18,14 @@ public static class RuleEffectResolver
     public static IReadOnlyList<ActiveEffect> For(EffectMoment moment, IEnumerable<EffectSubject> subjects)
     {
         var result = new List<ActiveEffect>();
+        var copies = new Dictionary<string, int>();
+        void Add(ActiveEffect effect)
+        {
+            var copy = copies.GetValueOrDefault(effect.Key);
+            copies[effect.Key] = copy + 1;
+            result.Add(effect with { Copy = copy });
+        }
+
         foreach (var subject in subjects)
         {
             foreach (var warriorSkill in subject.Warrior.Skills)
@@ -27,7 +35,7 @@ public static class RuleEffectResolver
                 {
                     var effect = skill.Effects[i];
                     if (effect.Moment != moment || effect.Kind == EffectKind.Prerequisite) continue;
-                    result.Add(new ActiveEffect(subject.Warrior, EffectSourceKind.Skill, skill.Name, skill.OfficialId,
+                    Add(new ActiveEffect(subject.Warrior, EffectSourceKind.Skill, skill.Name, skill.OfficialId,
                         skill.Id, i, effect, IsConditionMet(effect, subject)));
                 }
             }
@@ -39,7 +47,7 @@ public static class RuleEffectResolver
                 for (var i = 0; i < effects.Count; i++)
                 {
                     if (effects[i].Moment != moment) continue;
-                    result.Add(new ActiveEffect(subject.Warrior, EffectSourceKind.Equipment, item.Name, item.OfficialId,
+                    Add(new ActiveEffect(subject.Warrior, EffectSourceKind.Equipment, item.Name, item.OfficialId,
                         item.Id, i, effects[i], IsConditionMet(effects[i], subject)));
                 }
             }
@@ -55,11 +63,11 @@ public static class RuleEffectResolver
     public static IReadOnlyList<SkillEffect> EquipmentEffects(EquipmentItem item)
     {
         var effects = new List<SkillEffect>();
-        if (item.GrantsRareItemSearchBonus is { } searchBonus and not 0)
+        if (ReceivedBounds.Amount(item.GrantsRareItemSearchBonus) is not 0 and var searchBonus)
             effects.Add(new SkillEffect { Moment = EffectMoment.RareItemSearch, Kind = EffectKind.Modifier, Value = EffectValues.FormatModifier(searchBonus) });
         // Le porteur doit être resté debout : c'était déjà la règle de l'ancien ExplorationDiceBonus (objets des
         // guerriers non hors de combat), gardée telle quelle sous forme de condition.
-        if (item.GrantsBonusExplorationDice is { } extraDice and not 0)
+        if (ReceivedBounds.Amount(item.GrantsBonusExplorationDice) is not 0 and var extraDice)
             effects.Add(new SkillEffect { Moment = EffectMoment.ExplorationRoll, Kind = EffectKind.ExtraDie, Value = extraDice.ToString(), Condition = EffectCondition.NotOutOfAction });
         if (item.GrantsSkillCategory is { } category)
             effects.Add(new SkillEffect { Moment = EffectMoment.SkillChoice, Kind = EffectKind.Allow, Targets = [category.ToString()] });

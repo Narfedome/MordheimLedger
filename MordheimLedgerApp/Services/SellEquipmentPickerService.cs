@@ -1,15 +1,14 @@
 using MordheimLedgerApp.Components.Dialogs;
 using MordheimLedgerApp.Features.Warbands.EndOfGame;
+using MordheimLedgerApp.Presentation.EndOfGame.Steps.Trading;
 
 namespace MordheimLedgerApp.Services;
 
 public interface ISellEquipmentPickerService
 {
-    /// <summary>candidates : lignes réellement vendables à cet instant précis (réserve + trouvailles
-    /// d'Exploration + équipement porté, quantité déjà disponible calculée par l'appelant - voir
-    /// EndOfGamePageViewModel.EquipmentTrading.cs's BuildSellableCandidates) - jamais interrogé ici via
-    /// un service Library, contrairement aux autres pickers de cette famille (EquipmentPickerService...).</summary>
-    Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IEnumerable<SellableEquipmentCandidate> candidates);
+    /// <summary>Ouvre le sélecteur sur les lignes vendables, calculées par l'appelant (TradingStepsViewModel), et rend celles que
+    /// le joueur vend.</summary>
+    Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IReadOnlyList<SellableEquipmentCandidate> candidates);
 }
 
 public class SellEquipmentPickerService : ISellEquipmentPickerService
@@ -18,15 +17,14 @@ public class SellEquipmentPickerService : ISellEquipmentPickerService
 
     public SellEquipmentPickerService(IServiceProvider provider) => _provider = provider;
 
-    public async Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IEnumerable<SellableEquipmentCandidate> candidates)
+    public async Task<IReadOnlyList<SellableEquipmentCandidate>> PickSaleAsync(IReadOnlyList<SellableEquipmentCandidate> candidates)
     {
         var tcs = new TaskCompletionSource<IReadOnlyList<SellableEquipmentCandidate>>();
 
         var navigationService = _provider.GetRequiredService<ISellEquipmentPickerNavigationService>();
         navigationService.RegisterTaskSource(tcs);
 
-        var viewModel = _provider.GetRequiredService<SellEquipmentSelectorViewModel>();
-        viewModel.Initialize(candidates, navigationService);
+        var viewModel = new SellEquipmentSelectorViewModel(candidates, navigationService.ClosePickerAsync, LocalizationService.Instance);
         // Poussée nue (pas de NavigationPage) - voir PickerSelectorLayout pour le pourquoi (un
         // NavigationPage déjà au sommet de la pile modale absorbait le push modal suivant).
         var page = new SellEquipmentSelectorPage(viewModel);

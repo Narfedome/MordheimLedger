@@ -132,8 +132,8 @@ public interface IWarbandService
     Task RemoveWarriorInjuryAsync(int warriorInjuryId);
 
     /// <summary>Deletes every WarriorInjury row on this warrior flagged IsTemporary - called once
-    /// Warrior.SickGamesRemaining reaches 0 (WarbandDetailViewModel.EndOfGame.
-    /// ApplySicknessLifecycleAsync), so the "légère"/temporary chip disappears the same moment the
+    /// Warrior.SickGamesRemaining reaches 0 (PostBattleSequenceService.
+    /// ApplySicknessAsync), so the "légère"/temporary chip disappears the same moment the
     /// warrior becomes Active again. A no-op if none are flagged.</summary>
     Task RemoveTemporaryInjuriesAsync(int warriorId);
 

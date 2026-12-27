@@ -15,7 +15,7 @@ public static class OfficialIds
     public const string HenchmanLostInjury = "injury.henchman.lost";
     public const string HenchmanFullRecoveryInjury = "injury.henchman.full-recovery";
 
-    /// <summary>"Une Poignée d'Or" (Ulli &amp; Marquand) - voir EndOfGamePageViewModel.PairEngagement.</summary>
+    /// <summary>"Une Poignée d'Or" (Ulli &amp; Marquand) - voir MercenaryStepsViewModel.</summary>
     public const string FistfulOfCrownsRule = "rule.a-fistful-of-crowns";
 
     /// <summary>Règles proposées automatiquement par les cases à cocher de l'édition d'un archétype de

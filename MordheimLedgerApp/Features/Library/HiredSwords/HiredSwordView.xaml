@@ -103,7 +103,7 @@
              Confirmer ajoute toutes les tuiles cochées d'un coup - même idiome que MagicSchoolView. -->
         <HorizontalStackLayout Grid.Row="2" Spacing="20" HorizontalOptions="Center" Margin="0,8"
                                IsVisible="{Binding Source={x:Reference root}, Path=IsCrud, Converter={StaticResource InverseBoolConverter}}">
-            <components:FaIconButtonView Icon="{x:Static icons:SolidFont.Plus}"
+            <components:FaIconButtonView AutomationId="PickerCreateButton" Icon="{x:Static icons:SolidFont.Plus}"
                                          Command="{Binding CreateCommand}"
                                          Tooltip="{loc:Loc BtnAdd}"/>
             <components:FaIconButtonView AutomationId="PickerConfirmButton" Icon="{x:Static icons:SolidFont.CircleCheck}"

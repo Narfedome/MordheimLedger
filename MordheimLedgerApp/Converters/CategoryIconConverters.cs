@@ -48,4 +48,14 @@ namespace MordheimLedgerApp.Converters
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
             => throw new NotImplementedException();
     }
+
+    /// <summary>IsHero : couronne pour un Héros, groupe pour un Homme de main (pas SolidFont.Users, réservé aux bandes).</summary>
+    public class WarriorRoleIconConverter : IValueConverter
+    {
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+            => value is true ? SolidFont.Crown : SolidFont.UserGroup;
+
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+            => throw new NotImplementedException();
+    }
 }

@@ -46,6 +46,7 @@
                     <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                     <Editor Text="{Binding Item.Description}" HeightRequest="100"/>
                 </VerticalStackLayout>
+                <components:PublicationChoiceView Choice="{Binding Publication}"/>
             </VerticalStackLayout>
         </Border>
     </form:FormPageLayout>

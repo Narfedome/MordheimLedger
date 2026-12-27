@@ -23,7 +23,7 @@ public partial class InjuryDetailDialogViewModel : ReadOnlyDialogViewModel
 
     /// <summary>A permanent SpecialRule this Injury grants (e.g. Folie -> Stupidité/Frénésie, Bras
     /// amputé -> Armes à une main uniquement) is surfaced ONLY here, as a nested chip - not merged into
-    /// the warrior card's top-level "Règles spéciales" list (see WarbandDetailViewModel.ToRow, reverted
+    /// the warrior card's top-level "Règles spéciales" list (see WarriorRosterBuilder, reverted
     /// 2026-08-26 on explicit user request to avoid a duplicate chip: one via the Injury chip itself,
     /// one via a redundant top-level rule chip).</summary>
     [RelayCommand]

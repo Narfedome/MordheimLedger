@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<dialogs:DialogContent xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:dialogs="clr-namespace:MordheimLedgerApp.Components.Dialogs"
+               xmlns:system="clr-namespace:System;assembly=mscorlib"
+               xmlns:local="clr-namespace:MordheimLedgerApp.Features.Library.EquipmentItems.CreateEdit"
+               xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
+               xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+               x:TypeArguments="system:Boolean"
+               x:Class="MordheimLedgerApp.Features.Library.EquipmentItems.CreateEdit.EquipmentLotDetailDialog"
+               x:DataType="local:EquipmentLotDetailDialogViewModel"
+               BackgroundColor="Transparent"
+               Padding="0">
+    <Border Style="{StaticResource DialogCardBorderStyle}">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <Label Grid.Column="0" Text="{Binding Title}"
+                       Style="{StaticResource DialogTitleLabelStyle}" VerticalOptions="Center"/>
+                <components:FaIconButtonView Grid.Column="1" Style="{StaticResource GhostIconButtonStyle}"
+                                              Icon="{x:Static icons:SolidFont.Xmark}"
+                                              IconSize="14" ButtonWidthRequest="24" ButtonHeightRequest="24"
+                                              Command="{Binding CancelCommand}"/>
+            </Grid>
+            <!-- Un onglet par objet du lot, hors de la zone qui défile. -->
+            <components:ScrollableTabStripView Grid.Row="1">
+                <HorizontalStackLayout Spacing="14" BindableLayout.ItemsSource="{Binding Tabs}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:EquipmentLotTab">
+                            <components:TabToggleButton Text="{Binding Name}" IsActive="{Binding IsActive}" Command="{Binding SelectCommand}"/>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </components:ScrollableTabStripView>
+            <dialogs:AnimatedHeightScrollView Grid.Row="2">
+                <local:EquipmentItemDetailView BindingContext="{Binding Selected}"/>
+            </dialogs:AnimatedHeightScrollView>
+        </Grid>
+    </Border>
+</dialogs:DialogContent>

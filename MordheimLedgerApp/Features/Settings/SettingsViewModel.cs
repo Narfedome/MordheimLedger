@@ -350,7 +350,7 @@ namespace MordheimLedgerApp.Features.Settings
                 + (pending > 0 ? " · " + string.Format(Loc["OfficialContentPending"], pending) : string.Empty);
         }
 
-        public static Dictionary<string, string> LanguageLabels => LocalizationService.SupportedLanguages;
+        public static IReadOnlyDictionary<string, string> LanguageLabels => LocalizationService.SupportedLanguages;
 
         public ObservableCollection<string> ThemeOptions { get; } = new();
 

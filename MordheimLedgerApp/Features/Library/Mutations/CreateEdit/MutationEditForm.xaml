@@ -43,6 +43,7 @@
                     <Label Text="{loc:Loc LibDescriptionPh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
                     <Editor Text="{Binding Item.Description}" HeightRequest="100"/>
                 </VerticalStackLayout>
+                <components:PublicationChoiceView Choice="{Binding Publication}"/>
 
                 <!-- Réservé à ces bandes : vide = commun à toutes les bandes qui peuvent acheter des
                      mutations (voir Mutation.RestrictedToWarbandArchetypeIds). Contrôle unique factorisant

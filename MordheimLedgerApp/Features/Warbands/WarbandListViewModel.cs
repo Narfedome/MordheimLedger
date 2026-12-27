@@ -9,6 +9,7 @@ using MordheimLedgerApp.Features.Library.WarbandArchetypes.CreateEdit;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Services;
 using System.Collections.ObjectModel;
+using MordheimLedgerApp.Presentation.Text;
 
 namespace MordheimLedgerApp.Features.Warbands;
 
@@ -234,7 +235,7 @@ public partial class WarbandListViewModel : BaseViewModel
         {
             UpdateResumableRows();
             await ShowInfoAsync(Loc["LobbyTitle"], LobbyResume.Refusal(reason) == ResumeRefusal.PlaceLost
-                ? Loc[Lobby.LobbyTexts.CloseReasonKey(reason)]
+                ? Loc[LobbyTexts.CloseReasonKey(reason)]
                 : string.Format(Loc["LobbyResumeEnded"], hostName));
             return;
         }

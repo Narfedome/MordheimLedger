@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
+             xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+             x:Class="MordheimLedgerApp.Components.PublicationChoiceView"
+             x:Name="root">
+
+    <!-- Source d'une entrée du Codex (PublicationChoice) : publication + grade côte à côte. Sans grade (type de bande,
+         qui garde son propre champ Grade), la publication prend toute la largeur. -->
+    <Grid x:Name="Layout" BindingContext="{Binding Choice, Source={x:Reference root}}" x:DataType="components:PublicationChoice"
+          ColumnDefinitions="2*,*" ColumnSpacing="10">
+        <VerticalStackLayout Grid.Column="0" Spacing="4">
+            <Label Text="{loc:Loc PublicationPickerLabel}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+            <components:SelectFieldView Title="{loc:Loc PublicationPickerLabel}"
+                                        ItemsSource="{Binding Options}"
+                                        SelectedItem="{Binding SelectedLabel}"/>
+        </VerticalStackLayout>
+        <VerticalStackLayout x:Name="GradeColumn" Grid.Column="1" Spacing="4" IsVisible="{Binding ShowsGrade}">
+            <Label Text="{loc:Loc WarbandGradePh}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
+            <components:SelectFieldView Title="{loc:Loc WarbandGradePh}"
+                                        ItemsSource="{Binding GradeOptions}"
+                                        SelectedItem="{Binding SelectedGradeLabel}"/>
+        </VerticalStackLayout>
+    </Grid>
+</ContentView>

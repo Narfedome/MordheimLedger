@@ -116,11 +116,15 @@ public partial class EquipmentItemEditDialogViewModel : DialogViewModel<bool>
     [ObservableProperty]
     private bool lossLeaderOnly;
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public EquipmentItemEditDialogViewModel(EquipmentItem item, string title, IWarbandArchetypePickerService warbandPicker,
         IReadOnlyList<WarbandArchetype> allWarbandArchetypes, ISpecialRulePickerService specialRulePicker, ILibraryReader libraryService)
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item, libraryService);
         _specialRulePicker = specialRulePicker;
 
         foreach (var category in Enum.GetValues<EquipmentCategory>())
@@ -232,7 +236,8 @@ public partial class EquipmentItemEditDialogViewModel : DialogViewModel<bool>
     private async Task ChangeAfterBattleRule(AfterBattleEditRow row)
     {
         var picked = await _specialRulePicker.PickSpecialRulesAsync();
-        if (picked.FirstOrDefault() is { } rule) row.Rule = rule;
+        // Un seul élément retenu : le dernier coché, donc celui que le « + » du sélecteur vient de créer.
+        if (picked.LastOrDefault() is { } rule) row.Rule = rule;
     }
 
     /// <summary>Profil tel qu'à l'écran, null si l'objet n'est pas à usage unique.</summary>

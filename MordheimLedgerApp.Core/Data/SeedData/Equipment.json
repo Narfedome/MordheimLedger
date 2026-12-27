@@ -1,6 +1,8 @@
 [
   {
     "id": "equipment.dagger",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Dagger",
       "fr": "Dague"
@@ -28,6 +30,8 @@
   },
   {
     "id": "equipment.sword",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Sword",
       "fr": "Épée"
@@ -54,6 +58,8 @@
   },
   {
     "id": "equipment.scimitar",
+    "publication": "Town Cryer #22",
+    "grade": "Grade1a",
     "name": {
       "en": "Scimitar",
       "fr": "Cimeterre"
@@ -76,6 +82,8 @@
   },
   {
     "id": "equipment.rapier",
+    "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Rapier",
       "fr": "Rapière"
@@ -90,6 +98,8 @@
   },
   {
     "id": "equipment.staff",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Staff",
       "fr": "Bâton"
@@ -104,6 +114,8 @@
   },
   {
     "id": "equipment.hammer",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Hammer",
       "fr": "Marteau"
@@ -130,6 +142,8 @@
   },
   {
     "id": "equipment.axe",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Axe",
       "fr": "Hache"
@@ -156,6 +170,8 @@
   },
   {
     "id": "equipment.bow",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Bow",
       "fr": "Arc"
@@ -169,6 +185,8 @@
   },
   {
     "id": "equipment.light-armour",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Light Armour",
       "fr": "Armure Légère"
@@ -183,6 +201,8 @@
   },
   {
     "id": "equipment.buckler",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Buckler",
       "fr": "Rondache"
@@ -209,6 +229,8 @@
   },
   {
     "id": "equipment.mace",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Mace",
       "fr": "Masse"
@@ -235,6 +257,8 @@
   },
   {
     "id": "equipment.morning-star",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Morning star",
       "fr": "Morgenstern"
@@ -272,6 +296,8 @@
   },
   {
     "id": "equipment.spiked-gauntlet",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Spiked gauntlet",
       "fr": "Gantelet à pointes"
@@ -299,6 +325,8 @@
   },
   {
     "id": "equipment.double-handed-weapon",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Double-handed weapon",
       "fr": "Arme à deux mains"
@@ -336,6 +364,8 @@
   },
   {
     "id": "equipment.spear",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Spear",
       "fr": "Lance"
@@ -384,6 +414,8 @@
   },
   {
     "id": "equipment.halberd",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Halberd",
       "fr": "Hallebarde"
@@ -410,6 +442,8 @@
   },
   {
     "id": "equipment.crossbow",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Crossbow",
       "fr": "Arbalète"
@@ -436,6 +470,8 @@
   },
   {
     "id": "equipment.long-bow",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Long bow",
       "fr": "Arc long"
@@ -449,6 +485,8 @@
   },
   {
     "id": "equipment.pistol",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Pistol",
       "fr": "Pistolet"
@@ -497,6 +535,8 @@
   },
   {
     "id": "equipment.duelling-pistol",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Duelling Pistol",
       "fr": "Pistolet de duel"
@@ -556,6 +596,8 @@
   },
   {
     "id": "equipment.blunderbuss",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Blunderbuss",
       "fr": "Tromblon"
@@ -593,6 +635,8 @@
   },
   {
     "id": "equipment.handgun",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Handgun",
       "fr": "Arquebuse"
@@ -641,6 +685,8 @@
   },
   {
     "id": "equipment.hunting-rifle",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Hunting Rifle",
       "fr": "Long fusil d'Hochland"
@@ -701,6 +747,8 @@
   },
   {
     "id": "equipment.heavy-armour",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Heavy Armour",
       "fr": "Armure lourde"
@@ -727,6 +775,8 @@
   },
   {
     "id": "equipment.shield",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Shield",
       "fr": "Bouclier"
@@ -753,6 +803,8 @@
   },
   {
     "id": "equipment.helmet",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Helmet",
       "fr": "Casque"
@@ -779,6 +831,8 @@
   },
   {
     "id": "equipment.short-bow",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Short Bow",
       "fr": "Arc court"
@@ -792,6 +846,8 @@
   },
   {
     "id": "equipment.flail",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Flail",
       "fr": "Fléau"
@@ -829,6 +885,8 @@
   },
   {
     "id": "equipment.throwing-knives",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Throwing Knives",
       "fr": "Couteau de Lancer"
@@ -855,6 +913,8 @@
   },
   {
     "id": "equipment.throwing-axe",
+    "publication": "Town Cryer #28",
+    "grade": "Grade1a",
     "name": {
       "en": "Throwing Axe",
       "fr": "Hachette de Lancer"
@@ -877,6 +937,8 @@
   },
   {
     "id": "equipment.crossbow-pistol",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Crossbow Pistol",
       "fr": "Arbalète de Poing"
@@ -914,6 +976,8 @@
   },
   {
     "id": "equipment.sling",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Sling",
       "fr": "Fronde"
@@ -940,6 +1004,8 @@
   },
   {
     "id": "equipment.throwing-stars",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Throwing Stars",
       "fr": "Étoiles de Jet"
@@ -966,6 +1032,8 @@
   },
   {
     "id": "equipment.club",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Club",
       "fr": "Gourdin"
@@ -992,6 +1060,8 @@
   },
   {
     "id": "equipment.fist",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Fist",
       "fr": "Poing"
@@ -1029,6 +1099,8 @@
   },
   {
     "id": "equipment.horseman-s-hammer",
+    "publication": "Empire in Flames, Town Cryer #24",
+    "grade": "Grade1a",
     "name": {
       "en": "Horseman's Hammer",
       "fr": "Marteau de Cavalier"
@@ -1066,6 +1138,8 @@
   },
   {
     "id": "equipment.lance",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Lance",
       "fr": "Lance de Cavalerie"
@@ -1104,6 +1178,8 @@
   },
   {
     "id": "equipment.sword-breaker",
+    "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Sword Breaker",
       "fr": "Brise-épée"
@@ -1142,6 +1218,8 @@
   },
   {
     "id": "equipment.elf-bow",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Elf Bow",
       "fr": "Arc Elfique"
@@ -1170,6 +1248,8 @@
   },
   {
     "id": "equipment.repeater-crossbow",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Repeater Crossbow",
       "fr": "Arbalète à Répétition"
@@ -1197,6 +1277,8 @@
   },
   {
     "id": "equipment.gromril-armour",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Gromril Armour",
       "fr": "Armure de Gromril"
@@ -1212,6 +1294,8 @@
   },
   {
     "id": "equipment.ithilmar-armour",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Ithilmar Armour",
       "fr": "Armure d'Ithilmar"
@@ -1227,6 +1311,8 @@
   },
   {
     "id": "equipment.pavise",
+    "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Pavise",
       "fr": "Pavois"
@@ -1276,6 +1362,8 @@
   },
   {
     "id": "equipment.toughened-leathers",
+    "publication": "Opulent Goods, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Toughened Leathers",
       "fr": "Cuirs Renforcés"
@@ -1324,6 +1412,8 @@
   },
   {
     "id": "equipment.barding",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Barding",
       "fr": "Barde"
@@ -1358,6 +1448,8 @@
   },
   {
     "id": "equipment.hunting-arrows",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Hunting Arrows",
       "fr": "Flèches de Chasse"
@@ -1386,6 +1478,8 @@
   },
   {
     "id": "equipment.banner",
+    "publication": "Opulent Goods, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Banner",
       "fr": "Bannière"
@@ -1413,6 +1507,8 @@
   },
   {
     "id": "equipment.bugman-s-ale",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Bugman's Ale",
       "fr": "Bière de Bugman"
@@ -1446,6 +1542,8 @@
   },
   {
     "id": "equipment.caltrops",
+    "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Caltrops",
       "fr": "Chausse-trapes"
@@ -1478,6 +1576,8 @@
   },
   {
     "id": "equipment.cathayan-silk-clothes",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Cathayan Silk Clothes",
       "fr": "Habits de Soie Cathayenne"
@@ -1508,6 +1608,8 @@
   },
   {
     "id": "equipment.elven-cloak",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Elven Cloak",
       "fr": "Cape Elfique"
@@ -1536,6 +1638,8 @@
   },
   {
     "id": "equipment.fire-arrows",
+    "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Fire Arrows",
       "fr": "Flèches Incendiaires"
@@ -1564,6 +1668,8 @@
   },
   {
     "id": "equipment.fire-bomb",
+    "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Fire Bomb",
       "fr": "Bombe Incendiaire"
@@ -1596,6 +1702,8 @@
   },
   {
     "id": "equipment.flash-powder",
+    "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Flash Powder",
       "fr": "Poudre Éclair"
@@ -1624,6 +1732,8 @@
   },
   {
     "id": "equipment.lantern",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Lantern",
       "fr": "Lanterne"
@@ -1646,6 +1756,8 @@
   },
   {
     "id": "equipment.lock-picks",
+    "publication": "Empire in Flames",
+    "grade": "Grade1a",
     "name": {
       "en": "Lock Picks",
       "fr": "Crochets"
@@ -1673,6 +1785,8 @@
   },
   {
     "id": "equipment.lucky-charm",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Lucky Charm",
       "fr": "Porte-Bonheur"
@@ -1700,6 +1814,8 @@
   },
   {
     "id": "equipment.mordheim-map",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Mordheim Map",
       "fr": "Carte de Mordheim"
@@ -1728,6 +1844,8 @@
   },
   {
     "id": "equipment.net",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Net",
       "fr": "Filet"
@@ -1754,6 +1872,8 @@
   },
   {
     "id": "equipment.crimson-shade",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Crimson Shade",
       "fr": "Ombre Cramoisie"
@@ -1829,6 +1949,8 @@
   },
   {
     "id": "equipment.mandrake-root",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Mandrake Root",
       "fr": "Racine de Mandragore"
@@ -1890,6 +2012,8 @@
   },
   {
     "id": "equipment.rabbit-s-foot",
+    "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Rabbit's Foot",
       "fr": "Patte de Lapin"
@@ -1917,6 +2041,8 @@
   },
   {
     "id": "equipment.rope-hook",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Rope & Hook",
       "fr": "Corde et Grappin"
@@ -1943,6 +2069,8 @@
   },
   {
     "id": "equipment.superior-blackpowder",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Superior Blackpowder",
       "fr": "Poudre Noire Supérieure"
@@ -1974,6 +2102,8 @@
   },
   {
     "id": "equipment.telescope",
+    "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Telescope",
       "fr": "Longue-vue"
@@ -2002,6 +2132,8 @@
   },
   {
     "id": "equipment.torch",
+    "publication": "Empire in Flames",
+    "grade": "Grade1a",
     "name": {
       "en": "Torch",
       "fr": "Torche"
@@ -2032,6 +2164,8 @@
   },
   {
     "id": "equipment.war-horn",
+    "publication": "Ye Old Curiosity Shoppe, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "War Horn",
       "fr": "Cor de Guerre"
@@ -2060,6 +2194,8 @@
   },
   {
     "id": "equipment.wyrdstone-pendulum",
+    "publication": "Opulent Goods, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Wyrdstone Pendulum",
       "fr": "Pendule de Malepierre"
@@ -2088,6 +2224,8 @@
   },
   {
     "id": "equipment.garlic",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Garlic",
       "fr": "Ail"
@@ -2118,6 +2256,8 @@
   },
   {
     "id": "equipment.halfling-cookbook",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Halfling Cookbook",
       "fr": "Livre de Cuisine Halfling"
@@ -2146,6 +2286,8 @@
   },
   {
     "id": "equipment.black-lotus",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Black Lotus",
       "fr": "Lotus Noir"
@@ -2178,6 +2320,8 @@
   },
   {
     "id": "equipment.dark-venom",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Dark Venom",
       "fr": "Venin Sombre"
@@ -2210,6 +2354,8 @@
   },
   {
     "id": "equipment.tears-of-shallaya",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Tears of Shallaya",
       "fr": "Larmes de Shallaya"
@@ -2243,6 +2389,8 @@
   },
   {
     "id": "equipment.tarot-cards",
+    "publication": "Opulent Goods, Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": {
       "en": "Tarot Cards",
       "fr": "Cartes de Tarot"
@@ -2270,6 +2418,8 @@
   },
   {
     "id": "equipment.tome-of-magic",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Tome of Magic",
       "fr": "Grimoire"
@@ -2299,6 +2449,8 @@
   },
   {
     "id": "equipment.alchemist-s-notebook",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Alchemist's Notebook",
       "fr": "Carnet de l'Alchimiste"
@@ -2327,6 +2479,8 @@
   },
   {
     "id": "equipment.training-manual",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Training Manual",
       "fr": "Manuel d'Entraînement"
@@ -2354,6 +2508,8 @@
   },
   {
     "id": "equipment.quartz-stones",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Quartz Stones",
       "fr": "Pierres de Quartz"
@@ -2374,6 +2530,8 @@
   },
   {
     "id": "equipment.amethyst",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Amethyst",
       "fr": "Améthyste"
@@ -2393,6 +2551,8 @@
   },
   {
     "id": "equipment.necklace",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Necklace",
       "fr": "Collier"
@@ -2412,6 +2572,8 @@
   },
   {
     "id": "equipment.ruby",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Ruby",
       "fr": "Rubis"
@@ -2432,6 +2594,8 @@
   },
   {
     "id": "equipment.order-of-freetraders-symbol",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Order of Freetraders Symbol",
       "fr": "Symbole de l'Ordre des Libres Marchands"
@@ -2460,6 +2624,8 @@
   },
   {
     "id": "equipment.healing-herbs",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Healing Herbs",
       "fr": "Herbes Curatives"
@@ -2492,6 +2658,8 @@
   },
   {
     "id": "equipment.riding-horse",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Riding Horse",
       "fr": "Cheval"
@@ -2518,6 +2686,8 @@
   },
   {
     "id": "equipment.warhorse",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Warhorse",
       "fr": "Destrier"
@@ -2557,6 +2727,8 @@
   },
   {
     "id": "equipment.wardog",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Wardog",
       "fr": "Chien de guerre"
@@ -2620,6 +2792,8 @@
   },
   {
     "id": "equipment.boots-and-rope-of-pieter",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Boots and Rope of Pieter",
       "fr": "Bottes et Corde de Pieter"
@@ -2643,6 +2817,8 @@
   },
   {
     "id": "equipment.the-count-of-ventimiglia-s-misericordia",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "The Count of Ventimiglia's Misericordia",
       "fr": "Miséricorde du Comte de Ventimiglia"
@@ -2667,6 +2843,8 @@
   },
   {
     "id": "equipment.att-la-s-plate-mail",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Att'la's Plate Mail",
       "fr": "Armure d'Att'la"
@@ -2706,6 +2884,8 @@
   },
   {
     "id": "equipment.bow-of-seeking",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Bow of Seeking",
       "fr": "Arc Traqueur"
@@ -2731,6 +2911,8 @@
   },
   {
     "id": "equipment.executioner-s-hood",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "Executioner's Hood",
       "fr": "Cagoule d'Exécuteur"
@@ -2755,6 +2937,8 @@
   },
   {
     "id": "equipment.all-seeing-eye-of-numas",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": {
       "en": "All-seeing Eye of Numas",
       "fr": "Œil Omniscient de Numas"
@@ -2779,6 +2963,8 @@
   },
   {
     "id": "equipment.ienh-khain",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Ienh-Khain", "fr": "Ienh-Khain" },
     "category": "MeleeWeapon",
     "cost": 0,
@@ -2801,6 +2987,8 @@
   },
   {
     "id": "equipment.dagger-johann",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Dagger (Johann)", "fr": "Dague (Johann)" },
     "category": "MeleeWeapon",
     "cost": 0,
@@ -2815,6 +3003,8 @@
   },
   {
     "id": "equipment.wizard-s-staff-nicodemus",
+    "publication": "Mordheim Annual 2002",
+    "grade": "Grade1a",
     "name": { "en": "Wizard's Staff (Nicodemus)", "fr": "Bâton de Sorcier (Nicodemus)" },
     "category": "MeleeWeapon",
     "cost": 0,
@@ -2838,6 +3028,8 @@
   },
   {
     "id": "equipment.eshin-fighting-claws-veskit",
+    "publication": "Mordheim Rulebook",
+    "grade": "Core",
     "name": { "en": "Eshin Fighting Claws (Veskit)", "fr": "Griffes de Combat d'Eshin (Veskit)" },
     "category": "MeleeWeapon",
     "cost": 0,
@@ -2859,6 +3051,8 @@
   },
   {
     "id": "equipment.the-noctu",
+    "publication": "Town Cryer #22",
+    "grade": "Grade1a",
     "name": { "en": "The Noctu", "fr": "Le Noctu" },
     "category": "MiscellaneousEquipment",
     "cost": 0,

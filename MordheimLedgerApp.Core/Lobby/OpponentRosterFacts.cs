@@ -33,6 +33,6 @@ public static class OpponentRosterFacts
     public static HashSet<string> DramatisPersonaKeys(string packageJson)
     {
         try { return DramatisPersonaKeys(ExchangeArchive.FromJson(packageJson)); }
-        catch (ExchangeFormatException) { return []; }
+        catch (Exception ex) when (ex is ExchangeFormatException or JsonException) { return []; }
     }
 }

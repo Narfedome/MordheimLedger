@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-               xmlns:local="clr-namespace:MordheimLedgerApp.Features.Warbands.EndOfGame"
+               xmlns:presentation="clr-namespace:MordheimLedgerApp.Presentation.EndOfGame;assembly=MordheimLedgerApp.Presentation"
                xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
                xmlns:form="clr-namespace:MordheimLedgerApp.Components.FormPage"
                xmlns:banner="clr-namespace:MordheimLedgerApp.Components.LobbyBanner"
                xmlns:converters="clr-namespace:MordheimLedgerApp.Converters"
                x:Class="MordheimLedgerApp.Features.Warbands.EndOfGame.EndOfGamePage"
-               x:DataType="local:EndOfGamePageViewModel"
+               x:DataType="presentation:EndOfGameWizardViewModel"
                Shell.NavBarIsVisible="False">
     <Shell.BackButtonBehavior>
         <BackButtonBehavior IsVisible="False"/>
@@ -16,7 +16,7 @@
     <ContentPage.Resources>
         <!-- Une vue par étape (2026-09-22, optimisation de l'ouverture) - voir StepViewConverter's own
              doc. Chaque StepKind a sa propre vue sous Steps/*StepView.xaml (toutes liées au même
-             EndOfGamePageViewModel partagé) - seule la vue de l'étape COURANTE est construite. -->
+             EndOfGameWizardViewModel partagé) - seule la vue de l'étape COURANTE est construite. -->
         <converters:StepViewConverter x:Key="StepViewConverter"/>
     </ContentPage.Resources>
 
@@ -28,7 +28,6 @@
                          Title="{loc:Loc EndOfGameTitle}"
                          Subtitle="{Binding HeaderSubtitle}"
                          CloseCommand="{Binding ExitCommand}"
-                         IsBusy="{Binding Loading.IsLoading}"
                          SecondaryText="{loc:Loc LibBack}"
                          SecondaryCommand="{Binding BackCommand}"
                          SecondaryEnabled="{Binding CanGoBack}"

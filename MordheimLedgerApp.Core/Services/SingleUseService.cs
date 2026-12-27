@@ -83,7 +83,7 @@ public sealed class SingleUseService : ISingleUseService
             case AfterBattleOutcomeKind.Addiction:
                 warrior.AddictedToEquipmentItemId = result.EquipmentItemId;
                 return true;
-            case AfterBattleOutcomeKind.CharacteristicChange when outcome.Field is { } field && outcome.Delta is { } delta:
+            case AfterBattleOutcomeKind.CharacteristicChange when SingleUseRules.PermanentChange(outcome) is var (field, delta):
                 CharacteristicModifier.Apply(warrior, field, delta);
                 return true;
             case AfterBattleOutcomeKind.GainSpecialRule when ResolveRule(outcome, rulesByOfficialId) is { } ruleId

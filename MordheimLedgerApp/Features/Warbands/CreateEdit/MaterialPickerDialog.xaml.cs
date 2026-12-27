@@ -1,3 +1,5 @@
+using MordheimLedgerApp.Presentation.Components;
+
 namespace MordheimLedgerApp.Features.Warbands.CreateEdit;
 
 /// <summary>XAML wrapper bound to MaterialPickerDialogViewModel: all logic lives there, except the tap on

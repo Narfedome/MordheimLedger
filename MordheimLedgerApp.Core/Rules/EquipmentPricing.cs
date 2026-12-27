@@ -18,6 +18,10 @@ public static class EquipmentPricing
     public static int CalculateCost(int baseCost, int? materialCostMultiplier, bool isFree) =>
         isFree ? 0 : baseCost * (materialCostMultiplier ?? 1);
 
+    /// <summary>Dagues à payer pour des renforts : chaque figurine a sa première dague gratuite, la deuxième se paie.
+    /// boughtCopies = dagues à acheter (hors réserve), newModels = figurines ajoutées.</summary>
+    public static int DaggersToPay(int boughtCopies, int newModels) => Math.Max(0, boughtCopies - newModels);
+
     /// <summary>Resale price at the Trading Post ("Buy/Sell Equipment") - rulebook: "Warriors can
     /// automatically sell equipment for half its listed price. In the case of rare equipment and weapons
     /// which have a variable price, the warband receives half of the basic cost only" - always the BASE

@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Components;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -47,11 +48,15 @@ public partial class MagicSchoolEditDialogViewModel : DialogViewModel<bool>
 
     public ObservableCollection<Spell> Spells { get; }
 
+    /// <summary>Source de l'entrée (publication + grade), voir PublicationChoice.</summary>
+    public PublicationChoice Publication { get; }
+
     public MagicSchoolEditDialogViewModel(MagicSchool item, string title, ILibraryService libraryService,
         IReadOnlyList<Spell> initialSpells)
     {
         this.item = item;
         this.title = title;
+        Publication = new PublicationChoice(item, libraryService);
         _libraryService = libraryService;
         Spells = new ObservableCollection<Spell>(initialSpells);
     }
@@ -86,6 +91,8 @@ public partial class MagicSchoolEditDialogViewModel : DialogViewModel<bool>
             Description = spell.Description,
             DescriptionKey = spell.DescriptionKey,
             Source = spell.Source,
+            Publication = spell.Publication,
+            Grade = spell.Grade,
             OfficialId = spell.OfficialId,
             ImagePath = spell.ImagePath
         };

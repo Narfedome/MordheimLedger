@@ -318,6 +318,19 @@ public class WarbandService : IWarbandService
         await _db.Connection.UpdateAsync(warrior.ToEntity());
     }
 
+    public async Task AddEnemiesOutOfActionAsync(int warriorId, int delta)
+    {
+        await _db.Initialization;
+        await _db.Connection.ExecuteAsync(
+            $"UPDATE {nameof(WarriorEntity)} SET EnemiesOutOfAction = COALESCE(EnemiesOutOfAction, 0) + ? WHERE Id = ?", delta, warriorId);
+    }
+
+    public async Task ResetEnemiesOutOfActionAsync(int warbandId)
+    {
+        await _db.Initialization;
+        await _db.Connection.ExecuteAsync($"UPDATE {nameof(WarriorEntity)} SET EnemiesOutOfAction = 0 WHERE WarbandId = ?", warbandId);
+    }
+
     public async Task DeleteWarriorAsync(int warriorId)
     {
         await _db.Initialization;

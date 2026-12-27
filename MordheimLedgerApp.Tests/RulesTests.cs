@@ -2561,6 +2561,34 @@ public class RulesTests
         Assert.Equal(0, ExperiencePrefill.For(gainsExperience, survived, true, true, 3).Total);
     }
 
+    [Fact]
+    public void ExperiencePrefill_AddsEnemiesOutOfAction_UnlessTheHeroDied()
+    {
+        var prefill = ExperiencePrefill.For(true, survived: true, wasLeaderDuringBattle: true, victory: true, underdogBonus: 0, enemiesOutOfAction: 2);
+        Assert.Equal(new ExperiencePrefill(1, 1, 0, 2), prefill);
+        Assert.Equal(4, prefill.Total);
+        Assert.Equal(0, ExperiencePrefill.For(true, survived: false, false, true, 0, enemiesOutOfAction: 2).Total);
+    }
+
+    public static TheoryData<bool, Warrior, int> EnemiesOutOfActionCases => new()
+    {
+        { true, new Warrior { IsHero = true, EnemiesOutOfAction = 2 }, 2 },
+        { false, new Warrior { IsHero = true, EnemiesOutOfAction = 2 }, 0 },
+        { true, new Warrior { IsHero = false, EnemiesOutOfAction = 2 }, 0 },
+        { true, new Warrior { IsHero = true, DramatisPersonaId = 4, GainsExperience = false, EnemiesOutOfAction = 2 }, 0 },
+        { true, new Warrior { IsHero = true, Status = WarriorStatus.Sick, EnemiesOutOfAction = 2 }, 0 },
+        { true, new Warrior { IsHero = true, Status = WarriorStatus.Dead, EnemiesOutOfAction = 2 }, 0 },
+    };
+
+    /// <summary>Compteur : Héros présent à la partie en cours et qui gagne de l'XP, personne d'autre.</summary>
+    [Theory]
+    [MemberData(nameof(EnemiesOutOfActionCases))]
+    public void EnemiesOutOfAction_OnlyForAHeroFightingTheCurrentGame(bool gameInProgress, Warrior warrior, int counted)
+    {
+        Assert.Equal(counted > 0, EnemiesOutOfActionRules.HasCounter(gameInProgress, warrior));
+        Assert.Equal(counted, EnemiesOutOfActionRules.CountFor(gameInProgress, warrior));
+    }
+
     // --- Succession du chef (livre p. 117 + errata) ---
 
     [Fact]

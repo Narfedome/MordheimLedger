@@ -2602,7 +2602,7 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
     <value>Le scénario a rapporté {0} (ajouté à la réserve).</value>
   </data>
   <data name="EndOfGameExperienceHint" xml:space="preserve">
-    <value>Pré-rempli d'après le livre : survie, chef vainqueur et outsider. Ajoutez les ennemis mis hors de combat et le bonus du scénario.</value>
+    <value>Pré-rempli d'après le livre : survie, chef vainqueur, outsider et ennemis hors de combat comptés sur la fiche (+1 chacun, Héros seulement). Ajoutez ceux qui n'ont pas été comptés et le bonus du scénario.</value>
   </data>
   <data name="OnboardingWarbandTitle" xml:space="preserve">
     <value>Créez votre bande</value>
@@ -2765,6 +2765,12 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   </data>
   <data name="TourDetailCardBody" xml:space="preserve">
     <value>Sa carte reprend tout ce que dit sa fiche : nom, rôle, profil, règles spéciales, équipement et expérience.</value>
+  </data>
+  <data name="TourDetailCardEnemiesTitle" xml:space="preserve">
+    <value>Ennemis hors de combat</value>
+  </data>
+  <data name="TourDetailCardEnemiesBody" xml:space="preserve">
+    <value>Ce Héros met un ennemi hors de combat ? Appuyez sur + (− pour corriger). Chaque ennemi compté lui donne 1 point d'expérience, ajouté tout seul en Fin de partie. Le compteur n'apparaît que pendant une partie, à la place du crayon.</value>
   </data>
   <data name="TourDetailCardPhotoTitle" xml:space="preserve">
     <value>Photo de la figurine</value>
@@ -3485,6 +3491,18 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   </data>
   <data name="EndOfGameXpPartUnderdog" xml:space="preserve">
     <value>outsider {0}</value>
+  </data>
+  <data name="EndOfGameXpPartEnemies" xml:space="preserve">
+    <value>hors de combat {0}</value>
+  </data>
+  <data name="WarriorsEnemiesOutAdd" xml:space="preserve">
+    <value>Ajouter un ennemi hors de combat</value>
+  </data>
+  <data name="WarriorsEnemiesOutRemove" xml:space="preserve">
+    <value>Retirer un ennemi hors de combat</value>
+  </data>
+  <data name="WarriorsEnemiesOutCount" xml:space="preserve">
+    <value>Ennemis hors de combat : {0}</value>
   </data>
   <data name="EndOfGameXpPrefillTipFormat" xml:space="preserve">
     <value>Pré-rempli : {0}.</value>

@@ -34,6 +34,7 @@ namespace MordheimLedgerApp.Services
         public const string DetailCardKey = "Tour.DetailCard";
         public const string DetailCardPhotoKey = "Tour.DetailCardPhoto";
         public const string DetailCardEditKey = "Tour.DetailCardEdit";
+        public const string DetailCardEnemiesKey = "Tour.DetailCardEnemies";
         public const string DetailCardStatsKey = "Tour.DetailCardStats";
         public const string DetailCardChipsKey = "Tour.DetailCardChips";
         public const string DetailCardXpKey = "Tour.DetailCardXp";
@@ -62,6 +63,8 @@ namespace MordheimLedgerApp.Services
         // Étape photo de la fiche (1.3) livrée à part : qui avait déjà terminé la visite de la fiche ne la
         // reverrait jamais, d'où une mini-visite de rattrapage avec cette seule étape (cf. StartDetailTourAsync).
         private const string DetailPhotoTourKey = "mordheim-warband-detail-photo";
+        // Compteur d'ennemis : il n'existe que pendant une partie, donc rarement à la première visite de la fiche.
+        private const string DetailEnemiesTourKey = "mordheim-warband-detail-enemies";
         private const string CodexTourKey = "mordheim-codex";
         private const string WizardGeneralTourKey = "mordheim-wizard-general";
         private const string WizardWarriorsTourKey = "mordheim-wizard-warriors";
@@ -69,7 +72,7 @@ namespace MordheimLedgerApp.Services
         private const string LobbyTourKey = "mordheim-lobby";
 
         private static readonly string[] AllTourKeys =
-            [WarbandsTourKey, DetailTourKey, DetailPhotoTourKey, CodexTourKey, WizardGeneralTourKey, WizardWarriorsTourKey, WizardEquipmentTourKey, LobbyTourKey];
+            [WarbandsTourKey, DetailTourKey, DetailPhotoTourKey, DetailEnemiesTourKey, CodexTourKey, WizardGeneralTourKey, WizardWarriorsTourKey, WizardEquipmentTourKey, LobbyTourKey];
 
         // Seules plateformes où le plugin sait lire la position d'un contrôle à l'écran (cf.
         // OnboardingBoundsExtensions) : ailleurs, chaque étape attendrait 10 s pour rien.
@@ -86,6 +89,7 @@ namespace MordheimLedgerApp.Services
         public bool IsWarbandsTourPending => IsPending(WarbandsTourKey);
         public bool IsDetailTourPending => IsPending(DetailTourKey);
         public bool IsDetailPhotoTourPending => IsPending(DetailPhotoTourKey);
+        public bool IsDetailEnemiesTourPending => IsPending(DetailEnemiesTourKey);
         public bool IsCodexTourPending => IsPending(CodexTourKey);
         public bool IsWizardGeneralTourPending => IsPending(WizardGeneralTourKey);
         public bool IsWizardWarriorsTourPending => IsPending(WizardWarriorsTourKey);
@@ -113,7 +117,9 @@ namespace MordheimLedgerApp.Services
         /// <param name="hasHeroes">Faux sur une bande sans héros vivant : les étapes sur la carte d'un
         /// guerrier sont alors sautées (le plugin attendrait sinon 10 s une cible absente).</param>
         /// <param name="hasInventory">Le bouton Réserve n'apparaît qu'une fois un objet mis de côté.</param>
-        public Task StartDetailTourAsync(bool hasHeroes, bool hasInventory, Page? owner = null)
+        /// <param name="hasEnemiesCounter">Vrai pendant une partie : le compteur d'ennemis remplace le crayon des Héros, et
+        /// son étape celle du crayon.</param>
+        public Task StartDetailTourAsync(bool hasHeroes, bool hasInventory, bool hasEnemiesCounter, Page? owner = null)
         {
             var builder = OnboardingTourBuilder.Create(DetailTourKey)
                 .AddStep(Intro("TourDetailIntroTitle", "TourDetailIntroBody"))
@@ -126,13 +132,14 @@ namespace MordheimLedgerApp.Services
             if (hasHeroes)
             {
                 builder.AddStep(Step(DetailCardKey, "TourDetailCardTitle", "TourDetailCardBody"))
-                    .AddStep(PhotoStep())
-                    .AddStep(Step(DetailCardEditKey, "TourDetailCardEditTitle", "TourDetailCardEditBody"))
-                    .AddStep(Step(DetailCardStatsKey, "TourDetailCardStatsTitle", "TourDetailCardStatsBody"))
+                    .AddStep(PhotoStep());
+                builder.AddStep(hasEnemiesCounter ? EnemiesStep() : Step(DetailCardEditKey, "TourDetailCardEditTitle", "TourDetailCardEditBody"));
+                builder.AddStep(Step(DetailCardStatsKey, "TourDetailCardStatsTitle", "TourDetailCardStatsBody"))
                     .AddStep(Step(DetailCardChipsKey, "TourDetailCardChipsTitle", "TourDetailCardChipsBody"))
                     .AddStep(Step(DetailCardXpKey, "TourDetailCardXpTitle", "TourDetailCardXpBody"));
                 // L'étape photo est vue ici : pas de visite de rattrapage ensuite.
                 OnboardingCompletionStore.SetCompleted(DetailPhotoTourKey, true);
+                if (hasEnemiesCounter) OnboardingCompletionStore.SetCompleted(DetailEnemiesTourKey, true);
             }
 
             return StartAsync(owner, builder.Build());
@@ -143,6 +150,14 @@ namespace MordheimLedgerApp.Services
         public Task StartDetailPhotoTourAsync(Page? owner = null) => StartAsync(owner, OnboardingTourBuilder.Create(DetailPhotoTourKey)
             .AddStep(PhotoStep())
             .Build());
+
+        /// <summary>À quoi sert le compteur d'ennemis hors de combat : une seule étape, à la première partie lancée (ou au
+        /// retour sur une partie en cours), le compteur devant être à l'écran.</summary>
+        public Task StartDetailEnemiesTourAsync(Page? owner = null) => StartAsync(owner, OnboardingTourBuilder.Create(DetailEnemiesTourKey)
+            .AddStep(EnemiesStep())
+            .Build());
+
+        private static OnboardingStep EnemiesStep() => Step(DetailCardEnemiesKey, "TourDetailCardEnemiesTitle", "TourDetailCardEnemiesBody");
 
         private static OnboardingStep PhotoStep() => Step(DetailCardPhotoKey, "TourDetailCardPhotoTitle", "TourDetailCardPhotoBody");
 

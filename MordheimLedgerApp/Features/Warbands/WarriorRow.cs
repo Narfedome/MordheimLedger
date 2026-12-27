@@ -188,6 +188,26 @@ public partial class WarriorRow : ObservableObject
     /// so the XAML can bind Text directly instead of a StringFormat-in-DataTrigger dance.</summary>
     public string HostileToggleLabel => LocalizationService.Instance[IsHostileThisBattle ? "WarriorsHostileActiveLabel" : "WarriorsHostileToggleLabel"];
 
+    // --- Ennemis hors de combat (compteur du Héros pendant la partie, voir Core.Rules.EnemiesOutOfActionRules) ---
+
+    /// <summary>Compteur dans l'en-tête de la carte, à la place du crayon. Posé par WarbandDetailViewModel.</summary>
+    public bool HasEnemiesCounter { get; set; }
+    /// <summary>La ligne elle-même, ou rien : le compteur n'est construit que s'il s'affiche.</summary>
+    public IReadOnlyList<WarriorRow> EnemiesCounter => HasEnemiesCounter ? [this] : [];
+    public bool ShowsEditButton => IsEditable && !HasEnemiesCounter;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EnemiesOutOfActionDescription))]
+    private int enemiesOutOfAction;
+
+    /// <summary>Noms des boutons pour Narrateur et TalkBack : sans le Héros, ils seraient les mêmes sur chaque carte.</summary>
+    public string AddEnemyDescription => $"{LocalizationService.Instance["WarriorsEnemiesOutAdd"]} · {Warrior.Name}";
+    public string RemoveEnemyDescription => $"{LocalizationService.Instance["WarriorsEnemiesOutRemove"]} · {Warrior.Name}";
+
+    /// <summary>Lu par Narrateur et TalkBack : la carte ne montre que l'icône et le nombre.</summary>
+    public string EnemiesOutOfActionDescription =>
+        string.Format(LocalizationService.Instance["WarriorsEnemiesOutCount"], EnemiesOutOfAction);
+
     public WarriorRow(RosterWarrior resolved)
     {
         var warrior = resolved.Warrior;
@@ -203,6 +223,7 @@ public partial class WarriorRow : ObservableObject
         MagicSchools = new ObservableCollection<MagicSchool>(resolved.MagicSchools);
         Persona = resolved.Persona;
         isHostileThisBattle = warrior.IsHostileThisBattle;
+        enemiesOutOfAction = warrior.EnemiesOutOfAction;
         PhotoSource = WarriorPhotos.Store.GetExistingFullPath(warrior.PhotoPath);
     }
 }

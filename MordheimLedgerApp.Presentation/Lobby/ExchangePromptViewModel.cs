@@ -35,7 +35,7 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
     private bool _isOpen;
     private bool _isSending;
     private int _ransomAmount;
-    private string _ransomText = "0";
+    private string _ransomText = string.Empty;
 
     public ExchangePromptViewModel(IConnectedGame game, ILocalizer loc, TimeProvider? time = null)
     {
@@ -114,13 +114,14 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
         get => _ransomAmount;
         set
         {
-            // Une saisie négative est annoncée même sans changement : le champ réaffiche 0.
+            // Une saisie négative est annoncée même sans changement : la vue relit 0.
             if (!SetProperty(ref _ransomAmount, Math.Max(0, value)) && value < 0) OnPropertyChanged();
-            if (ReadAmount(RansomText) != RansomAmount) RansomText = RansomAmount.ToString();
+            if (ReadAmount(RansomText) != RansomAmount) RansomText = RansomAmount == 0 ? string.Empty : RansomAmount.ToString();
         }
     }
 
-    /// <summary>Rançon dans le champ de saisie. Vide ou illisible : 0, sans réécrire ce que le joueur tape.</summary>
+    /// <summary>Rançon dans le champ de saisie. Vide au départ et quand l'échange montré change : un « 0 » prérempli y
+    /// devenait 250 quand le joueur tapait 25. Vide ou illisible : 0, sans réécrire ce que le joueur tape.</summary>
     public string RansomText
     {
         get => _ransomText;
@@ -207,7 +208,7 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
         var previous = _shown;
         _queue = _game.AwaitingMe();
         _shown = Current is { } current ? _game.FindExchange(current.CaptureId) : null;
-        if (_shown?.Id != previous?.Id) RansomText = "0";
+        if (_shown?.Id != previous?.Id) RansomText = string.Empty;
         // Réglé, remplacé ou montant changé pendant l'affichage ; même si la file se vide, le suivant peut arriver aussitôt.
         if (IsOpen && previous is not null && _shown != previous) _replacedAt = _time.GetTimestamp();
         OnPropertyChanged(nameof(Current));

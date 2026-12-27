@@ -31,7 +31,7 @@
                         <components:FaIconButtonView Grid.Column="1" Style="{StaticResource GhostIconButtonStyle}"
                                                      Icon="{x:Static icons:SolidFont.Minus}" IconSize="12"
                                                      Command="{Binding Prompt.DecreaseCommand}"/>
-                        <Entry Grid.Column="2" Text="{Binding Prompt.RansomText}" Keyboard="Numeric" MaxLength="6"
+                        <Entry Grid.Column="2" Text="{Binding Prompt.RansomText}" Keyboard="Numeric" Placeholder="0" MaxLength="6"
                                HorizontalTextAlignment="Center" AutomationId="ExchangeAmountEntry"
                                SemanticProperties.Description="{loc:Loc ExchangeOfferTitle}">
                             <Entry.Behaviors>

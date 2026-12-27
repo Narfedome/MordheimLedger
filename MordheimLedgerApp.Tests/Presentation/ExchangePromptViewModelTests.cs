@@ -315,7 +315,7 @@ public sealed class ExchangePromptViewModelTests : IDisposable
 
         _prompt.RansomAmount = -3;
         Assert.Equal(0, _prompt.RansomAmount);
-        Assert.True(log.Raised(nameof(_prompt.RansomAmount))); // le champ de saisie revient à 0
+        Assert.True(log.Raised(nameof(_prompt.RansomAmount))); // annoncé même sans changement
 
         _prompt.IncreaseCommand.Execute(null);
         _prompt.IncreaseCommand.Execute(null);
@@ -327,13 +327,14 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         Assert.Equal(0, _prompt.RansomAmount);
     }
 
-    /// <summary>Le champ de saisie : vidé, il vaut 0 et reste vide ; − et + y réécrivent le montant.</summary>
+    /// <summary>Le champ de saisie : vide au départ (« 0 » n'y est qu'une indication, taper 25 donne bien 25), il vaut
+    /// alors 0 ; − et + y réécrivent le montant.</summary>
     [Fact]
     public async Task RansomText_FollowsTypingAndButtons()
     {
         var hans = Captive(_marc, 1, "Hans");
         var shown = new Displayed<string>(_prompt, nameof(_prompt.RansomText), () => _prompt.RansomText);
-        Assert.Equal("0", shown.Value);
+        Assert.Equal((0, ""), (_prompt.RansomAmount, shown.Value));
 
         _prompt.RansomText = "40";
         Assert.Equal(40, _prompt.RansomAmount);
@@ -347,17 +348,35 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         Assert.Equal(0, _cyril.Find(hans)!.Amount);
     }
 
+    /// <summary>− et + depuis le champ vide ; revenu à 0, il redevient vide plutôt que de réafficher un « 0 » devant
+    /// lequel taper.</summary>
     [Fact]
-    public void RansomText_BackToZeroForTheNextExchange()
+    public void RansomText_ButtonsFromEmpty_EmptyAgainAtZero()
+    {
+        Captive(_marc, 1, "Hans");
+        var shown = new Displayed<string>(_prompt, nameof(_prompt.RansomText), () => _prompt.RansomText);
+
+        _prompt.DecreaseCommand.Execute(null);
+        Assert.Equal((0, ""), (_prompt.RansomAmount, shown.Value));
+
+        _prompt.IncreaseCommand.Execute(null);
+        Assert.Equal((5, "5"), (_prompt.RansomAmount, shown.Value));
+
+        _prompt.DecreaseCommand.Execute(null);
+        Assert.Equal((0, ""), (_prompt.RansomAmount, shown.Value));
+    }
+
+    [Fact]
+    public void RansomText_EmptyForTheNextExchange()
     {
         Captive(_marc, 1, "Hans");
         Captive(_zoe, 2, "Klaus");
         var shown = new Displayed<string>(_prompt, nameof(_prompt.RansomText), () => _prompt.RansomText);
-        _prompt.RansomText = "";
+        _prompt.RansomText = "40";
 
         Deliver(_marc, _marc.Cancel(1));
 
-        Assert.Equal("0", shown.Value);
+        Assert.Equal((0, ""), (_prompt.RansomAmount, shown.Value));
     }
 
     [Fact]

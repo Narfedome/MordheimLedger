@@ -14,8 +14,12 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
     /// <summary>Pas des boutons d'ajustement de la rançon.</summary>
     private const int RansomStep = 5;
 
+    /// <summary>Temps laissé pour voir que l'échange montré a changé, avant qu'un appui y réponde.</summary>
+    private static readonly TimeSpan AnswerDelay = TimeSpan.FromMilliseconds(600);
+
     private readonly IConnectedGame _game;
     private readonly ILocalizer _loc;
+    private readonly TimeProvider _time;
     private IReadOnlyList<AwaitingExchange> _queue = [];
 
     /// <summary>L'échange de tête tel qu'il est affiché.</summary>
@@ -24,14 +28,19 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
     /// <summary>Dernière arrivée vue au moment de « Plus tard » : seul un échange plus récent rouvre la fenêtre.</summary>
     private long _postponedUpTo = -1;
 
+    /// <summary>Instant où l'échange montré a changé sous les yeux du joueur (horloge de <see cref="_time"/>), null si
+    /// jamais.</summary>
+    private long? _replacedAt;
+
     private bool _isOpen;
     private bool _isSending;
     private int _ransomAmount;
 
-    public ExchangePromptViewModel(IConnectedGame game, ILocalizer loc)
+    public ExchangePromptViewModel(IConnectedGame game, ILocalizer loc, TimeProvider? time = null)
     {
         _game = game;
         _loc = loc;
+        _time = time ?? TimeProvider.System;
         _game.Changed += OnGameChanged;
         _game.Ended += OnGameEnded;
         Refresh();
@@ -130,13 +139,15 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
     [RelayCommand]
     private Task ToTable() => AnswerAsync(null, c => _game.CaptureToTableAsync(c.Id));
 
+    private bool JustReplaced => _replacedAt is { } at && _time.GetElapsedTime(at) < AnswerDelay;
+
     /// <summary>Envoie la réponse à l'échange affiché et montre le suivant sans attendre la fin de l'envoi. Pendant
-    /// l'envoi, un second appui est ignoré : il visait l'échange précédent. Un échange réglé ou modifié depuis
-    /// l'affichage n'est pas envoyé, l'écran se met seulement à jour.</summary>
+    /// l'envoi, et juste après un changement de l'échange montré, un appui est ignoré : il visait le précédent. Un échange
+    /// réglé ou modifié depuis l'affichage n'est pas envoyé, l'écran se met seulement à jour.</summary>
     /// <param name="kind">Côté à qui la commande appartient, null pour les deux.</param>
     private async Task AnswerAsync(ExchangeAwaiting? kind, Func<Capture, Task> send)
     {
-        if (_isSending || _shown is not { } shown || (kind is not null && Current?.Kind != kind)) return;
+        if (_isSending || JustReplaced || _shown is not { } shown || (kind is not null && Current?.Kind != kind)) return;
         if (_game.FindExchange(shown.Id) != shown)
         {
             Refresh();
@@ -179,10 +190,12 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
 
     private void Refresh()
     {
-        var previousId = Current?.CaptureId;
+        var previous = _shown;
         _queue = _game.AwaitingMe();
         _shown = Current is { } current ? _game.FindExchange(current.CaptureId) : null;
-        if (Current?.CaptureId != previousId) RansomAmount = 0;
+        if (_shown?.Id != previous?.Id) RansomAmount = 0;
+        // Réglé, remplacé ou montant changé pendant l'affichage ; même si la file se vide, le suivant peut arriver aussitôt.
+        if (IsOpen && previous is not null && _shown != previous) _replacedAt = _time.GetTimestamp();
         OnPropertyChanged(nameof(Current));
         OnPropertyChanged(nameof(IsCaptor));
         OnPropertyChanged(nameof(IsOwner));

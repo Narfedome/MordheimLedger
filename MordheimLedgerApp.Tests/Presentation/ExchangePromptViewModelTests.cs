@@ -14,6 +14,7 @@ public sealed class ExchangePromptViewModelTests : IDisposable
     private readonly CaptureLedger _cyril = new("cyril");
     private readonly CaptureLedger _marc = new("marc");
     private readonly CaptureLedger _zoe = new("zoe");
+    private readonly ManualTime _time = new();
     private readonly FakeConnectedGame _game;
     private readonly ExchangePromptViewModel _prompt;
 
@@ -32,8 +33,23 @@ public sealed class ExchangePromptViewModelTests : IDisposable
                 new ConnectedPlayer("zoe", "Zoé", "Les Loups"),
             ],
         };
-        _prompt = new ExchangePromptViewModel(_game, AppText.Instance);
+        _prompt = new ExchangePromptViewModel(_game, AppText.Instance, _time);
     }
+
+    /// <summary>Horloge avancée par le test.</summary>
+    private sealed class ManualTime : TimeProvider
+    {
+        private long _milliseconds;
+
+        public override long TimestampFrequency => 1000;
+
+        public override long GetTimestamp() => _milliseconds;
+
+        public void Advance(int milliseconds) => _milliseconds += milliseconds;
+    }
+
+    /// <summary>Le joueur a eu le temps de lire l'échange qui vient d'apparaître.</summary>
+    private void ReadShownExchange() => _time.Advance(600);
 
     public void Dispose() => AppText.Instance.Language = _previousLanguage;
 
@@ -245,10 +261,12 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         Assert.Equal(greta, _prompt.Current?.CaptureId);
         Assert.Equal("1 sur 2", _prompt.PositionText);
 
+        ReadShownExchange();
         await _prompt.RefuseCommand.ExecuteAsync(null);
         Assert.Equal(CaptureStatus.Refused, _cyril.Find(greta)!.Status);
         Assert.Equal(hans, _prompt.Current?.CaptureId);
 
+        ReadShownExchange();
         _prompt.RansomAmount = 30;
         await _prompt.ProposeCommand.ExecuteAsync(null);
         Assert.Equal((CaptureStatus.Offered, (int?)30), (_cyril.Find(hans)!.Status, _cyril.Find(hans)!.Amount));
@@ -266,6 +284,7 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         Assert.Equal(CaptureStatus.Manual, _cyril.Find(hans)!.Status);
         Assert.Equal(ulrike, _prompt.Current?.CaptureId);
 
+        ReadShownExchange();
         await _prompt.ToTableCommand.ExecuteAsync(null);
         Assert.Equal(CaptureStatus.Manual, _cyril.Find(ulrike)!.Status);
         Assert.False(_prompt.IsOpen);
@@ -319,7 +338,8 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         var pay = _prompt.PayCommand.ExecuteAsync(null);
         Assert.Equal(greta, _prompt.Current?.CaptureId);
 
-        // Second appui avant la fin de l'envoi : il visait Ulrike, il ne répond pas pour Greta.
+        // Second appui avant la fin de l'envoi, même long : il visait Ulrike, il ne répond pas pour Greta.
+        ReadShownExchange();
         var again = Task.WhenAll(_prompt.PayCommand.ExecuteAsync(null), _prompt.RefuseCommand.ExecuteAsync(null),
             _prompt.ToTableCommand.ExecuteAsync(null));
         sending.SetResult();
@@ -331,6 +351,119 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         Assert.Equal(CaptureStatus.Refused, _cyril.Find(greta)!.Status);
     }
 
+    [Theory]
+    [InlineData("Pay")]
+    [InlineData("Refuse")]
+    [InlineData("ToTable")]
+    public async Task SecondTapAfterSending_NextExchangeUntouched_UntilTheDelayIsOver(string name)
+    {
+        var command = name switch
+        {
+            "Pay" => _prompt.PayCommand,
+            "Refuse" => _prompt.RefuseCommand,
+            _ => _prompt.ToTableCommand,
+        };
+        Offer(_marc, 7, "Ulrike", 40);
+        var greta = Offer(_zoe, 8, "Greta", 15);
+
+        await command.ExecuteAsync(null);
+        _time.Advance(599);
+        await command.ExecuteAsync(null);
+        Assert.Equal(CaptureStatus.Offered, _cyril.Find(greta)!.Status);
+        Assert.Single(_game.Sent);
+
+        _time.Advance(1);
+        await command.ExecuteAsync(null);
+        Assert.NotEqual(CaptureStatus.Offered, _cyril.Find(greta)!.Status);
+        Assert.Equal(2, _game.Sent.Count);
+    }
+
+    [Fact]
+    public async Task SecondTapAfterSending_NextCaptiveNotOffered_UntilTheDelayIsOver()
+    {
+        Captive(_marc, 1, "Hans");
+        var klaus = Captive(_zoe, 2, "Klaus");
+
+        await _prompt.ProposeCommand.ExecuteAsync(null);
+        await _prompt.ProposeCommand.ExecuteAsync(null);
+        Assert.Equal(CaptureStatus.AwaitingOffer, _cyril.Find(klaus)!.Status);
+
+        ReadShownExchange();
+        await _prompt.ProposeCommand.ExecuteAsync(null);
+        Assert.Equal(CaptureStatus.Offered, _cyril.Find(klaus)!.Status);
+    }
+
+    [Fact]
+    public async Task ShownExchangeChangedByTheOther_TapIgnored_UntilTheDelayIsOver()
+    {
+        var ulrike = Offer(_marc, 7, "Ulrike", 40);
+        var greta = Offer(_zoe, 8, "Greta", 15);
+
+        // Marc règle le premier juste avant l'appui : c'est Greta qui est sous le doigt.
+        Deliver(_marc, _marc.GoManual(ulrike));
+        await _prompt.PayCommand.ExecuteAsync(null);
+        Assert.Equal(CaptureStatus.Offered, _cyril.Find(greta)!.Status);
+
+        // Zoé relève son prix juste avant l'appui : le nouveau montant n'a pas été lu.
+        ReadShownExchange();
+        Deliver(_zoe, _zoe.Offer(greta, 90));
+        await _prompt.PayCommand.ExecuteAsync(null);
+        Assert.Equal(CaptureStatus.Offered, _cyril.Find(greta)!.Status);
+
+        ReadShownExchange();
+        await _prompt.PayCommand.ExecuteAsync(null);
+        Assert.Equal(CaptureStatus.Accepted, _cyril.Find(greta)!.Status);
+    }
+
+    [Fact]
+    public async Task LastAnswered_NewExchangeArrivesAtOnce_SecondTapIgnored()
+    {
+        Offer(_marc, 7, "Ulrike", 40);
+        await _prompt.PayCommand.ExecuteAsync(null);
+
+        var greta = Offer(_zoe, 8, "Greta", 15);
+        await _prompt.PayCommand.ExecuteAsync(null);
+
+        Assert.Equal(CaptureStatus.Offered, _cyril.Find(greta)!.Status);
+    }
+
+    [Fact]
+    public async Task Later_WorksDuringTheDelay()
+    {
+        Offer(_marc, 7, "Ulrike", 40);
+        Offer(_zoe, 8, "Greta", 15);
+        await _prompt.PayCommand.ExecuteAsync(null);
+
+        _prompt.LaterCommand.Execute(null);
+
+        Assert.False(_prompt.IsOpen);
+        Assert.Equal(1, _prompt.PendingCount);
+    }
+
+    [Fact]
+    public async Task Reopen_SameExchange_UsableAtOnce()
+    {
+        var ulrike = Offer(_marc, 7, "Ulrike", 40);
+        _prompt.LaterCommand.Execute(null);
+        _prompt.ReopenCommand.Execute(null);
+
+        await _prompt.PayCommand.ExecuteAsync(null);
+
+        Assert.Equal(CaptureStatus.Accepted, _cyril.Find(ulrike)!.Status);
+    }
+
+    [Fact]
+    public void ExchangeAlreadyWaiting_WhenCreated_Opens()
+    {
+        var id = Captive(_marc, 1, "Hans");
+
+        using var prompt = new ExchangePromptViewModel(_game, AppText.Instance, _time);
+
+        Assert.True(prompt.IsOpen);
+        Assert.Equal(id, prompt.Current?.CaptureId);
+        Assert.Equal("1 sur 1", prompt.PositionText);
+    }
+
     [Fact]
     public async Task Answer_SendingFails_NextAnswerStillPossible()
     {
@@ -340,6 +473,7 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         await Assert.ThrowsAsync<IOException>(() => _prompt.PayCommand.ExecuteAsync(null));
 
         _game.Sending = Task.CompletedTask;
+        ReadShownExchange();
         await _prompt.PayCommand.ExecuteAsync(null);
 
         Assert.Equal(CaptureStatus.Accepted, _cyril.Find(greta)!.Status);
@@ -354,6 +488,8 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         await _prompt.ToTableCommand.ExecuteAsync(null);
         Assert.Equal(CaptureStatus.Accepted, _cyril.Find(ulrike)!.Status);
         Assert.False(_prompt.IsOpen);
+
+        ReadShownExchange();
 
         // … ou montant relevé : payer vaut pour le montant affiché.
         var greta = Offer(_zoe, 8, "Greta", 15);
@@ -376,6 +512,7 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         await _prompt.RefuseCommand.ExecuteAsync(null);
         await _prompt.ToTableCommand.ExecuteAsync(null);
 
+        ReadShownExchange();
         Offer(_marc, 7, "Ulrike", 40);
         await _prompt.ProposeCommand.ExecuteAsync(null);
 

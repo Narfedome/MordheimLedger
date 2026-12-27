@@ -4488,13 +4488,13 @@ All the current data on this device will be replaced. A copy is kept: you can un
     <value>Ransom offered</value>
   </data>
   <data name="ExchangeOfferText" xml:space="preserve">
-    <value>{0} offers to return {1} for {2} GC.</value>
+    <value>{0} offers to return {1} for {2} gc.</value>
   </data>
   <data name="ExchangeTreasury" xml:space="preserve">
-    <value>Treasury: {0} GC → {1} GC if you pay.</value>
+    <value>Treasury: {0} gc → {1} gc if you pay.</value>
   </data>
   <data name="ExchangePay" xml:space="preserve">
-    <value>Pay {0} GC</value>
+    <value>Pay {0} gc</value>
   </data>
   <data name="ExchangePropose" xml:space="preserve">
     <value>Offer</value>

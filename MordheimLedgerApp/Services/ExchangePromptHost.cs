@@ -218,7 +218,10 @@ public sealed class ExchangePromptHost : ObservableObject
     {
         // Le dialog d'une partie terminée se ferme, même si la suivante a déjà un échange à montrer.
         var isCurrent = _dialog is null || (_dialog.BindingContext as ExchangePromptDialogViewModel)?.Prompt == Prompt;
-        var wanted = isCurrent && Prompt?.IsOpen == true;
+        // Partie que ce joueur quitte : LobbySession a déjà lâché son registre, mais ne l'annonce qu'une fois son départ
+        // envoyé. D'ici là, une réponse ne partirait plus.
+        var isPlaying = ReferenceEquals(_lobby.Captures, _captures);
+        var wanted = isCurrent && isPlaying && Prompt?.IsOpen == true;
         switch (ExchangePromptRules.Decide(wanted, ReadScreen()))
         {
             case ExchangePromptAction.Open when Prompt is { } prompt && _shell is { } shell:

@@ -73,6 +73,10 @@ public interface IConnectedGame
     /// <summary>L'un ou l'autre : « Décider à la table ».</summary>
     Task CaptureToTableAsync(string captureId);
 
+    /// <summary>La Fin de partie de cette bande est enregistrée, partie connectée active ou non : il n'y a plus rien à
+    /// reprendre pour elle après un relancement de l'appli.</summary>
+    void GameSaved();
+
     /// <summary>L'état de la partie connectée a changé (joueurs, paquets, messages).</summary>
     event EventHandler? Changed;
 

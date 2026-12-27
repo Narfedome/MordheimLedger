@@ -324,6 +324,7 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
         {
             await _dialogs.RunWithLoadingAsync(() => _warbands.RunInTransactionAsync(SaveAsync));
             saved = true;
+            _connected.GameSaved();
         }
         catch (Exception ex)
         {

@@ -450,14 +450,12 @@ public partial class WarbandDetailViewModel : BaseViewModel
     }
 
     /// <summary>Après chargement : lancer la partie d'un invité quand l'hôte vient de la commencer, et finir la partie
-    /// connectée une fois la Fin de partie de cette bande terminée (l'hôte attend alors les autres joueurs). Terminée sans
-    /// avoir repris la partie connectée : de quoi la reprendre est oublié.</summary>
+    /// connectée une fois la Fin de partie de cette bande terminée (l'hôte attend alors les autres joueurs).</summary>
     private async Task SyncConnectedGameAsync()
     {
         if (Warband is not { } warband) return;
         if (_lobby.TakePendingStart(warband.Id) && !warband.GameInProgress) await RunStartGameAsync();
         else if (_lobby.IsPlayingWith(warband.Id) && _lobby.LocalGameStarted && !warband.GameInProgress) await _lobby.FinishLocalGameAsync();
-        else if (Core.Lobby.LobbyResume.IsOver(_lobby.PendingRejoin, warband, _lobby.IsActive)) _lobby.ForgetRejoin(warband.Id);
         RefreshConnectedGame();
     }
 

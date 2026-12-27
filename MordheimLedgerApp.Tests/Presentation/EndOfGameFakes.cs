@@ -250,6 +250,11 @@ internal sealed class FakeConnectedGame : IConnectedGame
         return Sending;
     }
 
+    /// <summary>Fins de partie enregistrées annoncées au lobby.</summary>
+    public int SavedGames { get; private set; }
+
+    public void GameSaved() => SavedGames++;
+
     public event EventHandler? Changed;
 
     public int ChangedSubscribers => Changed?.GetInvocationList().Length ?? 0;

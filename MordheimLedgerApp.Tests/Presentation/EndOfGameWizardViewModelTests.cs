@@ -88,8 +88,10 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
 
     public void Dispose() => AppText.Instance.Language = _previousLanguage;
 
+    private readonly (IWarbandService Service, CallRecorder<IWarbandService> Recorder) _saves = CallRecorder<IWarbandService>.Create();
+
     private EndOfGameWizardViewModel Create() => new(AppText.Instance, _dialogs, _errors, _ => _connected,
-        (id, _) => Task.FromResult(id == _warband.Id ? Data() : null), CallRecorder<IWarbandService>.Create().Service,
+        (id, _) => Task.FromResult(id == _warband.Id ? Data() : null), _saves.Service,
         new PostBattleServices(CallRecorder<IInjuryService>.Create().Service, CallRecorder<IAdvancementService>.Create().Service,
             CallRecorder<IRosterChangeService>.Create().Service, CallRecorder<IPostBattleSequenceService>.Create().Service,
             CallRecorder<IPostBattleTradingService>.Create().Service, CallRecorder<IExplorationRewardService>.Create().Service,
@@ -1062,6 +1064,43 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
         Assert.Equal(screens, _dialogs.Screens);
         Assert.Equal(("Abandonner cette Fin de Partie ?", "Rien n'est encore enregistré. Quitter maintenant annule toute la saisie de ce wizard.",
             "Abandonner", "Continuer", true), _dialogs.Confirmations.Single());
+    }
+
+    /// <summary>Fin de partie enregistrée, partie connectée reprise ou non : le lobby n'a plus rien à reprendre pour cette bande.</summary>
+    [Fact]
+    public async Task Finish_Saved_TellsTheConnectedGame()
+    {
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.Recap);
+        Assert.Equal(0, _connected.SavedGames);
+
+        await wizard.FinishCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _connected.SavedGames);
+    }
+
+    /// <summary>Rien n'est enregistré (sortie, ou échec) : la partie connectée reste à reprendre.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NothingSaved_ConnectedGameNotTold(bool failsToSave)
+    {
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.Recap);
+
+        if (failsToSave)
+        {
+            _saves.Recorder.Throws(nameof(IWarbandService.RunInTransactionAsync), new InvalidOperationException("base illisible"));
+            await wizard.FinishCommand.ExecuteAsync(null);
+            Assert.Equal("base illisible", _errors.Logged.Single().Message);
+        }
+        else
+        {
+            await wizard.ExitCommand.ExecuteAsync(null);
+        }
+
+        Assert.Contains("Fermeture", _dialogs.Screens);
+        Assert.Equal(0, _connected.SavedGames);
     }
 
     /// <summary>La bande n'existe plus : rien à enregistrer.</summary>

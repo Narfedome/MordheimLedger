@@ -75,6 +75,8 @@ public sealed class LobbyConnectedGame : IConnectedGame, IDisposable
 
     public Task CaptureToTableAsync(string captureId) => _lobby.CaptureToTableAsync(captureId);
 
+    public void GameSaved() => _lobby.ForgetRejoin(_warbandId);
+
     public event EventHandler? Changed;
 
     public event EventHandler<LobbyCloseReason>? Ended;

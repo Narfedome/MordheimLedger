@@ -53,7 +53,8 @@ public sealed class LobbySession
     /// <summary>Invité : de quoi reprendre sa place dans la partie (« Reprendre » de la liste des bandes) ; null hors partie
     /// connectée d'invité. Lu au lancement, écrit à l'arrivée dans la partie, gardé pendant une tentative de reprise ;
     /// effacé quand ce joueur la quitte (LeaveAsync), qu'elle se termine (OnClosed), qu'une reprise est refusée ou que la
-    /// partie de sa bande est annulée ou terminée sans la reprendre (ForgetRejoin).</summary>
+    /// partie de sa bande est annulée ou sa Fin de partie enregistrée (ForgetRejoin). Jamais déduit de l'état de la bande :
+    /// elle n'est pas « en partie » non plus avant la validation d'« Avant la partie ».</summary>
     public LobbyRejoinTicket? PendingRejoin { get; private set; }
 
     private void RememberRejoin(LobbyRejoinTicket? ticket)
@@ -77,8 +78,8 @@ public sealed class LobbySession
         if (PendingRejoin is not null && Captures is { } captures) _keptCaptures.Save(captures);
     }
 
-    /// <summary>Partie de cette bande annulée (« Annuler la partie ») ou terminée sans reprendre la partie connectée : le
-    /// ticket et le registre des captifs ne servent plus.</summary>
+    /// <summary>Partie de cette bande annulée (« Annuler la partie ») ou Fin de partie enregistrée : le ticket et le registre
+    /// des captifs ne servent plus.</summary>
     public void ForgetRejoin(int warbandId)
     {
         if (PendingRejoin?.IsFor(warbandId) == true) RememberRejoin(null);

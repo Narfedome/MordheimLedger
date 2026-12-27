@@ -176,7 +176,13 @@ public sealed partial class InjuryStepsViewModel
         }
         state.WasRolled = true;
         // Échange déjà connu : le jet ressaisi avait effacé la rançon de la ligne.
-        if (existing is not null) ReflectCapture(row, state);
+        ReflectCapture(row, state);
+        if (existing is null && state is { MustChooseCaptor: true, Captors: [var onlyOpponent] })
+        {
+            // Capteur d'un échange retiré depuis, parti entre-temps : celui qui reste. Le choisir relance cette méthode.
+            state.SelectedCaptor = onlyOpponent;
+            return;
+        }
         if (state.SelectedCaptor is not { } captor || existing?.Status == CaptureStatus.Manual) return;
         await _connected.DeclareCaptureAsync(row.Warrior.Id, captor.PlayerId, row.Warrior.Name, row.ArchetypeName, Warband.Name);
     }

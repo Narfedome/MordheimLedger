@@ -521,6 +521,44 @@ public partial class InjuryStepsViewModelTests
         Assert.Empty(_connected.Ledger.Mine);
     }
 
+    /// <summary>À trois joueurs, le capteur est parti : l'échange connu retiré par un autre jet, un nouveau 61 désigne
+    /// d'office le seul adversaire qui reste.</summary>
+    [Fact]
+    public void Relaunched_CaptorGone_61Again_OnlyOpponentLeftIsTheCaptor()
+    {
+        Connect();
+        _connected.Players = [_connected.Players[0], Lea];
+        var hero = Hero();
+        _connected.Ledger = KnownCapture(hero, paid: true);
+        var (row, _) = Retype61(hero);
+
+        row.ManualRoll = "41";
+        row.ManualRoll = "61";
+
+        Assert.Equal("p3", row.ConnectedCapture!.SelectedCaptor?.PlayerId);
+        Assert.Equal(("p3", CaptureStatus.AwaitingOffer), (Assert.Single(_connected.Ledger.Mine).CaptorPlayerId, _connected.Ledger.Mine[0].Status));
+        Assert.Equal(1, _connected.Sent.Count(s => s.StartsWith("Declare 21 p3")));
+    }
+
+    /// <summary>Même cas, tranché à la table avant de choisir un capteur : personne n'est désigné d'office.</summary>
+    [Fact]
+    public async Task Relaunched_CaptorGone_DecidedAtTheTable_NobodyChosen()
+    {
+        Connect();
+        _connected.Players = [_connected.Players[0], Lea];
+        var hero = Hero();
+        _connected.Ledger = KnownCapture(hero, paid: true);
+        var (row, vm) = Retype61(hero);
+        await vm.CaptureToTableCommand.ExecuteAsync(row);
+        row.ManualRoll = "41";
+
+        row.ManualRoll = "61";
+
+        Assert.Null(row.ConnectedCapture!.SelectedCaptor);
+        Assert.Empty(_connected.Ledger.Mine);
+        Assert.True(row.ShowManualCapturedChoice);
+    }
+
     /// <summary>Capteur relancé après la rançon payée : elle s'affiche dès l'ouverture et n'entre qu'une fois.</summary>
     [Fact]
     public async Task Relaunched_Captor_PaidRansomCashedOnce()

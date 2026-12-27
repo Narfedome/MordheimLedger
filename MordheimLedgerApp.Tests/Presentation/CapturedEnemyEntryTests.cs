@@ -182,7 +182,7 @@ public class CapturedEnemyEntryTests
         var (state, _) = State(Marc);
 
         Assert.Same(Marc, state.SelectedCaptor);
-        Assert.False(state.HasSeveralCaptors);
+        Assert.False(state.ShowCaptorChoice);
         Assert.True(state.IsWaiting);
         Assert.True(state.IsPending);
         Assert.Equal(string.Empty, state.StatusText);
@@ -198,9 +198,41 @@ public class CapturedEnemyEntryTests
         state.Update(null, 100);
 
         Assert.Null(state.SelectedCaptor);
-        Assert.True(state.HasSeveralCaptors);
+        Assert.True(state.ShowCaptorChoice);
         Assert.False(state.IsWaiting);
         Assert.Equal(Loc["ConnectedCaptureChooseCaptor"], state.StatusText);
+    }
+
+    /// <summary>Échange en cours dont le capteur n'est plus là : la liste s'affiche, même avec un seul adversaire, tant
+    /// qu'il faut en choisir un.</summary>
+    [Fact]
+    public void Captor_KnownOneGone_ListShownUntilOneIsChosen()
+    {
+        var (_, row) = State(Lea);
+        var state = new ConnectedCaptureState(Loc, row, [Lea], Capture(CaptureStatus.Offered, 30));
+        state.Update(Capture(CaptureStatus.Offered, 30), 100);
+        var log = new PropertyChangedLog(state);
+
+        var before = (state.SelectedCaptor, state.ShowCaptorChoice);
+        state.SelectedCaptor = Lea;
+
+        Assert.Equal((null, true), before);
+        Assert.False(state.ShowCaptorChoice);
+        Assert.True(log.Raised(nameof(ConnectedCaptureState.ShowCaptorChoice)));
+    }
+
+    [Theory]
+    [InlineData(CaptureStatus.Accepted)]
+    [InlineData(CaptureStatus.Refused)]
+    [InlineData(CaptureStatus.Manual)]
+    public void Captor_KnownOneGone_NothingToChoose_NoList(CaptureStatus status)
+    {
+        var (_, row) = State(Lea);
+        var state = new ConnectedCaptureState(Loc, row, [Lea], Capture(status, 30));
+
+        state.Update(Capture(status, 30), 100);
+
+        Assert.False(state.ShowCaptorChoice);
     }
 
     [Fact]

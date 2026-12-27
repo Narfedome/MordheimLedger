@@ -34,13 +34,20 @@ public sealed partial class ConnectedCaptureState : ObservableObject
     public bool WasRolled { get; set; }
 
     public IReadOnlyList<CaptorOption> Captors { get; }
-    public bool HasSeveralCaptors => Captors.Count > 1;
+
+    /// <summary>Aucun capteur désigné alors que l'échange n'est ni tranché ni à la table (celui d'un échange connu a pu
+    /// partir).</summary>
+    public bool MustChooseCaptor => SelectedCaptor is null && IsPending;
+
+    /// <summary>Liste des adversaires : dès qu'il y en a plusieurs, ou qu'il faut désigner le seul qui reste.</summary>
+    public bool ShowCaptorChoice => Captors.Count > 1 || (Captors.Count == 1 && MustChooseCaptor);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCaptorChoice))]
     private CaptorOption? selectedCaptor;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWaiting), nameof(HasOffer), nameof(IsManual), nameof(IsSettled))]
+    [NotifyPropertyChangedFor(nameof(IsWaiting), nameof(HasOffer), nameof(IsManual), nameof(IsSettled), nameof(ShowCaptorChoice))]
     private CaptureStatus? status;
 
     [ObservableProperty]

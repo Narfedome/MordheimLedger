@@ -363,9 +363,9 @@ de l'en-tête rouvre la fenêtre ; Marc sur sa fiche (pas encore en Fin de parti
   `IReadOnlyList<AwaitingExchange> CaptureLedger.AwaitingMe()` — chez le capteur, captifs déclarés sans offre envoyée ;
   chez le propriétaire, offres reçues sans réponse ; triés par `Arrival` ; un échange passé à la table ou réglé en sort.
 
-- [ ] **Étape 1 : tests** — `AwaitingMe_Captor_DeclaredWithoutOffer`, `AwaitingMe_Owner_OfferWithoutAnswer`,
+- [x] **Étape 1 : tests** — `AwaitingMe_Captor_DeclaredWithoutOffer`, `AwaitingMe_Owner_OfferWithoutAnswer`,
   `AwaitingMe_OrderedByArrival`, `AwaitingMe_ToTableOrSettled_Leaves`, `AwaitingMe_SecondArrivesWhileFirstPending_BothKept` (point de revue 5).
-- [ ] **Étape 2 : constater l'échec.** **Étape 3 : écrire.** **Étape 4 : tests verts.** **Étape 5 : commiter.**
+- [x] **Étape 2 : constater l'échec.** **Étape 3 : écrire.** **Étape 4 : tests verts.** **Étape 5 : commiter.**
 
 ### Tâche 10 : `ExchangePromptViewModel` (Presentation)
 
@@ -383,10 +383,10 @@ de l'en-tête rouvre la fenêtre ; Marc sur sa fiche (pas encore en Fin de parti
   `Propose`, `Pay`, `Refuse`, `ToTable`, `Later` (ferme, garde la file), `Reopen` ; s'ouvre seul quand `AwaitingMe()` gagne un
   échange et que rien n'est « remis à plus tard » depuis ; `Later` ne se rouvre seul qu'à l'arrivée d'un échange nouveau.
 
-- [ ] **Étape 1 : tests** — `NewExchange_OpensOnCaptorSide`, `Offer_OpensOnOwnerSide_WithAmount`, `TwoPending_ShowOneOfTwo_InArrivalOrder`,
+- [x] **Étape 1 : tests** — `NewExchange_OpensOnCaptorSide`, `Offer_OpensOnOwnerSide_WithAmount`, `TwoPending_ShowOneOfTwo_InArrivalOrder`,
   `Later_ClosesAndKeeps_PendingCountUnchanged`, `Later_ThenNewExchange_Reopens`, `Answer_RemovesFromQueue_NextShows`,
   `ToTable_RemovesFromQueue`.
-- [ ] **Étape 2 : constater l'échec.** **Étape 3 : écrire.** **Étape 4 : tests verts.** **Étape 5 : commiter.**
+- [x] **Étape 2 : constater l'échec.** **Étape 3 : écrire.** **Étape 4 : tests verts.** **Étape 5 : commiter.**
 
 ### Tâche 11 : dialog, puce et branchement
 
@@ -405,8 +405,8 @@ de l'en-tête rouvre la fenêtre ; Marc sur sa fiche (pas encore en Fin de parti
   propose de rendre {1} contre {2} CO. » ; `ExchangePropose` « Proposer » ; `ExchangeLater` « Plus tard » / « Later » ;
   `ExchangePosition` « {0} sur {1} » / « {0} of {1} » ; `ExchangePendingChip` « {0} échanges » / « {0} exchanges ».
 
-- [ ] **Étape 1 : écrire le dialog, l'hôte du dialog et la puce.**
+- [x] **Étape 1 : écrire le dialog, l'hôte du dialog et la puce.**
 - [ ] **Étape 2 : build XamlC ; E2E « partie complète » vert sur l'émulateur ; `scripts/check.sh` vert.**
-- [ ] **Étape 3 : recette à trois** — deux captifs déclarés vers le même capteur (« 1 sur 2 »), offre reçue pendant le
+- [x] **Étape 3 : recette à trois** — deux captifs déclarés vers le même capteur (« 1 sur 2 »), offre reçue pendant le
   Recrutement (saisie intacte), Plus tard puis puce, capteur sur sa fiche hors Fin de partie, échange pendant une coupure (tranche 1).
-- [ ] **Étape 4 : commiter.**
+- [x] **Étape 4 : commiter.**

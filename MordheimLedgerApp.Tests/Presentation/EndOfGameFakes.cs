@@ -202,21 +202,44 @@ internal sealed class FakeConnectedGame : IConnectedGame
 
     public IReadOnlyList<Capture> HeldCaptures => Captures.Where(c => c.CaptorPlayerId == LocalPlayerId).ToList();
 
+    /// <summary>Vrai registre de ce joueur, pour un test qui suit l'échange de bout en bout ; sans lui, <see cref="Captures"/>.</summary>
+    public CaptureLedger? Ledger { get; set; }
+
+    /// <summary>Envoi réseau en cours : le registre a changé, l'action ne se termine qu'à la fin de cette tâche.</summary>
+    public Task Sending { get; set; } = Task.CompletedTask;
+
+    public IReadOnlyList<AwaitingExchange> AwaitingMe() => Ledger?.AwaitingMe() ?? [];
+
+    public Capture? FindExchange(string captureId) =>
+        Ledger is { } ledger ? ledger.Find(captureId) : Captures.FirstOrDefault(c => c.Id == captureId);
+
     public Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName) =>
         Record($"Declare {warriorId} {captorPlayerId}");
 
     public Task CancelCaptureAsync(int warriorId) => Record($"Cancel {warriorId}");
 
-    public Task OfferRansomAsync(string captureId, int amount) => Record($"Offer {captureId} {amount}");
+    public Task OfferRansomAsync(string captureId, int amount)
+    {
+        Ledger?.Offer(captureId, amount);
+        return Record($"Offer {captureId} {amount}");
+    }
 
-    public Task AnswerRansomAsync(string captureId, bool accepted) => Record($"Answer {captureId} {accepted}");
+    public Task AnswerRansomAsync(string captureId, bool accepted)
+    {
+        Ledger?.Answer(captureId, accepted);
+        return Record($"Answer {captureId} {accepted}");
+    }
 
-    public Task CaptureToTableAsync(string captureId) => Record($"Table {captureId}");
+    public Task CaptureToTableAsync(string captureId)
+    {
+        Ledger?.GoManual(captureId);
+        return Record($"Table {captureId}");
+    }
 
     private Task Record(string action)
     {
         Sent.Add(action);
-        return Task.CompletedTask;
+        return Sending;
     }
 
     public event EventHandler? Changed;

@@ -11,7 +11,8 @@ public sealed class LobbyJoinException(LobbyCloseReason reason, Exception? inner
 /// <summary>Invité d'une partie connectée (v2, lot 4a), voir LobbyHost.
 /// Partie résiliente : une coupure (erreur ou silence de plus de SilenceTimeout) ne termine pas la partie ; l'invité
 /// retente toutes les RetryDelay, sans limite, de reprendre sa place avec son jeton, jusqu'au retour, à un refus de l'hôte
-/// (Closed) ou à LeaveAsync. Ce qu'il envoie pendant la coupure part à son retour.</summary>
+/// (Closed) ou à LeaveAsync. Ce qu'il envoie pendant la coupure part à son retour.
+/// JoinAsync et RejoinAsync rendent un invité qui n'entend encore rien : s'abonner aux événements, puis appeler Listen.</summary>
 public sealed class LobbyClient : ILobbyConnection
 {
     private static readonly TimeSpan JoinTimeout = TimeSpan.FromSeconds(8);
@@ -25,6 +26,7 @@ public sealed class LobbyClient : ILobbyConnection
     private LobbyLink? _link;
     private volatile bool _connected;
     private volatile bool _leaving;
+    private bool _listening;
 
     public string PlayerId => Ticket.PlayerId;
     public string HostName => Ticket.HostName;
@@ -123,6 +125,16 @@ public sealed class LobbyClient : ILobbyConnection
     {
         await AttachAsync(link, welcome.Ack ?? 0);
         _connected = true;
+    }
+
+    /// <summary>Commence à lire l'hôte, une fois les événements abonnés. Rien n'est lu avant, donc rien n'est perdu ni
+    /// accusé reçu : ce que l'hôte a déjà envoyé (état, messages gardés pendant une absence, fermeture) est levé maintenant,
+    /// dans l'ordre. Aucun signal de présence avant non plus : si l'hôte coupe entre-temps pour silence, l'invité reprend
+    /// sa place et l'hôte renvoie.</summary>
+    public void Listen()
+    {
+        if (_listening || _link is not { } link) return;
+        _listening = true;
         _ = RunAsync(link);
     }
 

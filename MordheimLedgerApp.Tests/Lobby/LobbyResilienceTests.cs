@@ -50,10 +50,18 @@ public class LobbyResilienceTests : IAsyncLifetime
     {
         var client = await LobbyClient.JoinAsync(new LobbyAddress("127.0.0.1", relay?.Port ?? _host.Port, _host.Code), name, timings ?? Fast);
         _owned.Add(client);
+        client.Listen();
         return client;
     }
 
     private async Task<LobbyClient> RejoinAsync(LobbyRejoinTicket ticket)
+    {
+        var client = await RejoinWithoutListeningAsync(ticket);
+        client.Listen();
+        return client;
+    }
+
+    private async Task<LobbyClient> RejoinWithoutListeningAsync(LobbyRejoinTicket ticket)
     {
         var client = await LobbyClient.RejoinAsync(ticket, Fast);
         _owned.Add(client);
@@ -119,6 +127,44 @@ public class LobbyResilienceTests : IAsyncLifetime
         await Task.Delay(300); // rien ne doit arriver en double
         Assert.Equal(["un", "deux", "à tous"], toMarc);
         Assert.Equal(["retour"], toHost);
+    }
+
+    /// <summary>Appli relancée : les messages gardés par l'hôte arrivent juste après le retour, avant que l'appli n'écoute.
+    /// 900 ms : attente au-delà de SilenceTimeout, l'hôte a déjà coupé la connexion.</summary>
+    [Theory]
+    [InlineData(100)]
+    [InlineData(900)]
+    public async Task MessagesKeptForReturningGuest_AreHeardOnce_ThenAcknowledged_EvenIfHeListensLate(int listensAfterMs)
+    {
+        var firstRelay = Relay();
+        var marc = await JoinAsync("Marc", firstRelay);
+        firstRelay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false });
+        await _host.SendEventAsync(marc.PlayerId, "test", "un");
+        await _host.SendEventAsync(marc.PlayerId, "test", "deux");
+        var secondRelay = Relay();
+        var back = await RejoinWithoutListeningAsync(marc.Ticket with { Port = secondRelay.Port });
+        await Task.Delay(listensAfterMs);
+        var heard = new ConcurrentQueue<string>();
+        back.EventReceived += e => heard.Enqueue(e.Payload);
+
+        back.Listen();
+
+        await WaitUntilAsync(() => heard.Count >= 2);
+        await Task.Delay(300); // plusieurs PingInterval : l'accusé de réception est parti, rien n'arrive en double
+        Assert.Equal(["un", "deux"], heard);
+
+        // Accusés : l'hôte ne les renvoie plus à une appli relancée, qui ne sait rien des précédents.
+        secondRelay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false });
+        await _host.SendEventAsync(marc.PlayerId, "test", "trois");
+        var again = await RejoinWithoutListeningAsync(marc.Ticket with { Port = _host.Port });
+        var heardAgain = new ConcurrentQueue<string>();
+        again.EventReceived += e => heardAgain.Enqueue(e.Payload);
+        again.Listen();
+        await WaitUntilAsync(() => !heardAgain.IsEmpty);
+        await Task.Delay(300);
+        Assert.Equal(["trois"], heardAgain);
     }
 
     [Fact]

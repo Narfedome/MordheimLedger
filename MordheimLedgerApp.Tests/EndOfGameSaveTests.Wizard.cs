@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Presentation.EndOfGame;
@@ -17,21 +18,21 @@ public partial class EndOfGameSaveTests
         new PostBattleTradingService(fixture.Warbands), new ExplorationRewardService(fixture.Warbands), new LeaderSuccessionService(fixture.Warbands),
         new SingleUseService(fixture.Warbands, fixture.Library), new SpellLearningService(fixture.Warbands));
 
-    private async Task<EndOfGameWizardViewModel> OpenWizardAsync(int warbandId, PostBattleServices? services = null)
+    private async Task<EndOfGameWizardViewModel> OpenWizardAsync(int warbandId, PostBattleServices? services = null, FakeConnectedGame? connected = null)
     {
-        var wizard = new EndOfGameWizardViewModel(AppText.Instance, _wizardDialogs, _wizardErrors, _ => new FakeConnectedGame(),
+        var wizard = new EndOfGameWizardViewModel(AppText.Instance, _wizardDialogs, _wizardErrors, _ => connected ?? new FakeConnectedGame(),
             new EndOfGameLoader(fixture.Warbands, fixture.Library, AppText.Instance).LoadAsync, fixture.Warbands, services ?? RealServices());
         await wizard.InitializeAsync(warbandId);
         return wizard;
     }
 
     /// <summary>La bande d'exemple, en partie, et l'assistant à l'étape Récapitulatif : 25 CO et 2 pierres de scénario, rien d'autre.</summary>
-    private async Task<(Warband Warband, EndOfGameWizardViewModel Wizard)> PlayToRecapAsync(PostBattleServices services)
+    private async Task<(Warband Warband, EndOfGameWizardViewModel Wizard)> PlayToRecapAsync(PostBattleServices services, FakeConnectedGame? connected = null)
     {
         var warband = (await SampleWarband.CreateAsync(fixture.Warbands, fixture.Library, Language, "The Bleeding Roses", ["Warriors", "Marksmen"]))!;
         warband.GameInProgress = true;
         await fixture.Warbands.SaveWarbandAsync(warband);
-        var wizard = await OpenWizardAsync(warband.Id, services);
+        var wizard = await OpenWizardAsync(warband.Id, services, connected);
 
         while (!wizard.IsLastStep)
         {
@@ -82,6 +83,32 @@ public partial class EndOfGameSaveTests
             AppText.Instance.Language = previousLanguage;
         }
     }
+
+    /// <summary>Marc déclare Skritt capturé alors que le joueur est au récapitulatif : Terminer n'écrit rien tant que l'échange n'est pas
+    /// réglé, puis la rançon payée entre dans la trésorerie.</summary>
+    [Fact]
+    public Task Wizard_Finish_LateConnectedCaptive_SavedOnceSettled() => InEnglishAsync(async () =>
+    {
+        var connected = new FakeConnectedGame { IsActive = true, LocalPlayerId = "me", Players = [new("me", "Cyril", "Les Roses"), new("marc", "Marc", "Les Rats")] };
+        var captive = new Capture("c1", "marc", "me", "Skritt", "Vermine", "Les Rats", CaptureStatus.AwaitingOffer, null, null);
+        var (warband, wizard) = await PlayToRecapAsync(RealServices(), connected);
+        var opening = await SavedAsync(warband.Id);
+        connected.Captures.Add(captive);
+        connected.RaiseChanged();
+
+        await wizard.FinishCommand.ExecuteAsync(null);
+        var refused = await SavedAsync(warband.Id);
+        connected.Captures[0] = captive with { Status = CaptureStatus.Accepted, Amount = 40 };
+        connected.RaiseChanged();
+        await wizard.NextCommand.ExecuteAsync(null);
+        await wizard.FinishCommand.ExecuteAsync(null);
+
+        Assert.Equal((opening.Treasury, true), (refused.Treasury, refused.GameInProgress));
+        Assert.Equal(opening.History, refused.History);
+        var saved = await SavedAsync(warband.Id);
+        Assert.Equal((opening.Treasury + 25 + 40, false), (saved.Treasury, saved.GameInProgress));
+        Assert.Contains("Skritt", saved.History.Except(opening.History).Single());
+    });
 
     /// <summary>L'enregistrement échoue à la réserve, presque à la fin : l'or et les pierres déjà écrits sont annulés, le joueur l'apprend, l'assistant se ferme
     /// sans rappel « Soutenir le projet ».</summary>

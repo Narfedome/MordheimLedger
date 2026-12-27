@@ -887,6 +887,19 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
             _dialogs.InfoMessages.Single().Message);
     }
 
+    /// <summary>Le message du joueur retiré dit déjà que ses échanges se règlent à la table.</summary>
+    [Fact]
+    public async Task ConnectedGameEnded_RemovedWithCaptures_TableSaidOnce()
+    {
+        StartConnectedGame();
+        _connected.Captures.Add(CapturedSkaven(CaptureStatus.Manual, null));
+        await OpenAsync();
+
+        _connected.RaiseEnded(LobbyCloseReason.Removed);
+
+        Assert.Equal("L'hôte vous a retiré de la partie. Vos échanges se règlent à la table.", _dialogs.InfoMessages.Single().Message);
+    }
+
     /// <summary>La partie connectée d'une autre bande ne regarde pas cette Fin de partie.</summary>
     [Fact]
     public async Task ConnectedGameEnded_NotThisWarband_NoMessage()
@@ -911,6 +924,116 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
         await wizard.ExitCommand.ExecuteAsync(null);
 
         Assert.Equal((0, 0), (_connected.ChangedSubscribers, _connected.EndedSubscribers));
+    }
+
+    // --- Captif arrivé après son étape ----------------------------------------------------------------------------------
+
+    private void CaptiveBecomes(CaptureStatus status, int? amount = null)
+    {
+        _connected.Captures.Clear();
+        _connected.Captures.Add(CapturedSkaven(status, amount));
+        _connected.RaiseChanged();
+    }
+
+    /// <summary>Le joueur donne l'épée de Karl à Otto à l'étape Réallouer, atteint le récapitulatif et appuie sur Terminer alors que
+    /// Marc vient de déclarer Skritt capturé.</summary>
+    private async Task<EndOfGameWizardViewModel> FinishWithAnUnsettledCaptiveAsync(Decisions? decisions = null)
+    {
+        StartConnectedGame();
+        _karl.Equipment.Add(new WarriorEquipment { Id = 1, Item = Sword, Quantity = 1 });
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.EquipmentReallocation, decisions);
+        _dialogs.ActionSheetChoice = names => names.ToList().IndexOf("Otto");
+        await wizard.Trading.MoveReallocationItemCommand.ExecuteAsync(wizard.Trading.ReallocationCarriers.Single(c => c.Name == "Karl").Items.Single());
+        await PlayToAsync(wizard, StepKind.Recap);
+        CaptiveBecomes(CaptureStatus.AwaitingOffer);
+        await wizard.FinishCommand.ExecuteAsync(null);
+        return wizard;
+    }
+
+    private static int SwordsOf(EndOfGameWizardViewModel wizard, Warrior warrior) =>
+        wizard.FinalDraft.Warriors.Single(w => w.WarriorId == warrior.Id).Equipment.Count(line => line.ItemId == Sword.Id);
+
+    /// <summary>Offre à faire, réponse attendue ou sort à choisir : Terminer n'enregistre rien et ramène aux Prisonniers ennemis.</summary>
+    [Theory]
+    [InlineData(CaptureStatus.AwaitingOffer, "Proposez une rançon, ou décidez à la table.", null)]
+    [InlineData(CaptureStatus.Offered, "En attente de la réponse à votre proposition.", null)]
+    [InlineData(CaptureStatus.Refused, null, "Choix requis avant de continuer.")]
+    public async Task Finish_ConnectedCaptiveUnsettled_BackToTheCaptivesStep(CaptureStatus status, string? error, string? fateError)
+    {
+        StartConnectedGame();
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.Recap);
+        CaptiveBecomes(status, 50);
+
+        await wizard.FinishCommand.ExecuteAsync(null);
+
+        Assert.Equal((StepKind.Captives, false), (wizard.CurrentStepKind, wizard.IsLastStep));
+        var row = wizard.Injuries.ConnectedCaptives.Single();
+        Assert.Equal((error, fateError), (row.Error, row.RefusedFate.FateError));
+        Assert.Empty(_dialogs.Screens);
+    }
+
+    [Theory]
+    [InlineData(CaptureStatus.Accepted, 550)]
+    [InlineData(CaptureStatus.Manual, 500)]
+    public async Task Finish_CaptiveSettledAfterwards_NextReturnsToTheRecap_EntriesKept(CaptureStatus settled, int treasury)
+    {
+        var wizard = await FinishWithAnUnsettledCaptiveAsync();
+        await wizard.NextCommand.ExecuteAsync(null);
+        Assert.Equal(StepKind.Captives, wizard.CurrentStepKind);
+
+        CaptiveBecomes(settled, 50);
+        await wizard.NextCommand.ExecuteAsync(null);
+
+        Assert.Equal((StepKind.Recap, treasury), (wizard.CurrentStepKind, wizard.Trading.RemainingTreasury));
+        Assert.Equal((0, 1), (SwordsOf(wizard, _karl), SwordsOf(wizard, _otto)));
+        await wizard.FinishCommand.ExecuteAsync(null);
+        Assert.Equal(["Fermeture", "Partie enregistrée"], _dialogs.Screens);
+    }
+
+    /// <summary>Remonter plus haut que les Prisonniers annule les déplacements, comme Précédent étape par étape.</summary>
+    [Fact]
+    public async Task Finish_BroughtBackThenBack_ReallocationUndone()
+    {
+        var wizard = await FinishWithAnUnsettledCaptiveAsync();
+
+        await wizard.BackCommand.ExecuteAsync(null);
+
+        Assert.Equal(StepKind.OutOfAction, wizard.CurrentStepKind);
+        Assert.Equal((1, 0), (SwordsOf(wizard, _karl), SwordsOf(wizard, _otto)));
+
+        // Et la suite se rejoue étape par étape.
+        CaptiveBecomes(CaptureStatus.Manual);
+        await PlayToAsync(wizard, StepKind.Experience);
+    }
+
+    /// <summary>L'or d'un prisonnier retiré manque aux achats : Suivant s'arrête à l'étape qui bloque, sans les déplacements faits après
+    /// elle.</summary>
+    [Fact]
+    public async Task Finish_BroughtBackThenGoldMissing_NextStopsAtTheBlockedStep()
+    {
+        var wizard = await FinishWithAnUnsettledCaptiveAsync(new Decisions
+        {
+            [StepKind.Captives] = w =>
+            {
+                w.Injuries.HasCapturedEnemies = true;
+                w.Injuries.CapturedEnemies[0].SelectedFateLabel = AppText.Instance["CapturedEnemyFateRansomed"];
+                w.Injuries.CapturedEnemies[0].GoldAmount = "100";
+            },
+            [StepKind.EquipmentTrading] = w =>
+            {
+                _dialogs.PickedEquipment = () => [Tome, Tome, Tome];
+                w.Trading.AddReserveEquipmentCommand.Execute(null);
+            },
+        });
+
+        wizard.Injuries.HasCapturedEnemies = false;
+        CaptiveBecomes(CaptureStatus.Manual);
+        await wizard.NextCommand.ExecuteAsync(null);
+
+        Assert.Equal((StepKind.EquipmentTrading, -100), (wizard.CurrentStepKind, wizard.Trading.RemainingTreasury));
+        Assert.Equal((1, 0), (SwordsOf(wizard, _karl), SwordsOf(wizard, _otto)));
     }
 
     // --- Sortie et enregistrement ---------------------------------------------------------------------------------------

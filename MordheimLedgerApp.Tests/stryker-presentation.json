@@ -6,6 +6,7 @@
       "**/Text/*.cs",
       "**/Warbands/**/*.cs",
       "**/Components/MaterialChoice*.cs",
+      "**/Lobby/*.cs",
       "!**/EndOfGame/Effects/*.cs"
     ],
     "since": { "enabled": false, "ignore-changes-in": [ "**/stryker-*.json" ] },

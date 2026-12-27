@@ -97,9 +97,11 @@ public sealed class LobbySession
         // La partie avait commencé, et « Avant la partie » était validé (bande « en partie ») : sa Fin de partie la quittera.
         _started = true;
         LocalGameStarted = true;
+        client.Listen();
         await ShareWarbandAsync();
         NotifyChanged();
-        return null;
+        // Partie fermée par l'hôte entre-temps : OnClosed a tout défait, l'appelant l'annonce comme un refus.
+        return LastCloseReason;
     }
 
     public ILobbyConnection? Connection { get; private set; }
@@ -110,6 +112,10 @@ public sealed class LobbySession
     public bool IsActive => Connection is not null;
     public LobbySnapshot State => Connection?.State ?? LobbySnapshot.Empty;
     public bool IsStarted => _started;
+
+    /// <summary>Raison de la fin de la dernière partie, pour un écran qui s'ouvre après Ended ; null dès l'entrée dans une
+    /// autre, et quand ce joueur l'a quittée lui-même.</summary>
+    public LobbyCloseReason? LastCloseReason { get; private set; }
 
     /// <summary>Invité coupé de l'hôte, qui retente seul de reprendre sa place : la présence des autres n'est plus à jour.</summary>
     public bool IsReconnecting => Connection is { IsConnected: false };
@@ -200,7 +206,8 @@ public sealed class LobbySession
             }
             return;
         }
-        if (Captures?.Apply(message) == true) NotifyChanged();
+        if (Captures?.Apply(message, out var replies) == true)
+            _ = UiErrors.RunAsync(() => SendAsync(replies), "LobbySession.OnEvent", showMessage: false);
     });
 
     private void NotifyChanged()
@@ -232,6 +239,7 @@ public sealed class LobbySession
         var client = await LobbyClient.JoinAsync(address, PlayerName, LobbyTimings.Default);
         Attach(client, warbandId);
         RememberRejoin(client.WithWarband(warbandId));
+        client.Listen();
         await ShareWarbandAsync();
     }
 
@@ -251,7 +259,8 @@ public sealed class LobbySession
     }
 
     /// <summary>Hôte : sa Fin de partie est enregistrée, mais la partie reste ouverte pour les invités qui n'ont pas fini la
-    /// leur (décision 7) ; elle se ferme seule quand le dernier est parti.</summary>
+    /// leur (décision 7) ; elle se ferme seule quand le dernier est parti. Ses échanges de captifs sont à la table
+    /// (CaptureLedger.Finish) : il ne peut plus en enregistrer l'issue.</summary>
     public bool LocalGameFinished { get; private set; }
 
     /// <summary>Invités encore dans la partie (connectés ou non), que l'hôte attend.</summary>
@@ -272,7 +281,7 @@ public sealed class LobbySession
         }
         if (LocalGameFinished) return;
         LocalGameFinished = true;
-        NotifyChanged();
+        await SendAsync(Captures?.Finish());
         await CloseIfEveryoneFinishedAsync();
     }
 
@@ -348,10 +357,13 @@ public sealed class LobbySession
         await connection.SetWarbandAsync(ExchangeArchive.ToJson(package), summary);
     }
 
+    /// <summary>Un invité n'entend l'hôte qu'après LobbyClient.Listen, à appeler une fois le ticket de reprise et l'état de
+    /// la partie écrits : une fermeture déjà arrivée les efface.</summary>
     private void Attach(ILobbyConnection connection, int warbandId)
     {
         Connection = connection;
         WarbandId = warbandId;
+        LastCloseReason = null;
         _started = false;
         connection.StateChanged += OnStateChanged;
         connection.Closed += OnClosed;
@@ -471,6 +483,7 @@ public sealed class LobbySession
         Captures?.GameClosed();
         RememberRejoin(null);
         Detach();
+        LastCloseReason = reason;
         // Fin annoncée avant le rafraîchissement : la fiche sait encore qu'elle jouait cette partie.
         Ended?.Invoke(reason);
         WeakReferenceMessenger.Default.Send(new LobbyEndedMessage(reason));

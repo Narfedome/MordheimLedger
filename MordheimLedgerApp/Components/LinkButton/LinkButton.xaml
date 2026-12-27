@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MordheimLedgerApp.Components.LinkButton"
+             x:Name="root">
+    <!-- Le libellé dessine, le bouton transparent posé dessus reçoit le toucher, le clavier et le lecteur d'écran. -->
+    <Grid>
+        <Label Text="{Binding Source={x:Reference root}, Path=Text}" FontSize="13" TextColor="{DynamicResource AppTextMuted}"
+               TextDecorations="Underline" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False"/>
+        <Button x:Name="TapButton" BackgroundColor="Transparent" BorderWidth="0" Padding="0" CornerRadius="0"
+                SemanticProperties.Description="{Binding Source={x:Reference root}, Path=Text}"
+                Command="{Binding Source={x:Reference root}, Path=Command}"/>
+    </Grid>
+</ContentView>

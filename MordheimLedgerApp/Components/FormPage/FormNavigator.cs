@@ -77,11 +77,35 @@ public static class FormNavigator
         }
 
         shell.Navigated -= OnNavigated;
+        if (!removedNatively) await WaitUntilUncoveredAsync(shell);
         if (!removedNatively && page.Parent is not null)
         {
             await DialogNavigationGate.RunAsync(() => RemoveFormPageAsync(shell, page), $"FormNavigator.Pop({formName})");
         }
         return result;
+    }
+
+    /// <summary>Attend qu'aucune page modale (dialog, visite guidée) ne couvre le formulaire : retiré dessous, il restait
+    /// affiché sous Android et bloquait son onglet. Appelé hors de DialogNavigationGate, dont la modale a besoin pour se
+    /// fermer. Rien à attendre après une confirmation d'annulation : DialogStack ne rend la réponse qu'une fois le dialog
+    /// dépilé.</summary>
+    private static async Task WaitUntilUncoveredAsync(Shell shell)
+    {
+        while (shell.Navigation.ModalStack.Count > 0 && shell.Window is { } window)
+        {
+            // MAUI termine son dépilage après l'événement : la suite ne doit pas s'exécuter dedans.
+            var popped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnModalPopped(object? sender, ModalPoppedEventArgs e) => popped.TrySetResult();
+            window.ModalPopped += OnModalPopped;
+            try
+            {
+                await popped.Task;
+            }
+            finally
+            {
+                window.ModalPopped -= OnModalPopped;
+            }
+        }
     }
 
     /// <summary>Retire la page de formulaire de la pile de l'onglet qui la contient vraiment. Plantage remonté par

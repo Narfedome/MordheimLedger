@@ -127,7 +127,7 @@ jobs:
               **/EndOfGame/Steps/Mercenar*.cs **/EndOfGame/Steps/Mercenar*/**/*.cs
           - part: reste
             mutate: >-
-              **/EndOfGame/**/*.cs **/Text/*.cs **/Warbands/**/*.cs **/Components/MaterialChoice*.cs
+              **/EndOfGame/**/*.cs **/Text/*.cs **/Warbands/**/*.cs **/Components/MaterialChoice*.cs **/Lobby/*.cs
               !**/EndOfGame/Effects/*.cs
               !**/EndOfGame/Warriors/**/*.cs
               !**/EndOfGame/Steps/Injur*.cs !**/EndOfGame/Steps/Injur*/**/*.cs

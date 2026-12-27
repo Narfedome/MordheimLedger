@@ -15,7 +15,7 @@ public class CaptureLedgerTests
         foreach (var message in outgoing)
         {
             var to = message.To == _cyril.Me ? _cyril : _marc;
-            Assert.True(to.Apply(new LobbyEvent(from.Me, message.To, message.Kind, message.Payload)));
+            Assert.True(to.Apply(new LobbyEvent(from.Me, message.To, message.Kind, message.Payload), out _));
         }
     }
 
@@ -62,7 +62,7 @@ public class CaptureLedgerTests
         var julie = new CaptureLedger("julie");
         var outgoing = _cyril.Declare(42, "julie", "Ulrike Brandt", "Champion", "Les Roses Sanglantes");
         Assert.Equal([LobbyEventKinds.CaptureCancel, LobbyEventKinds.Capture], outgoing.Select(o => o.Kind));
-        Assert.True(julie.Apply(new LobbyEvent("cyril", "julie", outgoing[1].Kind, outgoing[1].Payload)));
+        Assert.True(julie.Apply(new LobbyEvent("cyril", "julie", outgoing[1].Kind, outgoing[1].Payload), out _));
         Assert.Single(julie.Held);
     }
 
@@ -73,8 +73,8 @@ public class CaptureLedgerTests
         var id = _cyril.FindByWarrior(42)!.Id;
 
         Assert.False(_cyril.Apply(new LobbyEvent("julie", "cyril", LobbyEventKinds.RansomOffer,
-            LobbyEventKinds.Serialize(new RansomOfferPayload(id, 999))))); // pas le capteur
-        Assert.False(_cyril.Apply(new LobbyEvent("marc", "cyril", "inconnu", "{}")));
+            LobbyEventKinds.Serialize(new RansomOfferPayload(id, 999))), out _)); // pas le capteur
+        Assert.False(_cyril.Apply(new LobbyEvent("marc", "cyril", "inconnu", "{}"), out _));
         Assert.Equal(CaptureStatus.AwaitingOffer, _cyril.Find(id)!.Status);
 
         Assert.True(_cyril.PlayerLeft("marc"));
@@ -102,6 +102,55 @@ public class CaptureLedgerTests
         Assert.False(_marc.GameClosed());
     }
 
+    /// <summary>Un joueur qui a enregistré sa Fin de partie mais reste dans la partie (l'hôte, pour ses invités) : ses échanges en
+    /// cours passent à la table des deux côtés, les tranchés restent.</summary>
+    [Fact]
+    public void Finished_PendingExchangesGoToTheTableOnBothDevices_SettledOnesStay()
+    {
+        Deliver(_cyril, _cyril.Declare(1, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        Deliver(_cyril, _cyril.Declare(2, "marc", "Gunther Hassel", "Capitaine", "Les Roses Sanglantes"));
+        Deliver(_cyril, _cyril.Declare(3, "marc", "Karl", "Champion", "Les Roses Sanglantes"));
+        var ids = new[] { 1, 2, 3 }.Select(w => _cyril.FindByWarrior(w)!.Id).ToList();
+        Deliver(_marc, _marc.Offer(ids[1], 40));
+        Deliver(_marc, _marc.Offer(ids[2], 30));
+        Deliver(_cyril, _cyril.Answer(ids[2], accepted: true));
+
+        Deliver(_marc, _marc.Finish());
+
+        CaptureStatus[] expected = [CaptureStatus.Manual, CaptureStatus.Manual, CaptureStatus.Accepted];
+        Assert.Equal(expected, ids.Select(id => _marc.Find(id)!.Status));
+        Assert.Equal(expected, ids.Select(id => _cyril.Find(id)!.Status));
+        Assert.Empty(_marc.AwaitingMe());
+        Assert.Empty(_cyril.AwaitingMe());
+    }
+
+    /// <summary>Captif déclaré après coup : jamais présenté au capteur, et le propriétaire apprend qu'il se règle à la table.</summary>
+    [Fact]
+    public void Finished_CaptiveDeclaredAfterwards_GoesToTheTableOnBothDevices()
+    {
+        Assert.Empty(_marc.Finish());
+        var declared = Assert.Single(_cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+
+        Assert.True(_marc.Apply(new LobbyEvent("cyril", "marc", declared.Kind, declared.Payload), out var replies));
+
+        Assert.Equal(CaptureStatus.Manual, Assert.Single(_marc.Held).Status);
+        Assert.Empty(_marc.AwaitingMe());
+        Assert.Equal(("cyril", LobbyEventKinds.CaptureManual), (Assert.Single(replies).To, replies[0].Kind));
+        Deliver(_marc, replies);
+        Assert.Equal(CaptureStatus.Manual, _cyril.FindByWarrior(42)!.Status);
+    }
+
+    /// <summary>Tant que ce joueur n'a pas fini, une déclaration n'appelle aucune réponse.</summary>
+    [Fact]
+    public void NotFinished_NoReply()
+    {
+        var declared = Assert.Single(_cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+
+        Assert.True(_marc.Apply(new LobbyEvent("cyril", "marc", declared.Kind, declared.Payload), out var replies));
+
+        Assert.Empty(replies);
+    }
+
     /// <summary>Messages mal formés (contenu absent, vide ou incomplet) : ignorés, sans exception ni changement.</summary>
     [Theory]
     [InlineData(null)]
@@ -120,7 +169,7 @@ public class CaptureLedgerTests
                      LobbyEventKinds.Capture, LobbyEventKinds.CaptureCancel, LobbyEventKinds.RansomOffer,
                      LobbyEventKinds.RansomAnswer, LobbyEventKinds.CaptureManual,
                  })
-            Assert.False(_marc.Apply(new LobbyEvent("cyril", "marc", kind, payload!)), kind);
+            Assert.False(_marc.Apply(new LobbyEvent("cyril", "marc", kind, payload!), out _), kind);
 
         Assert.Equal(before, _marc.Held);
         Assert.Null(LobbyEventKinds.Deserialize<GameResultPayload>(payload!));
@@ -130,7 +179,7 @@ public class CaptureLedgerTests
     public void Capture_WithoutAWarriorName_IsIgnored()
     {
         Assert.False(_marc.Apply(new LobbyEvent("cyril", "marc", LobbyEventKinds.Capture,
-            "{\"captureId\":\"c1\",\"warriorName\":null,\"roleName\":\"B\",\"warbandName\":\"C\"}")));
+            "{\"captureId\":\"c1\",\"warriorName\":null,\"roleName\":\"B\",\"warbandName\":\"C\"}"), out _));
         Assert.Empty(_marc.Held);
     }
 
@@ -153,9 +202,9 @@ public class CaptureLedgerTests
         Deliver(_marc, _marc.Offer(id, 40));
         var offered = _marc.Find(id);
 
-        Assert.False(_marc.Apply(new LobbyEvent("cyril", "marc", declared[0].Kind, declared[0].Payload)));
-        Assert.False(_marc.Apply(new LobbyEvent("julie", "marc", declared[0].Kind, declared[0].Payload)));
-        Assert.False(_cyril.Apply(new LobbyEvent("marc", "cyril", declared[0].Kind, declared[0].Payload)));
+        Assert.False(_marc.Apply(new LobbyEvent("cyril", "marc", declared[0].Kind, declared[0].Payload), out _));
+        Assert.False(_marc.Apply(new LobbyEvent("julie", "marc", declared[0].Kind, declared[0].Payload), out _));
+        Assert.False(_cyril.Apply(new LobbyEvent("marc", "cyril", declared[0].Kind, declared[0].Payload), out _));
 
         Assert.Equal(offered, _marc.Find(id));
         Assert.Equal(42, _cyril.Find(id)!.OwnerWarriorId);
@@ -185,10 +234,109 @@ public class CaptureLedgerTests
         var id = _cyril.FindByWarrior(42)!.Id;
 
         Assert.False(_cyril.Apply(new LobbyEvent("marc", "cyril", LobbyEventKinds.RansomOffer,
-            LobbyEventKinds.Serialize(new RansomOfferPayload(id, -1)))));
+            LobbyEventKinds.Serialize(new RansomOfferPayload(id, -1))), out _));
         Assert.Equal((CaptureStatus.AwaitingOffer, (int?)null), (_cyril.Find(id)!.Status, _cyril.Find(id)!.Amount));
 
         Deliver(_marc, _marc.Offer(id, 0));
         Assert.Equal((CaptureStatus.Offered, (int?)0), (_cyril.Find(id)!.Status, _cyril.Find(id)!.Amount));
+    }
+
+    /// <summary>Échange qui attend ce joueur : chez le capteur, un captif déclaré jusqu'à ce qu'il propose une rançon.</summary>
+    [Fact]
+    public void AwaitingMe_Captor_DeclaredWithoutOffer()
+    {
+        Deliver(_cyril, _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        var id = _cyril.FindByWarrior(42)!.Id;
+
+        var awaiting = Assert.Single(_marc.AwaitingMe());
+        Assert.Equal((id, ExchangeAwaiting.RansomOffer), (awaiting.CaptureId, awaiting.Kind));
+        Assert.Empty(_cyril.AwaitingMe()); // c'est le capteur qu'on attend
+
+        _marc.Offer(id, 40);
+        Assert.Empty(_marc.AwaitingMe());
+    }
+
+    /// <summary>Chez le propriétaire, une rançon proposée l'attend jusqu'à sa réponse.</summary>
+    [Fact]
+    public void AwaitingMe_Owner_OfferWithoutAnswer()
+    {
+        Deliver(_cyril, _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        var id = _cyril.FindByWarrior(42)!.Id;
+        Deliver(_marc, _marc.Offer(id, 40));
+
+        var awaiting = Assert.Single(_cyril.AwaitingMe());
+        Assert.Equal((id, ExchangeAwaiting.RansomAnswer), (awaiting.CaptureId, awaiting.Kind));
+        Assert.Empty(_marc.AwaitingMe()); // c'est le propriétaire qu'on attend
+
+        _cyril.Answer(id, accepted: false);
+        Assert.Empty(_cyril.AwaitingMe());
+    }
+
+    /// <summary>L'ordre est celui des messages reçus, pas celui des déclarations, les deux sortes d'échange mêlées.</summary>
+    [Fact]
+    public void AwaitingMe_OrderedByArrival()
+    {
+        Deliver(_cyril, _cyril.Declare(1, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        Deliver(_cyril, _cyril.Declare(2, "marc", "Gunther Hassel", "Capitaine", "Les Roses Sanglantes"));
+        var ulrike = _cyril.FindByWarrior(1)!.Id;
+        var gunther = _cyril.FindByWarrior(2)!.Id;
+
+        Deliver(_marc, _marc.Offer(gunther, 40));
+        Deliver(_marc, _marc.Declare(3, "cyril", "Sigrid", "Championne", "Les Loups de Marc"));
+        var sigrid = _marc.FindByWarrior(3)!.Id;
+        Deliver(_marc, _marc.Offer(ulrike, 25));
+
+        var awaiting = _cyril.AwaitingMe();
+        Assert.Equal([gunther, sigrid, ulrike], awaiting.Select(a => a.CaptureId));
+        Assert.Equal([ExchangeAwaiting.RansomAnswer, ExchangeAwaiting.RansomOffer, ExchangeAwaiting.RansomAnswer], awaiting.Select(a => a.Kind));
+        Assert.True(awaiting[0].Arrival < awaiting[1].Arrival && awaiting[1].Arrival < awaiting[2].Arrival);
+    }
+
+    /// <summary>Un second échange arrive pendant que le premier attend encore : les deux restent, chacun une fois, et une
+    /// rançon proposée de nouveau garde sa place dans la file.</summary>
+    [Fact]
+    public void AwaitingMe_SecondArrivesWhileFirstPending_BothKept()
+    {
+        Deliver(_cyril, _cyril.Declare(1, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        Deliver(_cyril, _cyril.Declare(2, "marc", "Gunther Hassel", "Capitaine", "Les Roses Sanglantes"));
+        var ulrike = _cyril.FindByWarrior(1)!.Id;
+        var gunther = _cyril.FindByWarrior(2)!.Id;
+        Deliver(_marc, _marc.Offer(ulrike, 40));
+        var first = Assert.Single(_cyril.AwaitingMe());
+
+        Deliver(_marc, _marc.Offer(gunther, 25));
+        Deliver(_marc, _marc.Offer(ulrike, 30));
+
+        var awaiting = _cyril.AwaitingMe();
+        Assert.Equal([ulrike, gunther], awaiting.Select(a => a.CaptureId));
+        Assert.Equal(first, awaiting[0]);
+        Assert.Equal(30, _cyril.Find(ulrike)!.Amount);
+
+        Deliver(_cyril, _cyril.Answer(ulrike, accepted: true));
+        Assert.Equal(gunther, Assert.Single(_cyril.AwaitingMe()).CaptureId);
+    }
+
+    /// <summary>Un échange passé à la table (par l'autre joueur, ou parce qu'il est parti), annulé ou réglé n'attend plus
+    /// personne.</summary>
+    [Fact]
+    public void AwaitingMe_ToTableOrSettled_Leaves()
+    {
+        foreach (var warrior in new[] { 1, 2, 3, 4 })
+            Deliver(_cyril, _cyril.Declare(warrior, "marc", $"Guerrier {warrior}", "Champion", "Les Roses Sanglantes"));
+        var ids = new[] { 1, 2, 3, 4 }.Select(w => _cyril.FindByWarrior(w)!.Id).ToList();
+        Deliver(_marc, _marc.Offer(ids[0], 40));
+        Deliver(_marc, _marc.Offer(ids[1], 25));
+        Assert.Equal([ids[0], ids[1]], _cyril.AwaitingMe().Select(a => a.CaptureId));
+        Assert.Equal([ids[2], ids[3]], _marc.AwaitingMe().Select(a => a.CaptureId));
+
+        Deliver(_marc, _marc.GoManual(ids[0]));
+        Assert.Equal([ids[1]], _cyril.AwaitingMe().Select(a => a.CaptureId));
+        Deliver(_cyril, _cyril.Answer(ids[1], accepted: true));
+        Assert.Empty(_cyril.AwaitingMe());
+
+        Deliver(_cyril, _cyril.Cancel(3));
+        Assert.Equal([ids[3]], _marc.AwaitingMe().Select(a => a.CaptureId));
+        _marc.PlayerLeft("cyril");
+        Assert.Empty(_marc.AwaitingMe());
     }
 }

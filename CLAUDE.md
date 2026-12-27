@@ -411,7 +411,7 @@ les affiche en lecture seule ; effacées en quittant. `Services/LobbySession` (s
 en mémoire. Lancement : l'hôte « Commencer » → chacun passe par « Avant la partie » (l'invité est amené sur sa fiche,
 `TakePendingStart`). La partie connectée se termine quand la Fin de partie de la bande est faite (`LocalGameStarted` : avant
 « Avant la partie » validé, un rechargement de fiche n'est pas une fin - défaut trouvé en recette), par « Quitter la partie »,
-ou quand l'hôte la ferme (message chez les invités). Recette Android avec un second joueur simulé sur le PC (programme de test
+ou quand l'hôte la ferme (message chez les invités) ; depuis la reprise des coupures, voir le paragraphe « résiliente ». Recette Android avec un second joueur simulé sur le PC (programme de test
 sur Core.Lobby, l'émulateur étant isolé : redirection `adb forward`) ; découverte UDP et Windows non testés.
 
 **Fin de partie connectée (v2 lot 4b, branche `feature/connected-eog`, 2026-11-16)** : maquette « Fin de partie connectée »,
@@ -433,6 +433,19 @@ portant Bertha (aide pré-remplie à 368, jet 3+) ; Windows rejoint aussi la par
 côtés). « Annuler la partie » (⊘ de la fiche à côté de « Fin de partie », `WarbandDetailViewModel.CancelGame`) lève
 `GameInProgress` sans rien enregistrer et quitte la partie connectée : avant lui, une bande lancée puis abandonnée restait
 « en partie » jusqu'à une Fin de partie complète, et n'était plus proposée pour rejoindre une partie connectée.
+
+**Partie connectée résiliente (jalon `jalon/partie-resiliente`, 2026-12-27)** : décisions 1 à 20 de la spec. Protocole
+version 3, chiffré (`LobbyCipher`, `LobbyLink`) : une 2.0 et cette version ne jouent pas ensemble. **Coupure** : signal de
+présence (`LobbyTimings`, 45 s de silence = déconnecté), l'invité retente seul, l'hôte garde sa place sans limite de temps, y
+compris en salle d'attente ; les messages non reçus attendent dans `LobbyOutbox` (numérotés, accusés). Un départ est définitif et
+confirmé par l'hôte avant la fermeture (un message suivi d'une fermeture de connexion se perd sinon). **Appli tuée** :
+`LobbyRejoinTicket` en préférences + registre des captifs (`CaptureLedgerStore`) → « Reprendre » dans la liste des bandes
+(`LobbyResume` : ne dépend pas de « en partie » ; l'hôte dit au retour s'il a commencé, `Point` = salle d'attente, « Avant la
+partie » ou partie). Le ticket est oublié à la Fin de partie enregistrée, au départ, à un refus, ou quand la base est remplacée
+(Paramètres). **Hôte qui finit d'abord** : la partie reste ouverte tant qu'un invité y est (`LobbyPresence.HostClosesByItself`).
+**Échanges** : `Services/ExchangePromptHost` ouvre `ExchangePromptDialog` par-dessus l'étape en cours, un à la fois par ordre
+d'arrivée, « Plus tard » laisse une puce. Android : service au premier plan `ConnectedGameService` (notification ; déclaration
+Google Play faite par l'utilisateur). Règles testées dans `Tests/Lobby/`. Non vérifié : Windows à l'écran, hôte en veille.
 
 **Rappel « Soutenir le projet » (branche `feature/support-reminder`, 2026-11-20)** : décision de l'utilisateur (le
 multijoueur reste gratuit, pas de fonction payante : contenu Games Workshop). Petite fenêtre `SupportReminderDialog` sur la

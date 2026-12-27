@@ -256,6 +256,33 @@ public class LobbyResilienceTests : IAsyncLifetime
         Assert.Empty(held.AwaitingMe());
     }
 
+    /// <summary>File d'un joueur coupé : bornée en nombre et en taille de message pour ce qu'envoie un autre invité ; l'hôte
+    /// peut toujours y écrire, et rien n'est perdu de ce qui a été gardé.</summary>
+    [Fact]
+    public async Task MessagesKeptForACutGuest_AreBounded()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var julie = await JoinAsync("Julie");
+        var toMarc = new ConcurrentQueue<string>();
+        marc.EventReceived += e => toMarc.Enqueue(e.Payload);
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+
+        await julie.SendEventAsync(marc.PlayerId, "test", new string('x', 20_000));
+        for (var i = 1; i <= 520; i++) await julie.SendEventAsync(marc.PlayerId, "test", $"{i}");
+        // Lu par l'hôte après tout le reste.
+        var last = new TaskCompletionSource();
+        _host.EventReceived += _ => last.TrySetResult();
+        await julie.SendEventAsync(_host.PlayerId, "test", "fin");
+        await last.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await _host.SendEventAsync(marc.PlayerId, "test", "de l'hôte");
+        relay.Restore();
+
+        await WaitUntilAsync(() => toMarc.Contains("de l'hôte"));
+        Assert.Equal([.. Enumerable.Range(1, 500).Select(i => $"{i}"), "de l'hôte"], toMarc);
+    }
+
     [Fact]
     public async Task SilenceWithoutError_IsDetected()
     {

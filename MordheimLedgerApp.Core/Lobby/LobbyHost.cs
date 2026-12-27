@@ -469,13 +469,15 @@ public sealed class LobbyHost : ILobbyConnection
         }
     }
 
-    /// <summary>Message gardé jusqu'à son accusé de réception : envoyé tout de suite si l'invité est là, à son retour sinon.</summary>
+    /// <summary>Message gardé jusqu'à son accusé de réception : envoyé tout de suite si l'invité est là, à son retour sinon.
+    /// Celui d'un autre invité est ignoré au-delà des bornes de LobbyOutbox.TryAddRelayed.</summary>
     private async Task SendKeptAsync(Seat seat, LobbyMessage message)
     {
         await seat.WriteLock.WaitAsync();
         try
         {
-            seat.Outbox.Add(message);
+            if (message.Event?.From == HostPlayerId) seat.Outbox.Add(message);
+            else if (!seat.Outbox.TryAddRelayed(message)) return;
             LobbyLink? link;
             lock (_gate) link = seat.Link;
             if (link is not null) await link.WriteOrCloseAsync(message, CancellationToken.None);

@@ -226,7 +226,9 @@ public sealed partial class InjuryStepsViewModel
     [RelayCommand]
     private void AutoRollConnectedSoldToSlavers(ConnectedCaptiveRow row) => AutoRollSoldToSlavers(row.RefusedFate);
 
-    private bool ValidateConnectedCaptives()
+    /// <summary>Chaque captif connecté est réglé : ni offre à faire, ni réponse attendue, ni sort à choisir ; sinon sa ligne dit ce qui
+    /// manque. Relu à Terminer : un captif peut arriver ou changer d'état après l'étape.</summary>
+    public bool ValidateConnectedCaptives()
     {
         var valid = true;
         foreach (var row in ConnectedCaptives)

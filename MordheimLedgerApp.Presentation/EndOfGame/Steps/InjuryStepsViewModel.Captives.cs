@@ -122,7 +122,10 @@ public sealed partial class InjuryStepsViewModel
         foreach (var row in _rows.Where(r => r.ConnectedCapture is not null))
         {
             var capture = _connected.FindCapture(row.Warrior.Id);
-            row.ConnectedCapture!.Update(capture, Warband.Treasury);
+            var wasPending = row.ConnectedCapture!.IsPending;
+            row.ConnectedCapture.Update(capture, Warband.Treasury);
+            // Tranché, d'ici ou de la fenêtre d'échange : la ligne ne bloque plus Suivant.
+            if (wasPending && !row.ConnectedCapture.IsPending) row.CapturedChoiceError = null;
             if (capture?.Status == CaptureStatus.Accepted)
             {
                 row.IsRansomed = true;

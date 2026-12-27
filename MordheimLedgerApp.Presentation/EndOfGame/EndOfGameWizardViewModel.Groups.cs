@@ -110,7 +110,8 @@ public sealed partial class EndOfGameWizardViewModel
     {
         if (!Result.IsConnectedGame) return;
         var message = _loc[LobbyTexts.CloseReasonKey(reason)];
-        if (_connected.HasCaptures) message += " " + _loc["ConnectedGameEndedCaptives"];
+        // Le message d'un joueur retiré dit déjà que ses échanges se règlent à la table.
+        if (_connected.HasCaptures && reason != LobbyCloseReason.Removed) message += " " + _loc["ConnectedGameEndedCaptives"];
         _ = _errors.RunAsync(() => _dialogs.ShowInfoAsync(_loc["LobbyTitle"], message), nameof(OnConnectedGameEnded));
     }
 

@@ -7,12 +7,14 @@ namespace MordheimLedgerApp
     {
         private readonly AppShell _shell;
         private readonly IServiceProvider _services;
+        private readonly ExchangePromptHost _exchangePrompts;
 
-        public App(AppShell shell, IServiceProvider services)
+        public App(AppShell shell, IServiceProvider services, ExchangePromptHost exchangePrompts)
         {
             InitializeComponent();
             _shell    = shell;
             _services = services;
+            _exchangePrompts = exchangePrompts;
         }
 
         protected override Window CreateWindow(IActivationState? activationState)
@@ -43,6 +45,7 @@ namespace MordheimLedgerApp
                 MaximumWidth = 680,
 #endif
             };
+            _exchangePrompts.Attach(window, _shell);
 #if WINDOWS
             // MAUI n'applique pas l'icône de l'appli à la fenêtre WinUI (barre des tâches, Alt+Tab) : on
             // lui donne l'appicon.ico que MauiIcon génère à côté de l'exe, aussi bien pour l'installeur

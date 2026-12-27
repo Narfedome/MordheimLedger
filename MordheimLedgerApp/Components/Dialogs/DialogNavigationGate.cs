@@ -16,6 +16,9 @@ public static class DialogNavigationGate
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
+    /// <summary>Une page modale est en train de s'ouvrir ou de se fermer.</summary>
+    public static bool IsBusy => Gate.CurrentCount == 0;
+
     public static async Task RunAsync(Func<Task> operation, string label)
     {
         await Gate.WaitAsync();

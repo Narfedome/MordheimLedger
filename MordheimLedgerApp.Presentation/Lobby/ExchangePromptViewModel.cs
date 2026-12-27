@@ -35,6 +35,7 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
     private bool _isOpen;
     private bool _isSending;
     private int _ransomAmount;
+    private string _ransomText = "0";
 
     public ExchangePromptViewModel(IConnectedGame game, ILocalizer loc, TimeProvider? time = null)
     {
@@ -115,8 +116,21 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
         {
             // Une saisie négative est annoncée même sans changement : le champ réaffiche 0.
             if (!SetProperty(ref _ransomAmount, Math.Max(0, value)) && value < 0) OnPropertyChanged();
+            if (ReadAmount(RansomText) != RansomAmount) RansomText = RansomAmount.ToString();
         }
     }
+
+    /// <summary>Rançon dans le champ de saisie. Vide ou illisible : 0, sans réécrire ce que le joueur tape.</summary>
+    public string RansomText
+    {
+        get => _ransomText;
+        set
+        {
+            if (SetProperty(ref _ransomText, value)) RansomAmount = ReadAmount(value);
+        }
+    }
+
+    private static int ReadAmount(string text) => int.TryParse(text, out var amount) ? amount : 0;
 
     [RelayCommand]
     private void Increase() => RansomAmount += RansomStep;
@@ -193,7 +207,7 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
         var previous = _shown;
         _queue = _game.AwaitingMe();
         _shown = Current is { } current ? _game.FindExchange(current.CaptureId) : null;
-        if (_shown?.Id != previous?.Id) RansomAmount = 0;
+        if (_shown?.Id != previous?.Id) RansomText = "0";
         // Réglé, remplacé ou montant changé pendant l'affichage ; même si la file se vide, le suivant peut arriver aussitôt.
         if (IsOpen && previous is not null && _shown != previous) _replacedAt = _time.GetTimestamp();
         OnPropertyChanged(nameof(Current));

@@ -327,6 +327,39 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         Assert.Equal(0, _prompt.RansomAmount);
     }
 
+    /// <summary>Le champ de saisie : vidé, il vaut 0 et reste vide ; − et + y réécrivent le montant.</summary>
+    [Fact]
+    public async Task RansomText_FollowsTypingAndButtons()
+    {
+        var hans = Captive(_marc, 1, "Hans");
+        var shown = new Displayed<string>(_prompt, nameof(_prompt.RansomText), () => _prompt.RansomText);
+        Assert.Equal("0", shown.Value);
+
+        _prompt.RansomText = "40";
+        Assert.Equal(40, _prompt.RansomAmount);
+        _prompt.IncreaseCommand.Execute(null);
+        Assert.Equal("45", shown.Value);
+
+        _prompt.RansomText = "";
+        Assert.Equal((0, ""), (_prompt.RansomAmount, _prompt.RansomText));
+
+        await _prompt.ProposeCommand.ExecuteAsync(null);
+        Assert.Equal(0, _cyril.Find(hans)!.Amount);
+    }
+
+    [Fact]
+    public void RansomText_BackToZeroForTheNextExchange()
+    {
+        Captive(_marc, 1, "Hans");
+        Captive(_zoe, 2, "Klaus");
+        var shown = new Displayed<string>(_prompt, nameof(_prompt.RansomText), () => _prompt.RansomText);
+        _prompt.RansomText = "";
+
+        Deliver(_marc, _marc.Cancel(1));
+
+        Assert.Equal("0", shown.Value);
+    }
+
     [Fact]
     public async Task Answer_NextShowsWhileStillSending_SecondTapIgnored()
     {

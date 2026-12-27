@@ -4499,6 +4499,9 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="ExchangePropose" xml:space="preserve">
     <value>Offer</value>
   </data>
+  <data name="ExchangeToTable" xml:space="preserve">
+    <value>At the table</value>
+  </data>
   <data name="ExchangeLater" xml:space="preserve">
     <value>Later</value>
   </data>

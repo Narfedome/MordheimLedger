@@ -360,6 +360,44 @@ public partial class InjuryStepsViewModelTests
         Assert.Null(row.CapturedChoiceError);
     }
 
+    /// <summary>Tranché ailleurs que sur la ligne (fenêtre d'échange) : le message « rançon à trancher » disparaît comme
+    /// après les commandes de la ligne.</summary>
+    [Theory]
+    [InlineData(CaptureStatus.Accepted)]
+    [InlineData(CaptureStatus.Refused)]
+    [InlineData(CaptureStatus.Manual)]
+    public void Connected_SettledElsewhere_PendingErrorCleared(CaptureStatus settled)
+    {
+        var (row, vm, hero) = ConnectedCaptured();
+        _connected.Captures.Add(CaptureOf(hero, CaptureStatus.Offered, 30));
+        _connected.RaiseChanged();
+        Assert.False(vm.CanGoNextOnInjury(row));
+        var pending = row.CapturedChoiceError;
+
+        _connected.RaiseChanged();
+        var stillPending = row.CapturedChoiceError;
+        _connected.Captures[0] = CaptureOf(hero, settled, 30);
+        _connected.RaiseChanged();
+
+        Assert.Equal("Répondez à la proposition, ou décidez à la table.", pending);
+        Assert.Equal(pending, stillPending);
+        Assert.Null(row.CapturedChoiceError);
+    }
+
+    /// <summary>Un message de saisie posé après le règlement reste quand la partie connectée change encore.</summary>
+    [Fact]
+    public void Connected_AlreadySettled_LaterErrorKept()
+    {
+        var (row, _, hero) = ConnectedCaptured();
+        _connected.Captures.Add(CaptureOf(hero, CaptureStatus.Manual));
+        _connected.RaiseChanged();
+        row.CapturedChoiceError = "x";
+
+        _connected.RaiseChanged();
+
+        Assert.Equal("x", row.CapturedChoiceError);
+    }
+
     [Fact]
     public async Task Connected_ToTableBeforeDeclaring_NothingSentButUnblocked()
     {

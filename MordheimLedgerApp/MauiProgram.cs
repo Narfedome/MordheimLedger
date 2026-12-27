@@ -185,6 +185,7 @@ namespace MordheimLedgerApp
             builder.Services.AddSingleton<IConnectedGameNotice, NoConnectedGameNotice>();
 #endif
             builder.Services.AddSingleton<Components.LobbyBanner.LobbyBannerViewModel>();
+            builder.Services.AddSingleton<ExchangePromptHost>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandViewModel>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandPage>();
             // Fin de partie : les dialogs de l'assistant partagent l'indicateur de chargement de la page (son voile le lie).

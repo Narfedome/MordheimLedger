@@ -4499,6 +4499,9 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="ExchangePropose" xml:space="preserve">
     <value>Proposer</value>
   </data>
+  <data name="ExchangeToTable" xml:space="preserve">
+    <value>À la table</value>
+  </data>
   <data name="ExchangeLater" xml:space="preserve">
     <value>Plus tard</value>
   </data>

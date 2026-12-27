@@ -887,6 +887,19 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
             _dialogs.InfoMessages.Single().Message);
     }
 
+    /// <summary>Le message du joueur retiré dit déjà que ses échanges se règlent à la table.</summary>
+    [Fact]
+    public async Task ConnectedGameEnded_RemovedWithCaptures_TableSaidOnce()
+    {
+        StartConnectedGame();
+        _connected.Captures.Add(CapturedSkaven(CaptureStatus.Manual, null));
+        await OpenAsync();
+
+        _connected.RaiseEnded(LobbyCloseReason.Removed);
+
+        Assert.Equal("L'hôte vous a retiré de la partie. Vos échanges se règlent à la table.", _dialogs.InfoMessages.Single().Message);
+    }
+
     /// <summary>La partie connectée d'une autre bande ne regarde pas cette Fin de partie.</summary>
     [Fact]
     public async Task ConnectedGameEnded_NotThisWarband_NoMessage()

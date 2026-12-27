@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using MordheimLedgerApp.Core.Lobby;
 
 namespace MordheimLedgerApp.Tests;
@@ -23,6 +24,13 @@ public class LobbyTests : IAsyncLifetime
     private LobbyAddress Address(string? code = null) => new("127.0.0.1", _host.Port, code ?? _host.Code);
 
     private async Task<LobbyClient> JoinAsync(string name)
+    {
+        var client = await JoinWithoutListeningAsync(name);
+        client.Listen();
+        return client;
+    }
+
+    private async Task<LobbyClient> JoinWithoutListeningAsync(string name)
     {
         var client = await LobbyClient.JoinAsync(Address(), name);
         _clients.Add(client);
@@ -112,6 +120,36 @@ public class LobbyTests : IAsyncLifetime
         await _host.LeaveAsync();
 
         Assert.Equal(LobbyCloseReason.HostClosed, await closed.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public async Task HostLeaving_BeforeTheGuestListens_IsHeardOnce()
+    {
+        var marc = await JoinWithoutListeningAsync("Marc");
+        await _host.LeaveAsync();
+        await Task.Delay(200); // la fermeture est arrivée chez l'invité
+        var closed = new ConcurrentQueue<LobbyCloseReason>();
+        marc.Closed += closed.Enqueue;
+
+        marc.Listen();
+
+        await WaitUntilAsync(() => !closed.IsEmpty);
+        await Task.Delay(200);
+        Assert.Equal([LobbyCloseReason.HostClosed], closed);
+    }
+
+    [Fact]
+    public async Task HostStarting_BeforeTheGuestListens_IsHeard()
+    {
+        var marc = await JoinWithoutListeningAsync("Marc");
+        await _host.StartGameAsync();
+        await Task.Delay(200); // l'état « commencée » est arrivé chez l'invité
+        var states = new ConcurrentQueue<LobbySnapshot>();
+        marc.StateChanged += states.Enqueue;
+
+        marc.Listen();
+
+        await WaitUntilAsync(() => states.Any(s => s.Started));
     }
 
     [Fact]

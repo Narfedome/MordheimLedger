@@ -98,7 +98,7 @@ public sealed partial class InjuryStepsViewModel
         var captors = _connected.Players.Where(p => p.Id != me).Select(p => new CaptorOption(p.Id, p.Name)).ToList();
         foreach (var row in _rows.Where(r => r.Warrior.IsHero))
         {
-            row.ConnectedCapture = new ConnectedCaptureState(Loc, row, captors);
+            row.ConnectedCapture = new ConnectedCaptureState(Loc, row, captors, _connected.FindCapture(row.Warrior.Id));
             row.ConnectedCapture.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ConnectedCaptureState.SelectedCaptor)) _ = SyncCaptureAsync(row);
@@ -119,20 +119,8 @@ public sealed partial class InjuryStepsViewModel
     {
         if (!IsConnectedGame) return;
 
-        foreach (var row in _rows.Where(r => r.ConnectedCapture is not null))
-        {
-            var capture = _connected.FindCapture(row.Warrior.Id);
-            row.ConnectedCapture!.Update(capture, Warband.Treasury);
-            if (capture?.Status == CaptureStatus.Accepted)
-            {
-                row.IsRansomed = true;
-                row.RansomAmount = capture.Amount?.ToString() ?? "0";
-            }
-            else if (capture?.Status == CaptureStatus.Refused)
-            {
-                row.IsRansomed = false;
-            }
-        }
+        foreach (var row in _rows)
+            if (row.ConnectedCapture is { } state) ReflectCapture(row, state);
 
         var held = _connected.HeldCaptures;
         foreach (var gone in ConnectedCaptives.Where(c => held.All(h => h.Id != c.Id)).ToList())
@@ -146,6 +134,25 @@ public sealed partial class InjuryStepsViewModel
         Session.NotifyDecisionsChanged();
     }
 
+    /// <summary>Propriétaire : la ligne du guerrier d'après son échange (payé = racheté, refusé = perdu).</summary>
+    private void ReflectCapture(WarriorOutcomeRow row, ConnectedCaptureState state)
+    {
+        var capture = _connected.FindCapture(row.Warrior.Id);
+        var wasPending = state.IsPending;
+        state.Update(capture, Warband.Treasury);
+        // Tranché, d'ici ou de la fenêtre d'échange : la ligne ne bloque plus Suivant.
+        if (wasPending && !state.IsPending) row.CapturedChoiceError = null;
+        if (capture?.Status == CaptureStatus.Accepted)
+        {
+            row.IsRansomed = true;
+            row.RansomAmount = capture.Amount?.ToString() ?? "0";
+        }
+        else if (capture?.Status == CaptureStatus.Refused)
+        {
+            row.IsRansomed = false;
+        }
+    }
+
     private ConnectedCaptiveRow NewConnectedCaptive(Capture capture)
     {
         var row = new ConnectedCaptiveRow(Loc, capture, _connected.PlayerNameOf(capture.OwnerPlayerId), _catalog.IsUndeadWarband,
@@ -155,14 +162,25 @@ public sealed partial class InjuryStepsViewModel
     }
 
     /// <summary>Propriétaire : déclare le guerrier capturé à son capteur (61 confirmé et capteur choisi), ou retire la
-    /// déclaration si le jet a changé.</summary>
+    /// déclaration si le jet a changé. Appli relancée : l'échange déjà connu est repris quand le joueur ressaisit son 61, et
+    /// n'est pas retiré par un jet à moitié tapé (« 6 »).</summary>
     private async Task SyncCaptureAsync(WarriorOutcomeRow row)
     {
         if (row.ConnectedCapture is not { } state) return;
         var existing = _connected.FindCapture(row.Warrior.Id);
         if (!row.ShowCapturedChoice)
         {
-            if (existing is not null) await _connected.CancelCaptureAsync(row.Warrior.Id);
+            if (existing is not null && (state.WasRolled || row.InjuryResultText.Length > 0))
+                await _connected.CancelCaptureAsync(row.Warrior.Id);
+            return;
+        }
+        state.WasRolled = true;
+        // Échange déjà connu : le jet ressaisi avait effacé la rançon de la ligne.
+        ReflectCapture(row, state);
+        if (existing is null && state is { MustChooseCaptor: true, Captors: [var onlyOpponent] })
+        {
+            // Capteur d'un échange retiré depuis, parti entre-temps : celui qui reste. Le choisir relance cette méthode.
+            state.SelectedCaptor = onlyOpponent;
             return;
         }
         if (state.SelectedCaptor is not { } captor || existing?.Status == CaptureStatus.Manual) return;
@@ -195,12 +213,12 @@ public sealed partial class InjuryStepsViewModel
     private bool ValidateConnectedCapture(WarriorOutcomeRow row)
     {
         if (!row.ShowConnectedCapture || row.ConnectedCapture is not { } state) return true;
+        if (!state.IsPending) return true;
         if (state.SelectedCaptor is null)
         {
             row.CapturedChoiceError = Loc["ConnectedCaptureChooseCaptor"];
             return false;
         }
-        if (!state.IsPending) return true;
         row.CapturedChoiceError = Loc["ConnectedCapturePendingError"];
         return false;
     }
@@ -223,7 +241,9 @@ public sealed partial class InjuryStepsViewModel
     [RelayCommand]
     private void AutoRollConnectedSoldToSlavers(ConnectedCaptiveRow row) => AutoRollSoldToSlavers(row.RefusedFate);
 
-    private bool ValidateConnectedCaptives()
+    /// <summary>Chaque captif connecté est réglé : ni offre à faire, ni réponse attendue, ni sort à choisir ; sinon sa ligne dit ce qui
+    /// manque. Relu à Terminer : un captif peut arriver ou changer d'état après l'étape.</summary>
+    public bool ValidateConnectedCaptives()
     {
         var valid = true;
         foreach (var row in ConnectedCaptives)

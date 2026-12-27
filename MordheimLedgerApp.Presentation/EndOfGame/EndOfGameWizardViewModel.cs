@@ -67,6 +67,9 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
     private WizardStep _step = new(StepKind.Result);
     private int _lastStepIndex;
 
+    // Terminer a ramené le joueur à l'étape courante : Suivant le rend au récapitulatif.
+    private bool _returnsToRecap;
+
     /// <summary>Rang de l'étape courante parmi celles que la partie demande en ce moment.</summary>
     public int StepIndex => IndexIn(Steps);
 
@@ -144,6 +147,11 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
     {
         if (IsLastStep || !CanGoNext()) return;
         await Recruitment.WarnOfWeaponLimitsAsync(CurrentStepKind, CurrentRecruitHeroSlot);
+        if (_returnsToRecap)
+        {
+            await _dialogs.RunStepChangeAsync(ReturnToRecap);
+            return;
+        }
         await _dialogs.RunStepChangeAsync(() => MoveBy(1));
         // Point de départ d'une annulation par Précédent.
         if (CurrentStepKind == StepKind.EquipmentReallocation) Trading.BeginReallocation();
@@ -153,6 +161,11 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
     private async Task Back()
     {
         if (!CanGoBack) return;
+        if (_returnsToRecap)
+        {
+            _returnsToRecap = false;
+            LeaveStepsAfter(StepIndex);
+        }
         Trading.OnLeavingBack(CurrentStepKind);
         await _dialogs.RunStepChangeAsync(() => MoveBy(-1));
     }
@@ -177,15 +190,48 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
         };
     }
 
-    /// <summary>Passe à l'étape voisine et la prépare avant de l'annoncer : la page ne construit sa vue qu'une fois ses données
+    private void MoveBy(int offset) => MoveTo(steps => IndexIn(steps) + offset);
+
+    /// <summary>Terminer refusé : ramène aux Prisonniers ennemis, saisie des étapes suivantes gardée.</summary>
+    private void BringBackToCaptives()
+    {
+        MoveTo(steps => steps.FindIndex(s => s.Kind == StepKind.Captives));
+        _returnsToRecap = true;
+    }
+
+    /// <summary>Rend le joueur au récapitulatif sans repasser par les étapes déjà remplies, ou s'arrête à la première que ses corrections
+    /// bloquent. Y repasser une à une laisserait changer ce que visent les ventes et les déplacements gardés.</summary>
+    private void ReturnToRecap()
+    {
+        _returnsToRecap = false;
+        MoveTo(AdvanceToBlockedStepOrRecap);
+        if (!IsLastStep) LeaveStepsAfter(StepIndex);
+    }
+
+    private int AdvanceToBlockedStepOrRecap(List<WizardStep> steps)
+    {
+        var index = IndexIn(steps);
+        do _step = steps[++index];
+        while (!IsLastStep && CanGoNext());
+        return index;
+    }
+
+    /// <summary>Quitte par Précédent les étapes au-delà de ce rang : ce que chacune annule alors ne vise jamais un objet disparu.</summary>
+    private void LeaveStepsAfter(int index)
+    {
+        foreach (var step in Steps.Skip(index + 1).Reverse()) Trading.OnLeavingBack(step.Kind);
+    }
+
+    /// <summary>Passe à une étape et la prépare avant de l'annoncer : la page ne construit sa vue qu'une fois ses données
     /// prêtes.</summary>
-    private void MoveBy(int offset)
+    /// <param name="indexIn">Rang de l'étape parmi celles que la partie demande.</param>
+    private void MoveTo(Func<List<WizardStep>, int> indexIn)
     {
         // D'abord les Héros promus : une promotion décidée sur l'étape quittée peut ajouter la Progression du promu juste après elle, et
         // les effets de l'étape se préparent aussi pour lui.
         SyncPromotedHeroRows();
         var steps = Steps;
-        _lastStepIndex = IndexIn(steps) + offset;
+        _lastStepIndex = indexIn(steps);
         _step = steps[_lastStepIndex];
         PrepareStep();
         // Les vues d'étape restent en mémoire : ce qui dépend de saisies faites ailleurs se relit à chaque passage.
@@ -261,17 +307,24 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
         await CloseAsync();
     }
 
-    /// <summary>Enregistre toute la Fin de partie dans une seule transaction, puis revient à la fiche. Après un échec, rien n'est écrit
+    /// <summary>Enregistre toute la Fin de partie dans une seule transaction, puis revient à la fiche. Un captif de la partie connectée
+    /// arrivé ou changé depuis son étape doit d'abord être réglé : rien n'est enregistré, le joueur y est ramené. Après un échec, rien n'est écrit
     /// mais les guerriers en mémoire ont pu changer : l'assistant se ferme aussi, et la fiche relit la base.</summary>
     [RelayCommand]
     private async Task Finish()
     {
         if (_warband is null) return;
+        if (!Injuries.ValidateConnectedCaptives())
+        {
+            await _dialogs.RunStepChangeAsync(BringBackToCaptives);
+            return;
+        }
         var saved = false;
         try
         {
             await _dialogs.RunWithLoadingAsync(() => _warbands.RunInTransactionAsync(SaveAsync));
             saved = true;
+            _connected.GameSaved();
         }
         catch (Exception ex)
         {

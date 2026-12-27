@@ -176,13 +176,14 @@ public partial class JoinLobbyViewModel : DialogViewModel<bool>
         IsJoining = true;
         try
         {
+            if (!await LobbyConfirmations.GiveUpOtherGameAsync(_session, warband.Warband.Id)) return;
             if (!string.IsNullOrWhiteSpace(PlayerName)) LobbySession.PlayerName = PlayerName;
             await Loading.RunAsync(() => _session.JoinAsync(address, warband.Warband.Id));
             Close(true);
         }
         catch (LobbyJoinException ex)
         {
-            await ShowInfoAsync(Title, Loc[LobbyTexts.CloseReasonKey(ex.Reason)]);
+            await ShowInfoAsync(Title, Loc[LobbyTexts.CloseReasonKey(ex.Reason, gameStarted: false)]);
         }
         catch (Exception ex)
         {

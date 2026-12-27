@@ -175,6 +175,23 @@ public sealed class OnboardingCoordinator
         }
     }
 
+    /// <summary>Ajout Mordheim Ledger : ferme la visite <paramref name="tourKey"/> si c'est elle qui est en cours, sans la
+    /// marquer vue - son écran se ferme sous elle. Sans effet sinon. Une visite dont les cibles sont encore cherchées
+    /// tient <see cref="_gate"/> : l'appel attend alors, et le <c>canShow</c> de l'écran l'a déjà abandonnée.</summary>
+    public async Task InterruptTourAsync(string tourKey)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            if (_tour?.Key == tourKey)
+                await EndTourAsync(markCompleted: false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     private async Task BeginAsync(OnboardingTour tour, CancellationToken ct, Func<bool>? canShow = null)
     {
         if (tour.Steps.Count == 0)

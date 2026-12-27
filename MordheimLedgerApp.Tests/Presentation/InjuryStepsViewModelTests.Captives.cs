@@ -360,6 +360,44 @@ public partial class InjuryStepsViewModelTests
         Assert.Null(row.CapturedChoiceError);
     }
 
+    /// <summary>Tranché ailleurs que sur la ligne (fenêtre d'échange) : le message « rançon à trancher » disparaît comme
+    /// après les commandes de la ligne.</summary>
+    [Theory]
+    [InlineData(CaptureStatus.Accepted)]
+    [InlineData(CaptureStatus.Refused)]
+    [InlineData(CaptureStatus.Manual)]
+    public void Connected_SettledElsewhere_PendingErrorCleared(CaptureStatus settled)
+    {
+        var (row, vm, hero) = ConnectedCaptured();
+        _connected.Captures.Add(CaptureOf(hero, CaptureStatus.Offered, 30));
+        _connected.RaiseChanged();
+        Assert.False(vm.CanGoNextOnInjury(row));
+        var pending = row.CapturedChoiceError;
+
+        _connected.RaiseChanged();
+        var stillPending = row.CapturedChoiceError;
+        _connected.Captures[0] = CaptureOf(hero, settled, 30);
+        _connected.RaiseChanged();
+
+        Assert.Equal("Répondez à la proposition, ou décidez à la table.", pending);
+        Assert.Equal(pending, stillPending);
+        Assert.Null(row.CapturedChoiceError);
+    }
+
+    /// <summary>Un message de saisie posé après le règlement reste quand la partie connectée change encore.</summary>
+    [Fact]
+    public void Connected_AlreadySettled_LaterErrorKept()
+    {
+        var (row, _, hero) = ConnectedCaptured();
+        _connected.Captures.Add(CaptureOf(hero, CaptureStatus.Manual));
+        _connected.RaiseChanged();
+        row.CapturedChoiceError = "x";
+
+        _connected.RaiseChanged();
+
+        Assert.Equal("x", row.CapturedChoiceError);
+    }
+
     [Fact]
     public async Task Connected_ToTableBeforeDeclaring_NothingSentButUnblocked()
     {
@@ -382,6 +420,199 @@ public partial class InjuryStepsViewModelTests
         _connected.RaiseChanged();
 
         Assert.True(vm.CanGoNextOnInjury(row));
+    }
+
+    // --- Appli relancée : le registre porte déjà l'échange à l'ouverture de la Fin de partie --------------------------
+
+    private static readonly ConnectedPlayer Lea = new("p3", "Léa", "Les Nains");
+
+    /// <summary>Registre relu de ce joueur (« me ») après un relancement : son Héros capturé par Marc (« p2 »), rançon de
+    /// 30 CO tranchée ou non.</summary>
+    private CaptureLedger KnownCapture(Warrior hero, bool? paid)
+    {
+        var ledger = new CaptureLedger("me");
+        ledger.Declare(hero.Id, "p2", hero.Name, "Capitaine", "Les Loups");
+        var id = ledger.FindByWarrior(hero.Id)!.Id;
+        ledger.Apply(new LobbyEvent("p2", "me", LobbyEventKinds.RansomOffer,
+            LobbyEventKinds.Serialize(new RansomOfferPayload(id, 30))), out _);
+        if (paid is { } accepted) ledger.Answer(id, accepted);
+        return CaptureLedger.FromJson(ledger.ToJson(), "me");
+    }
+
+    /// <summary>Le joueur ressaisit son jet, chiffre après chiffre.</summary>
+    private (WarriorOutcomeRow Row, InjuryStepsViewModel Vm) Retype61(Warrior hero)
+    {
+        var row = Row(hero);
+        var vm = Open([row]);
+        row.IsOutOfAction = true;
+        row.ManualRoll = "6";
+        row.ManualRoll = "61";
+        return (row, vm);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Relaunched_PaidRansom_FoundAgainWhen61IsTypedAgain(bool severalCaptors)
+    {
+        Connect();
+        if (severalCaptors) _connected.Players = [Lea, .. _connected.Players];
+        var hero = Hero();
+        _connected.Ledger = KnownCapture(hero, paid: true);
+        var known = _connected.Ledger.FindByWarrior(hero.Id);
+
+        var (row, vm) = Retype61(hero);
+
+        Assert.Equal(known, Assert.Single(_connected.Ledger.Mine));
+        Assert.Equal("p2", row.ConnectedCapture!.SelectedCaptor?.PlayerId);
+        Assert.True(row.ConnectedCapture.IsSettled);
+        Assert.Equal(string.Format(Loc["ConnectedCapturePaid"], 30), row.ConnectedCapture.StatusText);
+        Assert.Equal((true, "30"), (row.IsRansomed, row.RansomAmount));
+        Assert.True(vm.CanGoNextOnInjury(row));
+        Assert.Equal(_warband.Treasury - 30, _session.Draft(DraftStage.AfterInjuries).Treasury);
+    }
+
+    /// <summary>Le capteur est parti après la rançon : elle vaut toujours, et un autre adversaire ne reçoit pas le captif.</summary>
+    [Fact]
+    public void Relaunched_PaidRansom_CaptorGone_StillPaid()
+    {
+        Connect();
+        _connected.Players = [_connected.Players[0], Lea];
+        var hero = Hero();
+        _connected.Ledger = KnownCapture(hero, paid: true);
+
+        var (row, vm) = Retype61(hero);
+
+        var capture = Assert.Single(_connected.Ledger.Mine);
+        Assert.Equal(("p2", CaptureStatus.Accepted), (capture.CaptorPlayerId, capture.Status));
+        Assert.True(row.IsRansomed);
+        Assert.True(vm.CanGoNextOnInjury(row));
+    }
+
+    [Fact]
+    public void Relaunched_PendingOffer_FoundAgainWhen61IsTypedAgain()
+    {
+        Connect();
+        var hero = Hero();
+        _connected.Ledger = KnownCapture(hero, paid: null);
+
+        var (row, vm) = Retype61(hero);
+
+        Assert.Equal(CaptureStatus.Offered, Assert.Single(_connected.Ledger.Mine).Status);
+        Assert.Equal(string.Format(Loc["ConnectedCaptureOffer"], "Marc", 30), row.ConnectedCapture!.OfferText);
+        Assert.False(vm.CanGoNextOnInjury(row));
+    }
+
+    /// <summary>Un autre résultat de la table, saisi en entier : le guerrier n'est plus capturé, l'échange est retiré.</summary>
+    [Fact]
+    public void Relaunched_AnotherRoll_CancelsTheKnownExchange()
+    {
+        Connect();
+        var hero = Hero();
+        _connected.Ledger = KnownCapture(hero, paid: null);
+        var row = Row(hero);
+        Open([row]);
+        row.IsOutOfAction = true;
+
+        row.ManualRoll = "4";
+        var typing = _connected.Ledger.Mine.Count;
+        row.ManualRoll = "41";
+
+        Assert.Equal(1, typing);
+        Assert.Empty(_connected.Ledger.Mine);
+    }
+
+    /// <summary>À trois joueurs, le capteur est parti : l'échange connu retiré par un autre jet, un nouveau 61 désigne
+    /// d'office le seul adversaire qui reste.</summary>
+    [Fact]
+    public void Relaunched_CaptorGone_61Again_OnlyOpponentLeftIsTheCaptor()
+    {
+        Connect();
+        _connected.Players = [_connected.Players[0], Lea];
+        var hero = Hero();
+        _connected.Ledger = KnownCapture(hero, paid: true);
+        var (row, _) = Retype61(hero);
+
+        row.ManualRoll = "41";
+        row.ManualRoll = "61";
+
+        Assert.Equal("p3", row.ConnectedCapture!.SelectedCaptor?.PlayerId);
+        var capture = Assert.Single(_connected.Ledger.Mine);
+        Assert.Equal(("p3", CaptureStatus.AwaitingOffer), (capture.CaptorPlayerId, capture.Status));
+        Assert.Equal(1, _connected.Sent.Count(s => s.StartsWith("Declare 21 p3")));
+    }
+
+    /// <summary>Même cas, tranché à la table avant de choisir un capteur : personne n'est désigné d'office.</summary>
+    [Fact]
+    public async Task Relaunched_CaptorGone_DecidedAtTheTable_NobodyChosen()
+    {
+        Connect();
+        _connected.Players = [_connected.Players[0], Lea];
+        var hero = Hero();
+        _connected.Ledger = KnownCapture(hero, paid: true);
+        var (row, vm) = Retype61(hero);
+        await vm.CaptureToTableCommand.ExecuteAsync(row);
+        row.ManualRoll = "41";
+
+        row.ManualRoll = "61";
+
+        Assert.Null(row.ConnectedCapture!.SelectedCaptor);
+        Assert.Empty(_connected.Ledger.Mine);
+        Assert.True(row.ShowManualCapturedChoice);
+    }
+
+    /// <summary>Capteur relancé après la rançon payée : elle s'affiche dès l'ouverture et n'entre qu'une fois.</summary>
+    [Fact]
+    public async Task Relaunched_Captor_PaidRansomCashedOnce()
+    {
+        Connect();
+        var ledger = new CaptureLedger("me");
+        var declared = new LobbyEvent("p2", "me", LobbyEventKinds.Capture,
+            LobbyEventKinds.Serialize(new CapturePayload("c1", "Grik", "Coureur", "Les Rats")));
+        var paid = new LobbyEvent("p2", "me", LobbyEventKinds.RansomAnswer, LobbyEventKinds.Serialize(new RansomAnswerPayload("c1", true, 40)));
+        ledger.Apply(declared, out _);
+        ledger.Offer("c1", 40);
+        ledger.Apply(paid, out _);
+        _connected.Ledger = CaptureLedger.FromJson(ledger.ToJson(), "me");
+        var vm = Open([Row(Hero())]);
+
+        // Marc, relancé lui aussi, renvoie sa déclaration et sa réponse.
+        _connected.Ledger.Apply(declared, out _);
+        _connected.Ledger.Apply(paid, out _);
+        _connected.RaiseChanged();
+
+        Assert.True(Assert.Single(vm.ConnectedCaptives).IsAccepted);
+        Assert.True(vm.CanGoNext(StepKind.Captives));
+        Assert.Equal(_warband.Treasury + 40, _session.Draft(DraftStage.AfterInjuries).Treasury);
+        var (outcomes, _) = await SaveCaptivesAsync(vm);
+        Assert.Equal([new CaptiveOutcome(CaptiveFate.Ransomed, 40)], outcomes);
+    }
+
+    /// <summary>Le capteur a décidé « à la table » et saisi la rançon à la main ; la réponse « payée », partie avant que
+    /// l'autre joueur l'apprenne, arrive ensuite : la rançon n'entre qu'une fois.</summary>
+    [Fact]
+    public async Task Captor_SettledByHand_LateAnswer_RansomCashedOnce()
+    {
+        Connect();
+        var ledger = new CaptureLedger("me");
+        ledger.Apply(new LobbyEvent("p2", "me", LobbyEventKinds.Capture,
+            LobbyEventKinds.Serialize(new CapturePayload("c1", "Grik", "Coureur", "Les Rats"))), out _);
+        ledger.Offer("c1", 40);
+        _connected.Ledger = ledger;
+        var vm = Open([Row(Hero())]);
+        await vm.CaptiveToTableCommand.ExecuteAsync(vm.ConnectedCaptives.Single());
+        vm.HasCapturedEnemies = true;
+        vm.CapturedEnemies[0].SelectedFateLabel = FateLabel(CapturedEnemyFate.Ransomed);
+        vm.CapturedEnemies[0].GoldAmount = "40";
+
+        ledger.Apply(new LobbyEvent("p2", "me", LobbyEventKinds.RansomAnswer,
+            LobbyEventKinds.Serialize(new RansomAnswerPayload("c1", true, 40))), out _);
+        _connected.RaiseChanged();
+
+        Assert.True(vm.ConnectedCaptives.Single().IsManual);
+        Assert.Equal(_warband.Treasury + 40, _session.Draft(DraftStage.AfterInjuries).Treasury);
+        var (outcomes, _) = await SaveCaptivesAsync(vm);
+        Assert.Equal([new CaptiveOutcome(CaptiveFate.Ransomed, 40)], outcomes);
     }
 
     // --- Captifs connectés, côté capteur ------------------------------------------------------------------------------

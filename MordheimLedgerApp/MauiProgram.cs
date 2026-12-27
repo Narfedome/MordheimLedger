@@ -179,6 +179,13 @@ namespace MordheimLedgerApp
             builder.Services.AddTransient<WarbandDetailPage>();
             // Partie connectée (v2, lot 4a) : une seule à la fois pour tout l'appareil.
             builder.Services.AddSingleton<LobbySession>();
+#if ANDROID
+            builder.Services.AddSingleton<IConnectedGameNotice, AndroidConnectedGameNotice>();
+#else
+            builder.Services.AddSingleton<IConnectedGameNotice, NoConnectedGameNotice>();
+#endif
+            builder.Services.AddSingleton<Components.LobbyBanner.LobbyBannerViewModel>();
+            builder.Services.AddSingleton<ExchangePromptHost>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandViewModel>();
             builder.Services.AddTransient<Features.Lobby.OpponentWarbandPage>();
             // Fin de partie : les dialogs de l'assistant partagent l'indicateur de chargement de la page (son voile le lie).

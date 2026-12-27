@@ -38,6 +38,10 @@ public partial class WarbandDetailViewModel
             await ShowInfoAsync(Loc["LobbyNoNetworkTitle"], Loc["LobbyNoNetwork"]);
             return false;
         }
+        // Hôte qui attend encore les invités d'une partie précédente : en créer une autre la ferme pour eux (décision 7).
+        if (!await Lobby.LobbyConfirmations.CloseForAllAsync(_lobby.GuestsLeftBehind)) return false;
+        // Reprise gardée d'une autre bande : héberger l'abandonne.
+        if (!await Lobby.LobbyConfirmations.GiveUpOtherGameAsync(_lobby, Warband!.Id)) return false;
         Core.Lobby.LobbyHost host = null!;
         try
         {

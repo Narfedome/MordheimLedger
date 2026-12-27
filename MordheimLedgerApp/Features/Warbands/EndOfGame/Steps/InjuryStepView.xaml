@@ -359,7 +359,7 @@
                                 <Picker Title="{loc:Loc ConnectedCaptorPh}" ItemsSource="{Binding CurrentInjuryWarrior.ConnectedCapture.Captors}"
                                         ItemDisplayBinding="{Binding Label, x:DataType=warriors:CaptorOption}"
                                         SelectedItem="{Binding CurrentInjuryWarrior.ConnectedCapture.SelectedCaptor}"
-                                        IsVisible="{Binding CurrentInjuryWarrior.ConnectedCapture.HasSeveralCaptors}"/>
+                                        IsVisible="{Binding CurrentInjuryWarrior.ConnectedCapture.ShowCaptorChoice}"/>
                                 <Label Text="{Binding CurrentInjuryWarrior.ConnectedCapture.StatusText}" FontSize="13"
                                        IsVisible="{Binding CurrentInjuryWarrior.ConnectedCapture.StatusText, Converter={StaticResource StringNotEmptyConverter}}"/>
                                 <VerticalStackLayout Spacing="6" IsVisible="{Binding CurrentInjuryWarrior.ConnectedCapture.HasOffer}">

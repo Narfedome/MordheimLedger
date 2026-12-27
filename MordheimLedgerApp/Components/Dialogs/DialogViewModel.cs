@@ -27,11 +27,15 @@ namespace MordheimLedgerApp.Components.Dialogs
         [RelayCommand]
         public async Task Cancel()
         {
-            if (HasUnsavedChanges() && !await ConfirmAsync(Loc["DialogDiscardChangesTitle"], Loc["DialogDiscardChangesMessage"],
-                    Loc["DialogDiscardAction"], Loc["DialogKeepEditingAction"], destructive: true))
-                return;
+            if (!await ConfirmCancelAsync()) return;
             Close(CancelResult);
         }
+
+        /// <summary>Question posée avant d'annuler ; faux = rester. Par défaut, « Abandonner les modifications ? » s'il y
+        /// en a. Un formulaire dont la fermeture a d'autres effets (salle d'attente de l'hôte) pose la sienne.</summary>
+        protected virtual async Task<bool> ConfirmCancelAsync() =>
+            !HasUnsavedChanges() || await ConfirmAsync(Loc["DialogDiscardChangesTitle"], Loc["DialogDiscardChangesMessage"],
+                Loc["DialogDiscardAction"], Loc["DialogKeepEditingAction"], destructive: true);
 
         /// <summary>Fermeture sans confirmation - seulement quand la page du dialog a déjà été dépilée par
         /// la plateforme elle-même (DialogStack.OnModalPopped) : trop tard pour demander quoi que ce soit.</summary>

@@ -2,12 +2,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using MordheimLedgerApp.Core.Exchange;
+using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Services;
 using MordheimLedgerApp.Features.Library.WarbandArchetypes.CreateEdit;
 using MordheimLedgerApp.Features.Warbands.CreateEdit;
 using MordheimLedgerApp.Services;
 using System.Collections.ObjectModel;
+using MordheimLedgerApp.Presentation.Text;
 
 namespace MordheimLedgerApp.Features.Warbands;
 
@@ -96,6 +98,8 @@ public partial class WarbandListViewModel : BaseViewModel
         // Fichier .mordheim ouvert depuis une autre appli pendant que l'appli tourne (voir ExchangeFiles.Receive).
         WeakReferenceMessenger.Default.Register<IncomingExchangeFileMessage>(this,
             (r, m) => { _ = Services.UiErrors.RunAsync(((WarbandListViewModel)r).ImportPendingFileAsync, nameof(WarbandListViewModel)); });
+        // Partie connectée reprise, quittée ou terminée : « Reprendre » apparaît ou disparaît.
+        WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, m) => ((WarbandListViewModel)r).UpdateResumableRows());
         _pickerNavigation = pickerNavigation;
         _warbandService = warbandService;
         _warbandArchetypePickerService = warbandArchetypePickerService;
@@ -156,6 +160,7 @@ public partial class WarbandListViewModel : BaseViewModel
         var archetypeNames = await Task.WhenAll(warbands.Select(b => _warbandService.GetWarbandArchetypeNameAsync(b.WarbandArchetypeId, LocalizationService.Instance.Language)));
         var ratings = await Task.WhenAll(warbands.Select(b => _warbandService.GetWarbandRatingAsync(b.Id)));
         _allRows = warbands.Select((w, i) => new WarbandRow(w) { ArchetypeName = archetypeNames[i], Rating = ratings[i] }).ToList();
+        UpdateResumableRows();
         ApplyTab();
         IsInitialized = true;
         _loadedDataVersion = version;
@@ -208,26 +213,71 @@ public partial class WarbandListViewModel : BaseViewModel
 
     private readonly LobbySession _lobby;
 
-    /// <summary>Rejoindre une partie connectée (maquette « Partie connectée », variante 1A : créer se fait depuis
-    /// « Lancer la partie » de la fiche) : choix de la partie et de la bande, salle d'attente, puis fiche de la bande, où
+    /// <summary>Bande dont l'appli garde le ticket d'une partie connectée qu'elle ne joue plus (appli relancée) :
+    /// elle propose « Reprendre ».</summary>
+    private void UpdateResumableRows()
+    {
+        var ticket = _lobby.PendingRejoin;
+        foreach (var row in _allRows)
+            row.ResumeHostName = LobbyResume.CanResume(ticket, row.Warband, _lobby.IsActive)
+                ? ticket!.HostName
+                : null;
+    }
+
+    /// <summary>« Reprendre » : retour à sa place dans la partie connectée (salle d'attente si l'hôte n'a pas commencé), puis
+    /// fiche de la bande. Partie finie ou place perdue : message, et la bande reste dans l'état où elle était.</summary>
+    private async Task ResumeConnectedGameAsync(WarbandRow row)
+    {
+        var hostName = row.ResumeHostName;
+        LobbyCloseReason? refused = null;
+        await Loading.RunAsync(async () => refused = await _lobby.ResumeAsync(row.Warband.Id));
+        if (refused is { } reason)
+        {
+            UpdateResumableRows();
+            await ShowInfoAsync(Loc["LobbyTitle"], LobbyResume.Refusal(reason) == ResumeRefusal.PlaceLost
+                ? Loc[LobbyTexts.CloseReasonKey(reason, gameStarted: true)]
+                : string.Format(Loc["LobbyResumeEnded"], hostName));
+            return;
+        }
+        await OpenConnectedGameAsync();
+    }
+
+    /// <summary>Invité entré dans une partie : salle d'attente tant que l'hôte n'a pas commencé, puis fiche de la bande, où
     /// le lancement suit (LobbySession.TakePendingStart).</summary>
+    private async Task OpenConnectedGameAsync()
+    {
+        // L'hôte a pu fermer ou commencer la partie avant que la salle d'attente n'écoute (question des notifications,
+        // retrait de la page Rejoindre) : elle ne s'ouvre que si la partie attend encore.
+        if (_lobby is { IsActive: true, IsStarted: false }
+            && await ShowFormAsync(new Lobby.LobbyForm(new Lobby.LobbyViewModel(_lobby, host: null))) != true)
+        {
+            await _lobby.LeaveAsync();
+            UpdateResumableRows();
+            return;
+        }
+        if (_lobby.WarbandId is { } warbandId)
+            await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={warbandId}");
+        else
+            await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(_lobby.LastCloseReason ?? LobbyCloseReason.ConnectionLost, gameStarted: false)]);
+    }
+
+    /// <summary>Rejoindre une partie connectée (maquette « Partie connectée », variante 1A : créer se fait depuis
+    /// « Lancer la partie » de la fiche) : choix de la partie et de la bande, puis OpenConnectedGameAsync.</summary>
     [RelayCommand]
     private async Task JoinConnectedGame()
     {
-        // Une bande archivée (1.6) ne joue plus : désarchivée d'abord.
-        var warbands = (await _warbandService.GetWarbandsAsync()).Where(w => !w.GameInProgress && !w.IsArchived).ToList();
+        // Hôte qui attend encore les invités de sa partie : en rejoindre une autre la ferme pour eux (décision 7).
+        if (!await Lobby.LobbyConfirmations.CloseForAllAsync(_lobby.GuestsLeftBehind)) return;
+        // Une bande archivée (1.6) ne joue plus : désarchivée d'abord. Une bande à reprendre a déjà sa partie.
+        var warbands = (await _warbandService.GetWarbandsAsync())
+            .Where(w => !w.GameInProgress && !w.IsArchived && !LobbyResume.CanResume(_lobby.PendingRejoin, w, _lobby.IsActive)).ToList();
         var choices = new List<Lobby.WarbandChoiceRow>();
         foreach (var warband in warbands)
             choices.Add(new Lobby.WarbandChoiceRow(warband, string.Format(Loc["LobbyWarbandChoiceDetail"],
                 await _warbandService.GetWarbandArchetypeNameAsync(warband.WarbandArchetypeId, Loc.Language),
                 await _warbandService.GetWarbandRatingAsync(warband.Id))));
         if (await ShowFormAsync(new Lobby.JoinLobbyForm(new Lobby.JoinLobbyViewModel(_lobby, choices))) != true) return;
-
-        if (await ShowFormAsync(new Lobby.LobbyForm(new Lobby.LobbyViewModel(_lobby, host: null))) == true
-            && _lobby.WarbandId is { } warbandId)
-            await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={warbandId}");
-        else
-            await _lobby.LeaveAsync();
+        await OpenConnectedGameAsync();
     }
 
     // --- Import d'un fichier .mordheim (v2, lot 2) ------------------------------------------------------------
@@ -361,6 +411,11 @@ public partial class WarbandListViewModel : BaseViewModel
     private async Task OpenWarbandAsync(WarbandRow row)
     {
         SelectedRow = row;
+        if (row.CanResume)
+        {
+            await ResumeConnectedGameAsync(row);
+            return;
+        }
         await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={row.Warband.Id}");
     }
 

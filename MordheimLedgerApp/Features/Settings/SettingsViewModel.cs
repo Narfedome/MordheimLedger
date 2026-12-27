@@ -88,6 +88,7 @@ namespace MordheimLedgerApp.Features.Settings
             if (!await ConfirmAsync(Loc["SettingsResetTitle"], Loc["SettingsResetConfirmAgain"])) return;
 
             await Loading.RunAsync(() => _db.ResetAsync());
+            await Loading.RunAsync(() => _lobby.LeaveAsync());
             // Plus aucun guerrier après la réinitialisation : leurs photos (Warrior.PhotoPath) non plus.
             _warriorPhotos.DeleteAll();
 
@@ -208,6 +209,7 @@ namespace MordheimLedgerApp.Features.Settings
                     await using var stream = await picked.OpenReadAsync();
                     restored = await _backup.RestoreAsync(stream, AppVersion, ReadBackedUpSettings());
                 });
+                await Loading.RunAsync(() => _lobby.LeaveAsync());
                 ApplyBackedUpSettings(restored.Settings);
                 RefreshUndoRestore();
                 await RefreshOfficialContentStatusAsync();
@@ -232,6 +234,7 @@ namespace MordheimLedgerApp.Features.Settings
             {
                 BackupManifest restored = null!;
                 await Loading.RunAsync(async () => restored = await _backup.UndoRestoreAsync(AppVersion));
+                await Loading.RunAsync(() => _lobby.LeaveAsync());
                 ApplyBackedUpSettings(restored.Settings);
                 RefreshUndoRestore();
                 await RefreshOfficialContentStatusAsync();
@@ -371,10 +374,15 @@ namespace MordheimLedgerApp.Features.Settings
         private readonly AppTourService _tourService;
         private readonly WarriorPhotoStore _warriorPhotos;
 
+        /// <summary>Quittée quand la base est remplacée : la partie connectée et le ticket de « Reprendre » désignent une bande
+        /// par son Id, qui serait alors celui d'une autre.</summary>
+        private readonly LobbySession _lobby;
+
         public SettingsViewModel(AppDatabase db, OfficialContentService officialContent,
             SampleWarbandService sampleWarbandService, AppTourService tourService, WarriorPhotoStore warriorPhotos,
-            BackupService backup, Func<OnboardingPage> onboardingPage)
+            BackupService backup, LobbySession lobby, Func<OnboardingPage> onboardingPage)
         {
+            _lobby = lobby;
             _db = db;
             _onboardingPage = onboardingPage;
             _backup = backup;

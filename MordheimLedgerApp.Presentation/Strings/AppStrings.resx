@@ -4262,6 +4262,27 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyPlayers" xml:space="preserve">
     <value>Joueurs ({0}/{1})</value>
   </data>
+  <data name="LobbyPlayerDisconnected" xml:space="preserve">
+    <value>{0} est déconnecté, en attente…</value>
+  </data>
+  <data name="LobbyPlayerReturned" xml:space="preserve">
+    <value>{0} est revenu</value>
+  </data>
+  <data name="LobbyPlayerLeft" xml:space="preserve">
+    <value>{0} a quitté la partie</value>
+  </data>
+  <data name="LobbyReconnecting" xml:space="preserve">
+    <value>Reconnexion à la partie de {0}…</value>
+  </data>
+  <data name="LobbyReconnected" xml:space="preserve">
+    <value>De retour dans la partie.</value>
+  </data>
+  <data name="LobbyDisconnectedSince" xml:space="preserve">
+    <value>Déconnecté depuis {0} min</value>
+  </data>
+  <data name="LobbyConnected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
   <data name="LobbyWrongCode" xml:space="preserve">
     <value>Code incorrect, ou appareil d'une autre version de l'application.</value>
   </data>
@@ -4274,8 +4295,23 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyHostClosed" xml:space="preserve">
     <value>L'hôte a fermé la partie.</value>
   </data>
+  <data name="LobbyEncryptionUnsupported" xml:space="preserve">
+    <value>Cet appareil ne sait pas chiffrer la partie connectée : impossible de la rejoindre.</value>
+  </data>
   <data name="LobbyConnectionLost" xml:space="preserve">
     <value>La connexion avec la partie est perdue. Vérifiez que vous êtes sur le même Wi-Fi que l'hôte.</value>
+  </data>
+  <data name="LobbyResume" xml:space="preserve">
+    <value>Reprendre</value>
+  </data>
+  <data name="LobbyResumeWhere" xml:space="preserve">
+    <value>Partie connectée chez {0}</value>
+  </data>
+  <data name="LobbyResumeEnded" xml:space="preserve">
+    <value>La partie de {0} est terminée. Vos échanges se règlent à la table.</value>
+  </data>
+  <data name="A11yResumeWarband" xml:space="preserve">
+    <value>Reprendre la partie connectée, {0}</value>
   </data>
   <data name="ConnectedGameEndedCaptives" xml:space="preserve">
     <value>Les échanges de captifs encore en cours se décident désormais à la table.</value>
@@ -4442,6 +4478,42 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="ConnectedPairCorruptionOptionFormat" xml:space="preserve">
     <value>Corruption de {0}, chez {1} (Une Poignée d'Or)</value>
   </data>
+  <data name="ExchangeCaptiveTitle" xml:space="preserve">
+    <value>Captif à négocier</value>
+  </data>
+  <data name="ExchangeCaptiveText" xml:space="preserve">
+    <value>{0}, {1} de {2}, est votre prisonnier.</value>
+  </data>
+  <data name="ExchangeOfferTitle" xml:space="preserve">
+    <value>Rançon proposée</value>
+  </data>
+  <data name="ExchangeOfferText" xml:space="preserve">
+    <value>{0} propose de rendre {1} contre {2} CO.</value>
+  </data>
+  <data name="ExchangeTreasury" xml:space="preserve">
+    <value>Trésorerie : {0} CO → {1} CO si vous payez.</value>
+  </data>
+  <data name="ExchangePay" xml:space="preserve">
+    <value>Payer {0} CO</value>
+  </data>
+  <data name="ExchangePropose" xml:space="preserve">
+    <value>Proposer</value>
+  </data>
+  <data name="ExchangeToTable" xml:space="preserve">
+    <value>À la table</value>
+  </data>
+  <data name="ExchangeLater" xml:space="preserve">
+    <value>Plus tard</value>
+  </data>
+  <data name="ExchangePosition" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="ExchangePendingChip" xml:space="preserve">
+    <value>{0} échanges</value>
+  </data>
+  <data name="ExchangePendingChipOne" xml:space="preserve">
+    <value>1 échange</value>
+  </data>
   <data name="CancelGameButton" xml:space="preserve">
     <value>Annuler la partie</value>
   </data>
@@ -4465,6 +4537,78 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   </data>
   <data name="SupportReminderNever" xml:space="preserve">
     <value>Ne plus demander</value>
+  </data>
+  <data name="LobbyClosedRemovedWaiting" xml:space="preserve">
+    <value>L'hôte vous a retiré de la partie.</value>
+  </data>
+  <data name="LobbyClosedRemoved" xml:space="preserve">
+    <value>L'hôte vous a retiré de la partie. Vos échanges se règlent à la table.</value>
+  </data>
+  <data name="LobbyClosedLeft" xml:space="preserve">
+    <value>Vous avez quitté cette partie.</value>
+  </data>
+  <data name="LobbyWaitingOthers" xml:space="preserve">
+    <value>En attente des autres joueurs ({0}). Gardez l'appli ouverte.</value>
+  </data>
+  <data name="LobbyCloseForAllTitle" xml:space="preserve">
+    <value>Fermer la partie pour tous ?</value>
+  </data>
+  <data name="LobbyCloseForAllConfirm" xml:space="preserve">
+    <value>{0} n'ont pas fini : leurs échanges en cours passeront à la table.</value>
+  </data>
+  <data name="LobbyCloseForAllConfirmOne" xml:space="preserve">
+    <value>{0} n'a pas fini : ses échanges en cours passeront à la table.</value>
+  </data>
+  <data name="LobbyStillWaitingOne" xml:space="preserve">
+    <value>{0} est encore dans la salle d'attente.</value>
+  </data>
+  <data name="LobbyStillWaiting" xml:space="preserve">
+    <value>{0} sont encore dans la salle d'attente.</value>
+  </data>
+  <data name="CancelGameAlsoClosesForAll" xml:space="preserve">
+    <value>La partie connectée se fermera aussi pour tous.</value>
+  </data>
+  <data name="LobbyStay" xml:space="preserve">
+    <value>Rester</value>
+  </data>
+  <data name="LobbyClose" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="LobbyRemove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="LobbyGiveUpOtherTitle" xml:space="preserve">
+    <value>Abandonner l'autre partie ?</value>
+  </data>
+  <data name="LobbyGiveUpOtherConfirm" xml:space="preserve">
+    <value>Vous ne pourrez plus reprendre la partie de {0} avec {1}.</value>
+  </data>
+  <data name="LobbyGiveUpOther" xml:space="preserve">
+    <value>Abandonner</value>
+  </data>
+  <data name="LobbyKeepOther" xml:space="preserve">
+    <value>Garder</value>
+  </data>
+  <data name="LobbyRemoveTitle" xml:space="preserve">
+    <value>Retirer {0} ?</value>
+  </data>
+  <data name="LobbyRemoveConfirmWaiting" xml:space="preserve">
+    <value>Il ne pourra pas revenir dans cette partie.</value>
+  </data>
+  <data name="LobbyRemoveConfirm" xml:space="preserve">
+    <value>Il ne pourra pas revenir dans cette partie. Ses échanges en cours passeront à la table.</value>
+  </data>
+  <data name="LobbyNoticeTitle" xml:space="preserve">
+    <value>Partie connectée en cours</value>
+  </data>
+  <data name="LobbyNoticeText" xml:space="preserve">
+    <value>Chez {0} · {1} joueurs</value>
+  </data>
+  <data name="LobbyNoticeTextOne" xml:space="preserve">
+    <value>Chez {0} · 1 joueur</value>
+  </data>
+  <data name="LobbyNoticeChannel" xml:space="preserve">
+    <value>Partie connectée</value>
   </data>
   <data name="OnboardingMultiplayerTitle" xml:space="preserve">
     <value>Jouer à plusieurs</value>

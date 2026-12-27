@@ -52,6 +52,12 @@ public interface IConnectedGame
     /// <summary>Un échange de captif a eu lieu dans cette partie, dans un sens ou dans l'autre, passé à la table compris.</summary>
     bool HasCaptures { get; }
 
+    /// <summary>Échanges qui attendent ce joueur (proposer une rançon, y répondre), par ordre d'arrivée.</summary>
+    IReadOnlyList<AwaitingExchange> AwaitingMe();
+
+    /// <summary>Échange portant cet identifiant, dans un sens ou dans l'autre, null s'il a disparu (déclaration retirée).</summary>
+    Capture? FindExchange(string captureId);
+
     /// <summary>Propriétaire : déclare son guerrier capturé par <paramref name="captorPlayerId"/>.</summary>
     Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName);
 
@@ -67,10 +73,14 @@ public interface IConnectedGame
     /// <summary>L'un ou l'autre : « Décider à la table ».</summary>
     Task CaptureToTableAsync(string captureId);
 
+    /// <summary>La Fin de partie de cette bande est enregistrée, partie connectée active ou non : il n'y a plus rien à
+    /// reprendre pour elle après un relancement de l'appli.</summary>
+    void GameSaved();
+
     /// <summary>L'état de la partie connectée a changé (joueurs, paquets, messages).</summary>
     event EventHandler? Changed;
 
-    /// <summary>La partie connectée s'est terminée sans que ce joueur la quitte (hôte parti, connexion perdue) ; les échanges de captifs
-    /// en cours sont déjà passés à la table.</summary>
+    /// <summary>La partie connectée s'est terminée sans que ce joueur la quitte (fermée par l'hôte, ou retour refusé après une
+    /// coupure) ; les échanges de captifs en cours sont déjà passés à la table.</summary>
     event EventHandler<LobbyCloseReason>? Ended;
 }

@@ -195,6 +195,13 @@ public partial class WarbandDetailViewModel : BaseViewModel
     [ObservableProperty]
     private bool hasConnectedGame;
 
+    /// <summary>Hôte dont la Fin de partie est enregistrée : « En attente des autres joueurs (n) », vide sinon.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWaitingForOthers))]
+    private string waitingForOthersText = string.Empty;
+
+    public bool IsWaitingForOthers => WaitingForOthersText.Length > 0;
+
     public ObservableCollection<Lobby.OpponentRow> Opponents { get; } = [];
 
     private readonly LobbySession _lobby;
@@ -420,33 +427,43 @@ public partial class WarbandDetailViewModel : BaseViewModel
         ShowOpponents = true;
     }
 
-    /// <summary>Partie connectée de cette bande : adversaires à jour, onglet masqué quand elle se termine.</summary>
+    /// <summary>Partie connectée de cette bande : adversaires à jour, onglet masqué quand elle se termine. Chez un hôte qui
+    /// a fini, il reste jusqu'au départ des invités, même si la bande a lancé une partie seule.</summary>
     private void RefreshConnectedGame()
     {
-        HasConnectedGame = Warband is { } warband && _lobby.IsPlayingWith(warband.Id);
+        HasConnectedGame = Warband is { } warband && _lobby.IsHeldBy(warband.Id);
         if (!HasConnectedGame && ShowOpponents) ShowOpponents = false;
         Opponents.Clear();
+        WaitingForOthersText = HasConnectedGame && _lobby.LocalGameFinished
+            ? string.Format(Loc["LobbyWaitingOthers"], _lobby.GuestsStillIn)
+            : string.Empty;
         if (!HasConnectedGame) return;
+        // Cet appareil en reconnexion : présence des autres périmée, non affichée.
+        var showPresence = !_lobby.IsReconnecting;
+        var isHost = _lobby.Connection?.IsHost == true;
         foreach (var player in _lobby.Opponents)
-            Opponents.Add(new Lobby.OpponentRow(player.Id, player.Warband!.Name,
-                string.Format(Loc["LobbyPlayerWarband"], player.Name, player.Warband.ArchetypeName, player.Warband.Rating)));
+            Opponents.Add(new Lobby.OpponentRow(player.Id, player.Name, player.Warband!.Name,
+                string.Format(Loc["LobbyPlayerWarband"], player.Name, player.Warband.ArchetypeName, player.Warband.Rating),
+                player.Connected, showPresence ? LobbyTexts.Presence(Loc, player, _lobby.DisconnectedSince(player.Id)) : string.Empty,
+                showPresence,
+                CanRemove: isHost && !player.Connected));
     }
 
-    /// <summary>Après chargement : lancer la partie d'un invité quand l'hôte vient de la commencer, et quitter la partie
-    /// connectée une fois la Fin de partie de cette bande terminée.</summary>
+    /// <summary>Après chargement : lancer la partie d'un invité quand l'hôte vient de la commencer, et finir la partie
+    /// connectée une fois la Fin de partie de cette bande terminée (l'hôte attend alors les autres joueurs).</summary>
     private async Task SyncConnectedGameAsync()
     {
         if (Warband is not { } warband) return;
         if (_lobby.TakePendingStart(warband.Id) && !warband.GameInProgress) await RunStartGameAsync();
-        else if (_lobby.IsPlayingWith(warband.Id) && _lobby.LocalGameStarted && !warband.GameInProgress) await _lobby.LeaveAsync();
+        else if (_lobby.IsPlayingWith(warband.Id) && _lobby.LocalGameStarted && !warband.GameInProgress) await _lobby.FinishLocalGameAsync();
         RefreshConnectedGame();
     }
 
-    /// <summary>Hôte parti ou connexion perdue : prévenir, si c'est la fiche affichée qui jouait cette partie.</summary>
+    /// <summary>Partie fermée par l'hôte, ou retour refusé après une coupure : prévenir, si c'est la fiche affichée qui jouait cette partie.</summary>
     private async void OnConnectedGameEnded(Core.Lobby.LobbyCloseReason reason)
     {
         if (!HasConnectedGame || Shell.Current?.CurrentPage?.BindingContext != this) return;
-        await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(reason)]);
+        await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(reason, gameStarted: true)]);
     }
 
     [RelayCommand]
@@ -454,24 +471,39 @@ public partial class WarbandDetailViewModel : BaseViewModel
 
     /// <summary>« Annuler la partie » (v2, lot 4b) : la bande n'est plus « en partie », rien d'autre n'est enregistré ni
     /// défait (ce que « Avant la partie » a noté reste dans l'Historique), sauf les objets à usage unique pris pour la partie
-    /// (1.6), qui restent sur la fiche. Quitte aussi la partie connectée en cours.</summary>
+    /// (1.6), qui restent sur la fiche. Quitte aussi la partie connectée que cette bande joue ; une partie seule lancée en
+    /// attendant les invités s'annule sans y toucher.</summary>
     [RelayCommand]
     private async Task CancelGame()
     {
         if (Warband is not { GameInProgress: true } warband) return;
-        if (!await ConfirmAsync(Loc["CancelGameTitle"], Loc["CancelGameConfirm"], Loc["CancelGameButton"], Loc["CancelGameKeep"], destructive: true)) return;
+        // Hôte d'une partie connectée : l'annuler la ferme pour les invités, dit dans la même question (décision 7).
+        if (!await Lobby.LobbyConfirmations.CancelGameAsync(_lobby.IsPlayingWith(warband.Id) ? _lobby.GuestsLeftBehind : [])) return;
         warband.GameInProgress = false;
         await _warbandService.SaveWarbandAsync(warband);
         await _warbandService.ReplaceGameItemUsesAsync(warband.Id, Array.Empty<GameItemUse>());
         if (_lobby.IsPlayingWith(warband.Id)) await _lobby.LeaveAsync();
+        else _lobby.ForgetRejoin(warband.Id);
         await LoadAsync(warband.Id);
     }
 
+    /// <summary>Quitter la partie connectée. L'hôte qui la quitte la ferme pour tous : s'il reste des invités, la
+    /// confirmation dit que leurs échanges en cours passeront à la table (décision 7).</summary>
     [RelayCommand]
     private async Task LeaveConnectedGame()
     {
-        if (!await ConfirmAsync(Loc["LobbyLeaveTitle"], Loc["LobbyLeaveConfirm"], Loc["LobbyLeave"], Loc["BtnCancel"], destructive: true)) return;
-        await _lobby.LeaveAsync();
+        var guests = _lobby.GuestsLeftBehind;
+        var confirmed = guests.Count > 0
+            ? await Lobby.LobbyConfirmations.CloseForAllAsync(guests)
+            : await ConfirmAsync(Loc["LobbyLeaveTitle"], Loc["LobbyLeaveConfirm"], Loc["LobbyLeave"], Loc["BtnCancel"], destructive: true);
+        if (confirmed) await _lobby.LeaveAsync();
+    }
+
+    /// <summary>« Retirer » (hôte) : un joueur déconnecté perd sa place, après confirmation (décisions 16 et 17).</summary>
+    [RelayCommand]
+    private async Task RemoveOpponent(Lobby.OpponentRow row)
+    {
+        if (await Lobby.LobbyConfirmations.RemovePlayerAsync(row.PlayerName, gameStarted: true)) await _lobby.RemovePlayerAsync(row.PlayerId);
     }
 
     /// <summary>"Rendre hostile" - Une Poignée d'Or (2026-09-01, Ulli &amp; Marquand uniquement, see

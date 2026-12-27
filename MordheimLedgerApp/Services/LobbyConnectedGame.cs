@@ -6,12 +6,12 @@ namespace MordheimLedgerApp.Services;
 
 /// <summary>Partie connectée vue par la Fin de partie d'une bande, sur <see cref="LobbySession"/>. Écoute le lobby par
 /// WeakReferenceMessenger (comme les fiches) : une Fin de partie fermée n'est pas retenue par la session.</summary>
-public sealed class LobbyConnectedGame : IConnectedGame
+public sealed class LobbyConnectedGame : IConnectedGame, IDisposable
 {
     private readonly LobbySession _lobby;
     private readonly int _warbandId;
 
-    /// <summary>Registre des captifs de la partie, gardé ici : à la fermeture de la partie (hôte parti, connexion perdue),
+    /// <summary>Registre des captifs de la partie, gardé ici : à la fin de la partie (fermée par l'hôte, ou retour refusé),
     /// LobbySession l'oublie après avoir passé les échanges en cours à la table, et les lignes doivent encore le refléter
     /// - sinon le capteur restait bloqué sur une rançon sans réponse (recette du 2026-12-11).</summary>
     private CaptureLedger? _captures;
@@ -24,6 +24,9 @@ public sealed class LobbyConnectedGame : IConnectedGame
         WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, _) => ((LobbyConnectedGame)r).Changed?.Invoke(r, EventArgs.Empty));
         WeakReferenceMessenger.Default.Register<LobbyEndedMessage>(this, (r, m) => ((LobbyConnectedGame)r).Ended?.Invoke(r, m.Reason));
     }
+
+    /// <summary>Cesse d'écouter le lobby, pour qui la garde plus longtemps que la partie.</summary>
+    public void Dispose() => WeakReferenceMessenger.Default.UnregisterAll(this);
 
     public bool IsActive => _lobby.IsPlayingWith(_warbandId);
 
@@ -57,6 +60,10 @@ public sealed class LobbyConnectedGame : IConnectedGame
 
     public IReadOnlyList<Capture> HeldCaptures => Captures?.Held ?? [];
 
+    public IReadOnlyList<AwaitingExchange> AwaitingMe() => Captures?.AwaitingMe() ?? [];
+
+    public Capture? FindExchange(string captureId) => Captures?.Find(captureId);
+
     public Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName) =>
         _lobby.DeclareCaptureAsync(warriorId, captorPlayerId, warriorName, roleName, warbandName);
 
@@ -67,6 +74,8 @@ public sealed class LobbyConnectedGame : IConnectedGame
     public Task AnswerRansomAsync(string captureId, bool accepted) => _lobby.AnswerRansomAsync(captureId, accepted);
 
     public Task CaptureToTableAsync(string captureId) => _lobby.CaptureToTableAsync(captureId);
+
+    public void GameSaved() => _lobby.ForgetRejoin(_warbandId);
 
     public event EventHandler? Changed;
 

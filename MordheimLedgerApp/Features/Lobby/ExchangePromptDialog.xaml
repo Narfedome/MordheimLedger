@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<dialogs:DialogContent xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                       xmlns:sys="clr-namespace:System;assembly=mscorlib"
+                       xmlns:dialogs="clr-namespace:MordheimLedgerApp.Components.Dialogs"
+                       xmlns:components="clr-namespace:MordheimLedgerApp.Components"
+                       xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
+                       xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
+                       xmlns:lobby="clr-namespace:MordheimLedgerApp.Features.Lobby"
+                       x:TypeArguments="sys:Boolean"
+                       x:Class="MordheimLedgerApp.Features.Lobby.ExchangePromptDialog"
+                       x:DataType="lobby:ExchangePromptDialogViewModel"
+                       BackgroundColor="Transparent"
+                       Padding="0">
+    <!-- Fenêtre d'échange (maquette « Partie connectée résiliente », variante A) : le capteur propose une rançon, le
+         propriétaire y répond. L'échange suivant de la file remplace le contenu sans fermer le dialog. -->
+    <Border Style="{StaticResource DialogCardBorderStyle}">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Label Grid.Column="0" Text="{Binding Prompt.Title}" Style="{StaticResource DialogTitleLabelStyle}"/>
+                <Label Grid.Column="1" Text="{Binding Prompt.PositionText}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"
+                       VerticalOptions="Center"/>
+            </Grid>
+
+            <dialogs:AnimatedHeightScrollView Grid.Row="1">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{Binding Prompt.Text}"/>
+                    <Grid ColumnDefinitions="*,Auto,70,Auto,Auto" ColumnSpacing="4" IsVisible="{Binding Prompt.IsCaptor}">
+                        <Label Grid.Column="0" Text="{loc:Loc ExchangeOfferTitle}" FontSize="13" TextColor="{DynamicResource AppTextMuted}"
+                               VerticalOptions="Center"/>
+                        <components:FaIconButtonView Grid.Column="1" Style="{StaticResource GhostIconButtonStyle}"
+                                                     Icon="{x:Static icons:SolidFont.Minus}" IconSize="12"
+                                                     Command="{Binding Prompt.DecreaseCommand}"/>
+                        <Entry Grid.Column="2" Text="{Binding Prompt.RansomText}" Keyboard="Numeric" Placeholder="0" MaxLength="6"
+                               HorizontalTextAlignment="Center" AutomationId="ExchangeAmountEntry"
+                               SemanticProperties.Description="{loc:Loc ExchangeOfferTitle}">
+                            <Entry.Behaviors>
+                                <components:DigitsOnlyBehavior/>
+                            </Entry.Behaviors>
+                        </Entry>
+                        <Label Grid.Column="3" Text="{loc:Loc LibGoldCrownsAbbr}" VerticalOptions="Center"/>
+                        <components:FaIconButtonView Grid.Column="4" Style="{StaticResource GhostIconButtonStyle}"
+                                                     Icon="{x:Static icons:SolidFont.Plus}" IconSize="12"
+                                                     Command="{Binding Prompt.IncreaseCommand}"/>
+                    </Grid>
+                    <Label Text="{Binding Prompt.TreasuryText}" FontSize="13" TextColor="{DynamicResource AppTextMuted}"
+                           IsVisible="{Binding Prompt.TreasuryText, Converter={StaticResource StringNotEmptyConverter}}"/>
+                </VerticalStackLayout>
+            </dialogs:AnimatedHeightScrollView>
+
+            <!-- Capteur. -->
+            <VerticalStackLayout Grid.Row="2" Spacing="4" IsVisible="{Binding Prompt.IsCaptor}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Grid.Column="0" Text="{loc:Loc ExchangePropose}" Command="{Binding ProposeCommand}"
+                            AutomationId="ExchangeProposeButton"/>
+                    <Button Grid.Column="1" Text="{loc:Loc ExchangeToTable}" Style="{StaticResource DialogSecondaryButtonStyle}"
+                            Command="{Binding ToTableCommand}" AutomationId="ExchangeToTableButton"/>
+                </Grid>
+                <components:LinkButton HorizontalOptions="Center" Text="{loc:Loc ExchangeLater}" Command="{Binding Prompt.LaterCommand}"
+                                       ButtonAutomationId="ExchangeLaterButton"/>
+            </VerticalStackLayout>
+
+            <!-- Propriétaire. -->
+            <VerticalStackLayout Grid.Row="2" Spacing="4" IsVisible="{Binding Prompt.IsOwner}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Grid.Column="0" Text="{Binding Prompt.PayText}" Command="{Binding PayCommand}"
+                            AutomationId="ExchangePayButton"/>
+                    <Button Grid.Column="1" Text="{loc:Loc ConnectedRansomRefuse}" Style="{StaticResource DialogSecondaryButtonStyle}"
+                            Command="{Binding RefuseCommand}" AutomationId="ExchangeRefuseButton"/>
+                </Grid>
+                <Grid ColumnDefinitions="*,*">
+                    <components:LinkButton Grid.Column="0" HorizontalOptions="Start" Text="{loc:Loc ExchangeToTable}" Command="{Binding ToTableCommand}"
+                                           ButtonAutomationId="ExchangeToTableButton"/>
+                    <components:LinkButton Grid.Column="1" HorizontalOptions="End" Text="{loc:Loc ExchangeLater}" Command="{Binding Prompt.LaterCommand}"
+                                           ButtonAutomationId="ExchangeLaterButton"/>
+                </Grid>
+            </VerticalStackLayout>
+        </Grid>
+    </Border>
+</dialogs:DialogContent>

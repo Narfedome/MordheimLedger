@@ -88,7 +88,7 @@ namespace MordheimLedgerApp.Features.Settings
             if (!await ConfirmAsync(Loc["SettingsResetTitle"], Loc["SettingsResetConfirmAgain"])) return;
 
             await Loading.RunAsync(() => _db.ResetAsync());
-            await _lobby.LeaveAsync();
+            await Loading.RunAsync(() => _lobby.LeaveAsync());
             // Plus aucun guerrier après la réinitialisation : leurs photos (Warrior.PhotoPath) non plus.
             _warriorPhotos.DeleteAll();
 
@@ -209,7 +209,7 @@ namespace MordheimLedgerApp.Features.Settings
                     await using var stream = await picked.OpenReadAsync();
                     restored = await _backup.RestoreAsync(stream, AppVersion, ReadBackedUpSettings());
                 });
-                await _lobby.LeaveAsync();
+                await Loading.RunAsync(() => _lobby.LeaveAsync());
                 ApplyBackedUpSettings(restored.Settings);
                 RefreshUndoRestore();
                 await RefreshOfficialContentStatusAsync();
@@ -234,7 +234,7 @@ namespace MordheimLedgerApp.Features.Settings
             {
                 BackupManifest restored = null!;
                 await Loading.RunAsync(async () => restored = await _backup.UndoRestoreAsync(AppVersion));
-                await _lobby.LeaveAsync();
+                await Loading.RunAsync(() => _lobby.LeaveAsync());
                 ApplyBackedUpSettings(restored.Settings);
                 RefreshUndoRestore();
                 await RefreshOfficialContentStatusAsync();

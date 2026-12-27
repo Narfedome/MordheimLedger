@@ -113,3 +113,11 @@
 - Notés sans suite : `Listen` pendant un départ (jamais fait par l'appli), `GameSaved()` dans le `try` de l'enregistrement, `LobbyOutboxTests` rangé en intégration.
 - À trancher par l'utilisateur : « Reprendre » dès le relancement quand l'appli est tuée sur « Avant la partie » (la place est gardée, la liste affiche « Jouer »).
 - Recette à l'écran (émulateur) : captif reçu puis appli tuée, rançon à 0 ignorée et à 40 encaissée, rançon payée retrouvée après relancement sans repayer, or juste à l'enregistrement, départ vu par l'hôte, partie seule de l'hôte pendant l'attente sans mélange.
+
+## Retour de test du 2026-12-27 : « Reprendre » avant que la bande soit « en partie »
+
+- Correction : l'utilisateur demande « Reprendre » aussi quand l'appli est tuée sur « Avant la partie » (« Oui, corrige »).
+- Fait : la reprise ne dépend plus de l'état de la bande ; l'hôte dit au retour s'il a commencé (`welcome.Started`), `LobbyResume.Point` choisit salle d'attente, « Avant la partie » ou partie. Base remplacée (réinitialisation, restauration, annulation) : partie quittée, ticket oublié.
+- Relecture ciblée : 2 Important au premier passage (place perdue si l'hôte commence appli tuée ; comportement sans test), traités ; 0 Important au second.
+- Recette émulateur : tuée en salle d'attente, tuée puis l'hôte commence, tuée sur « Avant la partie », ✕ puis tuée, tuée en partie, hôte disparu, autre bande (confirmation), réinitialisation.
+- Écarté : hôte qui réinitialise ou restaure sans avertissement pour ses invités (rare, quitter reste juste) ; message de refus « Vos échanges se règlent à la table » aussi depuis une salle d'attente (formulation) ; « Lancer la partie » › « Partie connectée » après ✕ sur « Avant la partie » quitte la partie en cours sans question (préexistant, signalé à l'utilisateur) ; bande déjà en partie seule avec un ticket de salle d'attente (aucun chemin trouvé, la reprise n'a jamais été publiée).

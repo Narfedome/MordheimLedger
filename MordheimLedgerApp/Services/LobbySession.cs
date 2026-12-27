@@ -218,7 +218,6 @@ public sealed class LobbySession
     /// <summary>Crée une partie avec cette bande ; l'appareil en est l'hôte.</summary>
     public async Task<LobbyHost> HostAsync(int warbandId)
     {
-        await _notice.AskPermissionOnceAsync();
         await LeaveAsync();
         var host = LobbyHost.Start(PlayerName);
         Attach(host, warbandId);
@@ -229,7 +228,6 @@ public sealed class LobbySession
     /// <summary>Rejoint la partie à cette adresse avec cette bande. Lève LobbyJoinException si l'hôte refuse.</summary>
     public async Task JoinAsync(LobbyAddress address, int warbandId)
     {
-        await _notice.AskPermissionOnceAsync();
         await LeaveAsync();
         var client = await LobbyClient.JoinAsync(address, PlayerName, LobbyTimings.Default);
         Attach(client, warbandId);

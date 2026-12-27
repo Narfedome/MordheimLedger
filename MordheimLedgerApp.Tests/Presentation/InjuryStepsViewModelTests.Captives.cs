@@ -483,7 +483,8 @@ public partial class InjuryStepsViewModelTests
 
         var (row, vm) = Retype61(hero);
 
-        Assert.Equal(("p2", CaptureStatus.Accepted), Assert.Single(_connected.Ledger.Mine) is var c ? (c.CaptorPlayerId, c.Status) : default);
+        var capture = Assert.Single(_connected.Ledger.Mine);
+        Assert.Equal(("p2", CaptureStatus.Accepted), (capture.CaptorPlayerId, capture.Status));
         Assert.True(row.IsRansomed);
         Assert.True(vm.CanGoNextOnInjury(row));
     }
@@ -536,7 +537,8 @@ public partial class InjuryStepsViewModelTests
         row.ManualRoll = "61";
 
         Assert.Equal("p3", row.ConnectedCapture!.SelectedCaptor?.PlayerId);
-        Assert.Equal(("p3", CaptureStatus.AwaitingOffer), (Assert.Single(_connected.Ledger.Mine).CaptorPlayerId, _connected.Ledger.Mine[0].Status));
+        var capture = Assert.Single(_connected.Ledger.Mine);
+        Assert.Equal(("p3", CaptureStatus.AwaitingOffer), (capture.CaptorPlayerId, capture.Status));
         Assert.Equal(1, _connected.Sent.Count(s => s.StartsWith("Declare 21 p3")));
     }
 

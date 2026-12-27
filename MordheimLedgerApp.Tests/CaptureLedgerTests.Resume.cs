@@ -7,13 +7,13 @@ namespace MordheimLedgerApp.Tests;
 /// jamais recevoir. Cyril est le propriétaire, Marc le capteur.</summary>
 public partial class CaptureLedgerTests
 {
-    /// <summary>Remet les messages à l'autre joueur ; ceux qui ont changé quelque chose chez lui.</summary>
-    private static List<string> Deliver(CaptureLedger from, CaptureLedger to, IEnumerable<LobbyOutgoing> outgoing) =>
+    /// <summary>Remet les messages à l'autre joueur, qui peut en ignorer ; ceux qui ont changé quelque chose chez lui.</summary>
+    private static List<string> TryDeliver(CaptureLedger from, CaptureLedger to, IEnumerable<LobbyOutgoing> outgoing) =>
         outgoing.Where(m => to.Apply(new LobbyEvent(from.Me, m.To, m.Kind, m.Payload), out _)).Select(m => m.Kind).ToList();
 
     private string Declare()
     {
-        Deliver(_cyril, _marc, _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        TryDeliver(_cyril, _marc, _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
         return _cyril.FindByWarrior(42)!.Id;
     }
 
@@ -21,11 +21,11 @@ public partial class CaptureLedgerTests
     {
         var id = Declare();
         if (status is CaptureStatus.Offered or CaptureStatus.Accepted or CaptureStatus.Refused)
-            Deliver(_marc, _cyril, _marc.Offer(id, 40));
+            TryDeliver(_marc, _cyril, _marc.Offer(id, 40));
         if (status is CaptureStatus.Accepted or CaptureStatus.Refused)
-            Deliver(_cyril, _marc, _cyril.Answer(id, status == CaptureStatus.Accepted));
+            TryDeliver(_cyril, _marc, _cyril.Answer(id, status == CaptureStatus.Accepted));
         if (status is CaptureStatus.Manual)
-            Deliver(_marc, _cyril, _marc.GoManual(id));
+            TryDeliver(_marc, _cyril, _marc.GoManual(id));
     }
 
     private static CaptureLedger Relaunch(CaptureLedger ledger) => CaptureLedger.FromJson(ledger.ToJson(), ledger.Me);
@@ -49,8 +49,8 @@ public partial class CaptureLedgerTests
 
         Assert.Equal(fromOwner, owner.Select(m => m.Kind));
         Assert.Equal(fromCaptor, captor.Select(m => m.Kind));
-        Assert.Empty(Deliver(_cyril, _marc, owner));
-        Assert.Empty(Deliver(_marc, _cyril, captor));
+        Assert.Empty(TryDeliver(_cyril, _marc, owner));
+        Assert.Empty(TryDeliver(_marc, _cyril, captor));
         Assert.Equal(mine, _cyril.Mine);
         Assert.Equal(held, _marc.Held);
         Assert.Equal(status, Assert.Single(_marc.Held).Status);
@@ -62,10 +62,10 @@ public partial class CaptureLedgerTests
     public void Resync_LostAnswer_ReachesTheCaptor(bool accepted, CaptureStatus expected)
     {
         var id = Declare();
-        Deliver(_marc, _cyril, _marc.Offer(id, 40));
+        TryDeliver(_marc, _cyril, _marc.Offer(id, 40));
         _cyril.Answer(id, accepted); // perdue avec l'appli
 
-        Deliver(_cyril, _marc, Relaunch(_cyril).Resync());
+        TryDeliver(_cyril, _marc, Relaunch(_cyril).Resync());
 
         Assert.Equal(expected, _marc.Find(id)!.Status);
     }
@@ -75,10 +75,11 @@ public partial class CaptureLedgerTests
     {
         _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"); // perdue avec l'appli
 
-        Deliver(_cyril, _marc, Relaunch(_cyril).Resync());
+        TryDeliver(_cyril, _marc, Relaunch(_cyril).Resync());
 
+        var held = Assert.Single(_marc.Held);
         Assert.Equal(("Ulrike Brandt", "Champion", "Les Roses Sanglantes", CaptureStatus.AwaitingOffer),
-            Assert.Single(_marc.Held) is var held ? (held.WarriorName, held.RoleName, held.WarbandName, held.Status) : default);
+            (held.WarriorName, held.RoleName, held.WarbandName, held.Status));
     }
 
     [Fact]
@@ -87,7 +88,7 @@ public partial class CaptureLedgerTests
         var id = Declare();
         _marc.Offer(id, 40); // perdue avec l'appli
 
-        Deliver(_marc, _cyril, Relaunch(_marc).Resync());
+        TryDeliver(_marc, _cyril, Relaunch(_marc).Resync());
 
         Assert.Equal((CaptureStatus.Offered, (int?)40), (_cyril.Find(id)!.Status, _cyril.Find(id)!.Amount));
     }
@@ -98,7 +99,7 @@ public partial class CaptureLedgerTests
         var id = Declare();
         _marc.GoManual(id); // perdu avec l'appli
 
-        Deliver(_marc, _cyril, Relaunch(_marc).Resync());
+        TryDeliver(_marc, _cyril, Relaunch(_marc).Resync());
 
         Assert.Equal(CaptureStatus.Manual, _cyril.Find(id)!.Status);
     }
@@ -112,10 +113,10 @@ public partial class CaptureLedgerTests
         _cyril.Cancel(42); // perdue avec l'appli
         var cyril = Relaunch(_cyril);
 
-        Assert.Equal([LobbyEventKinds.CaptureCancel], Deliver(cyril, _marc, cyril.Resync()));
+        Assert.Equal([LobbyEventKinds.CaptureCancel], TryDeliver(cyril, _marc, cyril.Resync()));
 
         Assert.Empty(_marc.Held);
-        Assert.Empty(Deliver(cyril, _marc, Relaunch(cyril).Resync()));
+        Assert.Empty(TryDeliver(cyril, _marc, Relaunch(cyril).Resync()));
     }
 
     /// <summary>Capteur changé, puis appli tuée : l'ancien capteur perd le captif, le nouveau le reçoit.</summary>
@@ -127,8 +128,8 @@ public partial class CaptureLedgerTests
         _cyril.Declare(42, "julie", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"); // perdus avec l'appli
 
         var resent = Relaunch(_cyril).Resync();
-        Deliver(_cyril, _marc, resent.Where(m => m.To == "marc"));
-        Deliver(_cyril, julie, resent.Where(m => m.To == "julie"));
+        TryDeliver(_cyril, _marc, resent.Where(m => m.To == "marc"));
+        TryDeliver(_cyril, julie, resent.Where(m => m.To == "julie"));
 
         Assert.Empty(_marc.Held);
         Assert.Equal(CaptureStatus.AwaitingOffer, Assert.Single(julie.Held).Status);
@@ -143,10 +144,10 @@ public partial class CaptureLedgerTests
         _cyril.GoManual(id); // perdu avec l'appli
         Assert.Empty(_cyril.Cancel(42));
 
-        Deliver(_cyril, _marc, Relaunch(_cyril).Resync());
+        TryDeliver(_cyril, _marc, Relaunch(_cyril).Resync());
 
         Assert.Equal(CaptureStatus.Manual, Assert.Single(_marc.Held).Status);
-        Assert.Empty(Deliver(_cyril, _marc, Relaunch(_cyril).Resync()));
+        Assert.Empty(TryDeliver(_cyril, _marc, Relaunch(_cyril).Resync()));
     }
 
     /// <summary>Seules les 50 dernières annulations sont gardées.</summary>
@@ -173,17 +174,17 @@ public partial class CaptureLedgerTests
     public void TableDecision_CrossingAnAnswer_TableWinsOnBothDevices(bool accepted, bool answerArrivesFirst)
     {
         var id = Declare();
-        Deliver(_marc, _cyril, _marc.Offer(id, 40));
+        TryDeliver(_marc, _cyril, _marc.Offer(id, 40));
         var toTable = _marc.GoManual(id);
         var answer = _cyril.Answer(id, accepted);
 
-        if (answerArrivesFirst) Deliver(_cyril, _marc, answer);
-        Deliver(_marc, _cyril, toTable);
-        if (!answerArrivesFirst) Deliver(_cyril, _marc, answer);
+        if (answerArrivesFirst) TryDeliver(_cyril, _marc, answer);
+        TryDeliver(_marc, _cyril, toTable);
+        if (!answerArrivesFirst) TryDeliver(_cyril, _marc, answer);
 
         Assert.Equal((CaptureStatus.Manual, CaptureStatus.Manual), (_cyril.Find(id)!.Status, _marc.Find(id)!.Status));
-        Assert.Empty(Deliver(_cyril, _marc, _cyril.Resync()));
-        Assert.Empty(Deliver(_marc, _cyril, _marc.Resync()));
+        Assert.Empty(TryDeliver(_cyril, _marc, _cyril.Resync()));
+        Assert.Empty(TryDeliver(_marc, _cyril, _marc.Resync()));
     }
 
     /// <summary>État des deux appareils et messages encore en route dans chaque sens. Done : actions déjà faites.</summary>
@@ -228,13 +229,13 @@ public partial class CaptureLedgerTests
             if (world.ToCaptor.Length > 0)
             {
                 var captor = CaptureLedger.FromJson(world.Captor, "marc");
-                Deliver(_cyril, captor, world.ToCaptor[..1]);
+                TryDeliver(_cyril, captor, world.ToCaptor[..1]);
                 toVisit.Push((world with { Captor = captor.ToJson(), ToCaptor = world.ToCaptor[1..] }, $"{path} > reçu par le capteur"));
             }
             if (world.ToOwner.Length > 0)
             {
                 var owner = CaptureLedger.FromJson(world.Owner, "cyril");
-                Deliver(_marc, owner, world.ToOwner[..1]);
+                TryDeliver(_marc, owner, world.ToOwner[..1]);
                 toVisit.Push((world with { Owner = owner.ToJson(), ToOwner = world.ToOwner[1..] }, $"{path} > reçu par le propriétaire"));
             }
             for (var i = 0; i < Actions.Length; i++)
@@ -302,7 +303,7 @@ public partial class CaptureLedgerTests
         var cyril = Relaunch(_cyril);
 
         Assert.Empty(cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
-        Deliver(cyril, _marc, cyril.Resync());
+        TryDeliver(cyril, _marc, cyril.Resync());
 
         Assert.Equal((CaptureStatus.Accepted, (int?)40), (cyril.FindByWarrior(42)!.Status, cyril.FindByWarrior(42)!.Amount));
         Assert.Equal((CaptureStatus.Accepted, (int?)40), (Assert.Single(_marc.Held).Status, _marc.Held[0].Amount));
@@ -330,11 +331,11 @@ public partial class CaptureLedgerTests
     public void Json_RoundTrip_KeepsArrivalOrder_AndItsNumbering()
     {
         foreach (var warrior in new[] { 1, 2 })
-            Deliver(_cyril, _marc, _cyril.Declare(warrior, "marc", $"Guerrier {warrior}", "Champion", "Les Roses Sanglantes"));
+            TryDeliver(_cyril, _marc, _cyril.Declare(warrior, "marc", $"Guerrier {warrior}", "Champion", "Les Roses Sanglantes"));
         var before = _marc.AwaitingMe();
         var marc = Relaunch(_marc);
 
-        Deliver(_cyril, marc, _cyril.Declare(3, "marc", "Guerrier 3", "Champion", "Les Roses Sanglantes"));
+        TryDeliver(_cyril, marc, _cyril.Declare(3, "marc", "Guerrier 3", "Champion", "Les Roses Sanglantes"));
 
         var awaiting = marc.AwaitingMe();
         Assert.Equal(before, awaiting.Take(2));
@@ -348,7 +349,7 @@ public partial class CaptureLedgerTests
         _marc.Finish();
         var marc = Relaunch(_marc);
 
-        Deliver(_cyril, marc, _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        TryDeliver(_cyril, marc, _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
 
         Assert.Equal(CaptureStatus.Manual, Assert.Single(marc.Held).Status);
     }

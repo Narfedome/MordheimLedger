@@ -120,7 +120,7 @@ public sealed class LobbySession
         client.Listen();
         await ShareWarbandAsync();
         // Ce qui attendait d'être envoyé a disparu avec l'ancienne appli. Annonce aussi le changement.
-        await SendAsync(Captures?.Resync());
+        await KeepSendAndNotifyAsync(Captures?.Resync());
         // Partie fermée par l'hôte entre-temps : OnClosed a tout défait, l'appelant l'annonce comme un refus.
         return LastCloseReason;
     }
@@ -204,15 +204,15 @@ public sealed class LobbySession
     }
 
     public Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName) =>
-        SendAsync(Captures?.Declare(warriorId, captorPlayerId, warriorName, roleName, warbandName));
+        KeepSendAndNotifyAsync(Captures?.Declare(warriorId, captorPlayerId, warriorName, roleName, warbandName));
 
-    public Task CancelCaptureAsync(int warriorId) => SendAsync(Captures?.Cancel(warriorId));
-    public Task OfferRansomAsync(string captureId, int amount) => SendAsync(Captures?.Offer(captureId, amount));
-    public Task AnswerRansomAsync(string captureId, bool accepted) => SendAsync(Captures?.Answer(captureId, accepted));
-    public Task CaptureToTableAsync(string captureId) => SendAsync(Captures?.GoManual(captureId));
+    public Task CancelCaptureAsync(int warriorId) => KeepSendAndNotifyAsync(Captures?.Cancel(warriorId));
+    public Task OfferRansomAsync(string captureId, int amount) => KeepSendAndNotifyAsync(Captures?.Offer(captureId, amount));
+    public Task AnswerRansomAsync(string captureId, bool accepted) => KeepSendAndNotifyAsync(Captures?.Answer(captureId, accepted));
+    public Task CaptureToTableAsync(string captureId) => KeepSendAndNotifyAsync(Captures?.GoManual(captureId));
 
     /// <summary>Après un changement du registre des captifs : le garde, envoie ses messages, prévient les écrans.</summary>
-    private async Task SendAsync(IReadOnlyList<LobbyOutgoing>? outgoing)
+    private async Task KeepSendAndNotifyAsync(IReadOnlyList<LobbyOutgoing>? outgoing)
     {
         RememberCaptures();
         if (Connection is { } connection && outgoing is not null)
@@ -235,7 +235,7 @@ public sealed class LobbySession
             return;
         }
         if (Captures?.Apply(message, out var replies) == true)
-            _ = UiErrors.RunAsync(() => SendAsync(replies), "LobbySession.OnEvent", showMessage: false);
+            _ = UiErrors.RunAsync(() => KeepSendAndNotifyAsync(replies), "LobbySession.OnEvent", showMessage: false);
     });
 
     private void NotifyChanged()
@@ -309,7 +309,7 @@ public sealed class LobbySession
         }
         if (LocalGameFinished) return;
         LocalGameFinished = true;
-        await SendAsync(Captures?.Finish());
+        await KeepSendAndNotifyAsync(Captures?.Finish());
         await CloseIfEveryoneFinishedAsync();
     }
 

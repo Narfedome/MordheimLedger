@@ -89,7 +89,7 @@ public sealed partial class CaptureLedger
 
     /// <summary>Réponse à la rançon, d'après le statut conclu.</summary>
     private static LobbyOutgoing AnswerTo(Capture capture) => new(capture.CaptorPlayerId, LobbyEventKinds.RansomAnswer,
-        LobbyEventKinds.Serialize(new RansomAnswerPayload(capture.Id, capture.Status == CaptureStatus.Accepted)));
+        LobbyEventKinds.Serialize(new RansomAnswerPayload(capture.Id, capture.Status == CaptureStatus.Accepted, capture.Amount)));
 
     private LobbyOutgoing ToTableMessage(Capture capture) => new(
         capture.OwnerPlayerId == Me ? capture.CaptorPlayerId : capture.OwnerPlayerId, LobbyEventKinds.CaptureManual,

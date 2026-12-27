@@ -55,7 +55,8 @@ public sealed record CapturePayload(string CaptureId, string WarriorName, string
 
 public sealed record RansomOfferPayload(string CaptureId, int Amount);
 
-public sealed record RansomAnswerPayload(string CaptureId, bool Accepted);
+/// <summary>Amount : rançon à laquelle le propriétaire répond ; le capteur a pu en proposer une autre entre-temps.</summary>
+public sealed record RansomAnswerPayload(string CaptureId, bool Accepted, int? Amount = null);
 
 public sealed record CaptureIdPayload(string CaptureId);
 
@@ -179,7 +180,7 @@ public sealed partial class CaptureLedger(string me)
         return [AnswerTo(answered)];
     }
 
-    /// <summary>L'un ou l'autre : « Décider à la table », tant que l'échange n'est pas conclu.</summary>
+    /// <summary>L'un ou l'autre : « Décider à la table », tant que l'échange n'est pas conclu sur cet appareil.</summary>
     public IReadOnlyList<LobbyOutgoing> GoManual(string captureId)
     {
         if (Find(captureId) is not { } capture || !IsPending(capture)) return [];
@@ -196,9 +197,9 @@ public sealed partial class CaptureLedger(string me)
         return _captures.Values.Where(IsPending).ToList().SelectMany(c => GoManual(c.Id)).ToList();
     }
 
-    /// <summary>Message reçu d'un autre joueur, peut-être déjà reçu (renvoyé après un relancement, voir Resync). Un échange
-    /// conclu l'emporte sur « à la table », dans quelque ordre que les deux messages se croisent : les deux appareils
-    /// finissent d'accord. Vrai si l'état des captifs a changé.</summary>
+    /// <summary>Message reçu d'un autre joueur, peut-être déjà reçu (renvoyé après un relancement, voir Resync). « À la
+    /// table » l'emporte sur une réponse qu'il croise, dans quelque ordre qu'ils arrivent : celui qui l'a décidé saisit déjà
+    /// l'issue à la main. Vrai si l'état des captifs a changé.</summary>
     /// <param name="replies">Messages à envoyer en retour : captif déclaré à un joueur qui a fini, renvoyé à la table.</param>
     public bool Apply(LobbyEvent message, out IReadOnlyList<LobbyOutgoing> replies)
     {
@@ -218,11 +219,11 @@ public sealed partial class CaptureLedger(string me)
             case LobbyEventKinds.RansomOffer when LobbyEventKinds.Deserialize<RansomOfferPayload>(message.Payload) is { Amount: >= 0 } p:
                 return Update(p.CaptureId, c => c.CaptorPlayerId == message.From && c.Status is CaptureStatus.AwaitingOffer or CaptureStatus.Offered,
                     c => c with { Status = CaptureStatus.Offered, Amount = p.Amount });
-            case LobbyEventKinds.RansomAnswer when LobbyEventKinds.Deserialize<RansomAnswerPayload>(message.Payload) is { } p:
-                return Update(p.CaptureId, c => c.OwnerPlayerId == message.From && c is { Amount: not null, Status: CaptureStatus.Offered or CaptureStatus.Manual },
-                    c => c with { Status = p.Accepted ? CaptureStatus.Accepted : CaptureStatus.Refused });
+            case LobbyEventKinds.RansomAnswer when LobbyEventKinds.Deserialize<RansomAnswerPayload>(message.Payload) is { Amount: null or >= 0 } p:
+                return Update(p.CaptureId, c => c.OwnerPlayerId == message.From && c.Status == CaptureStatus.Offered,
+                    c => c with { Status = p.Accepted ? CaptureStatus.Accepted : CaptureStatus.Refused, Amount = p.Amount ?? c.Amount });
             case LobbyEventKinds.CaptureManual when LobbyEventKinds.Deserialize<CaptureIdPayload>(message.Payload) is { } p:
-                return Update(p.CaptureId, c => (c.OwnerPlayerId == message.From || c.CaptorPlayerId == message.From) && IsPending(c),
+                return Update(p.CaptureId, c => c.OwnerPlayerId == message.From || c.CaptorPlayerId == message.From,
                     c => c with { Status = CaptureStatus.Manual });
             default:
                 return false;

@@ -103,24 +103,105 @@ public partial class CaptureLedgerTests
         Assert.Equal(CaptureStatus.Manual, _cyril.Find(id)!.Status);
     }
 
-    /// <summary>La rançon est tranchée pendant que « à la table » voyage dans l'autre sens : l'échange conclu l'emporte sur les
-    /// deux appareils.</summary>
+    /// <summary>La rançon est tranchée pendant que « à la table » voyage dans l'autre sens : « à la table » l'emporte sur les
+    /// deux appareils (le capteur saisit peut-être déjà la rançon à la main), dans chaque ordre d'arrivée.</summary>
     [Theory]
-    [InlineData(true, CaptureStatus.Accepted)]
-    [InlineData(false, CaptureStatus.Refused)]
-    public void TableDecision_CrossingAnAnswer_SettledWinsOnBothDevices(bool accepted, CaptureStatus expected)
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void TableDecision_CrossingAnAnswer_TableWinsOnBothDevices(bool accepted, bool answerArrivesFirst)
     {
         var id = Declare();
         Deliver(_marc, _cyril, _marc.Offer(id, 40));
         var toTable = _marc.GoManual(id);
         var answer = _cyril.Answer(id, accepted);
 
+        if (answerArrivesFirst) Deliver(_cyril, _marc, answer);
         Deliver(_marc, _cyril, toTable);
-        Deliver(_cyril, _marc, answer);
-        Deliver(_marc, _cyril, _marc.Resync());
+        if (!answerArrivesFirst) Deliver(_cyril, _marc, answer);
 
-        Assert.Equal((expected, (int?)40), (_cyril.Find(id)!.Status, _cyril.Find(id)!.Amount));
-        Assert.Equal((expected, (int?)40), (_marc.Find(id)!.Status, _marc.Find(id)!.Amount));
+        Assert.Equal((CaptureStatus.Manual, CaptureStatus.Manual), (_cyril.Find(id)!.Status, _marc.Find(id)!.Status));
+        Assert.Empty(Deliver(_cyril, _marc, _cyril.Resync()));
+        Assert.Empty(Deliver(_marc, _cyril, _marc.Resync()));
+    }
+
+    /// <summary>État des deux appareils et messages encore en route dans chaque sens. Done : actions déjà faites.</summary>
+    private sealed record World(string Owner, string Captor, LobbyOutgoing[] ToCaptor, LobbyOutgoing[] ToOwner, int Done);
+
+    /// <summary>Actions du propriétaire puis du capteur, chacune au plus une fois par déroulement. Relancer l'appli perd ses
+    /// messages en route et renvoie Resync.</summary>
+    private static readonly (string Name, bool ByOwner, Func<CaptureLedger, string, IReadOnlyList<LobbyOutgoing>> Act)[] Actions =
+    [
+        ("payer", true, (l, id) => l.Answer(id, accepted: true)),
+        ("refuser", true, (l, id) => l.Answer(id, accepted: false)),
+        ("table (propriétaire)", true, (l, id) => l.GoManual(id)),
+        (RelaunchOwner, true, (l, _) => l.Resync()),
+        ("proposer 40", false, (l, id) => l.Offer(id, 40)),
+        ("proposer 30", false, (l, id) => l.Offer(id, 30)),
+        ("table (capteur)", false, (l, id) => l.GoManual(id)),
+        (RelaunchCaptor, false, (l, _) => l.Resync()),
+    ];
+
+    private const string RelaunchOwner = "relancer (propriétaire)";
+    private const string RelaunchCaptor = "relancer (capteur)";
+
+    /// <summary>Tous les croisements : une fois les messages arrivés, quel que soit leur ordre, les deux appareils sont
+    /// d'accord sur l'issue et sur la rançon payée.</summary>
+    [Fact]
+    public void EveryCrossing_BothDevicesEndUpAgreeing()
+    {
+        var declaration = _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes");
+        var id = _cyril.FindByWarrior(42)!.Id;
+        var seen = new HashSet<string>();
+        var toVisit = new Stack<(World World, string Path)>();
+        toVisit.Push((new World(_cyril.ToJson(), _marc.ToJson(), [.. declaration], [], 0), "déclarer"));
+
+        while (toVisit.TryPop(out var visit))
+        {
+            var (world, path) = visit;
+            if (!seen.Add(string.Join('|', world.Owner, world.Captor, world.Done,
+                    string.Join(',', world.ToCaptor.Select(m => m.Kind + m.Payload)), string.Join(',', world.ToOwner.Select(m => m.Kind + m.Payload)))))
+                continue;
+            if (world.ToCaptor.Length == 0 && world.ToOwner.Length == 0) AssertAgree(world, id, path);
+            if (world.ToCaptor.Length > 0)
+            {
+                var captor = CaptureLedger.FromJson(world.Captor, "marc");
+                Deliver(_cyril, captor, world.ToCaptor[..1]);
+                toVisit.Push((world with { Captor = captor.ToJson(), ToCaptor = world.ToCaptor[1..] }, $"{path} > reçu par le capteur"));
+            }
+            if (world.ToOwner.Length > 0)
+            {
+                var owner = CaptureLedger.FromJson(world.Owner, "cyril");
+                Deliver(_marc, owner, world.ToOwner[..1]);
+                toVisit.Push((world with { Owner = owner.ToJson(), ToOwner = world.ToOwner[1..] }, $"{path} > reçu par le propriétaire"));
+            }
+            for (var i = 0; i < Actions.Length; i++)
+                if ((world.Done & (1 << i)) == 0)
+                    toVisit.Push((Act(world with { Done = world.Done | (1 << i) }, Actions[i], id), $"{path} > {Actions[i].Name}"));
+        }
+        Assert.True(seen.Count > 1000, $"{seen.Count} états parcourus");
+    }
+
+    private static World Act(World world, (string Name, bool ByOwner, Func<CaptureLedger, string, IReadOnlyList<LobbyOutgoing>> Act) action, string id)
+    {
+        if (action.ByOwner)
+        {
+            var owner = CaptureLedger.FromJson(world.Owner, "cyril");
+            var sent = action.Act(owner, id);
+            return world with { Owner = owner.ToJson(), ToCaptor = [.. action.Name == RelaunchOwner ? [] : world.ToCaptor, .. sent] };
+        }
+        var captor = CaptureLedger.FromJson(world.Captor, "marc");
+        var outgoing = action.Act(captor, id);
+        return world with { Captor = captor.ToJson(), ToOwner = [.. action.Name == RelaunchCaptor ? [] : world.ToOwner, .. outgoing] };
+    }
+
+    private static void AssertAgree(World world, string id, string path)
+    {
+        var mine = CaptureLedger.FromJson(world.Owner, "cyril").Find(id);
+        var held = CaptureLedger.FromJson(world.Captor, "marc").Find(id);
+        Assert.True(mine?.Status == held?.Status && (mine?.Status != CaptureStatus.Accepted || mine.Amount == held!.Amount),
+            $"{mine?.Status} {mine?.Amount} / {held?.Status} {held?.Amount} : {path}");
     }
 
     /// <summary>Un échange conclu ne repasse plus à la table : l'autre joueur ne le suivrait pas.</summary>

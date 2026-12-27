@@ -548,6 +548,33 @@ public partial class InjuryStepsViewModelTests
         Assert.Equal([new CaptiveOutcome(CaptiveFate.Ransomed, 40)], outcomes);
     }
 
+    /// <summary>Le capteur a décidé « à la table » et saisi la rançon à la main ; la réponse « payée », partie avant que
+    /// l'autre joueur l'apprenne, arrive ensuite : la rançon n'entre qu'une fois.</summary>
+    [Fact]
+    public async Task Captor_SettledByHand_LateAnswer_RansomCashedOnce()
+    {
+        Connect();
+        var ledger = new CaptureLedger("me");
+        ledger.Apply(new LobbyEvent("p2", "me", LobbyEventKinds.Capture,
+            LobbyEventKinds.Serialize(new CapturePayload("c1", "Grik", "Coureur", "Les Rats"))), out _);
+        ledger.Offer("c1", 40);
+        _connected.Ledger = ledger;
+        var vm = Open([Row(Hero())]);
+        await vm.CaptiveToTableCommand.ExecuteAsync(vm.ConnectedCaptives.Single());
+        vm.HasCapturedEnemies = true;
+        vm.CapturedEnemies[0].SelectedFateLabel = FateLabel(CapturedEnemyFate.Ransomed);
+        vm.CapturedEnemies[0].GoldAmount = "40";
+
+        ledger.Apply(new LobbyEvent("p2", "me", LobbyEventKinds.RansomAnswer,
+            LobbyEventKinds.Serialize(new RansomAnswerPayload("c1", true))), out _);
+        _connected.RaiseChanged();
+
+        Assert.True(vm.ConnectedCaptives.Single().IsManual);
+        Assert.Equal(_warband.Treasury + 40, _session.Draft(DraftStage.AfterInjuries).Treasury);
+        var (outcomes, _) = await SaveCaptivesAsync(vm);
+        Assert.Equal([new CaptiveOutcome(CaptiveFate.Ransomed, 40)], outcomes);
+    }
+
     // --- Captifs connectés, côté capteur ------------------------------------------------------------------------------
 
     [Fact]

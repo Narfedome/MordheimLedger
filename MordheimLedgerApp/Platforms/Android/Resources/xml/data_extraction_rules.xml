@@ -2,15 +2,18 @@
 <!-- Android 12 et plus (android:dataExtractionRules), mêmes règles que backup_rules.xml pour la sauvegarde Google
      (plafond de 25 Mo : pas les photos). Le transfert direct d'un téléphone à l'autre n'a pas ce plafond : les photos
      y vont. La copie de secours d'avant la dernière restauration reste sur l'appareil, comme le ticket de reprise d'une
-     partie connectée (lobby.xml, LobbySession), propre à l'appareil qui a rejoint la partie. -->
+     partie connectée (lobby.xml, LobbySession) et son registre des captifs (lobby/, CaptureLedgerStore), propres à
+     l'appareil qui a rejoint la partie. -->
 <data-extraction-rules>
 	<cloud-backup>
 		<exclude domain="file" path="warrior-photos/" />
 		<exclude domain="file" path="restore-undo.mordheimbackup" />
 		<exclude domain="sharedpref" path="lobby.xml" />
+		<exclude domain="file" path="lobby/" />
 	</cloud-backup>
 	<device-transfer>
 		<exclude domain="file" path="restore-undo.mordheimbackup" />
 		<exclude domain="sharedpref" path="lobby.xml" />
+		<exclude domain="file" path="lobby/" />
 	</device-transfer>
 </data-extraction-rules>

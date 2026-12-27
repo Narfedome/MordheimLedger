@@ -183,6 +183,38 @@ public partial class CaptureLedgerTests
         Assert.Empty(_marc.Held);
     }
 
+    /// <summary>Noms reçus trop longs : coupés à 100 caractères, l'échange se poursuit.</summary>
+    [Fact]
+    public void Capture_LongNames_AreCut()
+    {
+        Deliver(_cyril, _cyril.Declare(42, "marc", new string('a', 101), new string('b', 5000), new string('c', 100)));
+
+        var held = Assert.Single(_marc.Held);
+        Assert.Equal((new string('a', 100), new string('b', 100), new string('c', 100)), (held.WarriorName, held.RoleName, held.WarbandName));
+    }
+
+    /// <summary>Caractère sur deux unités à la coupe : retiré en entier.</summary>
+    [Fact]
+    public void Capture_LongName_IsNotCutInsideACharacter()
+    {
+        Deliver(_cyril, _cyril.Declare(42, "marc", new string('a', 99) + "\U0001F480", "Champion", "Les Roses Sanglantes"));
+
+        Assert.Equal(new string('a', 99), Assert.Single(_marc.Held).WarriorName);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(64, true)]
+    [InlineData(65, false)]
+    public void Capture_WithAnAbnormalIdLength_IsIgnored(int length, bool accepted)
+    {
+        var payload = LobbyEventKinds.Serialize(new CapturePayload(new string('1', length), "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+
+        Assert.Equal(accepted, _marc.Apply(new LobbyEvent("cyril", "marc", LobbyEventKinds.Capture, payload), out _));
+
+        Assert.Equal(accepted ? 1 : 0, _marc.Held.Count);
+    }
+
     /// <summary>Match nul : le vainqueur null est toujours écrit, il reste lisible.</summary>
     [Fact]
     public void Result_Draw_IsStillRead()

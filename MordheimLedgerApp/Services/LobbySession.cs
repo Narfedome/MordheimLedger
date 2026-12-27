@@ -17,10 +17,6 @@ public sealed class LobbySession
     /// l'appli (décision 6).</summary>
     private const string RejoinKey = "lobby_rejoin";
 
-    /// <summary>Registre des captifs de l'invité (CaptureLedger.ToJson), gardé et effacé avec le ticket : une appli relancée
-    /// retrouve ses échanges.</summary>
-    private const string CapturesKey = "lobby_captures";
-
     /// <summary>Fichier de préférences à part (shared_prefs/lobby.xml sous Android) : exclu de la sauvegarde Google et du
     /// transfert d'appareil, un ticket n'a de sens que sur l'appareil qui a rejoint la partie.</summary>
     private const string RejoinPreferences = "lobby";
@@ -28,6 +24,12 @@ public sealed class LobbySession
     private readonly ExchangeService _exchange;
     private readonly IWarbandService _warbands;
     private readonly IConnectedGameNotice _notice;
+
+    /// <summary>Registre des captifs de l'invité, gardé et effacé avec le ticket : une appli relancée retrouve ses
+    /// échanges.</summary>
+    private readonly CaptureLedgerStore _keptCaptures = new(FileSystem.AppDataDirectory,
+        (operation, ex) => CrashLogger.LogException($"CaptureLedgerStore.{operation}", ex));
+
     private readonly Dictionary<string, (string Package, OpponentRoster Roster)> _opponents = new(StringComparer.Ordinal);
     private bool _started;
 
@@ -60,7 +62,7 @@ public sealed class LobbySession
         if (ticket is null)
         {
             Preferences.Default.Remove(RejoinKey, RejoinPreferences);
-            Preferences.Default.Remove(CapturesKey, RejoinPreferences);
+            _keptCaptures.Delete();
         }
         else
         {
@@ -72,8 +74,7 @@ public sealed class LobbySession
     /// reprendre, donc rien à garder.</summary>
     private void RememberCaptures()
     {
-        if (PendingRejoin is not null && Captures is { } captures)
-            Preferences.Default.Set(CapturesKey, captures.ToJson(), RejoinPreferences);
+        if (PendingRejoin is not null && Captures is { } captures) _keptCaptures.Save(captures);
     }
 
     /// <summary>Partie de cette bande abandonnée sans reprendre la partie connectée (« Annuler la partie ») : le ticket ne
@@ -111,7 +112,7 @@ public sealed class LobbySession
             RememberRejoin(null);
             return (ex as LobbyJoinException)?.Reason ?? LobbyCloseReason.ConnectionLost;
         }
-        Attach(client, warbandId, CaptureLedger.FromJson(Preferences.Default.Get<string?>(CapturesKey, null, RejoinPreferences), client.PlayerId));
+        Attach(client, warbandId, _keptCaptures.Load(client.PlayerId));
         RememberRejoin(client.WithWarband(warbandId));
         // La partie avait commencé, et « Avant la partie » était validé (bande « en partie ») : sa Fin de partie la quittera.
         _started = true;

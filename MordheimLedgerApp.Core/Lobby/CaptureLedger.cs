@@ -108,6 +108,11 @@ public sealed record Capture(string Id, string OwnerPlayerId, string CaptorPlaye
 /// à jour (Apply). Le réseau et l'interface restent dans l'appli (LobbySession).</summary>
 public sealed partial class CaptureLedger(string me)
 {
+    /// <summary>Bornes de ce qu'un autre joueur déclare : l'appli donne 32 caractères à un identifiant, et un nom plus long
+    /// que 100 caractères ne tient sur aucun écran.</summary>
+    private const int MaxIdLength = 64;
+    private const int MaxNameLength = 100;
+
     private readonly Dictionary<string, Capture> _captures = new(StringComparer.Ordinal);
     private long _lastArrival;
     private bool _isFinished;
@@ -207,10 +212,11 @@ public sealed partial class CaptureLedger(string me)
         switch (message.Kind)
         {
             case LobbyEventKinds.Capture when LobbyEventKinds.Deserialize<CapturePayload>(message.Payload) is { } p:
+                if (p.CaptureId.Length is 0 or > MaxIdLength) return false;
                 // Identifiant déjà connu : l'échange en cours reste tel quel (une nouvelle déclaration a toujours le sien).
                 if (_captures.ContainsKey(p.CaptureId)) return false;
-                _captures[p.CaptureId] = new Capture(p.CaptureId, message.From, Me, p.WarriorName, p.RoleName, p.WarbandName,
-                    CaptureStatus.AwaitingOffer, null, null, ++_lastArrival);
+                _captures[p.CaptureId] = new Capture(p.CaptureId, message.From, Me, Shortened(p.WarriorName), Shortened(p.RoleName),
+                    Shortened(p.WarbandName), CaptureStatus.AwaitingOffer, null, null, ++_lastArrival);
                 if (_isFinished) replies = GoManual(p.CaptureId);
                 return true;
             case LobbyEventKinds.CaptureCancel when LobbyEventKinds.Deserialize<CaptureIdPayload>(message.Payload) is { } p:
@@ -238,6 +244,13 @@ public sealed partial class CaptureLedger(string me)
     /// <summary>La partie est finie pour ce joueur (fermée par l'hôte, ou retour refusé) : plus personne ne peut répondre, tous les échanges
     /// en cours passent à la table. Vrai si l'état des captifs a changé.</summary>
     public bool GameClosed() => ToTable(_ => true);
+
+    private static string Shortened(string name)
+    {
+        if (name.Length <= MaxNameLength) return name;
+        // Jamais au milieu d'un caractère codé sur deux unités (emoji).
+        return name[..(char.IsHighSurrogate(name[MaxNameLength - 1]) ? MaxNameLength - 1 : MaxNameLength)];
+    }
 
     private static bool IsPending(Capture capture) => capture.Status is CaptureStatus.AwaitingOffer or CaptureStatus.Offered;
 

@@ -14,7 +14,8 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
     /// <summary>Pas des boutons d'ajustement de la rançon.</summary>
     private const int RansomStep = 5;
 
-    /// <summary>Temps laissé pour voir que l'échange montré a changé, avant qu'un appui y réponde.</summary>
+    /// <summary>Temps laissé pour voir ce qui vient d'apparaître (la fenêtre, ou un autre échange), avant qu'un appui y
+    /// réponde.</summary>
     private static readonly TimeSpan AnswerDelay = TimeSpan.FromMilliseconds(600);
 
     private readonly IConnectedGame _game;
@@ -28,9 +29,12 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
     /// <summary>Dernière arrivée vue au moment de « Plus tard » : seul un échange plus récent rouvre la fenêtre.</summary>
     private long _postponedUpTo = -1;
 
-    /// <summary>Instant où l'échange montré a changé sous les yeux du joueur (horloge de <see cref="_time"/>), null si
-    /// jamais.</summary>
-    private long? _replacedAt;
+    /// <summary>Instant où ce que voit le joueur a changé sans qu'il le demande : échange montré remplacé, ou fenêtre
+    /// apparue seule (horloge de <see cref="_time"/>) ; null si jamais.</summary>
+    private long? _changedAt;
+
+    /// <summary>Fenêtre ouverte par le joueur (<see cref="Reopen"/>), jusqu'à sa fermeture.</summary>
+    private bool _openedByPlayer;
 
     private bool _isOpen;
     private bool _isSending;
@@ -50,7 +54,11 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
     public bool IsOpen
     {
         get => _isOpen;
-        private set => SetProperty(ref _isOpen, value);
+        private set
+        {
+            if (!value) _openedByPlayer = false;
+            SetProperty(ref _isOpen, value);
+        }
     }
 
     /// <summary>Échange montré : le premier arrivé, null quand rien n'attend ce joueur.</summary>
@@ -154,15 +162,15 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
     [RelayCommand]
     private Task ToTable() => AnswerAsync(null, c => _game.CaptureToTableAsync(c.Id));
 
-    private bool JustReplaced => _replacedAt is { } at && _time.GetElapsedTime(at) < AnswerDelay;
+    private bool JustChanged => _changedAt is { } at && _time.GetElapsedTime(at) < AnswerDelay;
 
     /// <summary>Envoie la réponse à l'échange affiché et montre le suivant sans attendre la fin de l'envoi. Pendant
-    /// l'envoi, et juste après un changement de l'échange montré, un appui est ignoré : il visait le précédent. Un échange
+    /// l'envoi, et juste après un changement à l'écran, un appui est ignoré : il visait ce qui s'y trouvait avant. Un échange
     /// réglé ou modifié depuis l'affichage n'est pas envoyé, l'écran se met seulement à jour.</summary>
     /// <param name="kind">Côté à qui la commande appartient, null pour les deux.</param>
     private async Task AnswerAsync(ExchangeAwaiting? kind, Func<Capture, Task> send)
     {
-        if (_isSending || JustReplaced || _shown is not { } shown || (kind is not null && Current?.Kind != kind)) return;
+        if (_isSending || JustChanged || _shown is not { } shown || (kind is not null && Current?.Kind != kind)) return;
         if (_game.FindExchange(shown.Id) != shown)
         {
             Refresh();
@@ -191,7 +199,20 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
 
     /// <summary>Rouvre la fenêtre sur les échanges remis à plus tard.</summary>
     [RelayCommand]
-    private void Reopen() => IsOpen = HasPending;
+    private void Reopen()
+    {
+        if (IsOpen || !HasPending) return;
+        _openedByPlayer = true;
+        _changedAt = null;
+        IsOpen = true;
+    }
+
+    /// <summary>La fenêtre vient d'apparaître à l'écran, parfois bien après <see cref="IsOpen"/> : elle attend derrière un
+    /// dialog. Si elle s'est ouverte seule, un appui destiné à l'écran du dessous ne doit pas y répondre.</summary>
+    public void Appeared()
+    {
+        if (!_openedByPlayer) _changedAt = _time.GetTimestamp();
+    }
 
     public void Dispose()
     {
@@ -210,7 +231,7 @@ public sealed partial class ExchangePromptViewModel : ObservableObject, IDisposa
         _shown = Current is { } current ? _game.FindExchange(current.CaptureId) : null;
         if (_shown?.Id != previous?.Id) RansomText = string.Empty;
         // Réglé, remplacé ou montant changé pendant l'affichage ; même si la file se vide, le suivant peut arriver aussitôt.
-        if (IsOpen && previous is not null && _shown != previous) _replacedAt = _time.GetTimestamp();
+        if (IsOpen && previous is not null && _shown != previous) _changedAt = _time.GetTimestamp();
         OnPropertyChanged(nameof(Current));
         OnPropertyChanged(nameof(IsCaptor));
         OnPropertyChanged(nameof(IsOwner));

@@ -504,6 +504,57 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         Assert.Equal(CaptureStatus.Accepted, _cyril.Find(ulrike)!.Status);
     }
 
+    /// <summary>Un appui destiné à l'écran du dessous peut tomber sur une réponse quand la fenêtre s'ouvre seule. Le délai part de
+    /// son affichage : elle a pu attendre longtemps derrière un dialog.</summary>
+    [Fact]
+    public async Task OpenedByItself_TapIgnored_UntilTheDelayAfterItAppears()
+    {
+        var ulrike = Offer(_marc, 7, "Ulrike", 40);
+        _time.Advance(60_000);
+        _prompt.Appeared();
+
+        _time.Advance(599);
+        await _prompt.PayCommand.ExecuteAsync(null);
+        Assert.Equal(CaptureStatus.Offered, _cyril.Find(ulrike)!.Status);
+
+        _time.Advance(1);
+        await _prompt.PayCommand.ExecuteAsync(null);
+        Assert.Equal(CaptureStatus.Accepted, _cyril.Find(ulrike)!.Status);
+    }
+
+    /// <summary>Rouverte par la puce, le joueur l'attend : utilisable dès son affichage.</summary>
+    [Fact]
+    public async Task Reopened_Appears_UsableAtOnce()
+    {
+        var ulrike = Offer(_marc, 7, "Ulrike", 40);
+        _prompt.Appeared();
+        _prompt.LaterCommand.Execute(null);
+        _prompt.ReopenCommand.Execute(null);
+        _prompt.Appeared();
+
+        await _prompt.PayCommand.ExecuteAsync(null);
+
+        Assert.Equal(CaptureStatus.Accepted, _cyril.Find(ulrike)!.Status);
+    }
+
+    /// <summary>La puce ne vaut que pour l'ouverture demandée : la suivante, venue seule, attend de nouveau.</summary>
+    [Fact]
+    public async Task Reopened_ThenOpenedByItself_DelayAgain()
+    {
+        Offer(_marc, 7, "Ulrike", 40);
+        _prompt.LaterCommand.Execute(null);
+        _prompt.ReopenCommand.Execute(null);
+        await _prompt.PayCommand.ExecuteAsync(null);
+        Assert.False(_prompt.IsOpen);
+        _time.Advance(60_000);
+        var greta = Offer(_zoe, 8, "Greta", 15);
+        _prompt.Appeared();
+
+        await _prompt.PayCommand.ExecuteAsync(null);
+
+        Assert.Equal(CaptureStatus.Offered, _cyril.Find(greta)!.Status);
+    }
+
     /// <summary>L'hôte a enregistré sa Fin de partie et reste pour ses invités : ni fenêtre ni puce, ni pour l'échange en cours ni
     /// pour un captif déclaré ensuite.</summary>
     [Fact]

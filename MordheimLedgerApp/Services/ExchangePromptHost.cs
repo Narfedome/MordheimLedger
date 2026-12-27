@@ -251,6 +251,8 @@ public sealed class ExchangePromptHost : ObservableObject
     {
         var dialog = new ExchangePromptDialog(new ExchangePromptDialogViewModel(prompt));
         _dialog = dialog;
+        // Affichage réel : la vue rejoint l'écran. Le dialog a pu attendre son tour derrière une autre page modale.
+        dialog.Loaded += (_, _) => prompt.Appeared();
         var dismissed = false;
         try
         {

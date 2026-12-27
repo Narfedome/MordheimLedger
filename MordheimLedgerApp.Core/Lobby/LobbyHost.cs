@@ -304,6 +304,7 @@ public sealed class LobbyHost : ILobbyConnection
         await seat.WriteLock.WaitAsync();
         try
         {
+            bool started;
             lock (_gate)
             {
                 if (!_seats.Contains(seat))
@@ -311,6 +312,7 @@ public sealed class LobbyHost : ILobbyConnection
                 seat.Link = link;
                 SetConnected(seat.Id, true);
                 State = BuildSnapshot();
+                started = _started;
             }
             var welcome = new LobbyMessage
             {
@@ -319,6 +321,7 @@ public sealed class LobbyHost : ILobbyConnection
                 RejoinToken = seat.RejoinToken,
                 Name = HostName,
                 Ack = seat.Outbox.LastReceived,
+                Started = started,
             };
             await link.WriteOrCloseAsync(welcome, _cts.Token);
             foreach (var missed in seat.Outbox.Resume(ack)) await link.WriteOrCloseAsync(missed, _cts.Token);

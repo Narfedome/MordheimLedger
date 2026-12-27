@@ -397,6 +397,23 @@ public class LobbyResilienceTests : IAsyncLifetime
         Assert.Equal(LobbyCloseReason.WrongCode, refused.Reason);
     }
 
+    /// <summary>Appli tuée dans la salle d'attente : la place est gardée, et l'hôte dit au retour s'il a commencé entre-temps.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GuestCutInWaitingRoom_ComesBack_KnowsWhetherTheGameStarted(bool startedMeanwhile)
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false });
+        if (startedMeanwhile) await _host.StartGameAsync();
+
+        var back = await RejoinWithoutListeningAsync(LobbyRejoinTicket.FromJson(marc.WithWarband(7).ToJson())! with { Port = _host.Port });
+
+        Assert.Equal((marc.PlayerId, startedMeanwhile), (back.PlayerId, back.GameStartedOnArrival));
+    }
+
     [Fact]
     public async Task GuestLeftBeforeStart_IsForgotten_RejoinTreatedAsUnknown()
     {

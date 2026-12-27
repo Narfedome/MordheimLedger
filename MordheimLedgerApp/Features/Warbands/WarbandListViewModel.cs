@@ -213,7 +213,7 @@ public partial class WarbandListViewModel : BaseViewModel
 
     private readonly LobbySession _lobby;
 
-    /// <summary>Bande dont l'appli garde le ticket d'une partie connectée commencée qu'elle ne joue plus (appli relancée) :
+    /// <summary>Bande dont l'appli garde le ticket d'une partie connectée qu'elle ne joue plus (appli relancée) :
     /// elle propose « Reprendre ».</summary>
     private void UpdateResumableRows()
     {
@@ -224,8 +224,8 @@ public partial class WarbandListViewModel : BaseViewModel
                 : null;
     }
 
-    /// <summary>« Reprendre » : retour à sa place dans la partie connectée, puis fiche de la bande. Partie finie ou place
-    /// perdue : message, et la bande reste « en partie » (« Annuler la partie » reste possible).</summary>
+    /// <summary>« Reprendre » : retour à sa place dans la partie connectée (salle d'attente si l'hôte n'a pas commencé), puis
+    /// fiche de la bande. Partie finie ou place perdue : message, et la bande reste dans l'état où elle était.</summary>
     private async Task ResumeConnectedGameAsync(WarbandRow row)
     {
         var hostName = row.ResumeHostName;
@@ -239,12 +239,30 @@ public partial class WarbandListViewModel : BaseViewModel
                 : string.Format(Loc["LobbyResumeEnded"], hostName));
             return;
         }
-        await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={row.Warband.Id}");
+        await OpenConnectedGameAsync();
+    }
+
+    /// <summary>Invité entré dans une partie : salle d'attente tant que l'hôte n'a pas commencé, puis fiche de la bande, où
+    /// le lancement suit (LobbySession.TakePendingStart).</summary>
+    private async Task OpenConnectedGameAsync()
+    {
+        // L'hôte a pu fermer ou commencer la partie avant que la salle d'attente n'écoute (question des notifications,
+        // retrait de la page Rejoindre) : elle ne s'ouvre que si la partie attend encore.
+        if (_lobby is { IsActive: true, IsStarted: false }
+            && await ShowFormAsync(new Lobby.LobbyForm(new Lobby.LobbyViewModel(_lobby, host: null))) != true)
+        {
+            await _lobby.LeaveAsync();
+            UpdateResumableRows();
+            return;
+        }
+        if (_lobby.WarbandId is { } warbandId)
+            await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={warbandId}");
+        else
+            await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(_lobby.LastCloseReason ?? LobbyCloseReason.ConnectionLost, gameStarted: false)]);
     }
 
     /// <summary>Rejoindre une partie connectée (maquette « Partie connectée », variante 1A : créer se fait depuis
-    /// « Lancer la partie » de la fiche) : choix de la partie et de la bande, salle d'attente, puis fiche de la bande, où
-    /// le lancement suit (LobbySession.TakePendingStart).</summary>
+    /// « Lancer la partie » de la fiche) : choix de la partie et de la bande, puis OpenConnectedGameAsync.</summary>
     [RelayCommand]
     private async Task JoinConnectedGame()
     {
@@ -259,19 +277,7 @@ public partial class WarbandListViewModel : BaseViewModel
                 await _warbandService.GetWarbandArchetypeNameAsync(warband.WarbandArchetypeId, Loc.Language),
                 await _warbandService.GetWarbandRatingAsync(warband.Id))));
         if (await ShowFormAsync(new Lobby.JoinLobbyForm(new Lobby.JoinLobbyViewModel(_lobby, choices))) != true) return;
-
-        // L'hôte a pu fermer ou commencer la partie avant que la salle d'attente n'écoute (question des notifications,
-        // retrait de la page Rejoindre) : elle ne s'ouvre que si la partie attend encore.
-        if (_lobby is { IsActive: true, IsStarted: false }
-            && await ShowFormAsync(new Lobby.LobbyForm(new Lobby.LobbyViewModel(_lobby, host: null))) != true)
-        {
-            await _lobby.LeaveAsync();
-            return;
-        }
-        if (_lobby.WarbandId is { } warbandId)
-            await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={warbandId}");
-        else
-            await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(_lobby.LastCloseReason ?? LobbyCloseReason.ConnectionLost, gameStarted: false)]);
+        await OpenConnectedGameAsync();
     }
 
     // --- Import d'un fichier .mordheim (v2, lot 2) ------------------------------------------------------------

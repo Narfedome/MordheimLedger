@@ -40,6 +40,9 @@ public sealed class LobbyClient : ILobbyConnection
     /// <summary>De quoi reprendre la place après un relancement de l'appli (WarbandId à 0, voir WithWarband).</summary>
     public LobbyRejoinTicket Ticket { get; }
 
+    /// <summary>L'hôte avait déjà commencé la partie quand cet invité est arrivé ou revenu (RejoinAsync).</summary>
+    public bool GameStartedOnArrival { get; private set; }
+
     public event Action<LobbySnapshot>? StateChanged;
     public event Action<LobbyCloseReason>? Closed;
     public event Action<LobbyEvent>? EventReceived;
@@ -127,6 +130,7 @@ public sealed class LobbyClient : ILobbyConnection
     private async Task StartAsync(LobbyLink link, LobbyMessage welcome)
     {
         await AttachAsync(link, welcome.Ack ?? 0);
+        GameStartedOnArrival = welcome.Started == true;
         _connected = true;
     }
 

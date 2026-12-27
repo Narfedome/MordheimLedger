@@ -253,8 +253,8 @@ Décisions de l'utilisateur :
 5. 2026-12-12 — Hôte coupé : les invités retentent vers lui comme pour toute coupure ; l'hôte garde partie et places
    tant que son appli tourne. Appli de l'hôte fermée ou tuée = partie finie.
 6. 2026-12-12 — Appli d'un invité relancée : elle garde le jeton et l'adresse de l'hôte, et une bande « en partie »
-   propose « Reprendre la partie connectée ». Précisé le 2026-12-27 : dès que l'hôte a commencé la partie, même si
-   l'appli a été tuée avant la validation d'« Avant la partie », que la reprise rouvre alors.
+   propose « Reprendre la partie connectée ». Précisé le 2026-12-27 : aussi quand l'appli est tuée avant que la
+   bande soit « en partie ». La reprise rouvre alors la salle d'attente, ou « Avant la partie » si l'hôte a commencé.
 7. 2026-12-12 — Quand l'hôte enregistre sa Fin de partie, la partie reste ouverte tant qu'un autre joueur n'a pas fini
    la sienne ou quitté ; l'hôte voit « En attente des autres joueurs (n) ». Seul « Quitter la partie » sur l'hôte la
    ferme pour tous, après une confirmation qui dit que leurs échanges passeront à la table.

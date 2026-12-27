@@ -64,6 +64,8 @@ internal sealed class LobbyMessage
     public long? Seq { get; set; }
     public long? Ack { get; set; }
     public LobbyCloseReason? Reason { get; set; }
+    /// <summary>welcome : l'hôte a déjà commencé la partie.</summary>
+    public bool? Started { get; set; }
     public string? Package { get; set; }
     public LobbyWarbandSummary? Summary { get; set; }
     public LobbySnapshot? Snapshot { get; set; }

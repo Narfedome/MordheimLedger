@@ -100,7 +100,7 @@ public sealed class LobbySession
     public async Task<LobbyCloseReason?> ResumeAsync(int warbandId)
     {
         if (PendingRejoin is not { } ticket || !ticket.IsFor(warbandId)) return LobbyCloseReason.ConnectionLost;
-        var beforeGameDone = await _warbands.GetWarbandAsync(warbandId) is { GameInProgress: true };
+        if (await _warbands.GetWarbandAsync(warbandId) is not { } warband) return LobbyCloseReason.ConnectionLost;
         await DisconnectAsync();
         LobbyClient client;
         try
@@ -116,11 +116,12 @@ public sealed class LobbySession
         }
         Attach(client, warbandId, _keptCaptures.Load(client.PlayerId));
         RememberRejoin(client.WithWarband(warbandId));
-        // La partie avait commencé. « Avant la partie » validé (bande « en partie ») : sa Fin de partie la quittera. Sinon,
-        // la fiche le rouvre.
-        _started = true;
-        LocalGameStarted = beforeGameDone;
-        if (!beforeGameDone) _pendingStartWarbandId = warbandId;
+        // Playing : sa Fin de partie la quittera. BeforeGame : la fiche rouvre « Avant la partie ». WaitingRoom : l'appelant
+        // rouvre la salle d'attente (IsStarted faux).
+        var point = LobbyResume.Point(client.GameStartedOnArrival, warband);
+        _started = point != ResumePoint.WaitingRoom;
+        LocalGameStarted = point == ResumePoint.Playing;
+        if (point == ResumePoint.BeforeGame) _pendingStartWarbandId = warbandId;
         client.Listen();
         await ShareWarbandAsync();
         // Ce qui attendait d'être envoyé a disparu avec l'ancienne appli. Annonce aussi le changement.
@@ -455,7 +456,6 @@ public sealed class LobbySession
         {
             _started = true;
             if (!Connection.IsHost) _pendingStartWarbandId = WarbandId;
-            if (PendingRejoin is { } ticket) RememberRejoin(ticket with { GameStarted = true });
             Started?.Invoke();
         }
         Changed?.Invoke();

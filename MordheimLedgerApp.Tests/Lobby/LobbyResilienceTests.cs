@@ -512,6 +512,33 @@ public class LobbyResilienceTests : IAsyncLifetime
         await WaitUntilAsync(() => HostSees(marc.PlayerId) is null);
     }
 
+    /// <summary>Réponse donnée pendant la coupure, puis « Quitter » : l'hôte la reçoit avant le départ, une seule fois.</summary>
+    [Fact]
+    public async Task LeaveDuringCut_DeliversPendingMessagesFirst()
+    {
+        var waiting = Fast with { RetryDelay = TimeSpan.FromSeconds(30) };
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay, waiting);
+        var heard = new ConcurrentQueue<string>();
+        _host.EventReceived += e => heard.Enqueue(e.Payload);
+        _host.StateChanged += state =>
+        {
+            if (state.Players.All(p => p.Id != marc.PlayerId)) heard.Enqueue("départ");
+        };
+        await marc.SendEventAsync(_host.PlayerId, "test", "avant la coupure");
+        await WaitUntilAsync(() => heard.Count == 1);
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+        await marc.SendEventAsync(_host.PlayerId, "test", "rançon payée");
+
+        relay.Restore();
+        await marc.LeaveAsync();
+
+        await WaitUntilAsync(() => heard.Contains("départ"));
+        await Task.Delay(200); // rien en double
+        Assert.Equal(["avant la coupure", "rançon payée", "départ"], heard);
+    }
+
     [Fact]
     public async Task LeaveDuringCut_HostUnreachable_LeavesLocally()
     {

@@ -180,17 +180,19 @@ public sealed class LobbyClient : ILobbyConnection
         if (!connected) await AnnounceLeaveDuringCutAsync();
     }
 
-    /// <summary>Dernière connexion, le temps de dire à l'hôte que ce joueur part (hello de retour puis leave), jusqu'à ce
-    /// que l'hôte ferme la connexion : la place est alors libérée.</summary>
+    /// <summary>Dernière connexion, le temps de renvoyer à l'hôte ce qu'il n'a pas reçu et de lui dire que ce joueur part
+    /// (hello de retour, messages en attente, puis leave), jusqu'à ce que l'hôte ferme la connexion : la place est alors
+    /// libérée.</summary>
     private async Task AnnounceLeaveDuringCutAsync()
     {
         using var budget = new CancellationTokenSource(LastChanceTimeout);
         try
         {
             var hello = RejoinHello(Ticket, _outbox.LastReceived);
-            var (link, _) = await HandshakeAsync(Ticket.Host, Ticket.Port, hello, LastChanceTimeout, budget.Token);
+            var (link, welcome) = await HandshakeAsync(Ticket.Host, Ticket.Port, hello, LastChanceTimeout, budget.Token);
             try
             {
+                foreach (var missed in _outbox.Resume(welcome.Ack ?? 0)) await link.SendAsync(missed, budget.Token);
                 await link.SendAsync(new LobbyMessage { Type = "leave" }, budget.Token);
                 while (await link.ReadAsync(budget.Token) is not null)
                 {

@@ -443,7 +443,7 @@ public sealed class LobbySession
         _notice.Show(connection.HostName, snapshot.Players.Count);
         // Joueur absent, parti maintenant ou pendant que cet appareil était coupé ou relancé : ses échanges de captifs en
         // cours passent à la table.
-        if (Captures?.KeepOnlyPresent([.. snapshot.Players.Select(p => p.Id)]) == true) RememberCaptures();
+        if (Captures?.KeepOnlyPresent(snapshot.Players.Select(p => p.Id).ToList()) == true) RememberCaptures();
         TrackDisconnections(snapshot, connection.PlayerId);
         if (notices.Count > 0) WeakReferenceMessenger.Default.Send(new LobbyPresenceMessage(notices));
         if (snapshot.Started && !_started)

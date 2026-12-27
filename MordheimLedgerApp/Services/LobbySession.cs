@@ -100,6 +100,7 @@ public sealed class LobbySession
     public async Task<LobbyCloseReason?> ResumeAsync(int warbandId)
     {
         if (PendingRejoin is not { } ticket || !ticket.IsFor(warbandId)) return LobbyCloseReason.ConnectionLost;
+        var beforeGameDone = await _warbands.GetWarbandAsync(warbandId) is { GameInProgress: true };
         await DisconnectAsync();
         LobbyClient client;
         try
@@ -115,9 +116,11 @@ public sealed class LobbySession
         }
         Attach(client, warbandId, _keptCaptures.Load(client.PlayerId));
         RememberRejoin(client.WithWarband(warbandId));
-        // La partie avait commencé, et « Avant la partie » était validé (bande « en partie ») : sa Fin de partie la quittera.
+        // La partie avait commencé. « Avant la partie » validé (bande « en partie ») : sa Fin de partie la quittera. Sinon,
+        // la fiche le rouvre.
         _started = true;
-        LocalGameStarted = true;
+        LocalGameStarted = beforeGameDone;
+        if (!beforeGameDone) _pendingStartWarbandId = warbandId;
         client.Listen();
         await ShareWarbandAsync();
         // Ce qui attendait d'être envoyé a disparu avec l'ancienne appli. Annonce aussi le changement.
@@ -166,7 +169,7 @@ public sealed class LobbySession
         Connection is { } c ? c.State.Players.Where(p => p.Id != c.PlayerId && p.Warband is not null).ToList() : [];
 
     /// <summary>Invité : bande à lancer (« Lancer la partie ») quand sa fiche s'ouvre, une fois la partie commencée par
-    /// l'hôte. Pris une seule fois (TakePendingStart).</summary>
+    /// l'hôte, ou reprise avant d'avoir été lancée ici. Pris une seule fois (TakePendingStart).</summary>
     private int? _pendingStartWarbandId;
 
     public event Action? Changed;
@@ -452,6 +455,7 @@ public sealed class LobbySession
         {
             _started = true;
             if (!Connection.IsHost) _pendingStartWarbandId = WarbandId;
+            if (PendingRejoin is { } ticket) RememberRejoin(ticket with { GameStarted = true });
             Started?.Invoke();
         }
         Changed?.Invoke();

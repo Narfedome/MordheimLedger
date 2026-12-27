@@ -7,7 +7,7 @@ namespace MordheimLedgerApp.Tests.Lobby;
 /// suit un refus.</summary>
 public class LobbyResumeTests
 {
-    private static readonly LobbyRejoinTicket Ticket = new("192.168.1.20", 47820, "ABC234", "p1", "jeton", "Cyril", WarbandId: 7);
+    private static readonly LobbyRejoinTicket Ticket = new("192.168.1.20", 47820, "ABC234", "p1", "jeton", "Cyril", WarbandId: 7, GameStarted: true);
 
     private static Warband InGame(int id) => new() { Id = id, GameInProgress = true };
 
@@ -15,6 +15,25 @@ public class LobbyResumeTests
     public void CanResume_TicketForWarbandInProgress_NoActiveGame()
     {
         Assert.True(LobbyResume.CanResume(Ticket, InGame(7), connectionActive: false));
+    }
+
+    /// <summary>Appli tuée sur « Avant la partie » : l'hôte a commencé, la bande n'est pas encore « en partie ».</summary>
+    [Fact]
+    public void CanResume_HostStarted_WarbandNotYetInGame()
+    {
+        Assert.True(LobbyResume.CanResume(Ticket, new Warband { Id = 7 }, connectionActive: false));
+    }
+
+    /// <summary>Appli tuée dans la salle d'attente : l'hôte n'y garde pas de place. Une partie seule lancée ensuite avec
+    /// cette bande n'y change rien.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CanResume_HostHadNotStarted_IsFalse(bool warbandInGame)
+    {
+        var waiting = Ticket with { GameStarted = false };
+
+        Assert.False(LobbyResume.CanResume(waiting, new Warband { Id = 7, GameInProgress = warbandInGame }, connectionActive: false));
     }
 
     [Fact]
@@ -27,12 +46,6 @@ public class LobbyResumeTests
     public void CanResume_TicketForAnotherWarband_IsFalse()
     {
         Assert.False(LobbyResume.CanResume(Ticket, InGame(8), connectionActive: false));
-    }
-
-    [Fact]
-    public void CanResume_WarbandNotInGame_IsFalse()
-    {
-        Assert.False(LobbyResume.CanResume(Ticket, new Warband { Id = 7 }, connectionActive: false));
     }
 
     [Fact]
@@ -72,9 +85,15 @@ public class LobbyResumeTests
     }
 
     [Fact]
-    public void LostByEntering_TicketWarbandNoLongerInGame_IsFalse()
+    public void LostByEntering_HostStarted_WarbandNotYetInGame()
     {
-        Assert.False(LobbyResume.LostByEntering(Ticket, new Warband { Id = 7 }, enteringWarbandId: 8));
+        Assert.True(LobbyResume.LostByEntering(Ticket, new Warband { Id = 7 }, enteringWarbandId: 8));
+    }
+
+    [Fact]
+    public void LostByEntering_HostHadNotStarted_IsFalse()
+    {
+        Assert.False(LobbyResume.LostByEntering(Ticket with { GameStarted = false }, new Warband { Id = 7 }, enteringWarbandId: 8));
     }
 
     [Theory]

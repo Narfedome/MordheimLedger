@@ -213,8 +213,8 @@ public partial class WarbandListViewModel : BaseViewModel
 
     private readonly LobbySession _lobby;
 
-    /// <summary>Bande « en partie » dont l'appli garde le ticket d'une partie connectée qu'elle ne joue plus (appli
-    /// relancée) : elle propose « Reprendre ».</summary>
+    /// <summary>Bande dont l'appli garde le ticket d'une partie connectée commencée qu'elle ne joue plus (appli relancée) :
+    /// elle propose « Reprendre ».</summary>
     private void UpdateResumableRows()
     {
         var ticket = _lobby.PendingRejoin;
@@ -250,8 +250,9 @@ public partial class WarbandListViewModel : BaseViewModel
     {
         // Hôte qui attend encore les invités de sa partie : en rejoindre une autre la ferme pour eux (décision 7).
         if (!await Lobby.LobbyConfirmations.CloseForAllAsync(_lobby.GuestsLeftBehind)) return;
-        // Une bande archivée (1.6) ne joue plus : désarchivée d'abord.
-        var warbands = (await _warbandService.GetWarbandsAsync()).Where(w => !w.GameInProgress && !w.IsArchived).ToList();
+        // Une bande archivée (1.6) ne joue plus : désarchivée d'abord. Une bande à reprendre a déjà sa partie.
+        var warbands = (await _warbandService.GetWarbandsAsync())
+            .Where(w => !w.GameInProgress && !w.IsArchived && !LobbyResume.CanResume(_lobby.PendingRejoin, w, _lobby.IsActive)).ToList();
         var choices = new List<Lobby.WarbandChoiceRow>();
         foreach (var warband in warbands)
             choices.Add(new Lobby.WarbandChoiceRow(warband, string.Format(Loc["LobbyWarbandChoiceDetail"],

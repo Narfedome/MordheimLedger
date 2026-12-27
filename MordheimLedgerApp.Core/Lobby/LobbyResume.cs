@@ -13,10 +13,11 @@ public enum ResumeRefusal
 /// <summary>Reprise d'une partie connectée après un relancement de l'appli (décision 6).</summary>
 public static class LobbyResume
 {
-    /// <summary>Vrai si la liste des bandes propose « Reprendre » pour cette bande : l'appli garde son ticket, la bande est
-    /// « en partie » et non archivée, et aucune partie connectée ne tourne déjà sur cet appareil.</summary>
+    /// <summary>Vrai si la liste des bandes propose « Reprendre » pour cette bande : l'appli garde son ticket d'une partie
+    /// que l'hôte a commencée, la bande n'est pas archivée, et aucune partie connectée ne tourne déjà sur cet appareil. Que
+    /// la bande soit « en partie » ne compte pas : elle ne l'est qu'une fois « Avant la partie » validé.</summary>
     public static bool CanResume(LobbyRejoinTicket? ticket, Warband warband, bool connectionActive) =>
-        ticket is not null && ticket.IsFor(warband.Id) && warband.GameInProgress && !warband.IsArchived && !connectionActive;
+        ticket is { GameStarted: true } && ticket.IsFor(warband.Id) && !warband.IsArchived && !connectionActive;
 
     /// <summary>Vrai si entrer dans une partie connectée (rejoindre ou héberger) avec cette bande ferait perdre la reprise
     /// d'une autre bande, dont l'hôte garde la place (décision 3) : à confirmer d'abord. ticketWarband = bande du ticket,

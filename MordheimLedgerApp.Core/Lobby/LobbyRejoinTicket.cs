@@ -3,8 +3,10 @@ using System.Text.Json;
 namespace MordheimLedgerApp.Core.Lobby;
 
 /// <summary>De quoi reprendre sa place dans une partie connectée après une coupure ou un relancement de l'appli : adresse
-/// de l'hôte, joueur et jeton secret remis par l'hôte à l'arrivée. WarbandId = bande de l'appli qui joue la partie.</summary>
-public sealed record LobbyRejoinTicket(string Host, int Port, string Code, string PlayerId, string Token, string HostName, int WarbandId)
+/// de l'hôte, joueur et jeton secret remis par l'hôte à l'arrivée. WarbandId = bande de l'appli qui joue la partie ;
+/// GameStarted = l'hôte a commencé la partie, il garde donc la place d'un joueur coupé.</summary>
+public sealed record LobbyRejoinTicket(string Host, int Port, string Code, string PlayerId, string Token, string HostName, int WarbandId,
+    bool GameStarted = false)
 {
     public string ToJson() => JsonSerializer.Serialize(this, LobbyProtocol.Options);
 

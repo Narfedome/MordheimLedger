@@ -16,9 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
@@ -30,7 +30,7 @@ jobs:
 
       - name: Résultats des tests
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: resultats-tests
           path: MordheimLedgerApp.Tests/TestResults/*.trx
@@ -41,9 +41,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
@@ -66,11 +66,11 @@ jobs:
       run:
         working-directory: MordheimLedgerApp.Tests
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # --since compare avec la branche cible
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
@@ -79,10 +79,12 @@ jobs:
 
       - name: Stryker
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            SINCE="--since:origin/${{ github.base_ref }}"
+          # Variables du runner : un nom de branche piégé, écrit directement ici, serait exécuté.
+          SINCE=()
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            SINCE=("--since:origin/$GITHUB_BASE_REF")
           fi
-          dotnet stryker $SINCE -r markdown -r html -r progress
+          dotnet stryker "${SINCE[@]}" -r markdown -r html -r progress
 
       - name: Résumé
         if: always()
@@ -96,7 +98,7 @@ jobs:
 
       - name: Rapport HTML
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rapport-mutation
           path: MordheimLedgerApp.Tests/StrykerOutput/**/reports/
@@ -139,11 +141,11 @@ jobs:
       run:
         working-directory: MordheimLedgerApp.Tests
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # --since compare avec la branche cible
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
@@ -156,10 +158,12 @@ jobs:
         run: |
           set -f # les motifs vont à Stryker tels quels, sans que le shell les développe
           PART=(); for motif in $MUTATE; do PART+=(-m "$motif"); done
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            SINCE="--since:origin/${{ github.base_ref }}"
+          # Variables du runner : un nom de branche piégé, écrit directement ici, serait exécuté.
+          SINCE=()
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            SINCE=("--since:origin/$GITHUB_BASE_REF")
           fi
-          dotnet stryker --config-file stryker-presentation.json "${PART[@]}" $SINCE -r markdown -r html -r progress
+          dotnet stryker --config-file stryker-presentation.json "${PART[@]}" "${SINCE[@]}" -r markdown -r html -r progress
 
       - name: Résumé
         if: always()
@@ -173,7 +177,7 @@ jobs:
 
       - name: Rapport HTML
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rapport-mutation-presentation-${{ matrix.part }}
           path: MordheimLedgerApp.Tests/StrykerOutput/**/reports/

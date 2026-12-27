@@ -47,7 +47,7 @@ public enum LobbyCloseReason
 /// invité → hôte : hello (Token = code, Name ; avec PlayerId et RejoinToken = retour d'un joueur, Ack), warband (Package,
 /// Summary, Seq), leave ;
 /// hôte → invité : welcome (PlayerId, RejoinToken, Name = nom de l'hôte, Ack), reject (Reason), state (Snapshot), closed
-/// (Reason) ;
+/// (Reason ; Left = réponse à leave) ;
 /// dans les deux sens : relay (Event, Seq), message d'un joueur à un autre que l'hôte fait suivre ; ping (Ack), signal de
 /// présence.
 /// Seq numérote les messages gardés jusqu'à leur réception (LobbyOutbox) ; Ack = dernier Seq reçu de l'autre bout.</summary>

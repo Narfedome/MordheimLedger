@@ -633,6 +633,89 @@ public class LobbyResilienceTests : IAsyncLifetime
         Assert.Equal(["rançon payée", "départ"], heard);
     }
 
+    /// <summary>« Quitter » pendant que l'hôte écrit sans arrêt (états et messages en vol) : il reçoit toujours la réponse
+    /// envoyée juste avant et le départ, et l'invité n'annonce plus rien à l'appli.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Leave_WhileHostKeepsWriting_HostAlwaysHearsTheLastAnswerAndTheDeparture(bool listening)
+    {
+        var filler = new string('x', 5_000);
+        for (var round = 1; round <= 15; round++)
+        {
+            // Délais ordinaires : seul le départ est en cause, pas un faux silence.
+            var marc = await LobbyClient.JoinAsync(new LobbyAddress("127.0.0.1", _host.Port, _host.Code), "Marc", SlowTransferTimings);
+            _owned.Add(marc);
+            var heard = new ConcurrentQueue<string>();
+            void Hear(LobbyEvent e) => heard.Enqueue(e.Payload);
+            _host.EventReceived += Hear;
+            var raised = 0;
+            marc.EventReceived += _ => Interlocked.Increment(ref raised);
+            marc.StateChanged += _ => Interlocked.Increment(ref raised);
+            marc.Closed += _ => Interlocked.Increment(ref raised);
+            if (listening) marc.Listen();
+            var writing = Task.Run(async () =>
+            {
+                for (var i = 0; i < 40; i++)
+                {
+                    await _host.SendEventAsync(marc.PlayerId, "test", filler);
+                    await _host.SetWarbandAsync(filler, Summary($"Bande {i}"));
+                }
+            });
+            await Task.Delay(5);
+
+            await marc.SendEventAsync(_host.PlayerId, "test", "rançon payée");
+            var leaving = marc.LeaveAsync();
+            await Task.Delay(20); // laisse finir l'annonce en cours au moment du départ
+            var raisedBefore = Volatile.Read(ref raised);
+            await leaving;
+            await writing;
+
+            await WaitUntilAsync(() => HostSees(marc.PlayerId) is null);
+            Assert.Equal(["rançon payée"], heard);
+            Assert.Equal(raisedBefore, Volatile.Read(ref raised));
+            _host.EventReceived -= Hear;
+        }
+    }
+
+    /// <summary>Connexion morte sans erreur, l'hôte l'a déjà fermée pour silence : « je pars » s'écrit dans le vide, sa
+    /// fermeture n'est pas une réponse. Le dernier essai annonce le départ.</summary>
+    [Fact]
+    public async Task Leave_OnASilentlyDeadConnection_IsAnnouncedByTheLastAttempt()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay, Fast with { SilenceTimeout = TimeSpan.FromSeconds(30) });
+        var heard = new ConcurrentQueue<string>();
+        _host.EventReceived += e => heard.Enqueue(e.Payload);
+        relay.Freeze();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false });
+        Assert.True(marc.IsConnected);
+        await marc.SendEventAsync(_host.PlayerId, "test", "rançon payée");
+
+        var leaving = marc.LeaveAsync();
+        await Task.Delay(200);
+        relay.Restore();
+        await leaving;
+
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is null);
+        Assert.Equal(["rançon payée"], heard);
+    }
+
+    /// <summary>Un départ ordinaire attend seulement la réponse de l'hôte.</summary>
+    [Fact]
+    public async Task Leave_Connected_IsQuick()
+    {
+        var marc = await JoinAsync("Marc");
+        await WaitUntilAsync(() => marc.State.Players.Count == 2);
+
+        var leaving = System.Diagnostics.Stopwatch.StartNew();
+        await marc.LeaveAsync();
+        leaving.Stop();
+
+        Assert.True(leaving.Elapsed < TimeSpan.FromSeconds(1), $"départ en {leaving.Elapsed}");
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is null);
+    }
+
     [Fact]
     public async Task LeaveDuringCut_HostUnreachable_LeavesLocally()
     {

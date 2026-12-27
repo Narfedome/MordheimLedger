@@ -369,6 +369,7 @@ public sealed class LobbyHost : ILobbyConnection
         await BroadcastAsync();
     }
 
+    /// <summary>Départ annoncé : la place est libérée, et l'invité, qui attend cette réponse pour fermer, le sait.</summary>
     private async Task RemoveSeatAsync(Seat seat)
     {
         LobbyLink? link;
@@ -376,9 +377,10 @@ public sealed class LobbyHost : ILobbyConnection
         {
             if (_closed || !_seats.Contains(seat)) return;
             link = seat.Link;
-            seat.Link = null;
             ForgetSeat(seat, LobbyCloseReason.Left);
         }
+        using (var closing = new CancellationTokenSource(ClosingTimeout))
+            await WriteAsync(seat, new LobbyMessage { Type = "closed", Reason = LobbyCloseReason.Left }, closing.Token);
         link?.Dispose();
         await BroadcastAsync();
     }

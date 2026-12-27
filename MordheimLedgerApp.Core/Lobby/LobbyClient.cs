@@ -26,7 +26,10 @@ public sealed class LobbyClient : ILobbyConnection
     private LobbyLink? _link;
     private volatile bool _connected;
     private volatile bool _leaving;
-    private bool _listening;
+    private Task? _running;
+
+    /// <summary>L'hôte a dit que la partie est finie pour ce joueur (closed) : réponse à son départ, ou partie fermée.</summary>
+    private volatile bool _closedByHost;
 
     public string PlayerId => Ticket.PlayerId;
     public string HostName => Ticket.HostName;
@@ -133,9 +136,8 @@ public sealed class LobbyClient : ILobbyConnection
     /// sa place et l'hôte renvoie.</summary>
     public void Listen()
     {
-        if (_listening || _link is not { } link) return;
-        _listening = true;
-        _ = RunAsync(link);
+        if (_running is not null || _link is not { } link) return;
+        _running = RunAsync(link);
     }
 
     public Task SetWarbandAsync(string packageJson, LobbyWarbandSummary summary) =>
@@ -144,7 +146,10 @@ public sealed class LobbyClient : ILobbyConnection
     public Task SendEventAsync(string? to, string kind, string payload) =>
         SendKeptAsync(new LobbyMessage { Type = "relay", Event = new LobbyEvent(PlayerId, to, kind, payload) });
 
-    /// <summary>Quitte la partie : l'hôte libère la place. Pendant une coupure, ou si l'annonce échoue, un dernier essai
+    /// <summary>Quitte la partie : l'hôte libère la place, répond (closed) puis ferme la connexion. Rien n'est fermé ici avant
+    /// (LeaveTimeout au plus) : des données de l'hôte pas encore lues feraient de la fermeture une coupure sèche, et l'hôte
+    /// pourrait perdre l'annonce et les messages juste avant. Pendant une coupure, ou sans cette réponse (une fermeture seule
+    /// peut dater d'avant l'annonce : l'hôte avait coupé pour silence), un dernier essai
     /// court (LastChanceTimeout) reprend la place le temps d'annoncer le départ ; hôte injoignable = départ local
     /// seulement, sans erreur. Annonce arrivée malgré l'échec : la place n'existe plus, l'hôte refuse ce dernier essai.</summary>
     public async Task LeaveAsync()
@@ -152,7 +157,7 @@ public sealed class LobbyClient : ILobbyConnection
         if (_leaving) return;
         _leaving = true;
         _connected = false;
-        var announced = false;
+        LobbyLink? told = null;
         using (var timeout = new CancellationTokenSource(LeaveTimeout))
         {
             try
@@ -163,22 +168,24 @@ public sealed class LobbyClient : ILobbyConnection
                     if (_link is { } link)
                     {
                         await link.SendAsync(new LobbyMessage { Type = "leave" }, timeout.Token);
-                        announced = true;
+                        told = link;
                     }
                 }
                 finally
                 {
                     _writeLock.Release();
                 }
+                // Une seule lecture à la fois : celle de Listen si elle a commencé, la nôtre sinon.
+                if (told is not null) await (_running ?? ServeAsync(told)).WaitAsync(timeout.Token);
             }
             catch (Exception)
             {
-                // Connexion perdue pendant l'écriture : dernier essai ci-dessous.
+                // Connexion perdue pendant l'annonce, ou hôte muet : dernier essai ci-dessous.
             }
         }
         _cts.Cancel();
         _link?.Dispose();
-        if (!announced) await AnnounceLeaveDuringCutAsync();
+        if (!_closedByHost) await AnnounceLeaveDuringCutAsync();
     }
 
     /// <summary>Dernière connexion, le temps de renvoyer à l'hôte ce qu'il n'a pas reçu et de lui dire que ce joueur part
@@ -217,6 +224,7 @@ public sealed class LobbyClient : ILobbyConnection
     /// départ.</summary>
     private async Task RunAsync(LobbyLink link)
     {
+        await Task.Yield(); // _running est posé avant le premier événement
         while (true)
         {
             var closedBy = await ServeAsync(link);
@@ -245,6 +253,13 @@ public sealed class LobbyClient : ILobbyConnection
             {
                 var message = await link.ReadAsync(_cts.Token);
                 if (message is null) return null;
+                if (message.Type == "closed")
+                {
+                    _closedByHost = true;
+                    return message.Reason ?? LobbyCloseReason.HostClosed;
+                }
+                // Départ annoncé : on lit seulement jusqu'à la réponse de l'hôte.
+                if (_leaving) continue;
                 if (message is { Type: "state", Snapshot: { } snapshot })
                 {
                     State = snapshot;
@@ -258,10 +273,6 @@ public sealed class LobbyClient : ILobbyConnection
                 else if (message.Type == "ping")
                 {
                     _outbox.Acknowledge(message.Ack ?? 0);
-                }
-                else if (message.Type == "closed")
-                {
-                    return message.Reason ?? LobbyCloseReason.HostClosed;
                 }
             }
         }
@@ -289,7 +300,8 @@ public sealed class LobbyClient : ILobbyConnection
                     link.Dispose();
                     return;
                 }
-                await link.PingIfIdleAsync(_writeLock, () => _link, _outbox);
+                // Rien après « je pars » : l'hôte ne lit plus.
+                await link.PingIfIdleAsync(_writeLock, () => _leaving ? null : _link, _outbox);
             }
         }
         catch (OperationCanceledException)

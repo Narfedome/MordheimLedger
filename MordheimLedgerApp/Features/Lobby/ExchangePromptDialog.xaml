@@ -56,15 +56,8 @@
                     <Button Grid.Column="1" Text="{loc:Loc ExchangeToTable}" Style="{StaticResource DialogSecondaryButtonStyle}"
                             Command="{Binding ToTableCommand}" AutomationId="ExchangeToTableButton"/>
                 </Grid>
-                <!-- Lien : le libellé dessine, le bouton transparent posé dessus reçoit le toucher, le clavier et le lecteur
-                     d'écran. -->
-                <Grid HorizontalOptions="Center">
-                    <Label Text="{loc:Loc ExchangeLater}" FontSize="13" TextColor="{DynamicResource AppTextMuted}" TextDecorations="Underline"
-                           VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False"/>
-                    <Button BackgroundColor="Transparent" BorderWidth="0" Padding="0" CornerRadius="0"
-                            SemanticProperties.Description="{loc:Loc ExchangeLater}" AutomationId="ExchangeLaterButton"
-                            Command="{Binding Prompt.LaterCommand}"/>
-                </Grid>
+                <components:LinkButton HorizontalOptions="Center" Text="{loc:Loc ExchangeLater}" Command="{Binding Prompt.LaterCommand}"
+                                       ButtonAutomationId="ExchangeLaterButton"/>
             </VerticalStackLayout>
 
             <!-- Propriétaire. -->
@@ -76,20 +69,10 @@
                             Command="{Binding RefuseCommand}" AutomationId="ExchangeRefuseButton"/>
                 </Grid>
                 <Grid ColumnDefinitions="*,*">
-                    <Grid Grid.Column="0" HorizontalOptions="Start">
-                        <Label Text="{loc:Loc ExchangeToTable}" FontSize="13" TextColor="{DynamicResource AppTextMuted}" TextDecorations="Underline"
-                               VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False"/>
-                        <Button BackgroundColor="Transparent" BorderWidth="0" Padding="0" CornerRadius="0"
-                                SemanticProperties.Description="{loc:Loc ExchangeToTable}" AutomationId="ExchangeToTableButton"
-                                Command="{Binding ToTableCommand}"/>
-                    </Grid>
-                    <Grid Grid.Column="1" HorizontalOptions="End">
-                        <Label Text="{loc:Loc ExchangeLater}" FontSize="13" TextColor="{DynamicResource AppTextMuted}" TextDecorations="Underline"
-                               VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False"/>
-                        <Button BackgroundColor="Transparent" BorderWidth="0" Padding="0" CornerRadius="0"
-                                SemanticProperties.Description="{loc:Loc ExchangeLater}" AutomationId="ExchangeLaterButton"
-                                Command="{Binding Prompt.LaterCommand}"/>
-                    </Grid>
+                    <components:LinkButton Grid.Column="0" HorizontalOptions="Start" Text="{loc:Loc ExchangeToTable}" Command="{Binding ToTableCommand}"
+                                           ButtonAutomationId="ExchangeToTableButton"/>
+                    <components:LinkButton Grid.Column="1" HorizontalOptions="End" Text="{loc:Loc ExchangeLater}" Command="{Binding Prompt.LaterCommand}"
+                                           ButtonAutomationId="ExchangeLaterButton"/>
                 </Grid>
             </VerticalStackLayout>
         </Grid>

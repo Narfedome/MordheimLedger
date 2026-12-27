@@ -228,9 +228,10 @@ public sealed class CaptureLedger(string me)
         }
     }
 
-    /// <summary>Un joueur a quitté la partie : ses échanges en cours passent à la table.</summary>
-    public bool PlayerLeft(string playerId) =>
-        ToTable(c => c.OwnerPlayerId == playerId || c.CaptorPlayerId == playerId);
+    /// <summary>Joueurs de l'état reçu de l'hôte : les échanges en cours avec un absent (parti ou retiré, même pendant une
+    /// coupure de ce joueur) passent à la table. Vrai si l'état des captifs a changé.</summary>
+    public bool KeepOnlyPresent(IReadOnlyCollection<string> playerIds) =>
+        ToTable(c => !playerIds.Contains(c.OwnerPlayerId) || !playerIds.Contains(c.CaptorPlayerId));
 
     /// <summary>La partie est fermée (hôte parti, connexion perdue) : plus personne ne peut répondre, tous les échanges
     /// en cours passent à la table. Vrai si l'état des captifs a changé.</summary>

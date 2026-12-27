@@ -77,7 +77,7 @@ public class CaptureLedgerTests
         Assert.False(_cyril.Apply(new LobbyEvent("marc", "cyril", "inconnu", "{}"), out _));
         Assert.Equal(CaptureStatus.AwaitingOffer, _cyril.Find(id)!.Status);
 
-        Assert.True(_cyril.PlayerLeft("marc"));
+        Assert.True(_cyril.KeepOnlyPresent(["cyril", "julie"]));
         Assert.Equal(CaptureStatus.Manual, _cyril.Find(id)!.Status);
     }
 
@@ -336,7 +336,28 @@ public class CaptureLedgerTests
 
         Deliver(_cyril, _cyril.Cancel(3));
         Assert.Equal([ids[3]], _marc.AwaitingMe().Select(a => a.CaptureId));
-        _marc.PlayerLeft("cyril");
+        _marc.KeepOnlyPresent(["marc"]);
         Assert.Empty(_marc.AwaitingMe());
+    }
+
+    /// <summary>Joueurs présents dans l'état reçu : seuls les échanges en cours avec un absent passent à la table.</summary>
+    [Fact]
+    public void KeepOnlyPresent_PendingExchangesWithAbsentPlayers_GoToTheTable_OthersStay()
+    {
+        var julie = new CaptureLedger("julie");
+        Deliver(_cyril, _cyril.Declare(1, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        Deliver(_cyril, _cyril.Declare(2, "marc", "Karl", "Champion", "Les Roses Sanglantes"));
+        var toJulie = Assert.Single(_cyril.Declare(3, "julie", "Hans", "Guerrier", "Les Roses Sanglantes"));
+        Assert.True(julie.Apply(new LobbyEvent("cyril", "julie", toJulie.Kind, toJulie.Payload), out _));
+        var paid = _cyril.FindByWarrior(2)!.Id;
+        Deliver(_marc, _marc.Offer(paid, 30));
+        Deliver(_cyril, _cyril.Answer(paid, accepted: true));
+
+        Assert.False(_cyril.KeepOnlyPresent(["cyril", "marc", "julie"]));
+        Assert.True(_cyril.KeepOnlyPresent(["cyril", "julie"]));
+
+        Assert.Equal([CaptureStatus.Manual, CaptureStatus.Accepted, CaptureStatus.AwaitingOffer],
+            new[] { 1, 2, 3 }.Select(w => _cyril.FindByWarrior(w)!.Status));
+        Assert.False(_cyril.KeepOnlyPresent(["cyril", "julie"]));
     }
 }

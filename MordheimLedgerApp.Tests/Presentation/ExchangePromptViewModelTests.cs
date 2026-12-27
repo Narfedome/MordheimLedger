@@ -243,7 +243,7 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         Assert.True(_prompt.IsOpen);
         Assert.Equal(second, _prompt.Current?.CaptureId);
 
-        _cyril.PlayerLeft("zoe");
+        _cyril.KeepOnlyPresent(["cyril", "marc"]);
         _game.RaiseChanged();
         Assert.False(_prompt.IsOpen);
         Assert.Null(_prompt.Current);

@@ -167,6 +167,95 @@ public class LobbyResilienceTests : IAsyncLifetime
         Assert.Equal(["trois"], heardAgain);
     }
 
+    /// <summary>Registre des captifs d'un joueur, branché sur sa connexion comme dans l'appli : un message ou un état reçu
+    /// le met à jour, dans l'ordre d'arrivée.</summary>
+    private static CaptureLedger Follow(LobbyClient client, CaptureLedger? known = null)
+    {
+        var ledger = known ?? new CaptureLedger(client.PlayerId);
+        client.EventReceived += e => ledger.Apply(e, out _);
+        client.StateChanged += state => ledger.KeepOnlyPresent([.. state.Players.Select(p => p.Id)]);
+        return ledger;
+    }
+
+    private static async Task SendAsync(LobbyClient from, IEnumerable<LobbyOutgoing> outgoing)
+    {
+        foreach (var message in outgoing) await from.SendEventAsync(message.To, message.Kind, message.Payload);
+    }
+
+    /// <summary>Le capteur (Marc) revient de sa coupure : par la même appli, ou relancée (nouveau client, même registre).</summary>
+    private async Task<LobbyClient> ReturnAsync(LobbyClient cut, CuttableRelay relay, CaptureLedger ledger, bool relaunched)
+    {
+        if (!relaunched)
+        {
+            relay.Restore();
+            await WaitUntilAsync(() => cut.IsConnected);
+            return cut;
+        }
+        var back = await RejoinWithoutListeningAsync(cut.Ticket with { Port = _host.Port });
+        Follow(back, ledger);
+        back.Listen();
+        return back;
+    }
+
+    /// <summary>Le payeur répond pendant la coupure du capteur, puis quitte la partie : au retour, sa réponse est lue avant
+    /// son absence.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CaptorReturns_AfterPayerAnsweredThenLeft_RansomIsPaid(bool relaunched)
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var julie = await JoinAsync("Julie");
+        var held = Follow(marc);
+        var mine = Follow(julie);
+        await _host.StartGameAsync();
+        await SendAsync(julie, mine.Declare(42, marc.PlayerId, "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        await WaitUntilAsync(() => held.Held.Count == 1);
+        var id = held.Held[0].Id;
+        await SendAsync(marc, held.Offer(id, 40));
+        await WaitUntilAsync(() => mine.Find(id)!.Status == CaptureStatus.Offered);
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+        await SendAsync(julie, mine.Answer(id, accepted: true));
+        await julie.LeaveAsync();
+        await WaitUntilAsync(() => HostSees(julie.PlayerId) is null);
+
+        var back = await ReturnAsync(marc, relay, held, relaunched);
+
+        await WaitUntilAsync(() => back.State.Players.Count == 2);
+        await WaitUntilAsync(() => held.Find(id)!.Status != CaptureStatus.Offered);
+        Assert.Equal((CaptureStatus.Accepted, (int?)40), (held.Find(id)!.Status, held.Find(id)!.Amount));
+    }
+
+    /// <summary>Un captif déclaré pendant la coupure du capteur, par un joueur qui part ensuite : personne ne répondra plus,
+    /// il se règle à la table.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CaptorReturns_AfterOwnerDeclaredThenLeft_CaptiveGoesToTheTable(bool relaunched)
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var julie = await JoinAsync("Julie");
+        var held = Follow(marc);
+        var mine = Follow(julie);
+        await _host.StartGameAsync();
+        await WaitUntilAsync(() => marc.State is { Started: true, Players.Count: 3 });
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+        await SendAsync(julie, mine.Declare(42, marc.PlayerId, "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        await julie.LeaveAsync();
+        await WaitUntilAsync(() => HostSees(julie.PlayerId) is null);
+
+        var back = await ReturnAsync(marc, relay, held, relaunched);
+
+        await WaitUntilAsync(() => back.State.Players.Count == 2 && held.Held.Count == 1);
+        await Task.Delay(200);
+        Assert.Equal(CaptureStatus.Manual, held.Held[0].Status);
+        Assert.Empty(held.AwaitingMe());
+    }
+
     [Fact]
     public async Task SilenceWithoutError_IsDetected()
     {

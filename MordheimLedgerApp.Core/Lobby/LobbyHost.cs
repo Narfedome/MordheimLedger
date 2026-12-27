@@ -295,8 +295,9 @@ public sealed class LobbyHost : ILobbyConnection
         return null;
     }
 
-    /// <summary>Branche la connexion sur la place : welcome, état courant, puis les messages qu'il n'a pas reçus (ack =
-    /// dernier reçu selon lui), dans l'ordre. Sous le verrou d'écriture, pour qu'aucun nouveau message ne les double.
+    /// <summary>Branche la connexion sur la place : welcome, les messages qu'il n'a pas reçus (ack = dernier reçu selon
+    /// lui), dans l'ordre, puis l'état courant. L'état en dernier : il dit absent un joueur parti pendant la coupure, dont
+    /// les messages gardés doivent être lus avant. Sous le verrou d'écriture, pour qu'aucun nouveau message ne les double.
     /// Raison du refus si la place a été libérée depuis l'admission (retrait ou départ concurrent), null sinon.</summary>
     private async Task<LobbyCloseReason?> AttachAsync(Seat seat, LobbyLink link, long ack)
     {
@@ -320,8 +321,10 @@ public sealed class LobbyHost : ILobbyConnection
                 Ack = seat.Outbox.LastReceived,
             };
             await link.WriteOrCloseAsync(welcome, _cts.Token);
-            await link.WriteOrCloseAsync(new LobbyMessage { Type = "state", Snapshot = State }, _cts.Token);
             foreach (var missed in seat.Outbox.Resume(ack)) await link.WriteOrCloseAsync(missed, _cts.Token);
+            LobbySnapshot snapshot;
+            lock (_gate) snapshot = State;
+            await link.WriteOrCloseAsync(new LobbyMessage { Type = "state", Snapshot = snapshot }, _cts.Token);
             return null;
         }
         finally

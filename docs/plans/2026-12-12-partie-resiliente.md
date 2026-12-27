@@ -383,10 +383,10 @@ de l'en-tête rouvre la fenêtre ; Marc sur sa fiche (pas encore en Fin de parti
   `Propose`, `Pay`, `Refuse`, `ToTable`, `Later` (ferme, garde la file), `Reopen` ; s'ouvre seul quand `AwaitingMe()` gagne un
   échange et que rien n'est « remis à plus tard » depuis ; `Later` ne se rouvre seul qu'à l'arrivée d'un échange nouveau.
 
-- [ ] **Étape 1 : tests** — `NewExchange_OpensOnCaptorSide`, `Offer_OpensOnOwnerSide_WithAmount`, `TwoPending_ShowOneOfTwo_InArrivalOrder`,
+- [x] **Étape 1 : tests** — `NewExchange_OpensOnCaptorSide`, `Offer_OpensOnOwnerSide_WithAmount`, `TwoPending_ShowOneOfTwo_InArrivalOrder`,
   `Later_ClosesAndKeeps_PendingCountUnchanged`, `Later_ThenNewExchange_Reopens`, `Answer_RemovesFromQueue_NextShows`,
   `ToTable_RemovesFromQueue`.
-- [ ] **Étape 2 : constater l'échec.** **Étape 3 : écrire.** **Étape 4 : tests verts.** **Étape 5 : commiter.**
+- [x] **Étape 2 : constater l'échec.** **Étape 3 : écrire.** **Étape 4 : tests verts.** **Étape 5 : commiter.**
 
 ### Tâche 11 : dialog, puce et branchement
 

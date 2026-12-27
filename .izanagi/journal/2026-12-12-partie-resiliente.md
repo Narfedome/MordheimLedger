@@ -82,3 +82,6 @@
 - Décision : « offre reçue au Recrutement » n'est pas atteignable, l'étape Blessures bloque Suivant tant que la rançon n'est pas tranchée (lot 4b) ; ce blocage reste, et la recette reçoit l'offre sur une étape antérieure (Précédent) ou sur la fiche. Si c'est faux : lever le blocage est une décision de l'utilisateur.
 - Tâche 9 : mineur : Préexistant — les filtres de couche de `docs/agents/harness.md` (lignes 24-29) ne suivent plus `scripts/check.sh` (`CaptureLedgerTests`, `LobbyPresenceTests`, `LobbyCipherTests`, `LobbyResumeTests`, `GameResultAgreementTests` manquent).
 - Tâche 9 : terminée (commits f436be5..76df19e, 1 constat noté)
+- Tâche 10 : tour de correction 1/3 (2 traités, 0 ouvert : Important « un double appui répond à deux échanges », délai de 600 ms dans le ViewModel ; Nit « échange déjà en attente à la construction », commits cead9a0..2bb7999). Ajouts : « gc » en anglais, `Presentation/Lobby` muté (95,06 % en local).
+- Tâche 10 : mineur : Jugement — deux rançons payées de suite partent de la même trésorerie affichée (l'or n'est débité qu'à Terminer), comme la ligne du jet 61.
+- Tâche 10 : terminée (commits 86c6e28..2bb7999, 1 constat noté)

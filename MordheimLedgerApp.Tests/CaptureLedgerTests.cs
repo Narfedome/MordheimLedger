@@ -191,4 +191,103 @@ public class CaptureLedgerTests
         Deliver(_marc, _marc.Offer(id, 0));
         Assert.Equal((CaptureStatus.Offered, (int?)0), (_cyril.Find(id)!.Status, _cyril.Find(id)!.Amount));
     }
+
+    /// <summary>Échange qui attend ce joueur : chez le capteur, un captif déclaré jusqu'à ce qu'il propose une rançon.</summary>
+    [Fact]
+    public void AwaitingMe_Captor_DeclaredWithoutOffer()
+    {
+        Deliver(_cyril, _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        var id = _cyril.FindByWarrior(42)!.Id;
+
+        var awaiting = Assert.Single(_marc.AwaitingMe());
+        Assert.Equal((id, ExchangeAwaiting.RansomOffer), (awaiting.CaptureId, awaiting.Kind));
+        Assert.Empty(_cyril.AwaitingMe()); // c'est le capteur qu'on attend
+
+        _marc.Offer(id, 40);
+        Assert.Empty(_marc.AwaitingMe());
+    }
+
+    /// <summary>Chez le propriétaire, une rançon proposée l'attend jusqu'à sa réponse.</summary>
+    [Fact]
+    public void AwaitingMe_Owner_OfferWithoutAnswer()
+    {
+        Deliver(_cyril, _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        var id = _cyril.FindByWarrior(42)!.Id;
+        Deliver(_marc, _marc.Offer(id, 40));
+
+        var awaiting = Assert.Single(_cyril.AwaitingMe());
+        Assert.Equal((id, ExchangeAwaiting.RansomAnswer), (awaiting.CaptureId, awaiting.Kind));
+        Assert.Empty(_marc.AwaitingMe()); // c'est le propriétaire qu'on attend
+
+        _cyril.Answer(id, accepted: false);
+        Assert.Empty(_cyril.AwaitingMe());
+    }
+
+    /// <summary>L'ordre est celui des messages reçus, pas celui des déclarations, les deux sortes d'échange mêlées.</summary>
+    [Fact]
+    public void AwaitingMe_OrderedByArrival()
+    {
+        Deliver(_cyril, _cyril.Declare(1, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        Deliver(_cyril, _cyril.Declare(2, "marc", "Gunther Hassel", "Capitaine", "Les Roses Sanglantes"));
+        var ulrike = _cyril.FindByWarrior(1)!.Id;
+        var gunther = _cyril.FindByWarrior(2)!.Id;
+
+        Deliver(_marc, _marc.Offer(gunther, 40));
+        Deliver(_marc, _marc.Declare(3, "cyril", "Sigrid", "Championne", "Les Loups de Marc"));
+        var sigrid = _marc.FindByWarrior(3)!.Id;
+        Deliver(_marc, _marc.Offer(ulrike, 25));
+
+        var awaiting = _cyril.AwaitingMe();
+        Assert.Equal([gunther, sigrid, ulrike], awaiting.Select(a => a.CaptureId));
+        Assert.Equal([ExchangeAwaiting.RansomAnswer, ExchangeAwaiting.RansomOffer, ExchangeAwaiting.RansomAnswer], awaiting.Select(a => a.Kind));
+        Assert.True(awaiting[0].Arrival < awaiting[1].Arrival && awaiting[1].Arrival < awaiting[2].Arrival);
+    }
+
+    /// <summary>Un second échange arrive pendant que le premier attend encore : les deux restent, chacun une fois, et une
+    /// rançon proposée de nouveau garde sa place dans la file.</summary>
+    [Fact]
+    public void AwaitingMe_SecondArrivesWhileFirstPending_BothKept()
+    {
+        Deliver(_cyril, _cyril.Declare(1, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"));
+        Deliver(_cyril, _cyril.Declare(2, "marc", "Gunther Hassel", "Capitaine", "Les Roses Sanglantes"));
+        var ulrike = _cyril.FindByWarrior(1)!.Id;
+        var gunther = _cyril.FindByWarrior(2)!.Id;
+        Deliver(_marc, _marc.Offer(ulrike, 40));
+        var first = Assert.Single(_cyril.AwaitingMe());
+
+        Deliver(_marc, _marc.Offer(gunther, 25));
+        Deliver(_marc, _marc.Offer(ulrike, 30));
+
+        var awaiting = _cyril.AwaitingMe();
+        Assert.Equal([ulrike, gunther], awaiting.Select(a => a.CaptureId));
+        Assert.Equal(first, awaiting[0]);
+        Assert.Equal(30, _cyril.Find(ulrike)!.Amount);
+
+        Deliver(_cyril, _cyril.Answer(ulrike, accepted: true));
+        Assert.Equal(gunther, Assert.Single(_cyril.AwaitingMe()).CaptureId);
+    }
+
+    /// <summary>Un échange passé à la table (par l'autre joueur, ou parce qu'il est parti), annulé ou réglé n'attend plus
+    /// personne.</summary>
+    [Fact]
+    public void AwaitingMe_ToTableOrSettled_Leaves()
+    {
+        foreach (var warrior in new[] { 1, 2, 3, 4 })
+            Deliver(_cyril, _cyril.Declare(warrior, "marc", $"Guerrier {warrior}", "Champion", "Les Roses Sanglantes"));
+        var ids = new[] { 1, 2, 3, 4 }.Select(w => _cyril.FindByWarrior(w)!.Id).ToList();
+        Deliver(_marc, _marc.Offer(ids[0], 40));
+        Deliver(_marc, _marc.Offer(ids[1], 25));
+        Assert.Equal([ids[0], ids[1]], _cyril.AwaitingMe().Select(a => a.CaptureId));
+        Assert.Equal([ids[2], ids[3]], _marc.AwaitingMe().Select(a => a.CaptureId));
+
+        Deliver(_marc, _marc.GoManual(ids[0]));
+        Assert.Equal([ids[1]], _cyril.AwaitingMe().Select(a => a.CaptureId));
+        Deliver(_cyril, _cyril.Answer(ids[1], accepted: true));
+        Assert.Empty(_cyril.AwaitingMe());
+
+        Deliver(_cyril, _cyril.Cancel(3));
+        Assert.Equal([ids[3]], _marc.AwaitingMe().Select(a => a.CaptureId));
+        _marc.PlayerLeft("cyril");
+        Assert.Empty(_marc.AwaitingMe());
+    }
 }

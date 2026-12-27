@@ -80,9 +80,23 @@ public enum CaptureStatus
     Manual,
 }
 
-/// <summary>Un guerrier capturé, vu de l'un des deux appareils. OwnerWarriorId n'est connu que chez le propriétaire.</summary>
+/// <summary>Ce que ce joueur doit faire pour qu'un échange avance.</summary>
+public enum ExchangeAwaiting
+{
+    /// <summary>Capteur : proposer une rançon pour un captif déclaré.</summary>
+    RansomOffer,
+
+    /// <summary>Propriétaire : payer ou refuser la rançon proposée.</summary>
+    RansomAnswer,
+}
+
+/// <summary>Un échange qui attend ce joueur. Arrival : son rang d'arrivée (voir Capture.Arrival).</summary>
+public sealed record AwaitingExchange(string CaptureId, ExchangeAwaiting Kind, long Arrival);
+
+/// <summary>Un guerrier capturé, vu de l'un des deux appareils. OwnerWarriorId n'est connu que chez le propriétaire.
+/// Arrival : numéro du dernier message reçu qui a créé l'échange ou changé son statut, 0 si aucun.</summary>
 public sealed record Capture(string Id, string OwnerPlayerId, string CaptorPlayerId, string WarriorName, string RoleName,
-    string WarbandName, CaptureStatus Status, int? Amount, int? OwnerWarriorId);
+    string WarbandName, CaptureStatus Status, int? Amount, int? OwnerWarriorId, long Arrival = 0);
 
 /// <summary>Captifs de la Fin de partie connectée (v2, lot 4b - maquette « Fin de partie connectée », variante A) : le
 /// propriétaire déclare son guerrier tombé sur 61 « Capturé » et désigne le capteur, le capteur propose une rançon, le
@@ -93,6 +107,7 @@ public sealed record Capture(string Id, string OwnerPlayerId, string CaptorPlaye
 public sealed class CaptureLedger(string me)
 {
     private readonly Dictionary<string, Capture> _captures = new(StringComparer.Ordinal);
+    private long _lastArrival;
 
     public string Me { get; } = me;
 
@@ -105,6 +120,16 @@ public sealed class CaptureLedger(string me)
     public Capture? Find(string captureId) => _captures.GetValueOrDefault(captureId);
 
     public Capture? FindByWarrior(int warriorId) => Mine.FirstOrDefault(c => c.OwnerWarriorId == warriorId);
+
+    /// <summary>Échanges qui attendent ce joueur : captifs à qui proposer une rançon, rançons auxquelles répondre,
+    /// par ordre d'arrivée.</summary>
+    public IReadOnlyList<AwaitingExchange> AwaitingMe() =>
+        Held.Where(c => c.Status == CaptureStatus.AwaitingOffer)
+            .Select(c => new AwaitingExchange(c.Id, ExchangeAwaiting.RansomOffer, c.Arrival))
+            .Concat(Mine.Where(c => c.Status == CaptureStatus.Offered)
+                .Select(c => new AwaitingExchange(c.Id, ExchangeAwaiting.RansomAnswer, c.Arrival)))
+            .OrderBy(e => e.Arrival)
+            .ToList();
 
     /// <summary>Propriétaire : guerrier tombé sur 61, capturé par captorPlayerId. Remplace une déclaration précédente du
     /// même guerrier (autre capteur choisi) en la retirant chez l'ancien capteur.</summary>
@@ -168,8 +193,10 @@ public sealed class CaptureLedger(string me)
         {
             case LobbyEventKinds.Capture when LobbyEventKinds.Deserialize<CapturePayload>(message.Payload) is { } p:
                 // Identifiant déjà connu : l'échange en cours reste tel quel (une nouvelle déclaration a toujours le sien).
-                return _captures.TryAdd(p.CaptureId, new Capture(p.CaptureId, message.From, Me, p.WarriorName, p.RoleName, p.WarbandName,
-                    CaptureStatus.AwaitingOffer, null, null));
+                if (_captures.ContainsKey(p.CaptureId)) return false;
+                _captures[p.CaptureId] = new Capture(p.CaptureId, message.From, Me, p.WarriorName, p.RoleName, p.WarbandName,
+                    CaptureStatus.AwaitingOffer, null, null, ++_lastArrival);
+                return true;
             case LobbyEventKinds.CaptureCancel when LobbyEventKinds.Deserialize<CaptureIdPayload>(message.Payload) is { } p:
                 return _captures.TryGetValue(p.CaptureId, out var cancelled) && cancelled.OwnerPlayerId == message.From
                     && _captures.Remove(p.CaptureId);
@@ -210,7 +237,9 @@ public sealed class CaptureLedger(string me)
     private bool Update(string captureId, Func<Capture, bool> allowed, Func<Capture, Capture> change)
     {
         if (!_captures.TryGetValue(captureId, out var capture) || !allowed(capture)) return false;
-        _captures[captureId] = change(capture);
+        var changed = change(capture);
+        // Même statut (nouvelle proposition de rançon) : l'échange garde sa place dans la file.
+        _captures[captureId] = changed.Status == capture.Status ? changed : changed with { Arrival = ++_lastArrival };
         return true;
     }
 }

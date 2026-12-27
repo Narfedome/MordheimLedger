@@ -44,7 +44,9 @@ public class LobbyMalformedMessageTests
             var host = await RawEnd.EstablishAsync(await listener.AcceptTcpClientAsync(), isHost: true);
             await host.ReadAsync();
             await host.SendAsync(welcomeJson);
-            return (await joining, host);
+            var client = await joining;
+            client.Listen();
+            return (client, host);
         }
         finally
         {

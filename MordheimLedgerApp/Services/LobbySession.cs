@@ -97,7 +97,7 @@ public sealed class LobbySession
         // La partie avait commencé, et « Avant la partie » était validé (bande « en partie ») : sa Fin de partie la quittera.
         _started = true;
         LocalGameStarted = true;
-        CatchUp(client);
+        client.Listen();
         await ShareWarbandAsync();
         NotifyChanged();
         // Partie fermée par l'hôte entre-temps : OnClosed a tout défait, l'appelant l'annonce comme un refus.
@@ -239,16 +239,8 @@ public sealed class LobbySession
         var client = await LobbyClient.JoinAsync(address, PlayerName, LobbyTimings.Default);
         Attach(client, warbandId);
         RememberRejoin(client.WithWarband(warbandId));
-        CatchUp(client);
+        client.Listen();
         await ShareWarbandAsync();
-    }
-
-    /// <summary>Partie commencée ou fermée par l'hôte avant l'abonnement d'Attach : l'événement est déjà passé, il est
-    /// rejoué. À appeler une fois le ticket de reprise et l'état de la partie écrits, que la fermeture efface.</summary>
-    private void CatchUp(LobbyClient client)
-    {
-        if (client.State.Started) OnStateChanged(client.State);
-        if (client.CloseReason is { } reason) OnClosed(reason);
     }
 
     public async Task StartGameAsync()
@@ -365,6 +357,8 @@ public sealed class LobbySession
         await connection.SetWarbandAsync(ExchangeArchive.ToJson(package), summary);
     }
 
+    /// <summary>Un invité n'entend l'hôte qu'après LobbyClient.Listen, à appeler une fois le ticket de reprise et l'état de
+    /// la partie écrits : une fermeture déjà arrivée les efface.</summary>
     private void Attach(ILobbyConnection connection, int warbandId)
     {
         Connection = connection;

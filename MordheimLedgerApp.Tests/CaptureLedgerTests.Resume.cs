@@ -5,11 +5,8 @@ namespace MordheimLedgerApp.Tests;
 
 /// <summary>Reprise après un relancement de l'appli : registre des captifs relu, puis renvoi de ce que l'autre joueur a pu ne
 /// jamais recevoir. Cyril est le propriétaire, Marc le capteur.</summary>
-public class CaptureLedgerResyncTests
+public partial class CaptureLedgerTests
 {
-    private readonly CaptureLedger _cyril = new("cyril");
-    private readonly CaptureLedger _marc = new("marc");
-
     /// <summary>Remet les messages à l'autre joueur ; ceux qui ont changé quelque chose chez lui.</summary>
     private static List<string> Deliver(CaptureLedger from, CaptureLedger to, IEnumerable<LobbyOutgoing> outgoing) =>
         outgoing.Where(m => to.Apply(new LobbyEvent(from.Me, m.To, m.Kind, m.Payload), out _)).Select(m => m.Kind).ToList();

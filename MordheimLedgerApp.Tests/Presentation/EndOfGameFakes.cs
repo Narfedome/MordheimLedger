@@ -198,9 +198,10 @@ internal sealed class FakeConnectedGame : IConnectedGame
     /// <summary>Actions envoyées au lobby, dans l'ordre (« Declare 5 p2 », « Answer c1 True »…).</summary>
     public List<string> Sent { get; } = new();
 
-    public Capture? FindCapture(int warriorId) => Captures.FirstOrDefault(c => c.OwnerWarriorId == warriorId);
+    public Capture? FindCapture(int warriorId) =>
+        Ledger is { } ledger ? ledger.FindByWarrior(warriorId) : Captures.FirstOrDefault(c => c.OwnerWarriorId == warriorId);
 
-    public IReadOnlyList<Capture> HeldCaptures => Captures.Where(c => c.CaptorPlayerId == LocalPlayerId).ToList();
+    public IReadOnlyList<Capture> HeldCaptures => Ledger?.Held ?? Captures.Where(c => c.CaptorPlayerId == LocalPlayerId).ToList();
 
     /// <summary>Vrai registre de ce joueur, pour un test qui suit l'échange de bout en bout ; sans lui, <see cref="Captures"/>.</summary>
     public CaptureLedger? Ledger { get; set; }
@@ -213,10 +214,17 @@ internal sealed class FakeConnectedGame : IConnectedGame
     public Capture? FindExchange(string captureId) =>
         Ledger is { } ledger ? ledger.Find(captureId) : Captures.FirstOrDefault(c => c.Id == captureId);
 
-    public Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName) =>
-        Record($"Declare {warriorId} {captorPlayerId}");
+    public Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName)
+    {
+        Ledger?.Declare(warriorId, captorPlayerId, warriorName, roleName, warbandName);
+        return Record($"Declare {warriorId} {captorPlayerId}");
+    }
 
-    public Task CancelCaptureAsync(int warriorId) => Record($"Cancel {warriorId}");
+    public Task CancelCaptureAsync(int warriorId)
+    {
+        Ledger?.Cancel(warriorId);
+        return Record($"Cancel {warriorId}");
+    }
 
     public Task OfferRansomAsync(string captureId, int amount)
     {

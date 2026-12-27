@@ -4,7 +4,7 @@ namespace MordheimLedgerApp.Tests;
 
 /// <summary>Captifs de la Fin de partie connectée (v2, lot 4b) : registre de chaque appareil, messages passés à la main
 /// de l'un à l'autre (le réseau est couvert par LobbyTests).</summary>
-public class CaptureLedgerTests
+public partial class CaptureLedgerTests
 {
     private readonly CaptureLedger _cyril = new("cyril");
     private readonly CaptureLedger _marc = new("marc");

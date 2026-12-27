@@ -17,6 +17,10 @@ public sealed class LobbySession
     /// l'appli (décision 6).</summary>
     private const string RejoinKey = "lobby_rejoin";
 
+    /// <summary>Registre des captifs de l'invité (CaptureLedger.ToJson), gardé et effacé avec le ticket : une appli relancée
+    /// retrouve ses échanges.</summary>
+    private const string CapturesKey = "lobby_captures";
+
     /// <summary>Fichier de préférences à part (shared_prefs/lobby.xml sous Android) : exclu de la sauvegarde Google et du
     /// transfert d'appareil, un ticket n'a de sens que sur l'appareil qui a rejoint la partie.</summary>
     private const string RejoinPreferences = "lobby";
@@ -53,8 +57,23 @@ public sealed class LobbySession
     private void RememberRejoin(LobbyRejoinTicket? ticket)
     {
         PendingRejoin = ticket;
-        if (ticket is null) Preferences.Default.Remove(RejoinKey, RejoinPreferences);
-        else Preferences.Default.Set(RejoinKey, ticket.ToJson(), RejoinPreferences);
+        if (ticket is null)
+        {
+            Preferences.Default.Remove(RejoinKey, RejoinPreferences);
+            Preferences.Default.Remove(CapturesKey, RejoinPreferences);
+        }
+        else
+        {
+            Preferences.Default.Set(RejoinKey, ticket.ToJson(), RejoinPreferences);
+        }
+    }
+
+    /// <summary>Invité : écrit son registre des captifs après chaque changement. Sans ticket (hôte, partie quittée), rien à
+    /// reprendre, donc rien à garder.</summary>
+    private void RememberCaptures()
+    {
+        if (PendingRejoin is not null && Captures is { } captures)
+            Preferences.Default.Set(CapturesKey, captures.ToJson(), RejoinPreferences);
     }
 
     /// <summary>Partie de cette bande abandonnée sans reprendre la partie connectée (« Annuler la partie ») : le ticket ne
@@ -92,14 +111,15 @@ public sealed class LobbySession
             RememberRejoin(null);
             return (ex as LobbyJoinException)?.Reason ?? LobbyCloseReason.ConnectionLost;
         }
-        Attach(client, warbandId);
+        Attach(client, warbandId, CaptureLedger.FromJson(Preferences.Default.Get<string?>(CapturesKey, null, RejoinPreferences), client.PlayerId));
         RememberRejoin(client.WithWarband(warbandId));
         // La partie avait commencé, et « Avant la partie » était validé (bande « en partie ») : sa Fin de partie la quittera.
         _started = true;
         LocalGameStarted = true;
         client.Listen();
         await ShareWarbandAsync();
-        NotifyChanged();
+        // Ce qui attendait d'être envoyé a disparu avec l'ancienne appli. Annonce aussi le changement.
+        await SendAsync(Captures?.Resync());
         // Partie fermée par l'hôte entre-temps : OnClosed a tout défait, l'appelant l'annonce comme un refus.
         return LastCloseReason;
     }
@@ -185,8 +205,10 @@ public sealed class LobbySession
     public Task AnswerRansomAsync(string captureId, bool accepted) => SendAsync(Captures?.Answer(captureId, accepted));
     public Task CaptureToTableAsync(string captureId) => SendAsync(Captures?.GoManual(captureId));
 
+    /// <summary>Après un changement du registre des captifs : le garde, envoie ses messages, prévient les écrans.</summary>
     private async Task SendAsync(IReadOnlyList<LobbyOutgoing>? outgoing)
     {
+        RememberCaptures();
         if (Connection is { } connection && outgoing is not null)
             foreach (var message in outgoing)
                 await connection.SendEventAsync(message.To, message.Kind, message.Payload);
@@ -359,7 +381,7 @@ public sealed class LobbySession
 
     /// <summary>Un invité n'entend l'hôte qu'après LobbyClient.Listen, à appeler une fois le ticket de reprise et l'état de
     /// la partie écrits : une fermeture déjà arrivée les efface.</summary>
-    private void Attach(ILobbyConnection connection, int warbandId)
+    private void Attach(ILobbyConnection connection, int warbandId, CaptureLedger? captures = null)
     {
         Connection = connection;
         WarbandId = warbandId;
@@ -370,7 +392,7 @@ public sealed class LobbySession
         connection.EventReceived += OnEvent;
         connection.ConnectionChanged += OnConnectionChanged;
         _previousState = connection.State;
-        Captures = new CaptureLedger(connection.PlayerId);
+        Captures = captures ?? new CaptureLedger(connection.PlayerId);
         GameResult = null;
         _resultChoices.Clear();
         _notice.Show(connection.HostName, connection.State.Players.Count);
@@ -416,7 +438,7 @@ public sealed class LobbySession
         _notice.Show(connection.HostName, snapshot.Players.Count);
         // Joueur absent, parti maintenant ou pendant que cet appareil était coupé ou relancé : ses échanges de captifs en
         // cours passent à la table.
-        Captures?.KeepOnlyPresent([.. snapshot.Players.Select(p => p.Id)]);
+        if (Captures?.KeepOnlyPresent([.. snapshot.Players.Select(p => p.Id)]) == true) RememberCaptures();
         TrackDisconnections(snapshot, connection.PlayerId);
         if (notices.Count > 0) WeakReferenceMessenger.Default.Send(new LobbyPresenceMessage(notices));
         if (snapshot.Started && !_started)

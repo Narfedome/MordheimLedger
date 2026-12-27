@@ -14,14 +14,24 @@ public sealed partial class ConnectedCaptureState : ObservableObject
     private readonly ILocalizer _loc;
     private readonly WarriorOutcomeRow _row;
 
-    public ConnectedCaptureState(ILocalizer loc, WarriorOutcomeRow row, IReadOnlyList<CaptorOption> captors)
+    /// <param name="loc">Textes.</param>
+    /// <param name="row">Ligne du guerrier.</param>
+    /// <param name="captors">Adversaires encore dans la partie.</param>
+    /// <param name="known">Échange que le registre porte déjà (appli relancée) : son capteur est repris, jamais remplacé par
+    /// un autre s'il est parti.</param>
+    public ConnectedCaptureState(ILocalizer loc, WarriorOutcomeRow row, IReadOnlyList<CaptorOption> captors, Capture? known = null)
     {
         _loc = loc;
         _row = row;
         Captors = captors;
         // Un seul adversaire : c'est lui, rien à choisir.
-        if (captors.Count == 1) selectedCaptor = captors[0];
+        if (known is not null) selectedCaptor = captors.FirstOrDefault(c => c.PlayerId == known.CaptorPlayerId);
+        else if (captors.Count == 1) selectedCaptor = captors[0];
     }
+
+    /// <summary>Le jet 61 a été saisi pendant cette Fin de partie : le quitter retire la déclaration. Faux à l'ouverture, où
+    /// un échange peut déjà être connu alors que le jet reste à ressaisir.</summary>
+    public bool WasRolled { get; set; }
 
     public IReadOnlyList<CaptorOption> Captors { get; }
     public bool HasSeveralCaptors => Captors.Count > 1;

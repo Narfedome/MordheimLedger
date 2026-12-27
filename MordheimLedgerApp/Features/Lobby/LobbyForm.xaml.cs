@@ -18,7 +18,7 @@ public partial class LobbyForm : FormContent<bool>
         InitializeComponent();
         BindingContext = viewModel;
         _viewModel = viewModel;
-        viewModel.CloseRequested += _ => _isClosed = true;
+        viewModel.CloseRequested += OnClosed;
 
         FormLayout.FooterView.Behaviors.Add(new OnboardingTargetBehavior { Key = AppTourService.LobbyFooterKey });
         Loaded += OnLoaded;
@@ -26,6 +26,14 @@ public partial class LobbyForm : FormContent<bool>
 
     // Résolu ici (exception assumée, comme WarbandEditForm) : la forme est créée avec new, à la frontière de l'UI.
     private static AppTourService? TourService => IPlatformApplication.Current?.Services.GetService<AppTourService>();
+
+    /// <summary>La visite encore affichée part avec la salle : sa page modale empêcherait de la retirer de l'écran.</summary>
+    private void OnClosed(bool started)
+    {
+        _isClosed = true;
+        if (TourService is { } tourService)
+            _ = UiErrors.RunAsync(tourService.InterruptLobbyTourAsync, "LobbyForm.InterruptTour", showMessage: false);
+    }
 
     private async void OnLoaded(object? sender, EventArgs e)
     {

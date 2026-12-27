@@ -45,6 +45,9 @@ sont marquées « Ajout Mordheim Ledger ».
   fois le premier segment résolu, juste avant d'afficher l'overlay - faux abandonne la visite sans la marquer vue.
   La résolution peut prendre plusieurs secondes : la visite d'une fiche démarrait sinon par-dessus un formulaire
   ouvert entre-temps.
+- `OnboardingCoordinator.cs` (Mordheim Ledger) : `InterruptTourAsync(tourKey)` ferme la visite en cours sans la marquer
+  vue, quand son écran se ferme sous elle. L'overlay est une page modale : sous Android, une page retirée pendant qu'il la
+  couvre reste affichée.
 
 Garder ce fichier à jour à chaque nouvelle modification, pour pouvoir reporter facilement une
 version plus récente du projet d'origine.

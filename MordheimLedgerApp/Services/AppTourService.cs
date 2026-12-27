@@ -206,6 +206,10 @@ namespace MordheimLedgerApp.Services
                 .Build(), isOpen);
         }
 
+        /// <summary>Salle d'attente fermée pendant sa visite (partie lancée ou fermée par l'hôte) : ferme la visite, qui
+        /// reste à voir la fois suivante.</summary>
+        public Task InterruptLobbyTourAsync() => _coordinator.InterruptTourAsync(LobbyTourKey);
+
         private static bool IsPending(string tourKey) => IsSupported && !OnboardingCompletionStore.IsCompleted(tourKey);
 
         private static OnboardingStep Step(string targetKey, string titleKey, string bodyKey) => new()

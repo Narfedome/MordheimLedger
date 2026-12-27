@@ -114,6 +114,10 @@ public sealed partial class CaptureLedger(string me)
     private const int MaxNameLength = 100;
 
     private readonly Dictionary<string, Capture> _captures = new(StringComparer.Ordinal);
+
+    /// <summary>Propriétaire : derniers échanges retirés, du plus ancien au plus récent, à annoncer de nouveau après un
+    /// relancement (Resync).</summary>
+    private readonly List<CancelledCapture> _cancelled = [];
     private long _lastArrival;
     private bool _isFinished;
 
@@ -161,9 +165,11 @@ public sealed partial class CaptureLedger(string me)
     {
         if (FindByWarrior(warriorId) is not { } capture) return [];
         _captures.Remove(capture.Id);
-        return capture.Status == CaptureStatus.Manual
-            ? []
-            : [new LobbyOutgoing(capture.CaptorPlayerId, LobbyEventKinds.CaptureCancel, LobbyEventKinds.Serialize(new CaptureIdPayload(capture.Id)))];
+        var cancelled = new CancelledCapture(capture.Id, capture.CaptorPlayerId, WasManual: capture.Status == CaptureStatus.Manual);
+        if (_cancelled.Count == MaxCancelled) _cancelled.RemoveAt(0);
+        _cancelled.Add(cancelled);
+        // Déjà à la table : le capteur le sait, et son captif s'y règle.
+        return cancelled.WasManual ? [] : [LastWordOn(cancelled)];
     }
 
     /// <summary>Capteur : rançon proposée (ou nouvelle proposition tant que le propriétaire n'a pas répondu).</summary>

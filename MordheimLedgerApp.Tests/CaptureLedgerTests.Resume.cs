@@ -103,6 +103,66 @@ public partial class CaptureLedgerTests
         Assert.Equal(CaptureStatus.Manual, _cyril.Find(id)!.Status);
     }
 
+    /// <summary>Jet changé, puis appli tuée avant que l'annulation parte : renvoyée, elle retire le captif chez le capteur,
+    /// une fois.</summary>
+    [Fact]
+    public void Resync_LostCancellation_ReachesTheCaptor()
+    {
+        Declare();
+        _cyril.Cancel(42); // perdue avec l'appli
+        var cyril = Relaunch(_cyril);
+
+        Assert.Equal([LobbyEventKinds.CaptureCancel], Deliver(cyril, _marc, cyril.Resync()));
+
+        Assert.Empty(_marc.Held);
+        Assert.Empty(Deliver(cyril, _marc, Relaunch(cyril).Resync()));
+    }
+
+    /// <summary>Capteur changé, puis appli tuée : l'ancien capteur perd le captif, le nouveau le reçoit.</summary>
+    [Fact]
+    public void Resync_LostChangeOfCaptor_ReachesBoth()
+    {
+        Declare();
+        var julie = new CaptureLedger("julie");
+        _cyril.Declare(42, "julie", "Ulrike Brandt", "Champion", "Les Roses Sanglantes"); // perdus avec l'appli
+
+        var resent = Relaunch(_cyril).Resync();
+        Deliver(_cyril, _marc, resent.Where(m => m.To == "marc"));
+        Deliver(_cyril, julie, resent.Where(m => m.To == "julie"));
+
+        Assert.Empty(_marc.Held);
+        Assert.Equal(CaptureStatus.AwaitingOffer, Assert.Single(julie.Held).Status);
+    }
+
+    /// <summary>Un échange passé à la table puis retiré reste à la table chez le capteur, même si l'appli a été tuée avant
+    /// que « à la table » parte.</summary>
+    [Fact]
+    public void Resync_CancelledAtTheTable_StaysThereForTheCaptor()
+    {
+        var id = Declare();
+        _cyril.GoManual(id); // perdu avec l'appli
+        Assert.Empty(_cyril.Cancel(42));
+
+        Deliver(_cyril, _marc, Relaunch(_cyril).Resync());
+
+        Assert.Equal(CaptureStatus.Manual, Assert.Single(_marc.Held).Status);
+        Assert.Empty(Deliver(_cyril, _marc, Relaunch(_cyril).Resync()));
+    }
+
+    /// <summary>Seules les 50 dernières annulations sont gardées.</summary>
+    [Fact]
+    public void Resync_Cancellations_AreBounded()
+    {
+        var cancelled = new List<string>();
+        for (var i = 0; i < 60; i++)
+        {
+            _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes");
+            cancelled.Add(Assert.Single(_cyril.Cancel(42)).Payload);
+        }
+
+        Assert.Equal(cancelled[10..], Relaunch(_cyril).Resync().Select(m => m.Payload));
+    }
+
     /// <summary>La rançon est tranchée pendant que « à la table » voyage dans l'autre sens : « à la table » l'emporte sur les
     /// deux appareils (le capteur saisit peut-être déjà la rançon à la main), dans chaque ordre d'arrivée.</summary>
     [Theory]
@@ -136,6 +196,7 @@ public partial class CaptureLedgerTests
         ("payer", true, (l, id) => l.Answer(id, accepted: true)),
         ("refuser", true, (l, id) => l.Answer(id, accepted: false)),
         ("table (propriétaire)", true, (l, id) => l.GoManual(id)),
+        ("annuler", true, (l, _) => l.Cancel(42)),
         (RelaunchOwner, true, (l, _) => l.Resync()),
         ("proposer 40", false, (l, id) => l.Offer(id, 40)),
         ("proposer 30", false, (l, id) => l.Offer(id, 30)),
@@ -147,7 +208,7 @@ public partial class CaptureLedgerTests
     private const string RelaunchCaptor = "relancer (capteur)";
 
     /// <summary>Tous les croisements : une fois les messages arrivés, quel que soit leur ordre, les deux appareils sont
-    /// d'accord sur l'issue et sur la rançon payée.</summary>
+    /// d'accord sur l'issue et sur la rançon payée. Annulé une fois à la table, l'échange y reste chez le capteur.</summary>
     [Fact]
     public void EveryCrossing_BothDevicesEndUpAgreeing()
     {
@@ -200,7 +261,10 @@ public partial class CaptureLedgerTests
     {
         var mine = CaptureLedger.FromJson(world.Owner, "cyril").Find(id);
         var held = CaptureLedger.FromJson(world.Captor, "marc").Find(id);
-        Assert.True(mine?.Status == held?.Status && (mine?.Status != CaptureStatus.Accepted || mine.Amount == held!.Amount),
+        var agree = mine is null
+            ? held is null or { Status: CaptureStatus.Manual }
+            : held?.Status == mine.Status && (mine.Status != CaptureStatus.Accepted || held.Amount == mine.Amount);
+        Assert.True(agree,
             $"{mine?.Status} {mine?.Amount} / {held?.Status} {held?.Amount} : {path}");
     }
 
@@ -353,6 +417,19 @@ public partial class CaptureLedgerTests
 
         Assert.Empty(CaptureLedger.FromJson(missing.ToJsonString(), "marc").Held);
         Assert.Empty(CaptureLedger.FromJson(repeated.ToJsonString(), "marc").Held);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("""{"captureId":null,"captorPlayerId":"marc","wasManual":false}""")]
+    [InlineData("""{"captureId":"c1"}""")]
+    public void Json_DamagedCancellation_IsAnEmptyLedger(string cancellation)
+    {
+        Reach(CaptureStatus.Offered);
+        var json = JsonNode.Parse(_cyril.ToJson())!.AsObject();
+        json["cancelled"]!.AsArray().Add(JsonNode.Parse(cancellation));
+
+        Assert.Empty(CaptureLedger.FromJson(json.ToJsonString(), "cyril").Mine);
     }
 
     /// <summary>Un guerrier de ce joueur sans son identifiant local ne se rattache plus à rien.</summary>

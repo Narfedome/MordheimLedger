@@ -4,12 +4,20 @@ using System.Text.Json.Serialization;
 namespace MordheimLedgerApp.Core.Lobby;
 
 /// <summary>Contenu d'un registre des captifs gardé par l'appli.</summary>
-internal sealed record StoredCaptures(string Me, long LastArrival, bool IsFinished, IReadOnlyList<Capture> Captures);
+internal sealed record StoredCaptures(string Me, long LastArrival, bool IsFinished, IReadOnlyList<Capture> Captures,
+    IReadOnlyList<CancelledCapture> Cancelled);
+
+/// <summary>Échange retiré par son propriétaire, et le capteur à qui l'annoncer. WasManual : il était à la table, où il
+/// reste chez le capteur.</summary>
+internal sealed record CancelledCapture(string CaptureId, string CaptorPlayerId, bool WasManual);
 
 /// <summary>Reprise d'une partie connectée après un relancement de l'appli : registre gardé puis relu, et renvoi de ce que
 /// les autres joueurs ont pu ne jamais recevoir.</summary>
 public sealed partial class CaptureLedger
 {
+    /// <summary>Annulations gardées : bien plus que n'en fait une Fin de partie.</summary>
+    private const int MaxCancelled = 50;
+
     private static readonly JsonSerializerOptions StorageOptions = new(JsonSerializerDefaults.Web)
     {
         RespectNullableAnnotations = true,
@@ -18,7 +26,7 @@ public sealed partial class CaptureLedger
     };
 
     public string ToJson() =>
-        JsonSerializer.Serialize(new StoredCaptures(Me, _lastArrival, _isFinished, [.. _captures.Values]), StorageOptions);
+        JsonSerializer.Serialize(new StoredCaptures(Me, _lastArrival, _isFinished, [.. _captures.Values], [.. _cancelled]), StorageOptions);
 
     /// <summary>Registre gardé par l'appli pour ce joueur ; vide s'il est absent, illisible, incomplet, incohérent, ou celui
     /// d'un autre joueur (donc d'une autre partie).</summary>
@@ -26,9 +34,11 @@ public sealed partial class CaptureLedger
     {
         var ledger = new CaptureLedger(me);
         if (Read(json) is not { } stored || stored.Me != me || !stored.Captures.All(c => IsConsistent(c, stored))
-            || stored.Captures.DistinctBy(c => c.Id).Count() != stored.Captures.Count)
+            || stored.Captures.DistinctBy(c => c.Id).Count() != stored.Captures.Count
+            || stored.Cancelled.Any(c => c is null))
             return ledger;
         foreach (var capture in stored.Captures) ledger._captures[capture.Id] = capture;
+        ledger._cancelled.AddRange(stored.Cancelled.TakeLast(MaxCancelled));
         ledger._lastArrival = stored.LastArrival;
         ledger._isFinished = stored.IsFinished;
         return ledger;
@@ -59,9 +69,9 @@ public sealed partial class CaptureLedger
         return isOwner != (capture.CaptorPlayerId == stored.Me) && (!isOwner || capture.OwnerWarriorId is not null);
     }
 
-    /// <summary>Messages que ce joueur a émis d'après l'état de ses échanges, à renvoyer après un relancement : ceux qui
-    /// attendaient dans l'ancienne appli sont perdus. Sans effet chez un joueur à jour (Apply).</summary>
-    public IReadOnlyList<LobbyOutgoing> Resync() => _captures.Values.SelectMany(Sent).ToList();
+    /// <summary>Messages que ce joueur a émis d'après ses annulations et l'état de ses échanges, à renvoyer après un
+    /// relancement : ceux qui attendaient dans l'ancienne appli sont perdus. Sans effet chez un joueur à jour (Apply).</summary>
+    public IReadOnlyList<LobbyOutgoing> Resync() => [.. _cancelled.Select(LastWordOn), .. _captures.Values.SelectMany(Sent)];
 
     private IEnumerable<LobbyOutgoing> Sent(Capture capture)
     {
@@ -83,6 +93,11 @@ public sealed partial class CaptureLedger
 
     private static LobbyOutgoing Declaration(Capture capture) => new(capture.CaptorPlayerId, LobbyEventKinds.Capture,
         LobbyEventKinds.Serialize(new CapturePayload(capture.Id, capture.WarriorName, capture.RoleName, capture.WarbandName)));
+
+    /// <summary>Dernier message dû au capteur sur un échange retiré : l'annulation, ou « à la table ».</summary>
+    private static LobbyOutgoing LastWordOn(CancelledCapture cancelled) => new(cancelled.CaptorPlayerId,
+        cancelled.WasManual ? LobbyEventKinds.CaptureManual : LobbyEventKinds.CaptureCancel,
+        LobbyEventKinds.Serialize(new CaptureIdPayload(cancelled.CaptureId)));
 
     private static LobbyOutgoing OfferFor(Capture capture, int amount) => new(capture.OwnerPlayerId, LobbyEventKinds.RansomOffer,
         LobbyEventKinds.Serialize(new RansomOfferPayload(capture.Id, amount)));

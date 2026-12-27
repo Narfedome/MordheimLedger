@@ -569,7 +569,7 @@ public partial class InjuryStepsViewModelTests
         var ledger = new CaptureLedger("me");
         var declared = new LobbyEvent("p2", "me", LobbyEventKinds.Capture,
             LobbyEventKinds.Serialize(new CapturePayload("c1", "Grik", "Coureur", "Les Rats")));
-        var paid = new LobbyEvent("p2", "me", LobbyEventKinds.RansomAnswer, LobbyEventKinds.Serialize(new RansomAnswerPayload("c1", true)));
+        var paid = new LobbyEvent("p2", "me", LobbyEventKinds.RansomAnswer, LobbyEventKinds.Serialize(new RansomAnswerPayload("c1", true, 40)));
         ledger.Apply(declared, out _);
         ledger.Offer("c1", 40);
         ledger.Apply(paid, out _);
@@ -606,7 +606,7 @@ public partial class InjuryStepsViewModelTests
         vm.CapturedEnemies[0].GoldAmount = "40";
 
         ledger.Apply(new LobbyEvent("p2", "me", LobbyEventKinds.RansomAnswer,
-            LobbyEventKinds.Serialize(new RansomAnswerPayload("c1", true))), out _);
+            LobbyEventKinds.Serialize(new RansomAnswerPayload("c1", true, 40))), out _);
         _connected.RaiseChanged();
 
         Assert.True(vm.ConnectedCaptives.Single().IsManual);

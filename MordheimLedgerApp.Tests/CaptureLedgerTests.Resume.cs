@@ -289,9 +289,67 @@ public partial class CaptureLedgerTests
         var id = _cyril.FindByWarrior(42)!.Id;
 
         Assert.False(_marc.Apply(new LobbyEvent("cyril", "marc", LobbyEventKinds.RansomAnswer,
-            LobbyEventKinds.Serialize(new RansomAnswerPayload(id, true))), out _));
+            LobbyEventKinds.Serialize(new RansomAnswerPayload(id, true, 40))), out _));
 
         Assert.Equal(CaptureStatus.Manual, _marc.Find(id)!.Status);
+    }
+
+    private static LobbyEvent AnswerFromCyril(string id, bool accepted, int amount) => new("cyril", "marc", LobbyEventKinds.RansomAnswer,
+        LobbyEventKinds.Serialize(new RansomAnswerPayload(id, accepted, amount)));
+
+    /// <summary>Le capteur n'encaisse que ce qu'il a demandé : une réponse à un autre montant, ou sans montant, est ignorée.</summary>
+    [Theory]
+    [InlineData("""{"captureId":"c1","accepted":true,"amount":39}""")]
+    [InlineData("""{"captureId":"c1","accepted":true,"amount":2147483647}""")]
+    [InlineData("""{"captureId":"c1","accepted":false,"amount":0}""")]
+    [InlineData("""{"captureId":"c1","accepted":true}""")]
+    public void Answer_ToAnAmountNeverOffered_IsIgnored(string answer)
+    {
+        TryDeliver(_cyril, _marc, [new LobbyOutgoing("marc", LobbyEventKinds.Capture,
+            LobbyEventKinds.Serialize(new CapturePayload("c1", "Ulrike Brandt", "Champion", "Les Roses Sanglantes")))]);
+        _marc.Offer("c1", 40);
+
+        Assert.False(_marc.Apply(new LobbyEvent("cyril", "marc", LobbyEventKinds.RansomAnswer, answer), out _));
+
+        Assert.Equal((CaptureStatus.Offered, (int?)40), (_marc.Find("c1")!.Status, _marc.Find("c1")!.Amount));
+    }
+
+    /// <summary>Le propriétaire répond à 40 pendant que la nouvelle proposition, 30, voyage : 40 des deux côtés, appli du
+    /// capteur relancée ou non entre-temps.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void Answer_CrossingANewOffer_KeepsTheAmountAnswered(bool accepted, bool relaunched)
+    {
+        var id = Declare();
+        TryDeliver(_marc, _cyril, _marc.Offer(id, 40));
+        var newOffer = _marc.Offer(id, 30);
+        var answer = _cyril.Answer(id, accepted);
+        var marc = relaunched ? Relaunch(_marc) : _marc;
+
+        TryDeliver(_marc, _cyril, newOffer);
+        TryDeliver(_cyril, marc, answer);
+
+        var expected = (accepted ? CaptureStatus.Accepted : CaptureStatus.Refused, (int?)40);
+        Assert.Equal(expected, (_cyril.Find(id)!.Status, _cyril.Find(id)!.Amount));
+        Assert.Equal(expected, (marc.Find(id)!.Status, marc.Find(id)!.Amount));
+    }
+
+    /// <summary>Seuls les 50 derniers montants proposés sont gardés ; proposer deux fois le même n'en prend qu'un.</summary>
+    [Fact]
+    public void OfferedAmounts_AreBounded()
+    {
+        var id = Declare();
+        for (var amount = 1; amount <= 60; amount++) _marc.Offer(id, amount);
+        _marc.Offer(id, 60);
+        var marc = Relaunch(_marc);
+
+        Assert.False(marc.Apply(AnswerFromCyril(id, accepted: true, 10), out _));
+        Assert.True(marc.Apply(AnswerFromCyril(id, accepted: true, 11), out _));
+
+        Assert.Equal((CaptureStatus.Accepted, (int?)11), (marc.Find(id)!.Status, marc.Find(id)!.Amount));
     }
 
     /// <summary>Rançon payée, appli relancée, même guerrier déclaré de nouveau au même capteur (la Fin de partie est à
@@ -431,6 +489,22 @@ public partial class CaptureLedgerTests
         json["cancelled"]!.AsArray().Add(JsonNode.Parse(cancellation));
 
         Assert.Empty(CaptureLedger.FromJson(json.ToJsonString(), "cyril").Mine);
+    }
+
+    /// <summary>Chez le capteur, la rançon proposée fait partie des montants gardés.</summary>
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("""{"ID":null}""")]
+    [InlineData("""{"ID":[39]}""")]
+    public void Json_DamagedOffers_IsAnEmptyLedger(string offers)
+    {
+        Reach(CaptureStatus.Offered);
+        var json = JsonNode.Parse(_marc.ToJson())!.AsObject();
+        Assert.True(json.ContainsKey("offers"));
+        json["offers"] = JsonNode.Parse(offers.Replace("ID", _marc.Held[0].Id));
+
+        Assert.Empty(CaptureLedger.FromJson(json.ToJsonString(), "marc").Held);
     }
 
     /// <summary>Un guerrier de ce joueur sans son identifiant local ne se rattache plus à rien.</summary>

@@ -56,7 +56,7 @@ public sealed record CapturePayload(string CaptureId, string WarriorName, string
 public sealed record RansomOfferPayload(string CaptureId, int Amount);
 
 /// <summary>Amount : rançon à laquelle le propriétaire répond ; le capteur a pu en proposer une autre entre-temps.</summary>
-public sealed record RansomAnswerPayload(string CaptureId, bool Accepted, int? Amount = null);
+public sealed record RansomAnswerPayload(string CaptureId, bool Accepted, int Amount);
 
 public sealed record CaptureIdPayload(string CaptureId);
 
@@ -118,6 +118,10 @@ public sealed partial class CaptureLedger(string me)
     /// <summary>Propriétaire : derniers échanges retirés, du plus ancien au plus récent, à annoncer de nouveau après un
     /// relancement (Resync).</summary>
     private readonly List<CancelledCapture> _cancelled = [];
+
+    /// <summary>Capteur : montants qu'il a proposés pour chaque captif, du plus ancien au plus récent. Une réponse n'est
+    /// acceptée que pour l'un d'eux.</summary>
+    private readonly Dictionary<string, List<int>> _offers = new(StringComparer.Ordinal);
     private long _lastArrival;
     private bool _isFinished;
 
@@ -179,16 +183,26 @@ public sealed partial class CaptureLedger(string me)
             || capture.Status is not (CaptureStatus.AwaitingOffer or CaptureStatus.Offered) || amount < 0)
             return [];
         _captures[captureId] = capture with { Status = CaptureStatus.Offered, Amount = amount };
+        RememberOffer(captureId, amount);
         return [OfferFor(capture, amount)];
     }
+
+    private void RememberOffer(string captureId, int amount)
+    {
+        if (!_offers.TryGetValue(captureId, out var amounts)) _offers[captureId] = amounts = [];
+        amounts.Remove(amount);
+        if (amounts.Count == MaxOffers) amounts.RemoveAt(0);
+        amounts.Add(amount);
+    }
+
+    private bool HasOffered(string captureId, int amount) => _offers.TryGetValue(captureId, out var amounts) && amounts.Contains(amount);
 
     /// <summary>Propriétaire : rançon payée ou refusée.</summary>
     public IReadOnlyList<LobbyOutgoing> Answer(string captureId, bool accepted)
     {
-        if (Find(captureId) is not { Status: CaptureStatus.Offered } capture || capture.OwnerPlayerId != Me) return [];
-        var answered = capture with { Status = accepted ? CaptureStatus.Accepted : CaptureStatus.Refused };
-        _captures[captureId] = answered;
-        return [AnswerTo(answered)];
+        if (Find(captureId) is not { Status: CaptureStatus.Offered, Amount: { } amount } capture || capture.OwnerPlayerId != Me) return [];
+        _captures[captureId] = capture with { Status = accepted ? CaptureStatus.Accepted : CaptureStatus.Refused };
+        return [AnswerTo(capture, accepted, amount)];
     }
 
     /// <summary>L'un ou l'autre : « Décider à la table », tant que l'échange n'est pas conclu sur cet appareil.</summary>
@@ -226,14 +240,15 @@ public sealed partial class CaptureLedger(string me)
                 if (_isFinished) replies = GoManual(p.CaptureId);
                 return true;
             case LobbyEventKinds.CaptureCancel when LobbyEventKinds.Deserialize<CaptureIdPayload>(message.Payload) is { } p:
-                return _captures.TryGetValue(p.CaptureId, out var cancelled) && cancelled.OwnerPlayerId == message.From
-                    && _captures.Remove(p.CaptureId);
+                if (!_captures.TryGetValue(p.CaptureId, out var cancelled) || cancelled.OwnerPlayerId != message.From) return false;
+                _offers.Remove(p.CaptureId);
+                return _captures.Remove(p.CaptureId);
             case LobbyEventKinds.RansomOffer when LobbyEventKinds.Deserialize<RansomOfferPayload>(message.Payload) is { Amount: >= 0 } p:
                 return Update(p.CaptureId, c => c.CaptorPlayerId == message.From && c.Status is CaptureStatus.AwaitingOffer or CaptureStatus.Offered,
                     c => c with { Status = CaptureStatus.Offered, Amount = p.Amount });
-            case LobbyEventKinds.RansomAnswer when LobbyEventKinds.Deserialize<RansomAnswerPayload>(message.Payload) is { Amount: null or >= 0 } p:
-                return Update(p.CaptureId, c => c.OwnerPlayerId == message.From && c.Status == CaptureStatus.Offered,
-                    c => c with { Status = p.Accepted ? CaptureStatus.Accepted : CaptureStatus.Refused, Amount = p.Amount ?? c.Amount });
+            case LobbyEventKinds.RansomAnswer when LobbyEventKinds.Deserialize<RansomAnswerPayload>(message.Payload) is { } p:
+                return Update(p.CaptureId, c => c.OwnerPlayerId == message.From && c.Status == CaptureStatus.Offered && HasOffered(c.Id, p.Amount),
+                    c => c with { Status = p.Accepted ? CaptureStatus.Accepted : CaptureStatus.Refused, Amount = p.Amount });
             case LobbyEventKinds.CaptureManual when LobbyEventKinds.Deserialize<CaptureIdPayload>(message.Payload) is { } p:
                 return Update(p.CaptureId, c => c.OwnerPlayerId == message.From || c.CaptorPlayerId == message.From,
                     c => c with { Status = CaptureStatus.Manual });

@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Presentation.Text;
@@ -23,7 +24,7 @@ public sealed partial class ConnectedCaptureState : ObservableObject
     {
         _loc = loc;
         _row = row;
-        Captors = captors;
+        Captors = [.. captors];
         // Un seul adversaire : c'est lui, rien à choisir.
         if (known is not null) selectedCaptor = captors.FirstOrDefault(c => c.PlayerId == known.CaptorPlayerId);
         else if (captors.Count == 1) selectedCaptor = captors[0];
@@ -33,7 +34,8 @@ public sealed partial class ConnectedCaptureState : ObservableObject
     /// un échange peut déjà être connu alors que le jet reste à ressaisir.</summary>
     public bool WasRolled { get; set; }
 
-    public IReadOnlyList<CaptorOption> Captors { get; }
+    /// <summary>Adversaires encore dans la partie (KeepOnlyPresent), et le capteur d'un échange en cours même s'il est parti.</summary>
+    public ObservableCollection<CaptorOption> Captors { get; }
 
     /// <summary>Aucun capteur désigné alors que l'échange n'est ni tranché ni à la table (celui d'un échange connu a pu
     /// partir).</summary>
@@ -76,6 +78,18 @@ public sealed partial class ConnectedCaptureState : ObservableObject
     {
         _localManual = true;
         Status = CaptureStatus.Manual;
+    }
+
+    /// <summary>Un adversaire parti pendant la Fin de partie n'est plus proposé. Le capteur d'un échange reste désigné :
+    /// l'échange se règle à la table, ou l'est déjà.</summary>
+    public void KeepOnlyPresent(IReadOnlyCollection<string> playerIds)
+    {
+        foreach (var gone in Captors.Where(c => !playerIds.Contains(c.PlayerId) && (Status is null || c != SelectedCaptor)).ToList())
+        {
+            Captors.Remove(gone);
+            if (SelectedCaptor == gone) SelectedCaptor = null;
+            OnPropertyChanged(nameof(ShowCaptorChoice));
+        }
     }
 
     public void Update(Capture? capture, int treasury)

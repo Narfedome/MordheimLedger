@@ -140,6 +140,7 @@ public sealed partial class InjuryStepsViewModel
         var capture = _connected.FindCapture(row.Warrior.Id);
         var wasPending = state.IsPending;
         state.Update(capture, Warband.Treasury);
+        if (_connected.IsActive) state.KeepOnlyPresent(_connected.Players.Select(p => p.Id).ToList());
         // Tranché, d'ici ou de la fenêtre d'échange : la ligne ne bloque plus Suivant.
         if (wasPending && !state.IsPending) row.CapturedChoiceError = null;
         if (capture?.Status == CaptureStatus.Accepted)
@@ -175,7 +176,8 @@ public sealed partial class InjuryStepsViewModel
             return;
         }
         state.WasRolled = true;
-        // Échange déjà connu : le jet ressaisi avait effacé la rançon de la ligne.
+        // Échange déjà connu : le jet ressaisi avait effacé la rançon de la ligne. Aucun échange : seuls l'état affiché et
+        // les adversaires proposés sont remis à jour.
         ReflectCapture(row, state);
         if (existing is null && state is { MustChooseCaptor: true, Captors: [var onlyOpponent] })
         {

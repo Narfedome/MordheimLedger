@@ -151,8 +151,13 @@ public sealed class LobbySession
     public DateTime? DisconnectedSince(string playerId) =>
         _disconnectedSince.TryGetValue(playerId, out var since) ? since : null;
 
-    /// <summary>Partie connectée commencée avec cette bande : l'onglet Adversaires de sa fiche apparaît.</summary>
-    public bool IsPlayingWith(int warbandId) => IsActive && _started && WarbandId == warbandId;
+    /// <summary>Cette bande joue la partie connectée (LobbyPresence.IsPlayingWith) : valeurs adverses, échanges, vainqueur
+    /// commun. Faux dès que sa Fin de partie est enregistrée, même si l'hôte attend encore ses invités.</summary>
+    public bool IsPlayingWith(int warbandId) => LobbyPresence.IsPlayingWith(warbandId, WarbandId, _started, LocalGameFinished);
+
+    /// <summary>Cette bande tient une partie connectée commencée, sa Fin de partie enregistrée ou non : l'onglet Adversaires
+    /// de sa fiche, d'où l'hôte retire un joueur ou quitte la partie.</summary>
+    public bool IsHeldBy(int warbandId) => LobbyPresence.IsHeldBy(warbandId, WarbandId, _started);
 
     /// <summary>Joueurs de la partie (hôte compris) ayant engagé une bande, sauf ce joueur.</summary>
     public IReadOnlyList<LobbyPlayer> Opponents =>

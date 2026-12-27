@@ -427,10 +427,11 @@ public partial class WarbandDetailViewModel : BaseViewModel
         ShowOpponents = true;
     }
 
-    /// <summary>Partie connectée de cette bande : adversaires à jour, onglet masqué quand elle se termine.</summary>
+    /// <summary>Partie connectée de cette bande : adversaires à jour, onglet masqué quand elle se termine. Chez un hôte qui
+    /// a fini, il reste jusqu'au départ des invités, même si la bande a lancé une partie seule.</summary>
     private void RefreshConnectedGame()
     {
-        HasConnectedGame = Warband is { } warband && _lobby.IsPlayingWith(warband.Id);
+        HasConnectedGame = Warband is { } warband && _lobby.IsHeldBy(warband.Id);
         if (!HasConnectedGame && ShowOpponents) ShowOpponents = false;
         Opponents.Clear();
         WaitingForOthersText = HasConnectedGame && _lobby.LocalGameFinished
@@ -470,7 +471,8 @@ public partial class WarbandDetailViewModel : BaseViewModel
 
     /// <summary>« Annuler la partie » (v2, lot 4b) : la bande n'est plus « en partie », rien d'autre n'est enregistré ni
     /// défait (ce que « Avant la partie » a noté reste dans l'Historique), sauf les objets à usage unique pris pour la partie
-    /// (1.6), qui restent sur la fiche. Quitte aussi la partie connectée en cours.</summary>
+    /// (1.6), qui restent sur la fiche. Quitte aussi la partie connectée que cette bande joue ; une partie seule lancée en
+    /// attendant les invités s'annule sans y toucher.</summary>
     [RelayCommand]
     private async Task CancelGame()
     {

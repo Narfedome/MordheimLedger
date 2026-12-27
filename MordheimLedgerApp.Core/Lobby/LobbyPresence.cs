@@ -44,6 +44,15 @@ public static class LobbyPresence
     public static IReadOnlyList<string> GuestsLeftBehind(bool isHost, LobbySnapshot state) =>
         isHost ? [.. state.Players.Where(p => !p.IsHost).Select(p => p.Name)] : [];
 
+    /// <summary>La partie commencée est jouée par cette bande : engagée par ce joueur, dont la Fin de partie n'est pas
+    /// encore enregistrée. Une partie que l'hôte lance ensuite, en attendant ses invités, est une partie seule.</summary>
+    public static bool IsPlayingWith(int warbandId, int? engagedWarbandId, bool started, bool localGameFinished) =>
+        IsHeldBy(warbandId, engagedWarbandId, started) && !localGameFinished;
+
+    /// <summary>La partie commencée est encore ouverte par cette bande, même si l'hôte a fini la sienne et n'attend plus que
+    /// ses invités (décision 7).</summary>
+    public static bool IsHeldBy(int warbandId, int? engagedWarbandId, bool started) => started && engagedWarbandId == warbandId;
+
     /// <summary>L'hôte a fini sa partie et plus aucun invité n'y est : la partie se ferme seule.</summary>
     public static bool HostClosesByItself(bool isHost, bool localGameFinished, LobbySnapshot state) =>
         isHost && localGameFinished && GuestsStillIn(state) == 0;

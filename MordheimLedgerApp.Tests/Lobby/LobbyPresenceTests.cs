@@ -115,6 +115,27 @@ public class LobbyPresenceTests
         Assert.False(LobbyPresence.HostClosesByItself(isHost: false, localGameFinished: true, State(Host)));
     }
 
+    /// <summary>Hôte qui a fini : sa bande ne joue plus la partie connectée (une partie lancée ensuite est une partie seule),
+    /// mais la tient encore ouverte pour ses invités.</summary>
+    [Theory]
+    [InlineData(false, false, false, false)]
+    [InlineData(true, false, true, true)]
+    [InlineData(true, true, false, true)]
+    public void EngagedWarband_PlaysUntilItsGameIsFinished_ThenOnlyHoldsTheGameOpen(bool started, bool finished, bool plays, bool holds)
+    {
+        Assert.Equal(plays, LobbyPresence.IsPlayingWith(7, engagedWarbandId: 7, started, finished));
+        Assert.Equal(holds, LobbyPresence.IsHeldBy(7, engagedWarbandId: 7, started));
+    }
+
+    [Theory]
+    [InlineData(8)]
+    [InlineData(null)]
+    public void AnotherWarband_OrNoGame_NeitherPlaysNorHolds(int? engagedWarbandId)
+    {
+        Assert.False(LobbyPresence.IsPlayingWith(7, engagedWarbandId, started: true, localGameFinished: false));
+        Assert.False(LobbyPresence.IsHeldBy(7, engagedWarbandId, started: true));
+    }
+
     [Fact]
     public void Ticket_RoundTrip()
     {

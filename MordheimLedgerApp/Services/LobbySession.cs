@@ -111,6 +111,10 @@ public sealed class LobbySession
     public LobbySnapshot State => Connection?.State ?? LobbySnapshot.Empty;
     public bool IsStarted => _started;
 
+    /// <summary>Raison de la fin de la dernière partie, pour un écran qui s'ouvre après Ended ; null dès l'entrée dans une
+    /// autre, et quand ce joueur l'a quittée lui-même.</summary>
+    public LobbyCloseReason? LastCloseReason { get; private set; }
+
     /// <summary>Invité coupé de l'hôte, qui retente seul de reprendre sa place : la présence des autres n'est plus à jour.</summary>
     public bool IsReconnecting => Connection is { IsConnected: false };
 
@@ -233,6 +237,9 @@ public sealed class LobbySession
         var client = await LobbyClient.JoinAsync(address, PlayerName, LobbyTimings.Default);
         Attach(client, warbandId);
         RememberRejoin(client.WithWarband(warbandId));
+        // Partie commencée ou fermée par l'hôte avant l'abonnement d'Attach : l'événement est déjà passé.
+        if (client.State.Started) OnStateChanged(client.State);
+        if (client.CloseReason is { } reason) OnClosed(reason);
         await ShareWarbandAsync();
     }
 
@@ -354,6 +361,7 @@ public sealed class LobbySession
     {
         Connection = connection;
         WarbandId = warbandId;
+        LastCloseReason = null;
         _started = false;
         connection.StateChanged += OnStateChanged;
         connection.Closed += OnClosed;
@@ -473,6 +481,7 @@ public sealed class LobbySession
         Captures?.GameClosed();
         RememberRejoin(null);
         Detach();
+        LastCloseReason = reason;
         // Fin annoncée avant le rafraîchissement : la fiche sait encore qu'elle jouait cette partie.
         Ended?.Invoke(reason);
         WeakReferenceMessenger.Default.Send(new LobbyEndedMessage(reason));

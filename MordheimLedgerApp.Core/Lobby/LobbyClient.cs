@@ -32,6 +32,10 @@ public sealed class LobbyClient : ILobbyConnection
     public bool IsConnected => _connected;
     public LobbySnapshot State { get; private set; } = LobbySnapshot.Empty;
 
+    /// <summary>Raison de la fermeture, null tant que l'hôte n'a pas terminé la partie : la connexion vit dès JoinAsync,
+    /// Closed a donc pu être levé avant que l'appelant s'y abonne.</summary>
+    public LobbyCloseReason? CloseReason { get; private set; }
+
     /// <summary>De quoi reprendre la place après un relancement de l'appli (WarbandId à 0, voir WithWarband).</summary>
     public LobbyRejoinTicket Ticket { get; }
 
@@ -355,6 +359,7 @@ public sealed class LobbyClient : ILobbyConnection
         if (_leaving) return;
         _leaving = true;
         _connected = false;
+        CloseReason = reason;
         Closed?.Invoke(reason);
     }
 

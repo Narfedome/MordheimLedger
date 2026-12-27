@@ -115,6 +115,18 @@ public class LobbyTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task HostLeaving_BeforeAnyoneListens_LeavesTheReasonOnTheGuest()
+    {
+        var marc = await JoinAsync("Marc");
+        Assert.Null(marc.CloseReason);
+
+        await _host.LeaveAsync();
+
+        await WaitUntilAsync(() => marc.CloseReason is not null);
+        Assert.Equal(LobbyCloseReason.HostClosed, marc.CloseReason);
+    }
+
+    [Fact]
     public void Address_QrText_AndTypedCode_AreRead()
     {
         var address = new LobbyAddress("192.168.1.23", 50123, "K7Q482");

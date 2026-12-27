@@ -259,11 +259,18 @@ public partial class WarbandListViewModel : BaseViewModel
                 await _warbandService.GetWarbandRatingAsync(warband.Id))));
         if (await ShowFormAsync(new Lobby.JoinLobbyForm(new Lobby.JoinLobbyViewModel(_lobby, choices))) != true) return;
 
-        if (await ShowFormAsync(new Lobby.LobbyForm(new Lobby.LobbyViewModel(_lobby, host: null))) == true
-            && _lobby.WarbandId is { } warbandId)
+        // L'hôte a pu fermer ou commencer la partie avant que la salle d'attente n'écoute (question des notifications,
+        // retrait de la page Rejoindre) : elle ne s'ouvre que si la partie attend encore.
+        if (_lobby is { IsActive: true, IsStarted: false }
+            && await ShowFormAsync(new Lobby.LobbyForm(new Lobby.LobbyViewModel(_lobby, host: null))) != true)
+        {
+            await _lobby.LeaveAsync();
+            return;
+        }
+        if (_lobby.WarbandId is { } warbandId)
             await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={warbandId}");
         else
-            await _lobby.LeaveAsync();
+            await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(_lobby.LastCloseReason ?? LobbyCloseReason.ConnectionLost)]);
     }
 
     // --- Import d'un fichier .mordheim (v2, lot 2) ------------------------------------------------------------

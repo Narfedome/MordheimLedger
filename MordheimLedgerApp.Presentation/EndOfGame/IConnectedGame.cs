@@ -76,7 +76,7 @@ public interface IConnectedGame
     /// <summary>L'état de la partie connectée a changé (joueurs, paquets, messages).</summary>
     event EventHandler? Changed;
 
-    /// <summary>La partie connectée s'est terminée sans que ce joueur la quitte (hôte parti, connexion perdue) ; les échanges de captifs
-    /// en cours sont déjà passés à la table.</summary>
+    /// <summary>La partie connectée s'est terminée sans que ce joueur la quitte (fermée par l'hôte, ou retour refusé après une
+    /// coupure) ; les échanges de captifs en cours sont déjà passés à la table.</summary>
     event EventHandler<LobbyCloseReason>? Ended;
 }

@@ -11,7 +11,7 @@ public sealed class LobbyConnectedGame : IConnectedGame, IDisposable
     private readonly LobbySession _lobby;
     private readonly int _warbandId;
 
-    /// <summary>Registre des captifs de la partie, gardé ici : à la fermeture de la partie (hôte parti, connexion perdue),
+    /// <summary>Registre des captifs de la partie, gardé ici : à la fin de la partie (fermée par l'hôte, ou retour refusé),
     /// LobbySession l'oublie après avoir passé les échanges en cours à la table, et les lignes doivent encore le refléter
     /// - sinon le capteur restait bloqué sur une rançon sans réponse (recette du 2026-12-11).</summary>
     private CaptureLedger? _captures;

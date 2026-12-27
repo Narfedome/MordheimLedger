@@ -411,12 +411,12 @@
             </HorizontalStackLayout>
         </Grid>
 
-        <!-- Contenu de la page (trésorerie/rating, onglets Roster/Historique, recruter, roster,
-             historique) entièrement masqué pendant Loading.IsLoading - seul le header (titre + retour)
-             reste visible, pour ne pas bloquer la navigation pendant un chargement/rechargement. -->
         <!-- Présence des joueurs de la partie connectée, sous l'en-tête (invisible hors partie connectée). -->
         <banner:LobbyBannerView Grid.Row="1" x:Name="PresenceBanner" Margin="16,0,16,8"/>
 
+        <!-- Contenu de la page (trésorerie/rating, onglets Roster/Historique, recruter, roster,
+             historique) entièrement masqué pendant Loading.IsLoading - seul le header (titre + retour)
+             reste visible, pour ne pas bloquer la navigation pendant un chargement/rechargement. -->
         <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*" IsVisible="{Binding Loading.IsLoading, Converter={StaticResource InverseBoolConverter}}">
         <VerticalStackLayout Grid.Row="0" Spacing="6" Margin="16,0,16,8">
             <Label TextColor="{DynamicResource AppTextMuted}">

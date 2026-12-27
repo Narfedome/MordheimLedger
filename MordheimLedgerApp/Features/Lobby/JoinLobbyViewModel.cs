@@ -183,7 +183,7 @@ public partial class JoinLobbyViewModel : DialogViewModel<bool>
         }
         catch (LobbyJoinException ex)
         {
-            await ShowInfoAsync(Title, Loc[LobbyTexts.CloseReasonKey(ex.Reason)]);
+            await ShowInfoAsync(Title, Loc[LobbyTexts.CloseReasonKey(ex.Reason, gameStarted: false)]);
         }
         catch (Exception ex)
         {

@@ -234,7 +234,7 @@ public sealed partial class CaptureLedger(string me)
     public bool KeepOnlyPresent(IReadOnlyCollection<string> playerIds) =>
         ToTable(c => !playerIds.Contains(c.OwnerPlayerId) || !playerIds.Contains(c.CaptorPlayerId));
 
-    /// <summary>La partie est fermée (hôte parti, connexion perdue) : plus personne ne peut répondre, tous les échanges
+    /// <summary>La partie est finie pour ce joueur (fermée par l'hôte, ou retour refusé) : plus personne ne peut répondre, tous les échanges
     /// en cours passent à la table. Vrai si l'état des captifs a changé.</summary>
     public bool GameClosed() => ToTable(_ => true);
 

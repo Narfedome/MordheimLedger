@@ -15,14 +15,19 @@ public static class LobbyTexts
         return string.Format(loc["LobbyDisconnectedSince"], Math.Max(1, (int)(DateTime.UtcNow - since).TotalMinutes));
     }
 
-    public static string CloseReasonKey(LobbyCloseReason reason) => reason switch
+    /// <summary>Texte de la confirmation « Retirer X ? ». Avant le début, il n'y a pas encore d'échanges.</summary>
+    public static string RemoveConfirmKey(bool gameStarted) => gameStarted ? "LobbyRemoveConfirm" : "LobbyRemoveConfirmWaiting";
+
+    /// <param name="reason">Raison de la fin de la partie, ou du refus.</param>
+    /// <param name="gameStarted">La partie avait commencé pour ce joueur : sinon, il n'a pas encore d'échanges à régler.</param>
+    public static string CloseReasonKey(LobbyCloseReason reason, bool gameStarted) => reason switch
     {
         LobbyCloseReason.WrongCode => "LobbyWrongCode",
         LobbyCloseReason.Full => "LobbyFull",
         LobbyCloseReason.AlreadyStarted => "LobbyAlreadyStarted",
         LobbyCloseReason.HostClosed => "LobbyHostClosed",
         LobbyCloseReason.EncryptionUnsupported => "LobbyEncryptionUnsupported",
-        LobbyCloseReason.Removed => "LobbyClosedRemoved",
+        LobbyCloseReason.Removed => gameStarted ? "LobbyClosedRemoved" : "LobbyClosedRemovedWaiting",
         LobbyCloseReason.Left => "LobbyClosedLeft",
         _ => "LobbyConnectionLost",
     };

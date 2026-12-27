@@ -459,11 +459,11 @@ public partial class WarbandDetailViewModel : BaseViewModel
         RefreshConnectedGame();
     }
 
-    /// <summary>Hôte parti ou connexion perdue : prévenir, si c'est la fiche affichée qui jouait cette partie.</summary>
+    /// <summary>Partie fermée par l'hôte, ou retour refusé après une coupure : prévenir, si c'est la fiche affichée qui jouait cette partie.</summary>
     private async void OnConnectedGameEnded(Core.Lobby.LobbyCloseReason reason)
     {
         if (!HasConnectedGame || Shell.Current?.CurrentPage?.BindingContext != this) return;
-        await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(reason)]);
+        await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(reason, gameStarted: true)]);
     }
 
     [RelayCommand]
@@ -503,7 +503,7 @@ public partial class WarbandDetailViewModel : BaseViewModel
     [RelayCommand]
     private async Task RemoveOpponent(Lobby.OpponentRow row)
     {
-        if (await Lobby.LobbyConfirmations.RemovePlayerAsync(row.PlayerName)) await _lobby.RemovePlayerAsync(row.PlayerId);
+        if (await Lobby.LobbyConfirmations.RemovePlayerAsync(row.PlayerName, gameStarted: true)) await _lobby.RemovePlayerAsync(row.PlayerId);
     }
 
     /// <summary>"Rendre hostile" - Une Poignée d'Or (2026-09-01, Ulli &amp; Marquand uniquement, see

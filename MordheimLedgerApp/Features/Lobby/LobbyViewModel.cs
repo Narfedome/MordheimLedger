@@ -99,7 +99,7 @@ public partial class LobbyViewModel : DialogViewModel<bool>
     [RelayCommand]
     private async Task Remove(LobbyPlayerRow row)
     {
-        if (await LobbyConfirmations.RemovePlayerAsync(row.PlayerName)) await _session.RemovePlayerAsync(row.PlayerId);
+        if (await LobbyConfirmations.RemovePlayerAsync(row.PlayerName, gameStarted: false)) await _session.RemovePlayerAsync(row.PlayerId);
     }
 
     /// <summary>« Fermer la partie » ou ✕ de l'hôte avant le début : la fermer pour les invités déjà là se confirme d'abord
@@ -110,7 +110,7 @@ public partial class LobbyViewModel : DialogViewModel<bool>
 
     private async void OnEnded(LobbyCloseReason reason)
     {
-        await ShowInfoAsync(Title, Loc[LobbyTexts.CloseReasonKey(reason)]);
+        await ShowInfoAsync(Title, Loc[LobbyTexts.CloseReasonKey(reason, gameStarted: false)]);
         Close(false);
     }
 }

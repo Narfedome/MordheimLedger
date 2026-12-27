@@ -235,7 +235,7 @@ public partial class WarbandListViewModel : BaseViewModel
         {
             UpdateResumableRows();
             await ShowInfoAsync(Loc["LobbyTitle"], LobbyResume.Refusal(reason) == ResumeRefusal.PlaceLost
-                ? Loc[LobbyTexts.CloseReasonKey(reason)]
+                ? Loc[LobbyTexts.CloseReasonKey(reason, gameStarted: true)]
                 : string.Format(Loc["LobbyResumeEnded"], hostName));
             return;
         }
@@ -270,7 +270,7 @@ public partial class WarbandListViewModel : BaseViewModel
         if (_lobby.WarbandId is { } warbandId)
             await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={warbandId}");
         else
-            await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(_lobby.LastCloseReason ?? LobbyCloseReason.ConnectionLost)]);
+            await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(_lobby.LastCloseReason ?? LobbyCloseReason.ConnectionLost, gameStarted: false)]);
     }
 
     // --- Import d'un fichier .mordheim (v2, lot 2) ------------------------------------------------------------

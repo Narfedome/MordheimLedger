@@ -1,3 +1,4 @@
+using MordheimLedgerApp.Presentation.Text;
 using MordheimLedgerApp.Services;
 
 namespace MordheimLedgerApp.Features.Lobby;
@@ -39,9 +40,11 @@ public static class LobbyConfirmations
         || await ConfirmAsync(Loc["LobbyGiveUpOtherTitle"], string.Format(Loc["LobbyGiveUpOtherConfirm"], other.HostName, other.WarbandName),
             Loc["LobbyGiveUpOther"], Loc["LobbyKeepOther"]);
 
-    /// <summary>« Retirer X ? » (hôte, joueur déconnecté - décisions 16 et 17).</summary>
-    public static Task<bool> RemovePlayerAsync(string playerName) =>
-        ConfirmAsync(string.Format(Loc["LobbyRemoveTitle"], playerName), Loc["LobbyRemoveConfirm"], Loc["LobbyRemove"], Loc["BtnCancel"]);
+    /// <summary>« Retirer X ? » (hôte, joueur déconnecté - décisions 16 et 17), depuis la salle d'attente ou pendant la
+    /// partie.</summary>
+    public static Task<bool> RemovePlayerAsync(string playerName, bool gameStarted) =>
+        ConfirmAsync(string.Format(Loc["LobbyRemoveTitle"], playerName), Loc[LobbyTexts.RemoveConfirmKey(gameStarted)],
+            Loc["LobbyRemove"], Loc["BtnCancel"]);
 
     /// <summary>« Marc n'a pas fini : ses échanges… » ou « Marc, Léa n'ont pas fini : leurs échanges… ».</summary>
     private static string LeftBehindText(IReadOnlyList<string> guests) =>

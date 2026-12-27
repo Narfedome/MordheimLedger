@@ -4538,6 +4538,9 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="SupportReminderNever" xml:space="preserve">
     <value>Ne plus demander</value>
   </data>
+  <data name="LobbyClosedRemovedWaiting" xml:space="preserve">
+    <value>L'hôte vous a retiré de la partie.</value>
+  </data>
   <data name="LobbyClosedRemoved" xml:space="preserve">
     <value>L'hôte vous a retiré de la partie. Vos échanges se règlent à la table.</value>
   </data>
@@ -4588,6 +4591,9 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   </data>
   <data name="LobbyRemoveTitle" xml:space="preserve">
     <value>Retirer {0} ?</value>
+  </data>
+  <data name="LobbyRemoveConfirmWaiting" xml:space="preserve">
+    <value>Il ne pourra pas revenir dans cette partie.</value>
   </data>
   <data name="LobbyRemoveConfirm" xml:space="preserve">
     <value>Il ne pourra pas revenir dans cette partie. Ses échanges en cours passeront à la table.</value>

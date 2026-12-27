@@ -527,5 +527,6 @@ public sealed record LobbyChangedMessage;
 /// (notice à son propre id). Pour le bandeau de présence.</summary>
 public sealed record LobbyPresenceMessage(IReadOnlyList<Core.Lobby.PresenceNotice> Notices);
 
-/// <summary>La partie connectée s'est terminée sans que ce joueur la quitte (hôte parti, connexion perdue).</summary>
+/// <summary>La partie connectée s'est terminée sans que ce joueur la quitte (fermée par l'hôte, ou
+/// retour refusé après une coupure).</summary>
 public sealed record LobbyEndedMessage(Core.Lobby.LobbyCloseReason Reason);

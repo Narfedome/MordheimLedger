@@ -6,7 +6,7 @@ namespace MordheimLedgerApp.Core.Lobby;
 /// reçu de l'autre bout, pour ignorer un message déjà reçu.</summary>
 internal sealed class LobbyOutbox
 {
-    /// <summary>Messages d'un autre invité gardés pour une même place, et caractères de chacun : une partie en échange
+    /// <summary>Messages de chaque autre invité gardés pour une même place, et caractères de chacun : une partie en échange
     /// quelques dizaines, d'environ 200 caractères.</summary>
     private const int MaxRelayedCount = 500;
     private const int MaxRelayedLength = 8 * 1024;
@@ -35,13 +35,14 @@ internal sealed class LobbyOutbox
     }
 
     /// <summary>Comme Add, pour un message d'un autre invité, que l'hôte ne maîtrise pas : faux, sans numéro ni place prise,
-    /// s'il est trop long ou si la file est pleine.</summary>
+    /// s'il est trop long ou si cet invité en a déjà trop en attente. Compté par expéditeur : l'un ne fait pas perdre les
+    /// messages d'un autre.</summary>
     public bool TryAddRelayed(LobbyMessage message)
     {
         if (message.Event is not { } relayed || relayed.Kind.Length + relayed.Payload.Length > MaxRelayedLength) return false;
         lock (_gate)
         {
-            if (_unacknowledged.Count >= MaxRelayedCount) return false;
+            if (_unacknowledged.Count(m => m.Event?.From == relayed.From) >= MaxRelayedCount) return false;
             Add(message);
             return true;
         }

@@ -127,6 +127,16 @@ public class LobbyPresenceTests
         Assert.Equal(holds, LobbyPresence.IsHeldBy(7, engagedWarbandId: 7, started));
     }
 
+    /// <summary>✕ sur « Avant la partie » : à rouvrir ; déjà validé, ou bande hors de la partie (hôte qui a fini, autre bande) : non.</summary>
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void AwaitsBeforeGame_OnlyUntilValidated(bool playing, bool localGameStarted, bool expected)
+    {
+        Assert.Equal(expected, LobbyPresence.AwaitsBeforeGame(playing, localGameStarted));
+    }
+
     [Theory]
     [InlineData(8)]
     [InlineData(null)]

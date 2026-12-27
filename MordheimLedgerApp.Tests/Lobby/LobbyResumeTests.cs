@@ -96,8 +96,14 @@ public class LobbyResumeTests
         Assert.Equal(ResumeRefusal.PlaceLost, LobbyResume.Refusal(reason));
     }
 
+    /// <summary>Wi-Fi pas encore revenu : rien ne dit que la partie est finie, le joueur doit pouvoir réessayer.</summary>
+    [Fact]
+    public void Refusal_ConnectionLost_HostUnreachable()
+    {
+        Assert.Equal(ResumeRefusal.HostUnreachable, LobbyResume.Refusal(LobbyCloseReason.ConnectionLost));
+    }
+
     [Theory]
-    [InlineData(LobbyCloseReason.ConnectionLost)]
     [InlineData(LobbyCloseReason.HostClosed)]
     [InlineData(LobbyCloseReason.WrongCode)]
     public void Refusal_Otherwise_GameEnded(LobbyCloseReason reason)

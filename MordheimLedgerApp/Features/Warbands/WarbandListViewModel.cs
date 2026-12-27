@@ -225,12 +225,25 @@ public partial class WarbandListViewModel : BaseViewModel
     }
 
     /// <summary>« Reprendre » : retour à sa place dans la partie connectée (salle d'attente si l'hôte n'a pas commencé), puis
-    /// fiche de la bande. Partie finie ou place perdue : message, et la bande reste dans l'état où elle était.</summary>
+    /// fiche de la bande. Partie finie ou place perdue : message, et la bande reste dans l'état où elle était. Hôte
+    /// injoignable : réessayer, continuer sans la partie connectée, ou ✕ pour garder « Reprendre » et y revenir plus tard.</summary>
     private async Task ResumeConnectedGameAsync(WarbandRow row)
     {
         var hostName = row.ResumeHostName;
         LobbyCloseReason? refused = null;
-        await Loading.RunAsync(async () => refused = await _lobby.ResumeAsync(row.Warband.Id));
+        while (true)
+        {
+            await Loading.RunAsync(async () => refused = await _lobby.ResumeAsync(row.Warband.Id));
+            if (refused is not { } failed || LobbyResume.Refusal(failed) != ResumeRefusal.HostUnreachable) break;
+            var choice = await ShowActionSheetAsync(string.Format(Loc["LobbyResumeUnreachable"], hostName),
+                Loc["LobbyResumeRetry"], Loc["LobbyResumeWithout"]);
+            if (choice is null) return;
+            if (choice == Loc["LobbyResumeRetry"]) continue;
+            _lobby.ForgetRejoin(row.Warband.Id);
+            UpdateResumableRows();
+            await Shell.Current.GoToAsync($"{nameof(WarbandDetailPage)}?warbandId={row.Warband.Id}");
+            return;
+        }
         if (refused is { } reason)
         {
             UpdateResumableRows();

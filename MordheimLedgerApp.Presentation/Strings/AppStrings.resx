@@ -4307,6 +4307,15 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   <data name="LobbyResumeWhere" xml:space="preserve">
     <value>Partie connectée chez {0}</value>
   </data>
+  <data name="LobbyResumeUnreachable" xml:space="preserve">
+    <value>Impossible de joindre {0}. Vérifiez que vous êtes sur le même Wi-Fi et que sa partie est encore ouverte.</value>
+  </data>
+  <data name="LobbyResumeRetry" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="LobbyResumeWithout" xml:space="preserve">
+    <value>Continuer sans la partie connectée</value>
+  </data>
   <data name="LobbyResumeEnded" xml:space="preserve">
     <value>La partie de {0} est terminée. Vos échanges se règlent à la table.</value>
   </data>

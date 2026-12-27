@@ -53,6 +53,10 @@ public static class LobbyPresence
     /// ses invités (décision 7).</summary>
     public static bool IsHeldBy(int warbandId, int? engagedWarbandId, bool started) => started && engagedWarbandId == warbandId;
 
+    /// <summary>Partie commencée par l'hôte, « Avant la partie » pas encore validé pour cette bande (fermé par ✕) : « Lancer la
+    /// partie » le rouvre, sans proposer une autre partie, qui ferait quitter celle-ci.</summary>
+    public static bool AwaitsBeforeGame(bool playing, bool localGameStarted) => playing && !localGameStarted;
+
     /// <summary>L'hôte a fini sa partie et plus aucun invité n'y est : la partie se ferme seule.</summary>
     public static bool HostClosesByItself(bool isHost, bool localGameFinished, LobbySnapshot state) =>
         isHost && localGameFinished && GuestsStillIn(state) == 0;

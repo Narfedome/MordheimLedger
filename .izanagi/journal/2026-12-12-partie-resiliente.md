@@ -85,3 +85,14 @@
 - Tâche 10 : tour de correction 1/3 (2 traités, 0 ouvert : Important « un double appui répond à deux échanges », délai de 600 ms dans le ViewModel ; Nit « échange déjà en attente à la construction », commits cead9a0..2bb7999). Ajouts : « gc » en anglais, `Presentation/Lobby` muté (95,06 % en local).
 - Tâche 10 : mineur : Jugement — deux rançons payées de suite partent de la même trésorerie affichée (l'or n'est débité qu'à Terminer), comme la ligne du jet 61.
 - Tâche 10 : terminée (commits 86c6e28..2bb7999, 1 constat noté)
+- Tâche 11 : tour de correction 1/3 (4 traités, 0 ouvert, commits 4e424ab..c6447d5) : montant de rançon prérempli « 0 » (25 tapé = 250 CO), fenêtre d'une partie quittée, visite guidée tardive, salle d'attente bloquée sous Android.
+- Tâche 11 : salle d'attente bloquée : la première cause retenue (demande de notifications) était fausse, correctif 2dbf3ae annulé (acfc42c). Cause prouvée : la visite guidée est une page modale, et Android garde à l'écran la page retirée dessous. Défaut antérieur au jalon (code de la 2.0).
+- Tâche 11 : mineur : Jugement — une fenêtre Android recréée pendant l'attente de `FormNavigator` laisserait le formulaire ouvert (très improbable, la visite se ferme avant). Laissé.
+- Tâche 11 : mineur : la visite peut s'ouvrir par-dessus le message « partie fermée » si l'hôte ferme pendant sa préparation. Ne bloque rien. Laissé.
+- Recette tranche 5 (émulateur Android, Marc et Léa simulés) : deux captifs derrière un dialog (« 1 sur 2 »), double appui, Plus tard et puce, écran éteint, À la table, captif annulé, coupure réseau, sélecteur ouvert, offre reçue sur une étape antérieure puis payée, captif au Recrutement, échange pendant Terminer, relancement de l'appli, partie quittée ou fermée par l'hôte : conformes ; saisie, trésorerie et étape conservées.
+- Tâche 11 : terminée (commits 2162555..c6447d5, 2 constats notés)
+- Tranche 5 : `check.sh --complet` vert (1974 unitaires, 484 intégration), E2E 9 sur 9 (captures du store ignorées). Mutation locale désactivée (`mutation=non`), faite par la CI.
+- Tranche 5, revue tour 1 (eleve) : Standards 0 Important, Spec 2 Important, Sécurité 0 Important. À corriger : captif non réglé à Terminer ; échanges proposés à un hôte qui a déjà enregistré ; appui involontaire à l'ouverture de la fenêtre ; lien écrit trois fois ; visite par-dessus « partie fermée ».
+- Tranche 5 : écarté : `ExchangePromptHost` a deux raisons de changer. Décision : laissé, la décision d'ouverture est déjà extraite et testée (`ExchangePromptRules`).
+- Tranche 5 : écarté : captifs déclarés en série par un client modifié. Décision : laissé, il faut le code de la partie et l'hôte peut retirer le joueur.
+- Tranche 5 : écarté : trésorerie affichée sans les rançons déjà acceptées. Décision : laissé, même calcul que la ligne du jet 61 (voir tâche 10).

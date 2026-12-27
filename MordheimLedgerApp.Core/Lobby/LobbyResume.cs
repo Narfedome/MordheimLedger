@@ -18,6 +18,12 @@ public static class LobbyResume
     public static bool CanResume(LobbyRejoinTicket? ticket, Warband warband, bool connectionActive) =>
         ticket is not null && ticket.IsFor(warband.Id) && warband.GameInProgress && !warband.IsArchived && !connectionActive;
 
+    /// <summary>Vrai si le ticket gardé pour cette bande ne sert plus : sa partie s'est terminée sur cet appareil sans
+    /// reprendre la partie connectée. Faux tant qu'une partie connectée tourne : le ticket est le sien, même avant que la
+    /// bande soit « en partie ».</summary>
+    public static bool IsOver(LobbyRejoinTicket? ticket, Warband warband, bool connectionActive) =>
+        ticket is not null && ticket.IsFor(warband.Id) && !warband.GameInProgress && !connectionActive;
+
     /// <summary>Vrai si entrer dans une partie connectée (rejoindre ou héberger) avec cette bande ferait perdre la reprise
     /// d'une autre bande, dont l'hôte garde la place (décision 3) : à confirmer d'abord. ticketWarband = bande du ticket,
     /// null si elle n'existe plus.</summary>

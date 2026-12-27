@@ -77,6 +77,33 @@ public class LobbyResumeTests
         Assert.False(LobbyResume.LostByEntering(Ticket, new Warband { Id = 7 }, enteringWarbandId: 8));
     }
 
+    /// <summary>Fin de partie enregistrée sans « Reprendre » : plus rien à reprendre.</summary>
+    [Fact]
+    public void IsOver_WarbandNoLongerInGame_NotConnected()
+    {
+        Assert.True(LobbyResume.IsOver(Ticket, new Warband { Id = 7 }, connectionActive: false));
+    }
+
+    [Fact]
+    public void IsOver_WarbandStillInGame_IsFalse()
+    {
+        Assert.False(LobbyResume.IsOver(Ticket, InGame(7), connectionActive: false));
+    }
+
+    /// <summary>Partie rejointe, « Avant la partie » pas encore validé : le ticket est celui de la partie qui tourne.</summary>
+    [Fact]
+    public void IsOver_ConnectedGameRunning_IsFalse()
+    {
+        Assert.False(LobbyResume.IsOver(Ticket, new Warband { Id = 7 }, connectionActive: true));
+    }
+
+    [Fact]
+    public void IsOver_NoTicketOrAnotherWarband_IsFalse()
+    {
+        Assert.False(LobbyResume.IsOver(null, new Warband { Id = 7 }, connectionActive: false));
+        Assert.False(LobbyResume.IsOver(Ticket, new Warband { Id = 8 }, connectionActive: false));
+    }
+
     [Theory]
     [InlineData(LobbyCloseReason.Removed)]
     [InlineData(LobbyCloseReason.Left)]

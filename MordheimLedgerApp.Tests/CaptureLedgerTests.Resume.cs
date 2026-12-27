@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using MordheimLedgerApp.Core.Lobby;
 
 namespace MordheimLedgerApp.Tests;
@@ -190,29 +191,39 @@ public partial class CaptureLedgerTests
     /// <summary>État des deux appareils et messages encore en route dans chaque sens. Done : actions déjà faites.</summary>
     private sealed record World(string Owner, string Captor, LobbyOutgoing[] ToCaptor, LobbyOutgoing[] ToOwner, int Done);
 
-    /// <summary>Actions du propriétaire puis du capteur, chacune au plus une fois par déroulement. Relancer l'appli perd ses
-    /// messages en route et renvoie Resync.</summary>
-    private static readonly (string Name, bool ByOwner, Func<CaptureLedger, string, IReadOnlyList<LobbyOutgoing>> Act)[] Actions =
+    /// <summary>Actions du propriétaire puis du capteur, chacune au plus une fois par déroulement, sur le dernier échange que
+    /// chacun connaît. Relancer l'appli perd ses messages en route et renvoie Resync.</summary>
+    private static readonly (string Name, bool ByOwner, Func<CaptureLedger, IReadOnlyList<LobbyOutgoing>> Act)[] Actions =
     [
-        ("payer", true, (l, id) => l.Answer(id, accepted: true)),
-        ("refuser", true, (l, id) => l.Answer(id, accepted: false)),
-        ("table (propriétaire)", true, (l, id) => l.GoManual(id)),
-        ("annuler", true, (l, _) => l.Cancel(42)),
-        (RelaunchOwner, true, (l, _) => l.Resync()),
-        ("proposer 40", false, (l, id) => l.Offer(id, 40)),
-        ("proposer 30", false, (l, id) => l.Offer(id, 30)),
-        ("table (capteur)", false, (l, id) => l.GoManual(id)),
-        (RelaunchCaptor, false, (l, _) => l.Resync()),
+        ("payer", true, l => l.Answer(LastMine(l), accepted: true)),
+        ("refuser", true, l => l.Answer(LastMine(l), accepted: false)),
+        ("table (propriétaire)", true, l => l.GoManual(LastMine(l))),
+        ("annuler", true, l => l.Cancel(42)),
+        ("redéclarer", true, l => l.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes")),
+        (RelaunchOwner, true, l => l.Resync()),
+        ("proposer 40", false, l => l.Offer(LastHeld(l), 40)),
+        ("proposer 30", false, l => l.Offer(LastHeld(l), 30)),
+        ("table (capteur)", false, l => l.GoManual(LastHeld(l))),
+        (RelaunchCaptor, false, l => l.Resync()),
     ];
+
+    private static string LastMine(CaptureLedger ledger) => ledger.FindByWarrior(42)?.Id ?? "";
+
+    private static string LastHeld(CaptureLedger ledger) => ledger.Held.LastOrDefault()?.Id ?? "";
 
     private const string RelaunchOwner = "relancer (propriétaire)";
     private const string RelaunchCaptor = "relancer (capteur)";
 
     /// <summary>Tous les croisements : une fois les messages arrivés, quel que soit leur ordre, les deux appareils sont
-    /// d'accord sur l'issue et sur la rançon payée. Annulé une fois à la table, l'échange y reste chez le capteur.</summary>
-    [Fact]
-    public void EveryCrossing_BothDevicesEndUpAgreeing()
+    /// d'accord sur chaque échange, issue et rançon payée. Annulé une fois à la table, un échange y reste chez le
+    /// capteur. Toutes les actions à la fois feraient trop d'états : chaque cas en laisse une de côté.</summary>
+    [Theory]
+    [InlineData("redéclarer")]
+    [InlineData("proposer 30")]
+    public void EveryCrossing_BothDevicesEndUpAgreeing(string leftOut)
     {
+        var actions = Actions.Where(a => a.Name != leftOut).ToArray();
+        Assert.Equal(Actions.Length - 1, actions.Length);
         var declaration = _cyril.Declare(42, "marc", "Ulrike Brandt", "Champion", "Les Roses Sanglantes");
         var id = _cyril.FindByWarrior(42)!.Id;
         var seen = new HashSet<string>();
@@ -222,10 +233,11 @@ public partial class CaptureLedgerTests
         while (toVisit.TryPop(out var visit))
         {
             var (world, path) = visit;
-            if (!seen.Add(string.Join('|', world.Owner, world.Captor, world.Done,
-                    string.Join(',', world.ToCaptor.Select(m => m.Kind + m.Payload)), string.Join(',', world.ToOwner.Select(m => m.Kind + m.Payload)))))
-                continue;
-            if (world.ToCaptor.Length == 0 && world.ToOwner.Length == 0) AssertAgree(world, id, path);
+            var state = string.Join('|', world.Owner, world.Captor, world.Done,
+                string.Join(',', world.ToCaptor.Select(m => m.Kind + m.Payload)), string.Join(',', world.ToOwner.Select(m => m.Kind + m.Payload)));
+            // L'échange redéclaré, un seul par déroulement, a un identifiant tiré au hasard.
+            if (!seen.Add(Regex.Replace(state.Replace(id, "premier"), "[0-9a-f]{32}", "second"))) continue;
+            if (world.ToCaptor.Length == 0 && world.ToOwner.Length == 0) AssertAgree(world, path);
             if (world.ToCaptor.Length > 0)
             {
                 var captor = CaptureLedger.FromJson(world.Captor, "marc");
@@ -238,35 +250,38 @@ public partial class CaptureLedgerTests
                 TryDeliver(_marc, owner, world.ToOwner[..1]);
                 toVisit.Push((world with { Owner = owner.ToJson(), ToOwner = world.ToOwner[1..] }, $"{path} > reçu par le propriétaire"));
             }
-            for (var i = 0; i < Actions.Length; i++)
+            for (var i = 0; i < actions.Length; i++)
                 if ((world.Done & (1 << i)) == 0)
-                    toVisit.Push((Act(world with { Done = world.Done | (1 << i) }, Actions[i], id), $"{path} > {Actions[i].Name}"));
+                    toVisit.Push((Act(world with { Done = world.Done | (1 << i) }, actions[i]), $"{path} > {actions[i].Name}"));
         }
         Assert.True(seen.Count > 1000, $"{seen.Count} états parcourus");
     }
 
-    private static World Act(World world, (string Name, bool ByOwner, Func<CaptureLedger, string, IReadOnlyList<LobbyOutgoing>> Act) action, string id)
+    private static World Act(World world, (string Name, bool ByOwner, Func<CaptureLedger, IReadOnlyList<LobbyOutgoing>> Act) action)
     {
         if (action.ByOwner)
         {
             var owner = CaptureLedger.FromJson(world.Owner, "cyril");
-            var sent = action.Act(owner, id);
+            var sent = action.Act(owner);
             return world with { Owner = owner.ToJson(), ToCaptor = [.. action.Name == RelaunchOwner ? [] : world.ToCaptor, .. sent] };
         }
         var captor = CaptureLedger.FromJson(world.Captor, "marc");
-        var outgoing = action.Act(captor, id);
+        var outgoing = action.Act(captor);
         return world with { Captor = captor.ToJson(), ToOwner = [.. action.Name == RelaunchCaptor ? [] : world.ToOwner, .. outgoing] };
     }
 
-    private static void AssertAgree(World world, string id, string path)
+    private static void AssertAgree(World world, string path)
     {
-        var mine = CaptureLedger.FromJson(world.Owner, "cyril").Find(id);
-        var held = CaptureLedger.FromJson(world.Captor, "marc").Find(id);
-        var agree = mine is null
-            ? held is null or { Status: CaptureStatus.Manual }
-            : held?.Status == mine.Status && (mine.Status != CaptureStatus.Accepted || held.Amount == mine.Amount);
-        Assert.True(agree,
-            $"{mine?.Status} {mine?.Amount} / {held?.Status} {held?.Amount} : {path}");
+        var owner = CaptureLedger.FromJson(world.Owner, "cyril");
+        var captor = CaptureLedger.FromJson(world.Captor, "marc");
+        foreach (var id in owner.Mine.Concat(captor.Held).Select(c => c.Id).Distinct())
+        {
+            var (mine, held) = (owner.Find(id), captor.Find(id));
+            var agree = mine is null
+                ? held is { Status: CaptureStatus.Manual }
+                : held?.Status == mine.Status && (mine.Status != CaptureStatus.Accepted || held.Amount == mine.Amount);
+            Assert.True(agree, $"{mine?.Status} {mine?.Amount} / {held?.Status} {held?.Amount} : {path}");
+        }
     }
 
     /// <summary>Un échange conclu ne repasse plus à la table : l'autre joueur ne le suivrait pas.</summary>

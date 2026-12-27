@@ -148,11 +148,27 @@ public sealed class ConnectedGameService : Service
 }
 
 /// <summary>IConnectedGameNotice sous Android : démarre ConnectedGameService, met à jour sa notification, l'arrête.
-/// La permission POST_NOTIFICATIONS (Android 13+) est demandée une fois, au premier lancement d'une partie connectée ;
-/// refusée, la partie marche quand même, sans notification visible.</summary>
+/// La permission POST_NOTIFICATIONS (Android 13+) est demandée une fois, avant d'héberger ou de rejoindre la première partie
+/// connectée ; refusée, la partie marche quand même, sans notification visible.</summary>
 public sealed class AndroidConnectedGameNotice : IConnectedGameNotice
 {
     private const string PermissionAskedKey = "lobby_notice_permission_asked";
+
+    public async Task AskPermissionOnceAsync()
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(33) || Preferences.Default.Get(PermissionAskedKey, false)) return;
+        Preferences.Default.Set(PermissionAskedKey, true);
+        try
+        {
+            await Permissions.RequestAsync<Permissions.PostNotifications>();
+            // La réponse arrive avant la fin du retour de l'appli au premier plan : la suite attend que ce soit fait.
+            await Task.Yield();
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.LogException("AndroidConnectedGameNotice.AskPermissionOnceAsync", ex);
+        }
+    }
 
     public void Show(string hostName, int players)
     {
@@ -167,7 +183,6 @@ public sealed class AndroidConnectedGameNotice : IConnectedGameNotice
                 Refresh(context);
             else
             {
-                AskPermissionOnce();
                 ConnectedGameService.StopRequested = false;
                 ContextCompat.StartForegroundService(context, new Intent(context, typeof(ConnectedGameService)));
             }
@@ -195,25 +210,4 @@ public sealed class AndroidConnectedGameNotice : IConnectedGameNotice
 
     private static void Refresh(Context context) =>
         NotificationManagerCompat.From(context)?.Notify(ConnectedGameService.NotificationId, ConnectedGameService.BuildNotification(context));
-
-    private static void AskPermissionOnce()
-    {
-        if (!OperatingSystem.IsAndroidVersionAtLeast(33) || Preferences.Default.Get(PermissionAskedKey, false)) return;
-        Preferences.Default.Set(PermissionAskedKey, true);
-        MainThread.BeginInvokeOnMainThread(async () =>
-        {
-            try
-            {
-                // Accordée après le démarrage du service : la notification déjà postée n'était pas visible, on la reposte.
-                if (await Permissions.RequestAsync<Permissions.PostNotifications>() == PermissionStatus.Granted
-                    && ConnectedGameService.IsRunning)
-                    Refresh(Android.App.Application.Context);
-            }
-            catch (Exception ex)
-            {
-                // Lambda async = async void : une exception non rattrapée fermerait l'appli.
-                CrashLogger.LogException("AndroidConnectedGameNotice.AskPermissionOnce", ex);
-            }
-        });
-    }
 }

@@ -9,6 +9,10 @@ internal sealed class LobbyOutbox
     /// <summary>Messages de chaque autre invité gardés pour une même place, et caractères de chacun : une partie en échange
     /// quelques dizaines, d'environ 200 caractères.</summary>
     private const int MaxRelayedCount = 500;
+
+    /// <summary>Messages gardés pour une place au-delà desquels aucun autre invité n'en ajoute : un joueur qui repart et
+    /// revient avant le début change d'identifiant, donc de quota.</summary>
+    private const int MaxCount = 3 * MaxRelayedCount;
     private const int MaxRelayedLength = 8 * 1024;
 
     private readonly Lock _gate = new();
@@ -35,13 +39,14 @@ internal sealed class LobbyOutbox
     }
 
     /// <summary>Comme Add, pour un message d'un autre invité, que l'hôte ne maîtrise pas : faux, sans numéro ni place prise,
-    /// s'il est trop long ou si cet invité en a déjà trop en attente. Compté par expéditeur : l'un ne fait pas perdre les
-    /// messages d'un autre.</summary>
+    /// s'il est trop long, si cet invité en a déjà trop en attente ou si la place en garde trop en tout. Compté par
+    /// expéditeur : l'un ne fait pas perdre les messages d'un autre.</summary>
     public bool TryAddRelayed(LobbyMessage message)
     {
         if (message.Event is not { } relayed || relayed.Kind.Length + relayed.Payload.Length > MaxRelayedLength) return false;
         lock (_gate)
         {
+            if (_unacknowledged.Count >= MaxCount) return false;
             if (_unacknowledged.Count(m => m.Event?.From == relayed.From) >= MaxRelayedCount) return false;
             Add(message);
             return true;

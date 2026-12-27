@@ -49,6 +49,10 @@ public partial class LobbyViewModel : DialogViewModel<bool>
     protected override bool CancelResult => false;
 
     public bool IsHost { get; }
+
+    /// <summary>Faux dès que la partie s'arrête, avant même le message qui l'annonce et la fermeture de la salle.</summary>
+    public bool IsGameOpen => _session.IsActive;
+
     public string Title => Loc["LobbyTitle"];
     public string Subtitle => Loc[IsHost ? "LobbySubtitleHost" : "LobbySubtitleGuest"];
     public string QrText { get; } = string.Empty;

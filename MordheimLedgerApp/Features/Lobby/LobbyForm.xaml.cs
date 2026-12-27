@@ -44,7 +44,7 @@ public partial class LobbyForm : FormContent<bool>
         {
             // Laisse la mise en page se poser (QR, liste des joueurs) : mesurées trop tôt, les cibles étaient décalées.
             await Task.Delay(300);
-            await tourService.StartLobbyTourAsync(_viewModel.IsHost, () => !_isClosed);
+            await tourService.StartLobbyTourAsync(_viewModel.IsHost, () => !_isClosed && _viewModel.IsGameOpen);
         }
         catch (Exception ex)
         {

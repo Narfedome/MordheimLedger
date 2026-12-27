@@ -90,6 +90,7 @@ public class LobbyMalformedMessageTests
     [InlineData("""{"players":[{"id":"","name":"A"}],"started":true,"packages":{}}""")]
     [InlineData("""{"players":[{"id":"a","name":"A","warband":{"name":null,"archetypeName":"B"}}],"started":true,"packages":{}}""")]
     [InlineData("""{"players":[{"id":"a","name":"A"}],"started":true,"packages":{"a":null}}""")]
+    [InlineData("""{"players":[{"id":"a","name":"A"},{"id":"a","name":"B"}],"started":true,"packages":{}}""")]
     public async Task Guest_IgnoresAnIncompleteState_AndKeepsTheLastOne(string malformed)
     {
         var (client, host) = await JoinRawHostAsync(Welcome);

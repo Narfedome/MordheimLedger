@@ -29,6 +29,7 @@ internal static class LobbyValidation
     private static bool IsValid(LobbySnapshot? snapshot) =>
         snapshot is { Players: not null, Packages: not null }
         && snapshot.Players.All(p => p is { Name: not null } && IsPlayerId(p.Id) && (p.Warband is null || IsValid(p.Warband)))
+        && snapshot.Players.DistinctBy(p => p.Id).Count() == snapshot.Players.Count
         && snapshot.Packages.Values.All(package => package is not null);
 
     /// <summary>Lettres et chiffres seulement : l'identifiant nomme aussi le fichier temporaire de la bande adverse.</summary>

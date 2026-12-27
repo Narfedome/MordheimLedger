@@ -204,11 +204,11 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
     private void ReturnToRecap()
     {
         _returnsToRecap = false;
-        MoveTo(FirstBlockedStepOrRecap);
+        MoveTo(AdvanceToBlockedStepOrRecap);
         if (!IsLastStep) LeaveStepsAfter(StepIndex);
     }
 
-    private int FirstBlockedStepOrRecap(List<WizardStep> steps)
+    private int AdvanceToBlockedStepOrRecap(List<WizardStep> steps)
     {
         var index = IndexIn(steps);
         do _step = steps[++index];

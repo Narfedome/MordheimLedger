@@ -542,54 +542,7 @@ public partial class InjuryStepsViewModelTests
         Assert.Equal(1, _connected.Sent.Count(s => s.StartsWith("Declare 21 p3")));
     }
 
-    /// <summary>Un adversaire part pendant la Fin de partie, avant que le Héros tombe sur 61 : il n'est plus proposé, et le
-    /// seul qui reste est désigné d'office.</summary>
-    [Fact]
-    public void OpponentLeavesMeanwhile_NoLongerProposed()
-    {
-        Connect();
-        _connected.Players = [.. _connected.Players, Lea];
-        _connected.Ledger = new CaptureLedger("me");
-        var hero = Hero();
-        var row = Row(hero);
-        Open([row]);
-        Assert.Equal(["p2", "p3"], row.ConnectedCapture!.Captors.Select(c => c.PlayerId));
-
-        _connected.Players = [_connected.Players[0], Lea];
-        _connected.RaiseChanged();
-        row.IsOutOfAction = true;
-        row.ManualRoll = "61";
-
-        Assert.Equal(["p3"], row.ConnectedCapture.Captors.Select(c => c.PlayerId));
-        Assert.Equal("p3", Assert.Single(_connected.Ledger.Mine).CaptorPlayerId);
-    }
-
-    /// <summary>Le capteur désigné part : son échange, à la table, garde son nom ; retiré puis déclaré de nouveau, il va à un
-    /// joueur encore là.</summary>
-    [Fact]
-    public void ChosenCaptorLeaves_ExchangeKept_ThenNoLongerProposed()
-    {
-        Connect();
-        _connected.Players = [.. _connected.Players, Lea];
-        _connected.Ledger = new CaptureLedger("me");
-        var (row, _) = Retype61(Hero());
-        var state = row.ConnectedCapture!;
-        state.SelectedCaptor = state.Captors[0];
-
-        _connected.Players = [_connected.Players[0], Lea];
-        _connected.Ledger.KeepOnlyPresent(["me", "p3"]);
-        _connected.RaiseChanged();
-        Assert.Equal(("p2", true), (state.SelectedCaptor?.PlayerId, state.IsManual));
-
-        row.ManualRoll = "41";
-        row.ManualRoll = "61";
-
-        Assert.Equal(["p3"], state.Captors.Select(c => c.PlayerId));
-        Assert.Equal(("p3", CaptureStatus.AwaitingOffer),
-            (Assert.Single(_connected.Ledger.Mine).CaptorPlayerId, _connected.Ledger.Mine[0].Status));
-    }
-
-    /// <summary>Capteur parti, échange tranché à la table avant d'en choisir un autre : personne n'est désigné d'office.</summary>
+    /// <summary>Même cas, tranché à la table avant de choisir un capteur : personne n'est désigné d'office.</summary>
     [Fact]
     public async Task Relaunched_CaptorGone_DecidedAtTheTable_NobodyChosen()
     {

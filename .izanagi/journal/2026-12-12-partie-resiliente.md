@@ -80,3 +80,5 @@
 - Décision : `IConnectedGame.FindExchange` au lieu de `CaptiveSummary`, parce que le texte composé dans le ViewModel est testable. Si c'est faux : une méthode à renommer.
 - Décision : une seconde proposition sur un échange déjà proposé garde sa place dans la file, parce que ce n'est pas un nouvel échange. Si c'est faux : la fenêtre ne se rouvre pas après « Plus tard » quand le montant change.
 - Décision : « offre reçue au Recrutement » n'est pas atteignable, l'étape Blessures bloque Suivant tant que la rançon n'est pas tranchée (lot 4b) ; ce blocage reste, et la recette reçoit l'offre sur une étape antérieure (Précédent) ou sur la fiche. Si c'est faux : lever le blocage est une décision de l'utilisateur.
+- Tâche 9 : mineur : Préexistant — les filtres de couche de `docs/agents/harness.md` (lignes 24-29) ne suivent plus `scripts/check.sh` (`CaptureLedgerTests`, `LobbyPresenceTests`, `LobbyCipherTests`, `LobbyResumeTests`, `GameResultAgreementTests` manquent).
+- Tâche 9 : terminée (commits f436be5..76df19e, 1 constat noté)

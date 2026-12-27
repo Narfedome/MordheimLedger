@@ -363,9 +363,9 @@ de l'en-tête rouvre la fenêtre ; Marc sur sa fiche (pas encore en Fin de parti
   `IReadOnlyList<AwaitingExchange> CaptureLedger.AwaitingMe()` — chez le capteur, captifs déclarés sans offre envoyée ;
   chez le propriétaire, offres reçues sans réponse ; triés par `Arrival` ; un échange passé à la table ou réglé en sort.
 
-- [ ] **Étape 1 : tests** — `AwaitingMe_Captor_DeclaredWithoutOffer`, `AwaitingMe_Owner_OfferWithoutAnswer`,
+- [x] **Étape 1 : tests** — `AwaitingMe_Captor_DeclaredWithoutOffer`, `AwaitingMe_Owner_OfferWithoutAnswer`,
   `AwaitingMe_OrderedByArrival`, `AwaitingMe_ToTableOrSettled_Leaves`, `AwaitingMe_SecondArrivesWhileFirstPending_BothKept` (point de revue 5).
-- [ ] **Étape 2 : constater l'échec.** **Étape 3 : écrire.** **Étape 4 : tests verts.** **Étape 5 : commiter.**
+- [x] **Étape 2 : constater l'échec.** **Étape 3 : écrire.** **Étape 4 : tests verts.** **Étape 5 : commiter.**
 
 ### Tâche 10 : `ExchangePromptViewModel` (Presentation)
 

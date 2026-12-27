@@ -283,6 +283,35 @@ public class LobbyResilienceTests : IAsyncLifetime
         Assert.Equal([.. Enumerable.Range(1, 500).Select(i => $"{i}"), "de l'hôte"], toMarc);
     }
 
+    /// <summary>La borne vaut par expéditeur : un joueur qui en envoie trop ne fait pas perdre la réponse d'un autre.</summary>
+    [Fact]
+    public async Task MessagesKeptForACutGuest_OneSenderFloods_AnotherIsStillHeard()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var julie = await JoinAsync("Julie");
+        var lea = await JoinAsync("Léa");
+        var toMarc = new ConcurrentQueue<(string From, string Payload)>();
+        marc.EventReceived += e => toMarc.Enqueue((e.From, e.Payload));
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false } && !marc.IsConnected);
+        var toHost = new ConcurrentQueue<string>();
+        _host.EventReceived += e => toHost.Enqueue(e.Payload);
+
+        for (var i = 1; i <= 520; i++) await julie.SendEventAsync(marc.PlayerId, "test", $"{i}");
+        await julie.SendEventAsync(_host.PlayerId, "test", "fin");
+        await WaitUntilAsync(() => toHost.Count == 1, timeoutMs: 10_000);
+        await lea.SendEventAsync(marc.PlayerId, "test", "rançon payée");
+        await lea.SendEventAsync(_host.PlayerId, "test", "fin");
+        await WaitUntilAsync(() => toHost.Count == 2);
+        await _host.SendEventAsync(marc.PlayerId, "test", "de l'hôte");
+        relay.Restore();
+
+        await WaitUntilAsync(() => toMarc.Any(m => m.Payload == "de l'hôte"));
+        Assert.Equal(500, toMarc.Count(m => m.From == julie.PlayerId));
+        Assert.Equal(["rançon payée"], toMarc.Where(m => m.From == lea.PlayerId).Select(m => m.Payload));
+    }
+
     [Fact]
     public async Task SilenceWithoutError_IsDetected()
     {
@@ -564,6 +593,44 @@ public class LobbyResilienceTests : IAsyncLifetime
         await WaitUntilAsync(() => heard.Contains("départ"));
         await Task.Delay(200); // rien en double
         Assert.Equal(["avant la coupure", "rançon payée", "départ"], heard);
+    }
+
+    /// <summary>« Quitter » alors que la connexion vient de tomber sans que l'invité l'ait encore vu : l'annonce échoue,
+    /// une dernière connexion la porte, avec ce qui n'était pas arrivé. Une seule fois chacun.</summary>
+    [Fact]
+    public async Task Leave_WhenAnnouncingFails_TriesOnceMore_AndHostHearsItOnce()
+    {
+        var relay = Relay();
+        var marc = await JoinAsync("Marc", relay);
+        var heard = new ConcurrentQueue<string>();
+        _host.EventReceived += e => heard.Enqueue(e.Payload);
+        _host.StateChanged += state =>
+        {
+            if (state.Players.All(p => p.Id != marc.PlayerId)) heard.Enqueue("départ");
+        };
+        // Lecture retenue par l'appli : l'invité garde sa connexion morte sans voir la coupure.
+        using var reading = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        marc.EventReceived += _ =>
+        {
+            reading.Set();
+            release.Wait(TimeSpan.FromSeconds(10));
+        };
+        await _host.SendEventAsync(marc.PlayerId, "test", "retient la lecture");
+        await WaitUntilAsync(() => reading.IsSet);
+        relay.Cut();
+        await WaitUntilAsync(() => HostSees(marc.PlayerId) is { Connected: false });
+        await marc.SendEventAsync(_host.PlayerId, "test", "rançon payée");
+        await Task.Delay(600); // au-delà de SilenceTimeout : la connexion est fermée de ce côté aussi
+        Assert.True(marc.IsConnected);
+
+        relay.Restore();
+        await marc.LeaveAsync();
+        release.Set();
+
+        await WaitUntilAsync(() => heard.Contains("départ"));
+        await Task.Delay(300); // rien en double
+        Assert.Equal(["rançon payée", "départ"], heard);
     }
 
     [Fact]

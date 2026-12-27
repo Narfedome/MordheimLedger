@@ -144,14 +144,15 @@ public sealed class LobbyClient : ILobbyConnection
     public Task SendEventAsync(string? to, string kind, string payload) =>
         SendKeptAsync(new LobbyMessage { Type = "relay", Event = new LobbyEvent(PlayerId, to, kind, payload) });
 
-    /// <summary>Quitte la partie : l'hôte libère la place. Pendant une coupure, un dernier essai court (LastChanceTimeout)
-    /// reprend la place le temps d'annoncer le départ ; hôte injoignable = départ local seulement, sans erreur.</summary>
+    /// <summary>Quitte la partie : l'hôte libère la place. Pendant une coupure, ou si l'annonce échoue, un dernier essai
+    /// court (LastChanceTimeout) reprend la place le temps d'annoncer le départ ; hôte injoignable = départ local
+    /// seulement, sans erreur. Annonce arrivée malgré l'échec : la place n'existe plus, l'hôte refuse ce dernier essai.</summary>
     public async Task LeaveAsync()
     {
         if (_leaving) return;
         _leaving = true;
         _connected = false;
-        var connected = false;
+        var announced = false;
         using (var timeout = new CancellationTokenSource(LeaveTimeout))
         {
             try
@@ -161,8 +162,8 @@ public sealed class LobbyClient : ILobbyConnection
                 {
                     if (_link is { } link)
                     {
-                        connected = true;
                         await link.SendAsync(new LobbyMessage { Type = "leave" }, timeout.Token);
+                        announced = true;
                     }
                 }
                 finally
@@ -172,12 +173,12 @@ public sealed class LobbyClient : ILobbyConnection
             }
             catch (Exception)
             {
-                // Connexion perdue pendant l'écriture : l'hôte ne le saura pas, rien d'autre à faire.
+                // Connexion perdue pendant l'écriture : dernier essai ci-dessous.
             }
         }
         _cts.Cancel();
         _link?.Dispose();
-        if (!connected) await AnnounceLeaveDuringCutAsync();
+        if (!announced) await AnnounceLeaveDuringCutAsync();
     }
 
     /// <summary>Dernière connexion, le temps de renvoyer à l'hôte ce qu'il n'a pas reçu et de lui dire que ce joueur part

@@ -442,7 +442,7 @@ confirmé par l'hôte avant la fermeture (un message suivi d'une fermeture de co
 `LobbyRejoinTicket` en préférences + registre des captifs (`CaptureLedgerStore`) → « Reprendre » dans la liste des bandes
 (`LobbyResume` : ne dépend pas de « en partie » ; l'hôte dit au retour s'il a commencé, `Point` = salle d'attente, « Avant la
 partie » ou partie). Le ticket est oublié à la Fin de partie enregistrée, au départ, à un refus, ou quand la base est remplacée
-(Paramètres). **Hôte qui finit d'abord** : la partie reste ouverte tant qu'un invité y est (`LobbyPresence.HostClosesByItself`).
+(Paramètres) ; hôte injoignable = gardé (« Réessayer » / « Continuer sans la partie connectée »). **Hôte qui finit d'abord** : la partie reste ouverte tant qu'un invité y est (`LobbyPresence.HostClosesByItself`).
 **Échanges** : `Services/ExchangePromptHost` ouvre `ExchangePromptDialog` par-dessus l'étape en cours, un à la fois par ordre
 d'arrivée, « Plus tard » laisse une puce. Android : service au premier plan `ConnectedGameService` (notification ; déclaration
 Google Play faite par l'utilisateur). Règles testées dans `Tests/Lobby/`. Non vérifié : Windows à l'écran, hôte en veille.

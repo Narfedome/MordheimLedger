@@ -24,6 +24,11 @@ public partial class WarbandDetailViewModel
     private async Task StartGame()
     {
         if (Warband is null) return;
+        if (Core.Lobby.LobbyPresence.AwaitsBeforeGame(_lobby.IsPlayingWith(Warband.Id), _lobby.LocalGameStarted))
+        {
+            await RunStartGameAsync();
+            return;
+        }
         var choice = await ShowActionSheetAsync(Loc["StartGameButtonText"], Loc["StartGameSolo"], Loc["StartGameConnected"]);
         if (choice is null) return;
         if (choice == Loc["StartGameConnected"] && !await HostConnectedGameAsync()) return;

@@ -95,12 +95,13 @@ public sealed class LobbySession
     }
 
     /// <summary>Appli relancée : reprend la place de ce joueur dans la partie de cette bande, avec le ticket gardé. Null si
-    /// la partie a repris ; sinon la raison du refus (joueur retiré ou parti, partie fermée, hôte injoignable), et le ticket
-    /// est effacé. Pendant la tentative, le ticket reste en préférence : une appli tuée à ce moment pourra encore reprendre.</summary>
+    /// la partie a repris ; sinon la raison du refus (joueur retiré ou parti, partie fermée, bande introuvable), et le ticket ne sert plus ;
+    /// il est gardé si l'hôte est injoignable, pour réessayer. Pendant la tentative, il reste en préférence : une appli tuée
+    /// à ce moment pourra encore reprendre.</summary>
     public async Task<LobbyCloseReason?> ResumeAsync(int warbandId)
     {
-        if (PendingRejoin is not { } ticket || !ticket.IsFor(warbandId)) return LobbyCloseReason.ConnectionLost;
-        if (await _warbands.GetWarbandAsync(warbandId) is not { } warband) return LobbyCloseReason.ConnectionLost;
+        if (PendingRejoin is not { } ticket || !ticket.IsFor(warbandId)) return LobbyCloseReason.HostClosed;
+        if (await _warbands.GetWarbandAsync(warbandId) is not { } warband) return LobbyCloseReason.HostClosed;
         await DisconnectAsync();
         LobbyClient client;
         try
@@ -111,8 +112,9 @@ public sealed class LobbySession
         {
             // Toute erreur autre qu'un refus de l'hôte : hôte vu injoignable, comme un refus ordinaire.
             if (ex is not LobbyJoinException) CrashLogger.LogException("LobbySession.ResumeAsync", ex);
-            RememberRejoin(null);
-            return (ex as LobbyJoinException)?.Reason ?? LobbyCloseReason.ConnectionLost;
+            var reason = (ex as LobbyJoinException)?.Reason ?? LobbyCloseReason.ConnectionLost;
+            if (LobbyResume.Refusal(reason) != ResumeRefusal.HostUnreachable) RememberRejoin(null);
+            return reason;
         }
         Attach(client, warbandId, _keptCaptures.Load(client.PlayerId));
         RememberRejoin(client.WithWarband(warbandId));

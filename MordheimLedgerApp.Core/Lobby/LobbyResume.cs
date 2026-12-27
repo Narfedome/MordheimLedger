@@ -2,12 +2,14 @@ using MordheimLedgerApp.Core.Models;
 
 namespace MordheimLedgerApp.Core.Lobby;
 
-/// <summary>Ce qu'un refus de reprise dit au joueur : sa place est perdue (retiré ou parti, la raison le dit mieux), ou la
-/// partie est terminée (hôte fermé ou injoignable : « Vos échanges se règlent à la table »).</summary>
+/// <summary>Ce qu'un refus de reprise dit au joueur : sa place est perdue (retiré ou parti, la raison le dit mieux), la
+/// partie est terminée (fermée par l'hôte : « Vos échanges se règlent à la table »), ou l'hôte ne répond pas : la place est
+/// peut-être encore là, le ticket est gardé pour réessayer.</summary>
 public enum ResumeRefusal
 {
     GameEnded,
     PlaceLost,
+    HostUnreachable,
 }
 
 /// <summary>Où un joueur reprend la partie : la salle d'attente (l'hôte n'a pas commencé), « Avant la partie » (commencée,
@@ -42,6 +44,10 @@ public static class LobbyResume
         (true, true) => ResumePoint.Playing,
     };
 
-    public static ResumeRefusal Refusal(LobbyCloseReason reason) =>
-        reason is LobbyCloseReason.Removed or LobbyCloseReason.Left ? ResumeRefusal.PlaceLost : ResumeRefusal.GameEnded;
+    public static ResumeRefusal Refusal(LobbyCloseReason reason) => reason switch
+    {
+        LobbyCloseReason.Removed or LobbyCloseReason.Left => ResumeRefusal.PlaceLost,
+        LobbyCloseReason.ConnectionLost => ResumeRefusal.HostUnreachable,
+        _ => ResumeRefusal.GameEnded,
+    };
 }

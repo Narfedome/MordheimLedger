@@ -4307,6 +4307,15 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="LobbyResumeWhere" xml:space="preserve">
     <value>Connected game at {0}'s</value>
   </data>
+  <data name="LobbyResumeUnreachable" xml:space="preserve">
+    <value>Can't reach {0}. Check that you are on the same Wi-Fi and that their game is still open.</value>
+  </data>
+  <data name="LobbyResumeRetry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="LobbyResumeWithout" xml:space="preserve">
+    <value>Continue without the connected game</value>
+  </data>
   <data name="LobbyResumeEnded" xml:space="preserve">
     <value>{0}'s game is over. Settle your exchanges at the table.</value>
   </data>

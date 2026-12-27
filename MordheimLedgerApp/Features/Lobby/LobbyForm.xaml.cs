@@ -11,12 +11,14 @@ namespace MordheimLedgerApp.Features.Lobby;
 public partial class LobbyForm : FormContent<bool>
 {
     private readonly LobbyViewModel _viewModel;
+    private bool _isClosed;
 
     public LobbyForm(LobbyViewModel viewModel)
     {
         InitializeComponent();
         BindingContext = viewModel;
         _viewModel = viewModel;
+        viewModel.CloseRequested += _ => _isClosed = true;
 
         FormLayout.FooterView.Behaviors.Add(new OnboardingTargetBehavior { Key = AppTourService.LobbyFooterKey });
         Loaded += OnLoaded;
@@ -34,7 +36,7 @@ public partial class LobbyForm : FormContent<bool>
         {
             // Laisse la mise en page se poser (QR, liste des joueurs) : mesurées trop tôt, les cibles étaient décalées.
             await Task.Delay(300);
-            await tourService.StartLobbyTourAsync(_viewModel.IsHost);
+            await tourService.StartLobbyTourAsync(_viewModel.IsHost, () => !_isClosed);
         }
         catch (Exception ex)
         {

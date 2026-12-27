@@ -191,7 +191,9 @@ namespace MordheimLedgerApp.Services
 
         /// <summary>Salle d'attente d'une partie connectée, au premier passage (hôte ou invité).</summary>
         /// <param name="isHost">Le QR et le code ne s'affichent que chez l'hôte, dont le pied ne fait pas la même chose.</param>
-        public Task StartLobbyTourAsync(bool isHost)
+        /// <param name="isOpen">Faux une fois la salle d'attente fermée (l'hôte a lancé la partie) : la visite ne
+        /// s'affiche pas par-dessus la fiche, elle reste à voir la fois suivante.</param>
+        public Task StartLobbyTourAsync(bool isHost, Func<bool> isOpen)
         {
             var builder = OnboardingTourBuilder.Create(LobbyTourKey)
                 .AddStep(Intro("TourLobbyIntroTitle", "TourLobbyIntroBody"));
@@ -201,7 +203,7 @@ namespace MordheimLedgerApp.Services
                 .AddStep(Step(LobbyPlayersKey, "TourLobbyPlayersTitle", "TourLobbyPlayersBody"))
                 .AddStep(Step(LobbyFooterKey, isHost ? "TourLobbyStartTitle" : "TourLobbyWaitTitle",
                     isHost ? "TourLobbyStartBody" : "TourLobbyWaitBody"))
-                .Build());
+                .Build(), isOpen);
         }
 
         private static bool IsPending(string tourKey) => IsSupported && !OnboardingCompletionStore.IsCompleted(tourKey);
@@ -221,22 +223,23 @@ namespace MordheimLedgerApp.Services
         // owner : la page dont la visite présente les contrôles (liste, fiche, Codex). Si elle n'est plus celle
         // affichée au moment de lancer (formulaire ouvert pendant le chargement de la fiche...), la visite ne
         // démarre pas par-dessus un autre écran : elle reste en attente et reviendra au retour sur sa page.
-        private async Task StartAsync(Page? owner, OnboardingTour tour)
+        // canShow : même contrôle pour un formulaire, qui sait lui-même s'il est encore ouvert.
+        private async Task StartAsync(Page? owner, OnboardingTour tour, Func<bool>? canShow = null)
         {
             if (!IsSupported) return;
 
             // L'overlay est lui-même une page modale : attendre qu'aucun dialog ne soit en train d'être
             // empilé/dépilé (cf. DialogNavigationGate) avant de le pousser par-dessus.
             await DialogNavigationGate.RunAsync(() => Task.CompletedTask, "AppTourService.Start");
-            if (owner is not null && Shell.Current?.CurrentPage != owner) return;
+            if (owner is not null) canShow = () => Shell.Current?.CurrentPage == owner;
+            if (canShow?.Invoke() == false) return;
 
             OnboardingTooltipCard.NextLabel = Loc["TourNext"];
             OnboardingTooltipCard.DoneLabel = Loc["TourDone"];
             OnboardingTooltipCard.SkipLabel = Loc["TourSkip"];
             ApplyThemeColors();
 
-            await _coordinator.StartTourIfNotCompletedAsync(tour,
-                canShow: owner is null ? null : () => Shell.Current?.CurrentPage == owner);
+            await _coordinator.StartTourIfNotCompletedAsync(tour, canShow: canShow);
         }
 
         // Relu à chaque lancement : la palette a pu changer entre deux visites. La bulle et la lueur

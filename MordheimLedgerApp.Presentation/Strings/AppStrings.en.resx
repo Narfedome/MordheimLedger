@@ -4478,6 +4478,39 @@ All the current data on this device will be replaced. A copy is kept: you can un
   <data name="ConnectedPairCorruptionOptionFormat" xml:space="preserve">
     <value>Corruption of {0}, with {1} (A Fistful of Crowns)</value>
   </data>
+  <data name="ExchangeCaptiveTitle" xml:space="preserve">
+    <value>Captive to negotiate</value>
+  </data>
+  <data name="ExchangeCaptiveText" xml:space="preserve">
+    <value>{0}, {1} of {2}, is your prisoner.</value>
+  </data>
+  <data name="ExchangeOfferTitle" xml:space="preserve">
+    <value>Ransom offered</value>
+  </data>
+  <data name="ExchangeOfferText" xml:space="preserve">
+    <value>{0} offers to return {1} for {2} GC.</value>
+  </data>
+  <data name="ExchangeTreasury" xml:space="preserve">
+    <value>Treasury: {0} GC → {1} GC if you pay.</value>
+  </data>
+  <data name="ExchangePay" xml:space="preserve">
+    <value>Pay {0} GC</value>
+  </data>
+  <data name="ExchangePropose" xml:space="preserve">
+    <value>Offer</value>
+  </data>
+  <data name="ExchangeLater" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="ExchangePosition" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="ExchangePendingChip" xml:space="preserve">
+    <value>{0} exchanges</value>
+  </data>
+  <data name="ExchangePendingChipOne" xml:space="preserve">
+    <value>1 exchange</value>
+  </data>
   <data name="CancelGameButton" xml:space="preserve">
     <value>Cancel game</value>
   </data>

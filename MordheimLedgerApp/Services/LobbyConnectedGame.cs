@@ -57,6 +57,10 @@ public sealed class LobbyConnectedGame : IConnectedGame
 
     public IReadOnlyList<Capture> HeldCaptures => Captures?.Held ?? [];
 
+    public IReadOnlyList<AwaitingExchange> AwaitingMe() => Captures?.AwaitingMe() ?? [];
+
+    public Capture? FindExchange(string captureId) => Captures?.Find(captureId);
+
     public Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName) =>
         _lobby.DeclareCaptureAsync(warriorId, captorPlayerId, warriorName, roleName, warbandName);
 

@@ -52,6 +52,12 @@ public interface IConnectedGame
     /// <summary>Un échange de captif a eu lieu dans cette partie, dans un sens ou dans l'autre, passé à la table compris.</summary>
     bool HasCaptures { get; }
 
+    /// <summary>Échanges qui attendent ce joueur (proposer une rançon, y répondre), par ordre d'arrivée.</summary>
+    IReadOnlyList<AwaitingExchange> AwaitingMe();
+
+    /// <summary>Échange portant cet identifiant, dans un sens ou dans l'autre, null s'il a disparu (déclaration retirée).</summary>
+    Capture? FindExchange(string captureId);
+
     /// <summary>Propriétaire : déclare son guerrier capturé par <paramref name="captorPlayerId"/>.</summary>
     Task DeclareCaptureAsync(int warriorId, string captorPlayerId, string warriorName, string roleName, string warbandName);
 

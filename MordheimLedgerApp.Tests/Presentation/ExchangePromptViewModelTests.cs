@@ -59,7 +59,7 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         foreach (var message in outgoing)
         {
             var to = message.To == "cyril" ? _cyril : message.To == "marc" ? _marc : _zoe;
-            Assert.True(to.Apply(new LobbyEvent(from.Me, message.To, message.Kind, message.Payload)));
+            Assert.True(to.Apply(new LobbyEvent(from.Me, message.To, message.Kind, message.Payload), out _));
         }
         _game.RaiseChanged();
     }
@@ -504,6 +504,21 @@ public sealed class ExchangePromptViewModelTests : IDisposable
         Assert.Equal(CaptureStatus.Accepted, _cyril.Find(ulrike)!.Status);
     }
 
+    /// <summary>L'hôte a enregistré sa Fin de partie et reste pour ses invités : ni fenêtre ni puce, ni pour l'échange en cours ni
+    /// pour un captif déclaré ensuite.</summary>
+    [Fact]
+    public void Finished_NoWindowNorChip()
+    {
+        Captive(_marc, 1, "Hans");
+        Assert.True(_prompt.IsOpen);
+
+        Deliver(_cyril, _cyril.Finish());
+        Assert.Equal((false, 0), (_prompt.IsOpen, _prompt.PendingCount));
+
+        Captive(_zoe, 2, "Klaus");
+        Assert.Equal((false, 0), (_prompt.IsOpen, _prompt.PendingCount));
+    }
+
     [Fact]
     public void ExchangeAlreadyWaiting_WhenCreated_Opens()
     {
@@ -545,7 +560,7 @@ public sealed class ExchangePromptViewModelTests : IDisposable
 
         // … ou montant relevé : payer vaut pour le montant affiché.
         var greta = Offer(_zoe, 8, "Greta", 15);
-        foreach (var m in _zoe.Offer(greta, 90)) _cyril.Apply(new LobbyEvent("zoe", m.To, m.Kind, m.Payload));
+        foreach (var m in _zoe.Offer(greta, 90)) _cyril.Apply(new LobbyEvent("zoe", m.To, m.Kind, m.Payload), out _);
         await _prompt.PayCommand.ExecuteAsync(null);
         Assert.Equal(CaptureStatus.Offered, _cyril.Find(greta)!.Status);
         Assert.Equal("Payer 90 CO", _prompt.PayText);

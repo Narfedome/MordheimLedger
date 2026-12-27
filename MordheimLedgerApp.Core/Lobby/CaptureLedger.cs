@@ -101,13 +101,15 @@ public sealed record Capture(string Id, string OwnerPlayerId, string CaptorPlaye
 /// <summary>Captifs de la Fin de partie connectée (v2, lot 4b - maquette « Fin de partie connectée », variante A) : le
 /// propriétaire déclare son guerrier tombé sur 61 « Capturé » et désigne le capteur, le capteur propose une rançon, le
 /// propriétaire paie ou refuse (sur un refus, le capteur décide du sort chez lui, comme aujourd'hui). Chacun des deux peut
-/// à tout moment repasser le captif en saisie à la table ; un joueur qui quitte la partie y fait passer tous ses échanges.
+/// à tout moment repasser le captif en saisie à la table ; un joueur qui quitte la partie, ou qui y reste après avoir
+/// enregistré sa Fin de partie (Finish), y fait passer tous ses échanges.
 /// Une instance par appareil, état pur : chaque action locale renvoie le message à envoyer, chaque message reçu met l'état
 /// à jour (Apply). Le réseau et l'interface restent dans l'appli (LobbySession).</summary>
 public sealed class CaptureLedger(string me)
 {
     private readonly Dictionary<string, Capture> _captures = new(StringComparer.Ordinal);
     private long _lastArrival;
+    private bool _isFinished;
 
     public string Me { get; } = me;
 
@@ -186,9 +188,20 @@ public sealed class CaptureLedger(string me)
         return [new LobbyOutgoing(other, LobbyEventKinds.CaptureManual, LobbyEventKinds.Serialize(new CaptureIdPayload(captureId)))];
     }
 
-    /// <summary>Message reçu d'un autre joueur. Vrai si l'état des captifs a changé.</summary>
-    public bool Apply(LobbyEvent message)
+    /// <summary>Ce joueur a enregistré sa Fin de partie mais reste dans la partie (l'hôte, pour ses invités) : il ne peut plus
+    /// rien en tirer. Ses échanges en cours passent à la table des deux côtés, comme les captifs qu'on lui déclarera
+    /// ensuite (Apply).</summary>
+    public IReadOnlyList<LobbyOutgoing> Finish()
     {
+        _isFinished = true;
+        return _captures.Values.Where(IsPending).ToList().SelectMany(c => GoManual(c.Id)).ToList();
+    }
+
+    /// <summary>Message reçu d'un autre joueur. Vrai si l'état des captifs a changé.</summary>
+    /// <param name="replies">Messages à envoyer en retour : captif déclaré à un joueur qui a fini, renvoyé à la table.</param>
+    public bool Apply(LobbyEvent message, out IReadOnlyList<LobbyOutgoing> replies)
+    {
+        replies = [];
         switch (message.Kind)
         {
             case LobbyEventKinds.Capture when LobbyEventKinds.Deserialize<CapturePayload>(message.Payload) is { } p:
@@ -196,6 +209,7 @@ public sealed class CaptureLedger(string me)
                 if (_captures.ContainsKey(p.CaptureId)) return false;
                 _captures[p.CaptureId] = new Capture(p.CaptureId, message.From, Me, p.WarriorName, p.RoleName, p.WarbandName,
                     CaptureStatus.AwaitingOffer, null, null, ++_lastArrival);
+                if (_isFinished) replies = GoManual(p.CaptureId);
                 return true;
             case LobbyEventKinds.CaptureCancel when LobbyEventKinds.Deserialize<CaptureIdPayload>(message.Payload) is { } p:
                 return _captures.TryGetValue(p.CaptureId, out var cancelled) && cancelled.OwnerPlayerId == message.From
@@ -222,11 +236,13 @@ public sealed class CaptureLedger(string me)
     /// en cours passent à la table. Vrai si l'état des captifs a changé.</summary>
     public bool GameClosed() => ToTable(_ => true);
 
+    private static bool IsPending(Capture capture) => capture.Status is CaptureStatus.AwaitingOffer or CaptureStatus.Offered;
+
     private bool ToTable(Func<Capture, bool> concerned)
     {
         var changed = false;
         foreach (var capture in _captures.Values.ToList())
-            if (concerned(capture) && capture.Status is CaptureStatus.AwaitingOffer or CaptureStatus.Offered)
+            if (concerned(capture) && IsPending(capture))
             {
                 _captures[capture.Id] = capture with { Status = CaptureStatus.Manual };
                 changed = true;

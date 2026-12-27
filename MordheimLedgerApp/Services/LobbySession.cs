@@ -200,7 +200,8 @@ public sealed class LobbySession
             }
             return;
         }
-        if (Captures?.Apply(message) == true) NotifyChanged();
+        if (Captures?.Apply(message, out var replies) == true)
+            _ = UiErrors.RunAsync(() => SendAsync(replies), "LobbySession.OnEvent", showMessage: false);
     });
 
     private void NotifyChanged()
@@ -251,7 +252,8 @@ public sealed class LobbySession
     }
 
     /// <summary>Hôte : sa Fin de partie est enregistrée, mais la partie reste ouverte pour les invités qui n'ont pas fini la
-    /// leur (décision 7) ; elle se ferme seule quand le dernier est parti.</summary>
+    /// leur (décision 7) ; elle se ferme seule quand le dernier est parti. Ses échanges de captifs sont à la table
+    /// (CaptureLedger.Finish) : il ne peut plus en enregistrer l'issue.</summary>
     public bool LocalGameFinished { get; private set; }
 
     /// <summary>Invités encore dans la partie (connectés ou non), que l'hôte attend.</summary>
@@ -272,7 +274,7 @@ public sealed class LobbySession
         }
         if (LocalGameFinished) return;
         LocalGameFinished = true;
-        NotifyChanged();
+        await SendAsync(Captures?.Finish());
         await CloseIfEveryoneFinishedAsync();
     }
 

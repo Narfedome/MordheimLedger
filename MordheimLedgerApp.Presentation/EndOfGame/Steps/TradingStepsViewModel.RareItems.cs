@@ -150,7 +150,7 @@ public sealed partial class TradingStepsViewModel
     public List<RareItemSearchEntry> RareItemsWithResults => RareItemSearchEntries.Where(e => e.IsFound).ToList();
 
     [RelayCommand]
-    private void AutoRollRarePrice(RareItemSearchEntry entry) => entry.PriceRoll = Random.Shared.Next(1, 7).ToString();
+    private void AutoRollRarePrice(RareItemSearchEntry entry) => entry.PriceRoll = entry.PriceDice?.Roll(Random.Shared).ToString() ?? string.Empty;
 
     /// <summary>Or des objets cochés « Acheter » et des personnages recrutés. Un prix variable pas encore jeté ne compte
     /// pas : l'étape est bloquée jusqu'au jet.</summary>

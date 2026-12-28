@@ -346,8 +346,9 @@ public sealed partial class ExplorationStepsViewModel : StepsViewModel
             leaderRow.LeaderExplorationExperience = leaderXp;
     }
 
-    /// <summary>Texte d'une branche Kind.None : sa Note, sinon le nom du résultat déclenché.</summary>
-    public string ExplorationNoteText => ResolvedExplorationOutcome?.Note ?? TriggeredExplorationResult?.Name ?? string.Empty;
+    /// <summary>Texte d'une branche Kind.None : sa phrase traduite, sinon sa Note (en français seulement), sinon le nom du résultat
+    /// déclenché.</summary>
+    public string ExplorationNoteText => ResolvedExplorationOutcome?.BranchText ?? ResolvedExplorationOutcome?.Note ?? TriggeredExplorationResult?.Name ?? string.Empty;
 
     /// <summary>Résultat « conditionné par la bande » (Traînard, Prisonniers, Cimetière, Sanctuaire - voir
     /// Core.Rules.ExplorationOutcomeResolver.ResolveWarbandOutcome).</summary>

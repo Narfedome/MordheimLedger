@@ -57,6 +57,42 @@ public partial class AdvanceRollEntryTests : IDisposable
         Assert.True(entry.IsResolved);
     }
 
+    /// <summary>« Choisissez une compétence » s'efface une fois la compétence ou le sort choisi ; il reste tant que rien ne l'est.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RollError_GoneOnceTheSkillOrSpellIsChosen(bool skill)
+    {
+        var entry = WizardEntry();
+        entry.ManualRoll = "4";
+        entry.RollError = entry.MissingRequirementMessage;
+        entry.IsSuccessorSpellChoice = false;
+        entry.RefreshPromotion();
+        Assert.Equal(Loc["EndOfGameAdvanceSkillRequired"], entry.RollError);
+
+        if (skill) entry.SelectedSkills.Add(Dodge);
+        else entry.SelectedSpell = Fireball;
+
+        Assert.Null(entry.RollError);
+    }
+
+    /// <summary>Même chose pour le sous-jet 1D6 d'un 6 ; un jet hors table garde le message.</summary>
+    [Fact]
+    public void RollError_GoneOnceTheSubRollIsMade()
+    {
+        var entry = Entry(isHero: true);
+        entry.RollError = entry.MissingRequirementMessage;
+        entry.ManualRoll = "1";
+        Assert.Equal("Jet requis avant de continuer.", entry.RollError);
+
+        entry.ManualRoll = "6";
+        entry.RollError = entry.MissingRequirementMessage;
+        Assert.NotNull(entry.RollError);
+        entry.ManualSubRoll = "1";
+
+        Assert.Null(entry.RollError);
+    }
+
     /// <summary>Le même 5 : une compétence pour un Héros, Force +1 pour des Hommes de main.</summary>
     [Fact]
     public void Roll_ReadOnTheTableOfTheWarrior()

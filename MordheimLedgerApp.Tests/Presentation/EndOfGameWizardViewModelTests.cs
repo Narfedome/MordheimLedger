@@ -928,6 +928,62 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
         Assert.Equal((0, 0), (_connected.ChangedSubscribers, _connected.EndedSubscribers));
     }
 
+    // --- Bande entièrement Indisponible --------------------------------------------------------------------------------
+
+    /// <summary>Personne n'a pu jouer la bataille : la Fin de partie se joue quand même, elle décompte les absences.</summary>
+    [Fact]
+    public async Task EveryoneUnavailable_PlaysThroughToTheEnd()
+    {
+        foreach (var warrior in _warriors) (warrior.Status, warrior.SickGamesRemaining) = (WarriorStatus.Sick, 1);
+        var wizard = await OpenAsync();
+        Assert.Empty(wizard.WarriorRows);
+
+        await PlayToAsync(wizard, StepKind.Recap);
+        await wizard.FinishCommand.ExecuteAsync(null);
+
+        Assert.All(wizard.FinalDraft.Warriors, w => Assert.Equal(WarriorStatus.Active, w.Status));
+        Assert.Equal(["Fermeture", "Partie enregistrée"], _dialogs.Screens);
+        Assert.Empty(_errors.Logged);
+    }
+
+    // --- Or manquant à Terminer ----------------------------------------------------------------------------------------
+
+    /// <summary>Marc retire un captif dont la rançon est déjà dépensée : Terminer n'enregistre pas une trésorerie négative, il ramène
+    /// à la dernière étape que le solde bloque, d'où Précédent atteint l'achat à défaire.</summary>
+    [Fact]
+    public async Task Finish_RansomWithdrawnAfterBeingSpent_BackToTheSpendingSteps()
+    {
+        StartConnectedGame();
+        CaptiveBecomes(CaptureStatus.Accepted, 100);
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.Recap, new Decisions
+        {
+            [StepKind.EquipmentTrading] = w =>
+            {
+                _dialogs.PickedEquipment = () => [Tome, Tome, Tome];
+                w.Trading.AddReserveEquipmentCommand.Execute(null);
+            },
+        });
+        _connected.Captures.Clear();
+        _connected.RaiseChanged();
+        Assert.Equal(-100, wizard.Trading.RemainingTreasury);
+
+        await wizard.FinishCommand.ExecuteAsync(null);
+
+        Assert.Equal((StepKind.RecruitVeteranTopUp, true), (wizard.CurrentStepKind, wizard.Recruitment.IsTreasuryBlocked));
+        Assert.Empty(_dialogs.Screens);
+        await wizard.NextCommand.ExecuteAsync(null);
+        Assert.Equal(StepKind.RecruitVeteranTopUp, wizard.CurrentStepKind);
+
+        while (wizard.CurrentStepKind != StepKind.EquipmentTrading) await wizard.BackCommand.ExecuteAsync(null);
+        wizard.Trading.RemoveReserveEquipmentCommand.Execute(wizard.Trading.PurchasedReserveItems[0]);
+        await PlayToAsync(wizard, StepKind.Recap);
+        await wizard.FinishCommand.ExecuteAsync(null);
+
+        Assert.Equal(100, wizard.FinalDraft.Treasury);
+        Assert.Equal(["Fermeture", "Partie enregistrée"], _dialogs.Screens);
+    }
+
     // --- Captif arrivé après son étape ----------------------------------------------------------------------------------
 
     private void CaptiveBecomes(CaptureStatus status, int? amount = null)

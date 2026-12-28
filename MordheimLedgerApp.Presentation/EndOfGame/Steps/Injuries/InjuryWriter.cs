@@ -49,7 +49,8 @@ public sealed class InjuryWriter(IInjuryService injuries, ILocalizer loc)
             sentences.Add(string.Format(loc[entry.IsPitFightReroll ? "HistorySoldToPitsRerollSentence" : "HistoryInjurySentence"],
                 warrior.Name, entry.ResolvedInjuryText));
 
-            if (outcome?.Kind == SeriousInjuryEffectKind.ForcedRetirement)
+            // Mort sur un sous-jet précédent : il le reste, sa retraite n'est pas annoncée.
+            if (outcome?.Kind == SeriousInjuryEffectKind.ForcedRetirement && warrior.Status != WarriorStatus.Dead)
                 sentences.Add(string.Format(loc["HistoryForcedRetirementSentence"], warrior.Name));
             if (hasRoll && InjuryStatusRules.LosesAnEye(roll)) alreadyBlindedInOneEye = true;
 
@@ -173,7 +174,8 @@ public sealed class InjuryWriter(IInjuryService injuries, ILocalizer loc)
 
                 var rerollInjury = await ResolveAsync(hasRerollRoll ? rerollRoll : -1, reroll.InjuryResultText);
                 changed |= await injuries.RecordInjuryAsync(warrior, rerollInjury, rerollOutcome);
-                sentences.Add(string.Format(loc["HistoryInjurySentence"], warrior.Name, reroll.InjuryResultText));
+                // Pas une nouvelle mise hors de combat : la phrase de la relance, comme sur un sous-jet.
+                sentences.Add(string.Format(loc["HistorySoldToPitsRerollSentence"], warrior.Name, reroll.InjuryResultText));
                 if (hasRerollRoll && InjuryStatusRules.LosesAnEye(rerollRoll)) alreadyBlindedInOneEye = true;
 
                 await AfterPitFightRerollAsync(reroll);

@@ -106,9 +106,10 @@ public sealed class EndOfGameRoster(ILocalizer loc, EndOfGameSession session, En
 
     public Warrior? DevouredHero => groups.Exploration.PitDevouredHero?.Warrior;
 
-    public int JoinedHeadCount => groups.Exploration.ExplorationJoinedHeadCount;
+    public int JoinedHeadCount => groups.Exploration.ExplorationJoinedHeadCount + groups.Injuries.CaptiveZombieCount;
 
-    public int JoinedCountFor(int warriorArchetypeId) => groups.Exploration.ExplorationJoinedCountForArchetype(warriorArchetypeId);
+    public int JoinedCountFor(int warriorArchetypeId) => groups.Exploration.ExplorationJoinedCountForArchetype(warriorArchetypeId)
+        + (groups.Injuries.CaptiveZombieArchetypeId == warriorArchetypeId ? groups.Injuries.CaptiveZombieCount : 0);
 
     public IReadOnlyList<HiredSword> EligibleHiredSwords => groups.Mercenaries.EligibleHiredSwords;
 

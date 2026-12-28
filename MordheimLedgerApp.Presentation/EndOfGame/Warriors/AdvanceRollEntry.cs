@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MordheimLedgerApp.Core.Data;
@@ -89,6 +90,19 @@ public partial class AdvanceRollEntry : ObservableObject
     /// encore vide/invalide à ce moment-là.</summary>
     [ObservableProperty]
     private string? rollError;
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName != nameof(RollError)) ClearSatisfiedError();
+    }
+
+    /// <summary>Le message rouge s'efface dès que ce qu'il réclamait est fait ; ce qui manque encore est redit au prochain
+    /// Suivant.</summary>
+    private void ClearSatisfiedError()
+    {
+        if (RollError is not null && RollError != MissingRequirementMessage) RollError = null;
+    }
 
     partial void OnManualRollChanged(string value)
     {
@@ -360,6 +374,9 @@ public partial class AdvanceRollEntry : ObservableObject
 
         if (_warrior.HeadCount > 1)
             NestedHenchmanRoll = new AdvanceRollEntry(_loc, 1, isHero: false, _warrior, new ObservableCollection<AdvanceRollEntry>(), isSpellcaster: false, suppressPromotion: true);
+
+        NestedHeroRoll.PropertyChanged += (_, _) => ClearSatisfiedError();
+        if (NestedHenchmanRoll is not null) NestedHenchmanRoll.PropertyChanged += (_, _) => ClearSatisfiedError();
 
         OnPropertyChanged(nameof(PromotedWarriorPreview));
         OnPropertyChanged(nameof(NestedHeroRoll));

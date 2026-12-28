@@ -84,7 +84,7 @@
                                         </Grid>
                                         <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10" IsVisible="{Binding HasVariablePrice}">
                                             <Entry Grid.Column="0" Text="{Binding PriceRoll}" Keyboard="Numeric"
-                                                   Placeholder="{loc:Loc EndOfGameHenchmanRollPh}" WidthRequest="90">
+                                                   Placeholder="{Binding PriceDice, StringFormat='{0}'}" WidthRequest="90">
                                                 <Entry.Behaviors>
                                                     <components:DigitsOnlyBehavior/>
                                                 </Entry.Behaviors>

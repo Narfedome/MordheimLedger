@@ -15,6 +15,7 @@
       "**/Rules/WarbandRatingRules.cs",
       "**/Rules/SpellRules.cs",
       "**/Rules/TomeOfMagicRules.cs",
+      "**/Rules/VariablePriceDice.cs",
       "**/Services/SpellLearningService.cs",
       "**/Rules/InjuryCatalogLookup.cs",
       "**/Rules/InjuryStatusRules.cs",
@@ -31,7 +32,7 @@
     ],
     "since": { "enabled": false, "ignore-changes-in": [ "**/stryker-*.json" ] },
     "coverage-analysis": "off",
-    "test-case-filter": "FullyQualifiedName~AdvancementServiceTests|FullyQualifiedName~ExplorationRewardServiceTests|FullyQualifiedName~PostBattleTradingServiceTests|FullyQualifiedName~RosterChangeServiceTests|FullyQualifiedName~InjuryServiceTests|FullyQualifiedName~PostBattleSequenceServiceTests|FullyQualifiedName~LeaderSuccessionServiceTests|FullyQualifiedName~RulesTests.UnderdogExperience|FullyQualifiedName~RulesTests.ExperiencePrefill|FullyQualifiedName~RulesTests.LeaderSuccession|FullyQualifiedName~RulesTests.WarbandRating|FullyQualifiedName~RulesTests.SpellRules|FullyQualifiedName~RulesTests.TomeOfMagic|FullyQualifiedName~SpellLearningServiceTests|FullyQualifiedName~WarbandMutationTests.EquipStashItem|FullyQualifiedName~RaceTests|FullyQualifiedName~RulesTests.SingleUse|FullyQualifiedName~SingleUseServiceTests|FullyQualifiedName~RulesTests.HonorableMention|FullyQualifiedName~WarriorDepartureServiceTests|FullyQualifiedName~PostBattleTreasuryTests|FullyQualifiedName~RulesTests.InjuryStatus|FullyQualifiedName~RulesTests.InjuryProfileEffect|FullyQualifiedName~RulesTests.Captive|FullyQualifiedName~RulesTests.Sickness",
+    "test-case-filter": "FullyQualifiedName~AdvancementServiceTests|FullyQualifiedName~ExplorationRewardServiceTests|FullyQualifiedName~PostBattleTradingServiceTests|FullyQualifiedName~RosterChangeServiceTests|FullyQualifiedName~InjuryServiceTests|FullyQualifiedName~PostBattleSequenceServiceTests|FullyQualifiedName~LeaderSuccessionServiceTests|FullyQualifiedName~RulesTests.UnderdogExperience|FullyQualifiedName~RulesTests.ExperiencePrefill|FullyQualifiedName~RulesTests.LeaderSuccession|FullyQualifiedName~RulesTests.WarbandRating|FullyQualifiedName~RulesTests.VariablePriceDice|FullyQualifiedName~RulesTests.SpellRules|FullyQualifiedName~RulesTests.TomeOfMagic|FullyQualifiedName~SpellLearningServiceTests|FullyQualifiedName~WarbandMutationTests.EquipStashItem|FullyQualifiedName~RaceTests|FullyQualifiedName~RulesTests.SingleUse|FullyQualifiedName~SingleUseServiceTests|FullyQualifiedName~RulesTests.HonorableMention|FullyQualifiedName~WarriorDepartureServiceTests|FullyQualifiedName~PostBattleTreasuryTests|FullyQualifiedName~RulesTests.InjuryStatus|FullyQualifiedName~RulesTests.InjuryProfileEffect|FullyQualifiedName~RulesTests.Captive|FullyQualifiedName~RulesTests.Sickness",
     "reporters": [ "html", "json", "progress" ],
     "concurrency": 4,
     "thresholds": { "high": 90, "low": 80, "break": 80 }

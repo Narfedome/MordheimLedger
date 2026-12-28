@@ -228,6 +228,24 @@ public class WarbandMutationTests : IDisposable
     /// EquipmentItem via a minimal FindAsync+ToModel(translations) call, leaving SpecialRules (and
     /// restrictions) empty for every already-recruited warrior's equipment - invisible until the
     /// warband-detail chip dialogs started actually displaying them.</summary>
+    /// <summary>Un guerrier passé à l'adversaire pour cette bataille ne compte pas : même valeur dans la liste que sur la fiche.</summary>
+    [Fact]
+    public async Task WarbandRating_HostileWarrior_NotCounted()
+    {
+        var archetype = (await _library.GetWarbandArchetypesAsync("en")).First();
+        var warband = await _warbands.CreateWarbandAsync("Rating", archetype);
+        var type = (await _library.GetWarriorArchetypesAsync(archetype.Id, "en")).First(a => !a.IsHero);
+        await _warbands.RecruitWarriorAsync(warband.Id, type, "Loyal");
+        var before = await _warbands.GetWarbandRatingAsync(warband.Id);
+        var hostile = await _warbands.RecruitWarriorAsync(warband.Id, type, "Hostile");
+        Assert.True(await _warbands.GetWarbandRatingAsync(warband.Id) > before);
+
+        hostile.IsHostileThisBattle = true;
+        await _warbands.SaveWarriorAsync(hostile);
+
+        Assert.Equal(before, await _warbands.GetWarbandRatingAsync(warband.Id));
+    }
+
     [Fact]
     public async Task RecruitedWarrior_CarriedEquipment_HasSpecialRulesResolved()
     {

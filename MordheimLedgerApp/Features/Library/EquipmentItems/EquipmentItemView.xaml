@@ -102,8 +102,9 @@
                                  aux ancêtres) : "-" à 1 exemplaire passait la tuile à 0 puis le tap de la
                                  tuile la resélectionnait aussitôt (retour utilisateur 2026-11-04). Un frère
                                  n'est jamais un ancêtre des boutons, donc ne reçoit plus que les taps hors
-                                 boutons ; icône et libellés sont InputTransparent pour laisser passer
-                                 les leurs jusqu'à ce calque. -->
+                                 boutons. L'icône est InputTransparent pour laisser passer les siens jusqu'à ce
+                                 calque ; sous Windows un libellé InputTransparent les avale, chaque libellé porte
+                                 donc le même geste. -->
                             <Grid BackgroundColor="Transparent">
                                 <Grid.GestureRecognizers>
                                     <TapGestureRecognizer
@@ -129,16 +130,33 @@
                                 <!-- NameDisplay (pas Item.Name) : suffixé du matériau pour une tuile
                                      Réserve dont le stock en a un (ex. "Épée (Ornée)") - retour
                                      utilisateur 2026-09-21. -->
-                                <Label Text="{Binding NameDisplay}" InputTransparent="True"
+                                <Label Text="{Binding NameDisplay}"
                                 Style="{StaticResource CodexTileNameLabelStyle}"
                                 HorizontalOptions="Center"
                                 HorizontalTextAlignment="Center"
-                                Margin="5,0"/>
-                                <Label Text="{Binding CostDisplay}" InputTransparent="True"
-                                Style="{StaticResource CodexTileSecondaryLabelStyle}"/>
+                                Margin="5,0">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                     Command="{Binding Source={x:Reference root}, Path=BindingContext.SelectCommand}"
+                                     CommandParameter="{Binding .}"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                                <Label Text="{Binding CostDisplay}"
+                                Style="{StaticResource CodexTileSecondaryLabelStyle}">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                     Command="{Binding Source={x:Reference root}, Path=BindingContext.SelectCommand}"
+                                     CommandParameter="{Binding .}"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
                                 <!-- Qui peut la porter (achat pour la Réserve, armes et armures seulement) ; éclair =
                                      ouverte par une compétence (Entraînement aux Armes...). -->
-                                <HorizontalStackLayout Spacing="3" HorizontalOptions="Center" IsVisible="{Binding HasCarriers}" Margin="4,0" InputTransparent="True">
+                                <HorizontalStackLayout Spacing="3" HorizontalOptions="Center" IsVisible="{Binding HasCarriers}" Margin="4,0" BackgroundColor="Transparent">
+                                    <HorizontalStackLayout.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                     Command="{Binding Source={x:Reference root}, Path=BindingContext.SelectCommand}"
+                                     CommandParameter="{Binding .}"/>
+                                    </HorizontalStackLayout.GestureRecognizers>
                                     <Label Text="{x:Static icons:SolidFont.Bolt}" FontFamily="FontSolid" FontSize="9"
                                            TextColor="{DynamicResource AppAccent}" VerticalOptions="Center"
                                            IsVisible="{Binding CarriersOpenedBySkill}"/>

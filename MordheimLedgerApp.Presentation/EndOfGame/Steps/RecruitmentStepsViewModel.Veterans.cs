@@ -48,6 +48,9 @@ public sealed partial class RecruitmentStepsViewModel
     public int RemainingVeteranBudget =>
         (int.TryParse(VeteranExperienceRoll, out var roll) ? roll : 0) - LivingHenchmanTopUps.Sum(t => t.AddCount * t.GroupExperience);
 
+    /// <summary>Jet baissé, ou groupe devenu plus expérimenté, après l'ajout des recrues : Suivant est bloqué, au joueur d'en retirer.</summary>
+    public bool IsVeteranBudgetExceeded => RemainingVeteranBudget < 0;
+
     public string RecruitHenchmenExistingHintDisplay => string.Format(Loc["EndOfGameRecruitHenchmenExistingHint"], RemainingVeteranBudget);
 
     private void LoadHenchmanTopUps()
@@ -67,7 +70,7 @@ public sealed partial class RecruitmentStepsViewModel
         foreach (var topUp in ExistingHenchmanTopUps)
         {
             topUp.CurrentEquipment = EquipmentAfterSales(topUp.Row.Warrior, afterSales);
-            topUp.ExistingCountForType = ExistingCountForArchetype(topUp.WarriorArchetypeId);
+            topUp.ExistingCountForType = HeadCountForArchetype(topUp.WarriorArchetypeId) - topUp.AddCount;
             topUp.Breakdown = BreakdownOf(topUp, plans.GetValueOrDefault(topUp, []));
         }
     }
@@ -77,7 +80,7 @@ public sealed partial class RecruitmentStepsViewModel
     {
         if (!LivingHenchmanTopUps.Contains(topUp) || topUp.GroupExperience > RemainingVeteranBudget) return;
         // isExistingWarband : seuls les maximums comptent ici, le coût dépend de la réserve et un solde négatif bloque Suivant.
-        if (!RecruitmentRules.CanRecruit(ExistingCountForArchetype(topUp.WarriorArchetypeId) + topUp.AddCount, topUp.MaxCountForType,
+        if (!RecruitmentRules.CanRecruit(HeadCountForArchetype(topUp.WarriorArchetypeId), topUp.MaxCountForType,
                 TotalHeadCount, WarbandArchetype.MaxWarriors, isExistingWarband: true, RemainingTreasury, cost: 0))
             return;
 
@@ -102,6 +105,7 @@ public sealed partial class RecruitmentStepsViewModel
     private void NotifyVeteranBudgetChanged()
     {
         OnPropertyChanged(nameof(RemainingVeteranBudget));
+        OnPropertyChanged(nameof(IsVeteranBudgetExceeded));
         OnPropertyChanged(nameof(RecruitHenchmenExistingHintDisplay));
     }
 

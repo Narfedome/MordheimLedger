@@ -64,6 +64,27 @@ public partial class AdvanceRollEntryTests
         Assert.Equal((null, true), (entry.MissingRequirementMessage, entry.IsFullyResolved));
     }
 
+    /// <summary>Un message rouge disparaît dès que ce qu'il réclamait est fait, jets du promu et du reste du groupe compris.</summary>
+    [Fact]
+    public void RollError_GoneOnceThePromotionAsksForSomethingElse()
+    {
+        var entry = PromotionRolled();
+        entry.RollError = entry.MissingRequirementMessage;
+        entry.PromotedWarriorName = "Otto";
+        Assert.Null(entry.RollError);
+
+        entry.SelectedPromotionCategoryLabel1 = "Combat";
+        entry.SelectedPromotionCategoryLabel2 = "Force";
+        entry.RollError = entry.MissingRequirementMessage;
+        entry.NestedHeroRoll!.ManualRoll = "7";
+        entry.NestedHeroRoll.SelectedChoiceLabel = entry.NestedHeroRoll.ChoiceOptions[0];
+        Assert.Null(entry.RollError);
+
+        entry.RollError = entry.MissingRequirementMessage;
+        entry.NestedHenchmanRoll!.ManualRoll = "5";
+        Assert.Null(entry.RollError);
+    }
+
     /// <summary>Le jet du promu et celui du reste du groupe apparaissent sur la carte ouverte.</summary>
     [Fact]
     public void Promotion_ShowsTheNextRolls_OnceBothListsAreChosen()

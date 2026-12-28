@@ -90,6 +90,58 @@ public partial class RecruitmentStepsViewModelTests
         Assert.Equal((0, "4/4", "5/15"), (topUp.AddCount, topUp.CountDisplay, vm.RecruitmentRosterCountDisplay));
     }
 
+    /// <summary>Quatre Lanciers au plus, trois dans la bande : la recrue du groupe prend la dernière place, un nouveau groupe n'en a
+    /// plus.</summary>
+    [Fact]
+    public void TypeMaximum_TopUpTakesTheLastPlace_NoNewGroup()
+    {
+        _spearmanMaxCount = 4;
+        var vm = Open();
+        vm.VeteranExperienceRoll = "12";
+        var row = RowOf(vm, Spearman);
+        Assert.True(row.CanIncrement);
+
+        vm.IncrementHenchmanTopUpCommand.Execute(vm.ExistingHenchmanTopUps.Single());
+
+        Assert.Equal((false, "4/4"), (row.CanIncrement, row.CountDisplay));
+        vm.IncrementHenchmanGroupCommand.Execute(row);
+        Assert.Equal(0, row.Count);
+    }
+
+    /// <summary>L'inverse : le nouveau groupe a pris la dernière place.</summary>
+    [Fact]
+    public void TypeMaximum_NewGroupTakesTheLastPlace_NoTopUp()
+    {
+        _spearmanMaxCount = 4;
+        var vm = Open();
+        vm.VeteranExperienceRoll = "12";
+        var topUp = vm.ExistingHenchmanTopUps.Single();
+
+        vm.IncrementHenchmanGroupCommand.Execute(RowOf(vm, Spearman));
+
+        Assert.Equal("4/4", topUp.CountDisplay);
+        vm.IncrementHenchmanTopUpCommand.Execute(topUp);
+        Assert.Equal(0, topUp.AddCount);
+    }
+
+    /// <summary>Jet baissé après l'ajout de deux recrues à 2 XP : l'étape bloque jusqu'à ce que le joueur en retire une.</summary>
+    [Fact]
+    public void TopUp_RollLoweredAfterwards_BlocksNext()
+    {
+        var vm = Open();
+        vm.VeteranExperienceRoll = "5";
+        var topUp = vm.ExistingHenchmanTopUps.Single();
+        vm.IncrementHenchmanTopUpCommand.Execute(topUp);
+        vm.IncrementHenchmanTopUpCommand.Execute(topUp);
+        Assert.True(vm.CanGoNext(StepKind.RecruitVeteranTopUp));
+
+        vm.VeteranExperienceRoll = "3";
+        Assert.False(vm.CanGoNext(StepKind.RecruitVeteranTopUp));
+
+        vm.DecrementHenchmanTopUpCommand.Execute(topUp);
+        Assert.True(vm.CanGoNext(StepKind.RecruitVeteranTopUp));
+    }
+
     /// <summary>Une deuxième dague par figurine se paie, comptée sur toutes les lignes de dagues du groupe ; une dague en Gromril
     /// n'est jamais la gratuite.</summary>
     [Fact]

@@ -275,13 +275,15 @@ public sealed partial class AdvanceStepsViewModel : StepsViewModel
     }
 
     /// <summary>Comme AdvancementService.PromoteHenchmanAsync : le promu part de l'XP du groupe après la bataille, d'une
-    /// copie de l'équipement qu'il portait à l'ouverture et de son profil, sans compétence ni blessure, puis fait son
+    /// copie de l'équipement que le groupe a encore (sans les objets consommés pendant la partie) et de son
+    /// profil, sans compétence ni blessure, puis fait son
     /// jet ; le groupe perd une figure.</summary>
     private void AddPromoted(WarbandDraft draft, WarriorOutcomeRow group, AdvanceRollEntry advance, Warrior promoted, AdvanceRollEntry heroRoll)
     {
         if (Session.Opening.Warriors.FirstOrDefault(w => w.WarriorId == group.Warrior.Id) is not { } opening) return;
+        var equipment = draft.Warriors.FirstOrDefault(w => w.WarriorId == group.Warrior.Id)?.Equipment ?? opening.Equipment;
         var hero = new WarriorDraft(PromotedDraftId(advance), promoted.Status, opening.Experience + group.ExperienceGained, 1, [], [], [],
-            opening.Equipment, CharacteristicProfile.Of(promoted))
+            equipment, CharacteristicProfile.Of(promoted))
         {
             CreationKey = (promoted.WarriorArchetypeId, promoted.Name),
             IsWarbandHero = PromotionRules.IsWarbandHero(promoted),

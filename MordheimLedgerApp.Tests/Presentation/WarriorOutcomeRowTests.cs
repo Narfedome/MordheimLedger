@@ -532,6 +532,22 @@ public class WarriorOutcomeRowTests
             row.HatredFreeTextPlaceholder);
     }
 
+    [Theory]
+    [InlineData("fr", "+2 PX")]
+    [InlineData("en", "+2 XP")]
+    public void Summary_ExperienceGained_InTheAppLanguage(string language, string expected)
+    {
+        var previous = AppText.Instance.Language;
+        try
+        {
+            AppText.Instance.Language = language;
+            var row = new WarriorOutcomeRow(AppText.Instance, new Warrior { Id = 1, Name = "Karl", IsHero = true, HeadCount = 1 }, "Type", true) { ExperienceGainedText = "2" };
+
+            Assert.Contains(expected, row.SummaryText);
+        }
+        finally { AppText.Instance.Language = previous; }
+    }
+
     [Fact]
     public void Hatred_FreeText_IsTheTarget()
     {
@@ -678,6 +694,46 @@ public class WarriorOutcomeRowTests
         Assert.True(row.ShowManualCapturedChoice);
         Assert.False(row.ShowConnectedCapture);
         Assert.False(Injured("22").ShowManualCapturedChoice);
+    }
+
+    /// <summary>Capturé sans rançon payée : perdu pour la suite, mais l'étape dit « Capturé », pas « Mort ». Le vrai mort et le racheté
+    /// ne sont pas des captifs.</summary>
+    [Fact]
+    public void Captured_HeldUntilTheRansomIsPaid()
+    {
+        var row = Injured("61");
+        var held = (row.IsHeldCaptive, row.ShowsAsDead, row.IsDeadFromInjuries);
+        var log = new PropertyChangedLog(row);
+
+        row.IsRansomed = true;
+        row.RansomAmount = "30";
+
+        Assert.Equal((true, false, true), held);
+        Assert.Equal((false, false, false), (row.IsHeldCaptive, row.ShowsAsDead, row.IsDeadFromInjuries));
+        Assert.True(log.Raised(nameof(WarriorOutcomeRow.IsHeldCaptive)));
+        Assert.True(log.Raised(nameof(WarriorOutcomeRow.ShowsAsDead)));
+        var dead = Injured("11");
+        Assert.Equal((false, true), (dead.IsHeldCaptive, dead.ShowsAsDead));
+        Assert.False(Injured("22").IsHeldCaptive);
+    }
+
+    /// <summary>Capturé sur un sous-jet (Blessures multiples) ou sur la relance d'un combat perdu ; un autre sous-jet mortel l'emporte.</summary>
+    [Fact]
+    public void Captured_OnASubRoll_HeldUnlessAnotherRollKills()
+    {
+        var several = Injured("16");
+        several.MultipleInjuryCountRoll = "2";
+        several.MultipleInjuryRolls[0].ManualRoll = "61";
+        var held = several.IsHeldCaptive;
+        several.MultipleInjuryRolls[1].ManualRoll = "11";
+        var pits = Injured("65");
+        pits.SoldToPitsRerollRoll.Single().ManualRoll = "61";
+
+        Assert.True(held);
+        Assert.Equal((false, true), (several.IsHeldCaptive, several.ShowsAsDead));
+        Assert.True(pits.IsHeldCaptive);
+        pits.SoldToPitsRerollRoll.Single().ManualRoll = "11";
+        Assert.False(pits.IsHeldCaptive);
     }
 
     [Fact]

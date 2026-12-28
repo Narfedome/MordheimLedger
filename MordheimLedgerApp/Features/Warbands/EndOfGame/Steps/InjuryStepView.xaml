@@ -32,8 +32,11 @@
                                  ApplyInjuryRoll), pas de saisie manuelle. Héros uniquement - un groupe
                                  perd des figurines (HeadCount) plutôt que de passer Mort d'un coup. -->
                             <Label Grid.Column="2" Text="{loc:Loc EndOfGameDeadLabel}"
-                                   IsVisible="{Binding CurrentInjuryWarrior.IsDeadFromInjuries}"
+                                   IsVisible="{Binding CurrentInjuryWarrior.ShowsAsDead}" VerticalOptions="Center"
                                    TextColor="{DynamicResource AppDanger}" FontAttributes="Bold"/>
+                            <Label Grid.Column="2" Text="{loc:Loc EndOfGameCaptiveLabel}"
+                                   IsVisible="{Binding CurrentInjuryWarrior.IsHeldCaptive}" VerticalOptions="Center"
+                                   TextColor="{DynamicResource AppWarning}" FontAttributes="Bold"/>
                         </Grid>
 
                         <!-- Héros : un seul jet (+ Blessures multiples éventuelles). Le joueur peut soit

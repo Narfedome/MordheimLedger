@@ -79,8 +79,7 @@ public class ExplorationOutcome
     /// <summary>Short disambiguating label shown alongside this branch - an internal/technical tag (e.g.
     /// "Skavens : vente aux agents du Clan Eshin") used where a compact identifier is enough - not shown
     /// to the player as-is any more (see BranchText for that). Deliberately not localized: short/
-    /// secondary content, French-only today regardless of UI language, acceptable since nothing user-
-    /// facing reads it directly.</summary>
+    /// secondary content, French-only: any branch whose text the player can read must have a BranchText.</summary>
     public string? Note { get; set; }
 
     /// <summary>The rulebook's own full sentence for THIS branch alone (e.g. "A Skaven warband can sell

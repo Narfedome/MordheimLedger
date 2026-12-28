@@ -212,7 +212,7 @@ public sealed class PostBattleSequenceService : IPostBattleSequenceService
         if (newlySick is not null)
         {
             newlySick.Status = WarriorStatus.Sick;
-            newlySick.SickGamesRemaining = 1;
+            newlySick.SickGamesRemaining = SicknessRules.GamesRemainingAfterWell(newlySick.SickGamesRemaining);
             await _warbands.SaveWarriorAsync(newlySick);
         }
 

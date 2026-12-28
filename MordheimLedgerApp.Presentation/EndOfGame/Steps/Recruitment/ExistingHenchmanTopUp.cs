@@ -31,7 +31,7 @@ public partial class ExistingHenchmanTopUp : ObservableObject
     /// <summary>Plafond de ce type dans la bande, null sans plafond.</summary>
     public int? MaxCountForType => _archetypeRow.Archetype.MaxCount;
 
-    /// <summary>Effectif de ce type dans la bande sans ces recrues, poussé par l'écran de recrutement.</summary>
+    /// <summary>Effectif de ce type dans la bande sans ces recrues, autres recrues comprises, poussé par l'écran de recrutement.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CountDisplay))]
     private int existingCountForType;

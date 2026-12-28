@@ -54,6 +54,7 @@ public partial class EndOfGameRosterTests
     /// <summary>Autres guerriers de la bande, après les huit d'office.</summary>
     private readonly List<Warrior> _others = new();
     private readonly List<ExplorationResult> _explorationResults = new();
+    private InjuryCatalog _injuries = InjuryCatalog.Empty;
     private string _warbandOfficialId = "warband.reiklanders";
     private EndOfGameGroups _groups = null!;
 
@@ -89,7 +90,7 @@ public partial class EndOfGameRosterTests
             .. _others.Select(w => Saved(w, "Bosco")),
         ];
         var archetypes = new Dictionary<string, WarriorArchetype> { ["warrior.captain"] = Captain, ["warrior.guard"] = Guard };
-        var data = new EndOfGameData(_warband, opening, warriors, new Dictionary<string, int>(), PitFighter, [Trident], ResultCatalog.Empty, InjuryCatalog.Empty,
+        var data = new EndOfGameData(_warband, opening, warriors, new Dictionary<string, int>(), PitFighter, [Trident], ResultCatalog.Empty, _injuries,
             ExplorationCatalog.Empty with { Results = _explorationResults, WarriorArchetypesByOfficialId = archetypes, WarbandArchetypeOfficialId = _warbandOfficialId },
             MercenaryCatalog.Empty with { HiredSwords = [Ogre, Elf] },
             new RecruitmentCatalog(new WarbandArchetype { Id = 3, MaxWarriors = 15 }, [Captain, Bosun, Guard]), TradingCatalog.Empty);
@@ -587,6 +588,20 @@ public partial class EndOfGameRosterTests
 
         Assert.Same(_otto, roster.DevouredHero);
         Assert.Null(roster.WellSickHero);
+    }
+
+    /// <summary>Morts-Vivants : un captif tué devient un Zombie, qui prend une place dans la bande.</summary>
+    [Fact]
+    public void CaptiveKilledForZombie_CountsInTheWarband()
+    {
+        _injuries = InjuryCatalog.Empty with { ZombieArchetype = Guard, IsUndeadWarband = true };
+        var roster = Open();
+        _groups.Injuries.HasCapturedEnemies = true;
+        Assert.Equal(0, roster.JoinedHeadCount);
+
+        _groups.Injuries.CapturedEnemies[0].SelectedFateLabel = AppText.Instance["CapturedEnemyFateKilledForZombie"];
+
+        Assert.Equal((1, 1, 0), (roster.JoinedHeadCount, roster.JoinedCountFor(Guard.Id), roster.JoinedCountFor(Bosun.Id)));
     }
 
     /// <summary>Les figurines gagnées à l'Exploration prennent une place dans la bande.</summary>

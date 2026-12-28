@@ -316,6 +316,20 @@ public class PostBattleSequenceServiceTests : IDisposable
         Assert.Equal(1, hans.SickGamesRemaining);
     }
 
+    /// <summary>Déjà absent trois parties après sa blessure, le Héros malade du Puits manque la prochaine, comprise dans les trois.</summary>
+    [Fact]
+    public async Task Sickness_Well_KeepsTheLongerAbsence()
+    {
+        var warband = await WarbandAsync();
+        var hero = await _warbands.RecruitWarriorAsync(warband.Id, await ArchetypeAsync("Youngblood"), "Otto");
+        (hero.Status, hero.SickGamesRemaining) = (WarriorStatus.Sick, 3);
+
+        await _service.ApplySicknessAsync([], hero, null);
+
+        var saved = (await RosterAsync(warband)).Single(w => w.Id == hero.Id);
+        Assert.Equal((WarriorStatus.Sick, 3), (saved.Status, saved.SickGamesRemaining));
+    }
+
     [Fact]
     public async Task Sickness_WellAndPit_SetSickAndDead()
     {

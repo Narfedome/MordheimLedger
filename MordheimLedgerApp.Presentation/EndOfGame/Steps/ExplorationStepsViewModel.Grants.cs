@@ -198,11 +198,12 @@ public sealed partial class ExplorationStepsViewModel
     public List<EquippedHenchmanGroupOption> EquippedHenchmanGroupOptions =>
         new List<EquippedHenchmanGroupOption> { new(Loc["EndOfGameDoNotRecruitOption"], null, 0) }
             .Concat(_rows.Where(r => !r.IsHero && !r.IsDeadFromInjuries).Select(r =>
-                new EquippedHenchmanGroupOption($"{r.ArchetypeName} (x{r.HeadCount}) — {EquippedHenchmanGroupCost(r)} CO", r, EquippedHenchmanGroupCost(r))))
+                new EquippedHenchmanGroupOption($"{r.ArchetypeName} (x{r.HeadCount}) — {EquippedHenchmanGroupCost(r)} {Loc["LibGoldCrownsAbbr"]}", r, EquippedHenchmanGroupCost(r))))
             .ToList();
 
+    /// <summary>Tout l'équipement d'une figurine : la quantité d'une ligne vaut pour une figurine.</summary>
     private static int EquippedHenchmanGroupCost(WarriorOutcomeRow group) =>
-        group.Warrior.Equipment.Sum(e => EquipmentPricing.CalculateCost(e.Item.Cost, e.MaterialRule?.CostMultiplier, isFree: false));
+        group.Warrior.Equipment.Sum(e => e.Quantity * EquipmentPricing.CalculateCost(e.Item.Cost, e.MaterialRule?.CostMultiplier, isFree: false));
 
     private EquippedHenchmanGroupOption? selectedEquippedHenchmanGroupOption;
 

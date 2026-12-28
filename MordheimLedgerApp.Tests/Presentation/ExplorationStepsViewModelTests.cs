@@ -766,7 +766,8 @@ public class ExplorationStepsViewModelTests
     {
         var vm = Rolled(TwoHeroes(), Double(2,
             new ExplorationOutcome { SubRollMin = 1, SubRollMax = 3, Kind = ExplorationOutcomeKind.None, Note = "Rien" },
-            new ExplorationOutcome { SubRollMin = 4, SubRollMax = 6, Kind = ExplorationOutcomeKind.None, Note = "Rat" }), 2);
+            new ExplorationOutcome { SubRollMin = 4, SubRollMax = 5, Kind = ExplorationOutcomeKind.None, Note = "Rat" },
+            new ExplorationOutcome { SubRollMin = 6, SubRollMax = 6, Kind = ExplorationOutcomeKind.None, Note = "Chat", BranchText = "A cat." }), 2);
 
         Assert.False(vm.CanGoNext(StepKind.ExplorationResult));
         Assert.Equal(Required, vm.ExplorationSubRollError);
@@ -774,6 +775,9 @@ public class ExplorationStepsViewModelTests
         vm.ExplorationSubRoll = "4";
         Assert.Null(vm.ExplorationSubRollError);
         Assert.Equal("Rat", vm.ExplorationNoteText);
+        // Le texte traduit passe avant l'étiquette, écrite en français seulement.
+        vm.ExplorationSubRoll = "6";
+        Assert.Equal("A cat.", vm.ExplorationNoteText);
         Assert.True(vm.ShowExplorationNoteInBranchSection);
         Assert.True(vm.CanGoNext(StepKind.ExplorationResult));
     }
@@ -1408,6 +1412,27 @@ public class ExplorationStepsViewModelTests
         vm.SelectedEquippedHenchmanGroupOption = vm.EquippedHenchmanGroupOptions[0];
         Assert.Equal(0, vm.ExplorationJoinedHeadCount);
         Assert.Equal(0, vm.ExplorationJoinedCountForArchetype(40));
+    }
+
+    /// <summary>Deux pistolets par figurine : le prisonnier paie les deux ; la monnaie suit la langue.</summary>
+    [Fact]
+    public void EquippedHenchman_PaysEveryCopy_InTheAppLanguage()
+    {
+        var guards = Henchmen();
+        guards.Equipment.Add(new WarriorEquipment { Id = 1, Item = new EquipmentItem { Name = "Pistolet", Cost = 15 }, Quantity = 2 });
+        var vm = Rolled([Row(Hero(21, "Hans")), Row(Hero(22, "Otto")), Row(guards)], Prisoners(), 5);
+
+        Assert.Equal("Gardes (x3) — 30 CO", vm.EquippedHenchmanGroupOptions[1].DisplayName);
+        vm.SelectedEquippedHenchmanGroupOption = vm.EquippedHenchmanGroupOptions[1];
+        Assert.Equal(100 - 30, vm.EquippedHenchmanTreasuryAfter);
+
+        var previous = AppText.Instance.Language;
+        try
+        {
+            AppText.Instance.Language = "en";
+            Assert.EndsWith("— 30 GC", vm.EquippedHenchmanGroupOptions[1].DisplayName);
+        }
+        finally { AppText.Instance.Language = previous; }
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 ﻿using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 
 namespace MordheimLedgerApp.Tests;
@@ -50,6 +51,29 @@ public partial class EndOfGameSaveTests
         Assert.Equal([("Axe", 1), ("Dagger", 2), ("Healing Herbs", 1), ("Shield", 1), ("Spear", 1), ("Sword", 4)], ReserveOf(result));
         Assert.Equal(["Axe", "Dagger", "Shield"], CarriedBy(result, "Warriors"));
         Assert.Equal(500, result.Saved.Treasury);
+    });
+
+    /// <summary>Chaque Guerrier a pris son Ail au début de la partie : le promu ne repart pas avec le sien.</summary>
+    [Fact]
+    public Task Promotion_ConsumedItem_NotCopied() => InEnglishAsync(async () =>
+    {
+        var skill = (await fixture.Library.GetSkillsAsync(Language)).First(s => s.Category == SkillCategory.Combat);
+        var game = await OpenFullGameAsync(prepare: async warriors =>
+        {
+            await CarryAsync(warriors, "Warriors", "equipment.garlic");
+            var group = (await fixture.Warbands.GetWarriorsAsync(warriors[0].WarbandId, Language)).Single(w => w.Name == "Warriors");
+            var garlic = group.Equipment.Single(e => e.Item.OfficialId == "equipment.garlic");
+            await fixture.Warbands.ReplaceGameItemUsesAsync(group.WarbandId,
+                [new GameItemUse { WarbandId = group.WarbandId, WarriorId = group.Id, EquipmentItemId = garlic.Item.Id, WarriorEquipmentId = garlic.Id }]);
+        });
+        await PromoteAsync(game.Rows, game.Advances, _tradingDialogs, "Warriors", "Otto", skill);
+        game.Advances.SyncPromotedHeroRows();
+
+        var result = await FinishAsync(game);
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Axe", "Dagger", "Shield"], CarriedBy(result, "Warriors"));
+        Assert.Equal(["Axe", "Dagger", "Shield"], CarriedBy(result, "Otto"));
     });
 
     /// <summary>Le chef, hors de combat, a perdu ses Habits de soie : renvoyé, il ne les rend pas.</summary>

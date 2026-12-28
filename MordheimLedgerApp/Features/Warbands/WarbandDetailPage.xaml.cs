@@ -38,6 +38,12 @@ public partial class WarbandDetailPage : ContentPage
     protected override async void OnNavigatedTo(NavigatedToEventArgs args)
     {
         base.OnNavigatedTo(args);
+        if (BindingContext is WarbandDetailViewModel vm)
+            await Services.UiErrors.RunAsync(async () =>
+            {
+                await vm.InitialLoad;
+                await vm.AnnounceClosedGameAsync();
+            }, GetType().Name, showMessage: false);
         await RunPendingToursAsync();
     }
 

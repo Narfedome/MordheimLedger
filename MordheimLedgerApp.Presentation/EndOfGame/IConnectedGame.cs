@@ -77,6 +77,9 @@ public interface IConnectedGame
     /// reprendre pour elle après un relancement de l'appli.</summary>
     void GameSaved();
 
+    /// <summary>La Fin de partie a annoncé la fin de la partie connectée : la fiche ne la redira pas.</summary>
+    void EndAnnounced();
+
     /// <summary>L'état de la partie connectée a changé (joueurs, paquets, messages).</summary>
     event EventHandler? Changed;
 

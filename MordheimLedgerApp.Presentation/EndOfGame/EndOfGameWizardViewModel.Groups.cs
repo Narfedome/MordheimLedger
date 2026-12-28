@@ -109,6 +109,7 @@ public sealed partial class EndOfGameWizardViewModel
     private void OnConnectedGameEnded(object? sender, LobbyCloseReason reason)
     {
         if (!Result.IsConnectedGame) return;
+        _connected.EndAnnounced();
         var message = _loc[LobbyTexts.CloseReasonKey(reason, gameStarted: true)];
         // Le message d'un joueur retiré dit déjà que ses échanges se règlent à la table.
         if (_connected.HasCaptures && reason != LobbyCloseReason.Removed) message += " " + _loc["ConnectedGameEndedCaptives"];

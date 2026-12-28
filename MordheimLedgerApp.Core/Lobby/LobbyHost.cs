@@ -151,7 +151,11 @@ public sealed class LobbyHost : ILobbyConnection
         return true;
     }
 
-    public async Task LeaveAsync()
+    public Task LeaveAsync() => CloseAsync(dataReplaced: false);
+
+    /// <summary>Ferme la partie pour tous.</summary>
+    /// <param name="dataReplaced">L'hôte réinitialise ou restaure ses données : dit aux invités.</param>
+    public async Task CloseAsync(bool dataReplaced)
     {
         List<Seat> seats;
         lock (_gate)
@@ -162,8 +166,8 @@ public sealed class LobbyHost : ILobbyConnection
         }
         using (var closing = new CancellationTokenSource(ClosingTimeout))
         {
-            foreach (var seat in seats)
-                await WriteAsync(seat, new LobbyMessage { Type = "closed", Reason = LobbyCloseReason.HostClosed }, closing.Token);
+            var closed = new LobbyMessage { Type = "closed", Reason = LobbyCloseReason.HostClosed, HostDataReplaced = dataReplaced ? true : null };
+            foreach (var seat in seats) await WriteAsync(seat, closed, closing.Token);
         }
         _cts.Cancel();
         _listener.Stop();

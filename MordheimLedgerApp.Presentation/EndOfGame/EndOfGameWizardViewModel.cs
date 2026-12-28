@@ -146,6 +146,8 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
     private async Task Next()
     {
         if (IsLastStep || !CanGoNext()) return;
+        if (CurrentStepKind == StepKind.Captives) Injuries.NoteTableExchangesSeen(null);
+        else if (CurrentStepKind == StepKind.Injury) Injuries.NoteTableExchangesSeen(CurrentInjuryWarrior);
         await Recruitment.WarnOfWeaponLimitsAsync(CurrentStepKind, CurrentRecruitHeroSlot);
         if (_returnsToRecap)
         {
@@ -197,6 +199,31 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
     {
         MoveTo(steps => steps.FindIndex(s => s.Kind == StepKind.Captives));
         _returnsToRecap = true;
+    }
+
+    /// <summary>Le joueur veut noter l'issue d'un échange passé à la table après son étape : l'y ramène, la première s'il y en a
+    /// plusieurs, saisie des étapes suivantes gardée.</summary>
+    private void BringBackToTableExchange()
+    {
+        if (Injuries.OwnExchangesUnseenAtTable is not [var warrior, ..])
+        {
+            BringBackToCaptives();
+            return;
+        }
+        MoveTo(steps => steps.FindIndex(s => s.Kind == StepKind.Injury && s.Warrior == warrior));
+        _returnsToRecap = true;
+    }
+
+    /// <summary>Rappel des échanges passés à la table après leur étape. Vrai si le joueur enregistre quand même, ou s'il n'y en a
+    /// pas.</summary>
+    private async Task<bool> ConfirmTableExchangesAsync()
+    {
+        var names = Injuries.OwnExchangesUnseenAtTable.Select(r => r.Warrior.Name)
+            .Concat(Injuries.CaptivesUnseenAtTable.Select(c => c.Title)).ToList();
+        if (names.Count == 0) return true;
+        return await _dialogs.ConfirmAsync(_loc["EndOfGameTableCaptivesTitle"],
+            string.Format(_loc["EndOfGameTableCaptivesMessage"], string.Join(", ", names)),
+            _loc["EndOfGameTableCaptivesSave"], _loc["EndOfGameTableCaptivesReview"], destructive: false);
     }
 
     /// <summary>Terminer refusé, il manque de l'or : ramène à la dernière étape que le solde bloque, d'où Précédent atteint les autres
@@ -332,6 +359,12 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
     private async Task Finish()
     {
         if (_warband is null) return;
+        // Avant les contrôles : l'état des échanges peut changer pendant la question.
+        if (!await ConfirmTableExchangesAsync())
+        {
+            await _dialogs.RunStepChangeAsync(BringBackToTableExchange);
+            return;
+        }
         if (!Injuries.ValidateConnectedCaptives())
         {
             await _dialogs.RunStepChangeAsync(BringBackToCaptives);

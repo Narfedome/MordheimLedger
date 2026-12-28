@@ -223,7 +223,10 @@ public partial class WarbandDetailViewModel : BaseViewModel
         _singleUse = singleUse;
         _lobby = lobby;
         WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, m) => ((WarbandDetailViewModel)r).RefreshConnectedGame());
-        WeakReferenceMessenger.Default.Register<LobbyEndedMessage>(this, (r, m) => ((WarbandDetailViewModel)r).OnConnectedGameEnded(m.Reason));
+        WeakReferenceMessenger.Default.Register<LobbyEndedMessage>(this, (r, m) =>
+        {
+            _ = Services.UiErrors.RunAsync(((WarbandDetailViewModel)r).AnnounceClosedGameAsync, "WarbandDetailViewModel.ConnectedGameEnded", showMessage: false);
+        });
         _warbandService = warbandService;
         _libraryService = libraryService;
         _detailDialogs = detailDialogs;
@@ -460,12 +463,16 @@ public partial class WarbandDetailViewModel : BaseViewModel
         if (_lobby.TakePendingStart(warband.Id) && !warband.GameInProgress) await RunStartGameAsync();
         else if (_lobby.IsPlayingWith(warband.Id) && _lobby.LocalGameStarted && !warband.GameInProgress) await _lobby.FinishLocalGameAsync();
         RefreshConnectedGame();
+        await AnnounceClosedGameAsync();
     }
 
-    /// <summary>Partie fermée par l'hôte, ou retour refusé après une coupure : prévenir, si c'est la fiche affichée qui jouait cette partie.</summary>
-    private async void OnConnectedGameEnded(Core.Lobby.LobbyCloseReason reason)
+    /// <summary>Partie fermée par l'hôte, ou retour refusé après une coupure : prévenir, une seule fois, quand la fiche de la bande qui
+    /// la jouait est à l'écran. Appelé aussi au retour sur la fiche et à la fin de son chargement : la partie a pu se fermer
+    /// pendant ce temps.</summary>
+    internal async Task AnnounceClosedGameAsync()
     {
-        if (!HasConnectedGame || Shell.Current?.CurrentPage?.BindingContext != this) return;
+        if (Warband is not { } warband || Shell.Current?.CurrentPage?.BindingContext != this) return;
+        if (_lobby.TakeCloseNotice(warband.Id) is not { } reason) return;
         await ShowInfoAsync(Loc["LobbyTitle"], Loc[LobbyTexts.CloseReasonKey(reason, gameStarted: true)]);
     }
 

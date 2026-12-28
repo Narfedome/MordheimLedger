@@ -4293,10 +4293,10 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
     <value>Joueurs ({0}/{1})</value>
   </data>
   <data name="LobbyPlayerDisconnected" xml:space="preserve">
-    <value>{0} est déconnecté, en attente…</value>
+    <value>{0} est hors ligne, en attente…</value>
   </data>
   <data name="LobbyPlayerReturned" xml:space="preserve">
-    <value>{0} est revenu</value>
+    <value>{0} est de retour</value>
   </data>
   <data name="LobbyPlayerLeft" xml:space="preserve">
     <value>{0} a quitté la partie</value>
@@ -4308,10 +4308,10 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
     <value>De retour dans la partie.</value>
   </data>
   <data name="LobbyDisconnectedSince" xml:space="preserve">
-    <value>Déconnecté depuis {0} min</value>
+    <value>Hors ligne depuis {0} min</value>
   </data>
   <data name="LobbyConnected" xml:space="preserve">
-    <value>Connecté</value>
+    <value>En ligne</value>
   </data>
   <data name="LobbyWrongCode" xml:space="preserve">
     <value>Code incorrect, ou appareil d'une autre version de l'application.</value>
@@ -4446,7 +4446,7 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
     <value>{0} a déclaré votre bande victorieuse.</value>
   </data>
   <data name="ConnectedResultDisagreeSelf" xml:space="preserve">
-    <value>{0} s'est déclaré vainqueur.</value>
+    <value>{0} a déclaré sa propre victoire.</value>
   </data>
   <data name="ConnectedResultDisagreeOther" xml:space="preserve">
     <value>{0} a déclaré {1} vainqueur.</value>
@@ -4632,10 +4632,10 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
     <value>Retirer {0} ?</value>
   </data>
   <data name="LobbyRemoveConfirmWaiting" xml:space="preserve">
-    <value>Il ne pourra pas revenir dans cette partie.</value>
+    <value>Ce joueur ne pourra pas revenir dans cette partie.</value>
   </data>
   <data name="LobbyRemoveConfirm" xml:space="preserve">
-    <value>Il ne pourra pas revenir dans cette partie. Ses échanges en cours passeront à la table.</value>
+    <value>Ce joueur ne pourra pas revenir dans cette partie. Ses échanges en cours passeront à la table.</value>
   </data>
   <data name="LobbyNoticeTitle" xml:space="preserve">
     <value>Partie connectée en cours</value>
@@ -4684,5 +4684,35 @@ Toutes les données actuelles de cet appareil seront remplacées. Une copie en e
   </data>
   <data name="TourLobbyWaitBody" xml:space="preserve">
     <value>L'hôte lance la partie : vous passerez alors par Avant la partie, sur la fiche de votre bande. Quitter la partie vous retire de la salle.</value>
+  </data>
+  <data name="LobbyHostDataReplaced" xml:space="preserve">
+    <value>L'hôte a réinitialisé ou restauré ses données : la partie est fermée.</value>
+  </data>
+  <data name="LobbyResumeEndedWaiting" xml:space="preserve">
+    <value>La partie de {0} est terminée.</value>
+  </data>
+  <data name="LobbyHostUnanswered" xml:space="preserve">
+    <value>Toujours pas de réponse de {0}. L'appli continue d'essayer.</value>
+  </data>
+  <data name="LobbyContinueWithout" xml:space="preserve">
+    <value>Continuer sans</value>
+  </data>
+  <data name="LobbyContinueWithoutConfirm" xml:space="preserve">
+    <value>Vous ne pourrez plus revenir dans la partie de {0}. Vos échanges en cours passeront à la table.</value>
+  </data>
+  <data name="LobbyKeepWaiting" xml:space="preserve">
+    <value>Attendre</value>
+  </data>
+  <data name="EndOfGameTableCaptivesTitle" xml:space="preserve">
+    <value>À régler à la table</value>
+  </data>
+  <data name="EndOfGameTableCaptivesMessage" xml:space="preserve">
+    <value>Échange passé à la table : {0}. Avez-vous noté son issue dans cette Fin de partie ?</value>
+  </data>
+  <data name="EndOfGameTableCaptivesSave" xml:space="preserve">
+    <value>Oui, enregistrer</value>
+  </data>
+  <data name="EndOfGameTableCaptivesReview" xml:space="preserve">
+    <value>Noter l'issue</value>
   </data>
 </root>

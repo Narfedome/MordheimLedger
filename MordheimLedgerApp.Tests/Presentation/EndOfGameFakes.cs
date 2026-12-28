@@ -255,6 +255,10 @@ internal sealed class FakeConnectedGame : IConnectedGame
 
     public void GameSaved() => SavedGames++;
 
+    public int AnnouncedEnds { get; private set; }
+
+    public void EndAnnounced() => AnnouncedEnds++;
+
     public event EventHandler? Changed;
 
     public int ChangedSubscribers => Changed?.GetInvocationList().Length ?? 0;

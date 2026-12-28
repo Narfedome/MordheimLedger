@@ -248,8 +248,8 @@ public partial class WarbandListViewModel : BaseViewModel
         {
             UpdateResumableRows();
             await ShowInfoAsync(Loc["LobbyTitle"], LobbyResume.Refusal(reason) == ResumeRefusal.PlaceLost
-                ? Loc[LobbyTexts.CloseReasonKey(reason, gameStarted: true)]
-                : string.Format(Loc["LobbyResumeEnded"], hostName));
+                ? Loc[LobbyTexts.CloseReasonKey(reason, row.Warband.GameInProgress)]
+                : string.Format(Loc[LobbyTexts.ResumeEndedKey(row.Warband.GameInProgress)], hostName));
             return;
         }
         await OpenConnectedGameAsync();

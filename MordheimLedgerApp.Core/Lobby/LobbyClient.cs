@@ -221,6 +221,17 @@ public sealed class LobbyClient : ILobbyConnection
         if (!_closedByHost) await AnnounceLeaveDuringCutAsync();
     }
 
+    /// <summary>Lâche la connexion sans quitter la partie : l'hôte voit une coupure et garde la place, que le ticket permet de
+    /// reprendre. Aucun événement n'est levé ensuite.</summary>
+    public void Drop()
+    {
+        if (_leaving) return;
+        _leaving = true;
+        _connected = false;
+        _cts.Cancel();
+        _link?.Dispose();
+    }
+
     /// <summary>Dernière connexion, le temps de renvoyer à l'hôte ce qu'il n'a pas reçu et de lui dire que ce joueur part
     /// (hello de retour, messages en attente, puis leave), jusqu'à ce que l'hôte ferme la connexion : la place est alors
     /// libérée.</summary>
@@ -289,7 +300,7 @@ public sealed class LobbyClient : ILobbyConnection
                 if (message.Type == "closed")
                 {
                     _closedByHost = true;
-                    return message.Reason ?? LobbyCloseReason.HostClosed;
+                    return message.HostDataReplaced == true ? LobbyCloseReason.HostDataReplaced : message.Reason ?? LobbyCloseReason.HostClosed;
                 }
                 // Départ annoncé : on lit seulement jusqu'à la réponse de l'hôte.
                 if (_leaving) continue;

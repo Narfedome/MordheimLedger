@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Services;
@@ -22,9 +24,12 @@ public enum LobbyBannerKind
     Left,
 }
 
-/// <summary>Une ligne du bandeau de présence.</summary>
-public sealed record LobbyBannerItem(string Text, LobbyBannerKind Kind)
+/// <summary>Une ligne du bandeau de présence. ContinueWithout : « Continuer sans », null tant que l'hôte peut encore revenir
+/// vite.</summary>
+public sealed record LobbyBannerItem(string Text, LobbyBannerKind Kind, ICommand? ContinueWithout = null)
 {
+    public bool CanContinueWithout => ContinueWithout is not null;
+
     public bool IsReconnecting => Kind == LobbyBannerKind.Reconnecting;
 }
 
@@ -36,11 +41,14 @@ public sealed partial class LobbyBannerViewModel : ObservableObject
     private static readonly TimeSpan NoticeDuration = TimeSpan.FromSeconds(3);
 
     private readonly LobbySession _session;
+    private readonly AppTourService _tours;
     private readonly List<LobbyBannerItem> _notices = [];
 
-    public LobbyBannerViewModel(LobbySession session)
+    public LobbyBannerViewModel(LobbySession session, AppTourService tours)
     {
         _session = session;
+        _tours = tours;
+        tours.TourEnded += (_, _) => MainThread.BeginInvokeOnMainThread(Refresh);
         WeakReferenceMessenger.Default.Register<LobbyChangedMessage>(this, (r, m) => ((LobbyBannerViewModel)r).Refresh());
         WeakReferenceMessenger.Default.Register<LobbyPresenceMessage>(this, (r, m) => ((LobbyBannerViewModel)r).OnPresence(m.Notices));
         Refresh();
@@ -83,14 +91,24 @@ public sealed partial class LobbyBannerViewModel : ObservableObject
         });
     }
 
-    /// <summary>Chez un invité coupé, la présence des autres n'est plus à jour : seule la reconnexion s'affiche.</summary>
+    [RelayCommand]
+    private async Task ContinueWithout()
+    {
+        if (await Features.Lobby.LobbyConfirmations.ContinueWithoutHostAsync(_session.HostName)) _session.ContinueWithoutHost();
+    }
+
+    /// <summary>Chez un invité coupé, la présence des autres n'est plus à jour : seule la reconnexion s'affiche. Figé pendant une
+    /// visite guidée : une ligne de plus ou de moins décalerait l'écran sous son cadre, posé une fois pour toutes.</summary>
     private void Refresh()
     {
+        if (_tours.IsTourActive) return;
         Items.Clear();
         if (!_session.IsActive)
             _notices.Clear();
         else if (_session.IsReconnecting)
-            Items.Add(new LobbyBannerItem(string.Format(Loc["LobbyReconnecting"], _session.HostName), LobbyBannerKind.Reconnecting));
+            Items.Add(_session.IsHostUnanswered
+                ? new LobbyBannerItem(string.Format(Loc["LobbyHostUnanswered"], _session.HostName), LobbyBannerKind.Reconnecting, ContinueWithoutCommand)
+                : new LobbyBannerItem(string.Format(Loc["LobbyReconnecting"], _session.HostName), LobbyBannerKind.Reconnecting));
         else
         {
             foreach (var notice in _notices) Items.Add(notice);

@@ -51,6 +51,9 @@ public sealed partial class ConnectedCaptiveRow : ObservableObject
     public bool IsRefused => Status is CaptureStatus.Refused;
     public bool IsManual => Status is CaptureStatus.Manual;
 
+    /// <summary>Le joueur a passé l'étape en sachant l'échange à la table : il en a saisi l'issue.</summary>
+    public bool WasSeenAtTable { get; set; }
+
     public void Update(Capture capture)
     {
         Status = capture.Status;

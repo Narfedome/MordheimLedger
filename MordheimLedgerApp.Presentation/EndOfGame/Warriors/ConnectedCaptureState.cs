@@ -62,6 +62,9 @@ public sealed partial class ConnectedCaptureState : ObservableObject
     public bool IsWaiting => Status is CaptureStatus.AwaitingOffer || (Status is null && SelectedCaptor is not null);
     public bool HasOffer => Status is CaptureStatus.Offered;
     public bool IsManual => Status is CaptureStatus.Manual;
+
+    /// <summary>Le joueur a passé l'étape en sachant l'échange à la table : il en a saisi l'issue.</summary>
+    public bool WasSeenAtTable { get; set; }
     public bool IsSettled => Status is CaptureStatus.Accepted or CaptureStatus.Refused;
 
     /// <summary>Le propriétaire doit encore attendre ou répondre : la ligne bloque Suivant.</summary>

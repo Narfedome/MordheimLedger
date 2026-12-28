@@ -4293,7 +4293,7 @@ All the current data on this device will be replaced. A copy is kept: you can un
     <value>Players ({0}/{1})</value>
   </data>
   <data name="LobbyPlayerDisconnected" xml:space="preserve">
-    <value>{0} is disconnected, waiting…</value>
+    <value>{0} is offline, waiting…</value>
   </data>
   <data name="LobbyPlayerReturned" xml:space="preserve">
     <value>{0} is back</value>
@@ -4308,10 +4308,10 @@ All the current data on this device will be replaced. A copy is kept: you can un
     <value>Back in the game.</value>
   </data>
   <data name="LobbyDisconnectedSince" xml:space="preserve">
-    <value>Disconnected for {0} min</value>
+    <value>Offline for {0} min</value>
   </data>
   <data name="LobbyConnected" xml:space="preserve">
-    <value>Connected</value>
+    <value>Online</value>
   </data>
   <data name="LobbyWrongCode" xml:space="preserve">
     <value>Wrong code, or a device with another version of the app.</value>
@@ -4684,5 +4684,35 @@ All the current data on this device will be replaced. A copy is kept: you can un
   </data>
   <data name="TourLobbyWaitBody" xml:space="preserve">
     <value>The host starts the game: you will then go through Before the game, on your warband's sheet. Leave the game takes you out of the room.</value>
+  </data>
+  <data name="LobbyHostDataReplaced" xml:space="preserve">
+    <value>The host reset or restored their data: the game is closed.</value>
+  </data>
+  <data name="LobbyResumeEndedWaiting" xml:space="preserve">
+    <value>{0}'s game is over.</value>
+  </data>
+  <data name="LobbyHostUnanswered" xml:space="preserve">
+    <value>Still no answer from {0}. The app keeps trying.</value>
+  </data>
+  <data name="LobbyContinueWithout" xml:space="preserve">
+    <value>Continue without</value>
+  </data>
+  <data name="LobbyContinueWithoutConfirm" xml:space="preserve">
+    <value>You won't be able to come back to {0}'s game. Your pending exchanges will be settled at the table.</value>
+  </data>
+  <data name="LobbyKeepWaiting" xml:space="preserve">
+    <value>Wait</value>
+  </data>
+  <data name="EndOfGameTableCaptivesTitle" xml:space="preserve">
+    <value>To settle at the table</value>
+  </data>
+  <data name="EndOfGameTableCaptivesMessage" xml:space="preserve">
+    <value>Exchange moved to the table: {0}. Did you record its outcome in this end of game?</value>
+  </data>
+  <data name="EndOfGameTableCaptivesSave" xml:space="preserve">
+    <value>Yes, save</value>
+  </data>
+  <data name="EndOfGameTableCaptivesReview" xml:space="preserve">
+    <value>Record outcome</value>
   </data>
 </root>

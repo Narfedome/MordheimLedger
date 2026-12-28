@@ -23,6 +23,10 @@ public sealed record LobbyAnnouncement
     public LobbyAddress ToAddress() => new(Address, Port, Code);
 }
 
+/// <summary>Écoute les annonces jusqu'à l'annulation (LobbyDiscovery.ListenAsync, avec ce que la plateforme exige autour :
+/// verrou de diffusion Android).</summary>
+public delegate Task LobbyAnnouncementListener(Action<LobbyAnnouncement> onFound, CancellationToken cancellationToken);
+
 /// <summary>Découverte des parties ouvertes sur le réseau local (« Parties à proximité », et le code saisi sous Windows
 /// qui retrouve son hôte) : l'hôte diffuse une annonce par seconde, les invités écoutent. Certains réseaux isolent les
 /// appareils les uns des autres (Wi-Fi invité) : la découverte échoue alors, le QR (qui porte l'adresse) reste possible.</summary>

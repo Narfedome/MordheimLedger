@@ -17,6 +17,9 @@ public sealed class LobbySession
     /// l'appli (décision 6).</summary>
     private const string RejoinKey = "lobby_rejoin";
 
+    /// <summary>Vainqueurs déclarés (GameResultBoard en JSON), gardés et effacés avec le ticket.</summary>
+    private const string ResultsKey = "lobby_results";
+
     /// <summary>Fichier de préférences à part (shared_prefs/lobby.xml sous Android) : exclu de la sauvegarde Google et du
     /// transfert d'appareil, un ticket n'a de sens que sur l'appareil qui a rejoint la partie.</summary>
     private const string RejoinPreferences = "lobby";
@@ -63,6 +66,7 @@ public sealed class LobbySession
         if (ticket is null)
         {
             Preferences.Default.Remove(RejoinKey, RejoinPreferences);
+            Preferences.Default.Remove(ResultsKey, RejoinPreferences);
             _keptCaptures.Delete();
         }
         else
@@ -76,6 +80,19 @@ public sealed class LobbySession
     private void RememberCaptures()
     {
         if (PendingRejoin is not null && Captures is { } captures) _keptCaptures.Save(captures);
+    }
+
+    /// <summary>Invité : garde les vainqueurs déclarés, comme son registre des captifs.</summary>
+    private void RememberResults()
+    {
+        if (PendingRejoin is { } ticket) Preferences.Default.Set(ResultsKey, _results.ToJson(ticket.PlayerId), RejoinPreferences);
+    }
+
+    /// <summary>Écoute des annonces, pour retrouver un hôte revenu sur le Wi-Fi avec une autre adresse.</summary>
+    private static async Task ListenForHostAsync(Action<LobbyAnnouncement> onFound, CancellationToken cancellationToken)
+    {
+        using var multicast = NetworkLocks.AcquireMulticast();
+        await LobbyDiscovery.ListenAsync(onFound, cancellationToken);
     }
 
     /// <summary>Partie de cette bande annulée (« Annuler la partie ») ou Fin de partie enregistrée : le ticket et le registre
@@ -106,7 +123,7 @@ public sealed class LobbySession
         LobbyClient client;
         try
         {
-            client = await LobbyClient.RejoinAsync(ticket, LobbyTimings.Default);
+            client = await LobbyClient.RejoinAsync(ticket, LobbyTimings.Default, ListenForHostAsync);
         }
         catch (Exception ex)
         {
@@ -116,7 +133,8 @@ public sealed class LobbySession
             if (LobbyResume.Refusal(reason) != ResumeRefusal.HostUnreachable) RememberRejoin(null);
             return reason;
         }
-        Attach(client, warbandId, _keptCaptures.Load(client.PlayerId));
+        Attach(client, warbandId, _keptCaptures.Load(client.PlayerId),
+            GameResultBoard.FromJson(Preferences.Default.Get<string?>(ResultsKey, null, RejoinPreferences), client.PlayerId));
         RememberRejoin(client.WithWarband(warbandId));
         // Playing : sa Fin de partie la quittera. BeforeGame : la fiche rouvre « Avant la partie ». WaitingRoom : l'appelant
         // rouvre la salle d'attente (IsStarted faux).
@@ -187,12 +205,13 @@ public sealed class LobbySession
     public CaptureLedger? Captures { get; private set; }
 
     /// <summary>Vainqueur proposé (le premier choisi par un joueur), null tant que personne n'a choisi.</summary>
-    public (string? WinnerPlayerId, string ChosenBy)? GameResult { get; private set; }
+    public GameResultBoard.Choice? GameResult => _results.First;
 
-    private readonly Dictionary<string, string?> _resultChoices = new(StringComparer.Ordinal);
+    /// <summary>Gardés après la fin de la partie, jusqu'à la suivante : une Fin de partie ouverte montre encore le désaccord.</summary>
+    private GameResultBoard _results = new();
 
     /// <summary>Dernier vainqueur déclaré par chaque joueur (ce joueur compris), pour signaler un désaccord.</summary>
-    public IReadOnlyDictionary<string, string?> ResultChoices => _resultChoices;
+    public IReadOnlyDictionary<string, string?> ResultChoices => _results.Choices;
 
     /// <summary>Valeurs des bandes adverses connues, pour les champs « Adversaires » du début de partie (outsider, aide
     /// des Dramatis Personae).</summary>
@@ -205,8 +224,8 @@ public sealed class LobbySession
     public async Task ProposeResultAsync(string? winnerPlayerId)
     {
         if (Connection is not { } connection) return;
-        GameResult ??= (winnerPlayerId, connection.PlayerId);
-        _resultChoices[connection.PlayerId] = winnerPlayerId;
+        _results.Declare(connection.PlayerId, winnerPlayerId);
+        RememberResults();
         await connection.SendEventAsync(null, LobbyEventKinds.Result, LobbyEventKinds.Serialize(new GameResultPayload(winnerPlayerId)));
     }
 
@@ -235,8 +254,8 @@ public sealed class LobbySession
         {
             if (LobbyEventKinds.Deserialize<GameResultPayload>(message.Payload) is { } result)
             {
-                GameResult ??= (result.WinnerPlayerId, message.From);
-                _resultChoices[message.From] = result.WinnerPlayerId;
+                _results.Declare(message.From, result.WinnerPlayerId);
+                RememberResults();
                 NotifyChanged();
             }
             return;
@@ -271,7 +290,7 @@ public sealed class LobbySession
     public async Task JoinAsync(LobbyAddress address, int warbandId)
     {
         await LeaveAsync();
-        var client = await LobbyClient.JoinAsync(address, PlayerName, LobbyTimings.Default);
+        var client = await LobbyClient.JoinAsync(address, PlayerName, LobbyTimings.Default, ListenForHostAsync);
         Attach(client, warbandId);
         RememberRejoin(client.WithWarband(warbandId));
         client.Listen();
@@ -394,7 +413,7 @@ public sealed class LobbySession
 
     /// <summary>Un invité n'entend l'hôte qu'après LobbyClient.Listen, à appeler une fois le ticket de reprise et l'état de
     /// la partie écrits : une fermeture déjà arrivée les efface.</summary>
-    private void Attach(ILobbyConnection connection, int warbandId, CaptureLedger? captures = null)
+    private void Attach(ILobbyConnection connection, int warbandId, CaptureLedger? captures = null, GameResultBoard? results = null)
     {
         Connection = connection;
         WarbandId = warbandId;
@@ -406,8 +425,7 @@ public sealed class LobbySession
         connection.ConnectionChanged += OnConnectionChanged;
         _previousState = connection.State;
         Captures = captures ?? new CaptureLedger(connection.PlayerId);
-        GameResult = null;
-        _resultChoices.Clear();
+        _results = results ?? new GameResultBoard();
         _notice.Show(connection.HostName, connection.State.Players.Count);
     }
 
@@ -425,7 +443,6 @@ public sealed class LobbySession
         _disconnectedSince.Clear();
         UpdatePresenceClock();
         Captures = null;
-        GameResult = null;
         Connection = null;
         WarbandId = null;
         _started = false;
@@ -478,6 +495,8 @@ public sealed class LobbySession
     private void OnConnectionChanged(bool connected) => MainThread.BeginInvokeOnMainThread(() =>
     {
         if (Connection is not { } connection) return;
+        // L'hôte a pu revenir à une autre adresse : « Reprendre » doit la connaître.
+        if (connected && connection is LobbyClient client && PendingRejoin is { } ticket) RememberRejoin(client.WithWarband(ticket.WarbandId));
         if (connected)
             WeakReferenceMessenger.Default.Send(new LobbyPresenceMessage(
                 new[] { new PresenceNotice(connection.PlayerId, PlayerNameOf(connection.PlayerId), PresenceChange.Returned) }));

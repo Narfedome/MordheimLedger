@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Net;
 using System.Net.Sockets;
 
 namespace MordheimLedgerApp.Core.Lobby;
@@ -11,7 +13,7 @@ public sealed class LobbyJoinException(LobbyCloseReason reason, Exception? inner
 /// <summary>Invité d'une partie connectée (v2, lot 4a), voir LobbyHost.
 /// Partie résiliente : une coupure (erreur ou silence de plus de SilenceTimeout) ne termine pas la partie ; l'invité
 /// retente toutes les RetryDelay, sans limite, de reprendre sa place avec son jeton, jusqu'au retour, à un refus de l'hôte
-/// (Closed) ou à LeaveAsync. Ce qu'il envoie pendant la coupure part à son retour.
+/// (Closed) ou à LeaveAsync. L'hôte est cherché à son adresse connue et à celle qu'il annonce (LobbyHostFinder). Ce qu'il envoie pendant la coupure part à son retour.
 /// JoinAsync et RejoinAsync rendent un invité qui n'entend encore rien : s'abonner aux événements, puis appeler Listen.</summary>
 public sealed class LobbyClient : ILobbyConnection
 {
@@ -19,7 +21,11 @@ public sealed class LobbyClient : ILobbyConnection
     private static readonly TimeSpan LeaveTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan LastChanceTimeout = TimeSpan.FromSeconds(3);
 
+    /// <summary>Attente d'une annonce de l'hôte, quand son adresse connue ne répond pas à une reprise.</summary>
+    private static readonly TimeSpan FindTimeout = TimeSpan.FromSeconds(3);
+
     private readonly LobbyTimings _timings;
+    private readonly LobbyAnnouncementListener? _listen;
     private readonly LobbyOutbox _outbox = new();
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private readonly CancellationTokenSource _cts = new();
@@ -37,8 +43,9 @@ public sealed class LobbyClient : ILobbyConnection
     public bool IsConnected => _connected;
     public LobbySnapshot State { get; private set; } = LobbySnapshot.Empty;
 
-    /// <summary>De quoi reprendre la place après un relancement de l'appli (WarbandId à 0, voir WithWarband).</summary>
-    public LobbyRejoinTicket Ticket { get; }
+    /// <summary>De quoi reprendre la place après un relancement de l'appli (WarbandId à 0, voir WithWarband).
+    /// Son adresse suit l'hôte : à garder de nouveau après chaque retour (ConnectionChanged).</summary>
+    public LobbyRejoinTicket Ticket { get; private set; }
 
     /// <summary>L'hôte avait déjà commencé la partie quand cet invité est arrivé ou revenu (RejoinAsync).</summary>
     public bool GameStartedOnArrival { get; private set; }
@@ -48,8 +55,9 @@ public sealed class LobbyClient : ILobbyConnection
     public event Action<LobbyEvent>? EventReceived;
     public event Action<bool>? ConnectionChanged;
 
-    private LobbyClient(LobbyRejoinTicket ticket, LobbyTimings timings)
+    private LobbyClient(LobbyRejoinTicket ticket, LobbyTimings timings, LobbyAnnouncementListener? listen)
     {
+        _listen = listen;
         Ticket = ticket with { WarbandId = 0 };
         _timings = timings;
     }
@@ -57,8 +65,10 @@ public sealed class LobbyClient : ILobbyConnection
     /// <summary>Le ticket, avec la bande de l'appli qui joue cette partie.</summary>
     public LobbyRejoinTicket WithWarband(int warbandId) => Ticket with { WarbandId = warbandId };
 
+    /// <param name="listen">Écoute des annonces, pour retrouver un hôte qui a changé d'adresse ; null : adresse connue
+    /// seulement.</param>
     public static async Task<LobbyClient> JoinAsync(LobbyAddress address, string playerName, LobbyTimings? timings = null,
-        CancellationToken cancellationToken = default)
+        LobbyAnnouncementListener? listen = null, CancellationToken cancellationToken = default)
     {
         var hello = new LobbyMessage { Type = "hello", Token = address.Code, Name = playerName };
         var (link, welcome) = await HandshakeAsync(address.Host, address.Port, hello, JoinTimeout, cancellationToken);
@@ -69,19 +79,33 @@ public sealed class LobbyClient : ILobbyConnection
         }
         var ticket = new LobbyRejoinTicket(address.Host, address.Port, address.Code, playerId, rejoinToken, welcome.Name ?? string.Empty,
             WarbandId: 0);
-        var client = new LobbyClient(ticket, timings ?? LobbyTimings.Default);
+        var client = new LobbyClient(ticket, timings ?? LobbyTimings.Default, listen);
         await client.StartAsync(link, welcome);
         return client;
     }
 
     /// <summary>Reprend sa place dans une partie (appli relancée). Lève LobbyJoinException si l'hôte refuse (joueur parti
-    /// ou retiré, partie fermée) ou reste injoignable à ce premier essai.</summary>
+    /// ou retiré, partie fermée) ou reste injoignable, à son adresse connue comme à celle qu'il annonce.</summary>
     public static async Task<LobbyClient> RejoinAsync(LobbyRejoinTicket ticket, LobbyTimings? timings = null,
-        CancellationToken cancellationToken = default)
+        LobbyAnnouncementListener? listen = null, CancellationToken cancellationToken = default)
     {
         var hello = RejoinHello(ticket, ack: 0);
-        var (link, welcome) = await HandshakeAsync(ticket.Host, ticket.Port, hello, JoinTimeout, cancellationToken);
-        var client = new LobbyClient(ticket with { HostName = welcome.Name ?? ticket.HostName }, timings ?? LobbyTimings.Default);
+        using var finder = new LobbyHostFinder(listen, ticket.Code);
+        LobbyLink link;
+        LobbyMessage welcome;
+        try
+        {
+            (link, welcome) = await HandshakeAsync(ticket.Host, ticket.Port, hello, JoinTimeout, cancellationToken);
+        }
+        catch (LobbyJoinException ex) when (ex.Reason == LobbyCloseReason.ConnectionLost && listen is not null)
+        {
+            await finder.WaitForAnnouncementAsync(FindTimeout, cancellationToken);
+            var candidates = finder.Candidates(ticket);
+            if (candidates.Count == 1) throw;
+            ticket = ticket with { Host = candidates[1].Host, Port = candidates[1].Port };
+            (link, welcome) = await HandshakeAsync(ticket.Host, ticket.Port, hello, JoinTimeout, cancellationToken);
+        }
+        var client = new LobbyClient(ticket with { HostName = welcome.Name ?? ticket.HostName }, timings ?? LobbyTimings.Default, listen);
         await client.StartAsync(link, welcome);
         return client;
     }
@@ -93,7 +117,7 @@ public sealed class LobbyClient : ILobbyConnection
     /// appareil sans AES-GCM (EncryptionUnsupported) ou injoignable (ConnectionLost, pour toute autre erreur) ;
     /// OperationCanceledException si cancellationToken est annulé.</summary>
     private static async Task<(LobbyLink Link, LobbyMessage Welcome)> HandshakeAsync(string host, int port, LobbyMessage hello,
-        TimeSpan timeout, CancellationToken cancellationToken)
+        TimeSpan timeout, CancellationToken cancellationToken, TimeSpan? connectTimeout = null)
     {
         var client = new TcpClient(AddressFamily.InterNetwork);
         LobbyLink? link = null;
@@ -101,7 +125,12 @@ public sealed class LobbyClient : ILobbyConnection
         {
             using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             attempt.CancelAfter(timeout);
-            await client.ConnectAsync(host, port, attempt.Token);
+            using (var connecting = CancellationTokenSource.CreateLinkedTokenSource(attempt.Token))
+            {
+                connecting.CancelAfter(connectTimeout ?? timeout);
+                if (LobbyAddress.LocalAddressFor(host, LobbyAddress.LocalNetworks()) is { } local) client.Client.Bind(new IPEndPoint(local, 0));
+                await client.ConnectAsync(host, port, connecting.Token);
+            }
             link = await LobbyLink.EstablishAsync(client, isHost: false, attempt.Token);
             await link.SendAsync(hello, attempt.Token);
             var reply = await link.ReadAsync(attempt.Token);
@@ -314,31 +343,51 @@ public sealed class LobbyClient : ILobbyConnection
         }
     }
 
-    /// <summary>Retente de reprendre la place jusqu'au retour (la nouvelle connexion), au départ ou à un refus (null).</summary>
+    /// <summary>Retente de reprendre la place jusqu'au retour (la nouvelle connexion), au départ, à un refus ou à une partie
+    /// que l'hôte ne tient plus (null).</summary>
     private async Task<LobbyLink?> ReconnectAsync()
     {
+        using var finder = new LobbyHostFinder(_listen, Ticket.Code);
+        var timeout = _timings.SilenceTimeout < JoinTimeout ? _timings.SilenceTimeout : JoinTimeout;
+        Stopwatch? refused = null;
         while (!_leaving)
         {
             try
             {
                 await Task.Delay(_timings.RetryDelay, _cts.Token);
-                var hello = RejoinHello(Ticket, _outbox.LastReceived);
-                var (link, welcome) = await HandshakeAsync(Ticket.Host, Ticket.Port, hello, _timings.SilenceTimeout, _cts.Token);
-                await AttachAsync(link, welcome.Ack ?? 0);
-                return link;
+                var nothingListens = true;
+                foreach (var address in finder.Candidates(Ticket))
+                {
+                    try
+                    {
+                        var hello = RejoinHello(Ticket, _outbox.LastReceived);
+                        var (link, welcome) = await HandshakeAsync(address.Host, address.Port, hello, timeout, _cts.Token,
+                            _timings.ConnectTimeout);
+                        Ticket = Ticket with { Host = address.Host, Port = address.Port };
+                        await AttachAsync(link, welcome.Ack ?? 0);
+                        return link;
+                    }
+                    catch (LobbyJoinException ex) when (ex.Reason == LobbyCloseReason.ConnectionLost)
+                    {
+                        // Hôte injoignable à cette adresse : la suivante, puis nouvel essai.
+                        nothingListens &= ex.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionRefused };
+                    }
+                }
+                if (!nothingListens || finder.Heard) refused = null;
+                else if ((refused ??= Stopwatch.StartNew()).Elapsed >= _timings.HostGoneAfter)
+                {
+                    Finish(LobbyCloseReason.HostClosed);
+                    return null;
+                }
             }
             catch (OperationCanceledException)
             {
                 return null;
             }
-            catch (LobbyJoinException ex) when (ex.Reason != LobbyCloseReason.ConnectionLost)
+            catch (LobbyJoinException ex)
             {
                 Finish(ex.Reason);
                 return null;
-            }
-            catch (LobbyJoinException)
-            {
-                // Hôte encore injoignable : nouvel essai.
             }
         }
         return null;

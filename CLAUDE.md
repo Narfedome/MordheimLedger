@@ -445,7 +445,11 @@ partie » ou partie). Le ticket est oublié à la Fin de partie enregistrée, au
 (Paramètres) ; hôte injoignable = gardé (« Réessayer » / « Continuer sans la partie connectée »). **Hôte qui finit d'abord** : la partie reste ouverte tant qu'un invité y est (`LobbyPresence.HostClosesByItself`).
 **Échanges** : `Services/ExchangePromptHost` ouvre `ExchangePromptDialog` par-dessus l'étape en cours, un à la fois par ordre
 d'arrivée, « Plus tard » laisse une puce. Android : service au premier plan `ConnectedGameService` (notification ; déclaration
-Google Play faite par l'utilisateur). Règles testées dans `Tests/Lobby/`. Non vérifié : Windows à l'écran, hôte en veille.
+Google Play faite par l'utilisateur). Règles testées dans `Tests/Lobby/`.
+**Recette à deux appareils (2026-12-28, téléphone + PC)** : l'hôte peut revenir avec une autre adresse → `LobbyHostFinder` écoute ses
+annonces pendant une coupure ou une reprise ; connexion ouverte **depuis l'adresse du réseau de l'hôte** (`LobbyAddress.LocalAddressFor`),
+sinon Windows passe par un VPN actif et s'y tient ; hôte qui refuse la connexion 30 s sans s'annoncer = partie fermée (appareil éteint ou
+pare-feu muet : « Reconnexion… » reste) ; vainqueurs déclarés gardés avec le ticket (`GameResultBoard`). Hôte en veille : vérifié 6 min.
 
 **Ennemis hors de combat (branche `feature/compteur-hors-de-combat`, 2026-12-27)** : maquette « Compteur d'ennemis hors de
 combat » (claude.ai), version **B** : pendant une partie, l'en-tête de la carte d'un Héros montre − ☠ n + **à la place du

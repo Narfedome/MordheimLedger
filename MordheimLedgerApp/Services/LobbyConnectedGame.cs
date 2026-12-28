@@ -45,7 +45,7 @@ public sealed class LobbyConnectedGame : IConnectedGame, IDisposable
 
     public string PlayerNameOf(string playerId) => _lobby.PlayerNameOf(playerId);
 
-    public GameResult? SharedResult => _lobby.GameResult is { } result ? new GameResult(result.WinnerPlayerId, result.ChosenBy) : null;
+    public GameResult? SharedResult => _lobby.GameResult is { } result ? new GameResult(result.Winner, result.PlayerId) : null;
 
     /// <summary>Le lobby envoie le vainqueur au nom de ce joueur.</summary>
     public Task ProposeResultAsync(string? winnerPlayerId) => _lobby.ProposeResultAsync(winnerPlayerId);

@@ -51,6 +51,7 @@ Un échange réglé de vive voix plutôt que par l'appli ; chacun saisit ensuite
 
 **Déconnecté** :
 Un joueur dont l'appareil ne répond plus. Il garde sa place, sa bande et ses échanges, et la reprend dès qu'il revient.
+À l'écran : « hors ligne », puis « de retour », qui conviennent à tout le monde.
 _À éviter_ : parti (tant qu'il peut revenir)
 
 **Parti** :

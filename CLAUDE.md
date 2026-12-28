@@ -449,7 +449,11 @@ Google Play faite par l'utilisateur). Règles testées dans `Tests/Lobby/`.
 **Recette à deux appareils (2026-12-28, téléphone + PC)** : l'hôte peut revenir avec une autre adresse → `LobbyHostFinder` écoute ses
 annonces pendant une coupure ou une reprise ; connexion ouverte **depuis l'adresse du réseau de l'hôte** (`LobbyAddress.LocalAddressFor`),
 sinon Windows passe par un VPN actif et s'y tient ; hôte qui refuse la connexion 30 s sans s'annoncer = partie fermée (appareil éteint ou
-pare-feu muet : « Reconnexion… » reste) ; vainqueurs déclarés gardés avec le ticket (`GameResultBoard`). Hôte en veille : vérifié 6 min.
+pare-feu muet : « Reconnexion… » reste, puis au bout de 2 min « Continuer sans » dans le bandeau, `LobbyPresence.HostUnanswered`) ; vainqueurs déclarés gardés avec le ticket (`GameResultBoard`). Hôte en veille : vérifié 6 min.
+**Finitions (branche `fix/partie-connectee-finitions`, 2026-12-28)** : une fin de partie décidée par l'hôte est gardée par `LobbySession`
+jusqu'à ce que la fiche la dise (`TakeCloseNotice`). Hôte qui réinitialise ou restaure ses données : champ à part `HostDataReplaced`,
+jamais une nouvelle valeur envoyée de `LobbyCloseReason`, illisible pour une version installée. Un départ s'annonce en arrière-plan
+au-delà de 0,5 s. Échange passé à la table après son étape : rappelé à Terminer. Bandeau de présence figé pendant une visite guidée.
 
 **Ennemis hors de combat (branche `feature/compteur-hors-de-combat`, 2026-12-27)** : maquette « Compteur d'ennemis hors de
 combat » (claude.ai), version **B** : pendant une partie, l'en-tête de la carte d'un Héros montre − ☠ n + **à la place du

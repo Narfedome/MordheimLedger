@@ -2,6 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:icons="clr-namespace:MordheimLedgerApp.Resources.Icons"
+             xmlns:loc="clr-namespace:MordheimLedgerApp.Extensions"
              xmlns:local="clr-namespace:MordheimLedgerApp.Components.LobbyBanner"
              x:Class="MordheimLedgerApp.Components.LobbyBanner.LobbyBannerView"
              x:DataType="local:LobbyBannerViewModel"
@@ -25,7 +26,7 @@
                             <Setter Property="Stroke" Value="{DynamicResource AppTextMuted}"/>
                         </DataTrigger>
                     </Border.Triggers>
-                    <Grid ColumnDefinitions="20,*" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="20,*,Auto" ColumnSpacing="10">
                         <ActivityIndicator Grid.Column="0" IsRunning="{Binding IsReconnecting}" IsVisible="{Binding IsReconnecting}"
                                            WidthRequest="18" HeightRequest="18" VerticalOptions="Center"
                                            Color="{DynamicResource AppGameModifier}"/>
@@ -47,6 +48,10 @@
                             </Label.Triggers>
                         </Label>
                         <Label Grid.Column="1" Text="{Binding Text}" FontSize="13" VerticalOptions="Center" LineBreakMode="WordWrap"/>
+                        <Button Grid.Column="2" Text="{loc:Loc LobbyContinueWithout}"
+                                IsVisible="{Binding CanContinueWithout}" Command="{Binding ContinueWithout}"
+                                Style="{StaticResource DialogSecondaryButtonStyle}" FontSize="13" Padding="10,4" VerticalOptions="Center"
+                                AutomationId="LobbyContinueWithoutButton"/>
                     </Grid>
                 </Border>
             </DataTemplate>

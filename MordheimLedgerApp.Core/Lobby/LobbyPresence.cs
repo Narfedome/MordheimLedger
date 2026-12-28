@@ -36,6 +36,15 @@ public static class LobbyPresence
     public static IReadOnlyList<LobbyPlayer> Disconnected(LobbySnapshot state, string selfId) =>
         [.. state.Players.Where(p => p.Id != selfId && !p.Connected)];
 
+    /// <summary>Coupure au-delà de laquelle un invité se voit proposer de continuer sans la partie connectée : l'hôte est
+    /// peut-être éteint, ce que rien ne distingue d'une longue coupure.</summary>
+    public static readonly TimeSpan HostUnansweredAfter = TimeSpan.FromMinutes(2);
+
+    /// <summary>Vrai si l'hôte ne répond plus à cet invité depuis HostUnansweredAfter. reconnectingSince : début de la
+    /// coupure, null s'il est connecté.</summary>
+    public static bool HostUnanswered(DateTime? reconnectingSince, DateTime now) =>
+        reconnectingSince is { } since && now - since >= HostUnansweredAfter;
+
     /// <summary>Invités encore dans la partie, connectés ou non.</summary>
     public static int GuestsStillIn(LobbySnapshot state) => state.Players.Count(p => !p.IsHost);
 

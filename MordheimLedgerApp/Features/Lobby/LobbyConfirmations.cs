@@ -46,6 +46,11 @@ public static class LobbyConfirmations
         ConfirmAsync(string.Format(Loc["LobbyRemoveTitle"], playerName), Loc[LobbyTexts.RemoveConfirmKey(gameStarted)],
             Loc["LobbyRemove"], Loc["BtnCancel"]);
 
+    /// <summary>« Continuer sans la partie connectée ? », quand l'hôte ne répond plus depuis longtemps. Attendre = faux.</summary>
+    public static Task<bool> ContinueWithoutHostAsync(string hostName) =>
+        ConfirmAsync(Loc["LobbyResumeWithout"], string.Format(Loc["LobbyContinueWithoutConfirm"], hostName),
+            Loc["LobbyContinueWithout"], Loc["LobbyKeepWaiting"]);
+
     /// <summary>« Marc n'a pas fini : ses échanges… » ou « Marc, Léa n'ont pas fini : leurs échanges… ».</summary>
     private static string LeftBehindText(IReadOnlyList<string> guests) =>
         string.Format(Loc[guests.Count == 1 ? "LobbyCloseForAllConfirmOne" : "LobbyCloseForAllConfirm"], string.Join(", ", guests));

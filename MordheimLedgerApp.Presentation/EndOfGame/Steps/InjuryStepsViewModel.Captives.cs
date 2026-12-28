@@ -261,6 +261,26 @@ public sealed partial class InjuryStepsViewModel
         return valid;
     }
 
+    /// <summary>Le joueur quitte l'étape des Blessures de ce guerrier, ou les Prisonniers ennemis (null) : les échanges qu'il y a vus à
+    /// la table n'ont plus à lui être rappelés.</summary>
+    public void NoteTableExchangesSeen(WarriorOutcomeRow? warrior)
+    {
+        if (warrior is not null)
+        {
+            if (warrior.ConnectedCapture is { IsManual: true } state) state.WasSeenAtTable = true;
+            return;
+        }
+        foreach (var row in ConnectedCaptives.Where(c => c.IsManual)) row.WasSeenAtTable = true;
+    }
+
+    /// <summary>Guerriers de cette bande dont l'échange est passé à la table après leur étape.</summary>
+    public IReadOnlyList<WarriorOutcomeRow> OwnExchangesUnseenAtTable =>
+        _rows.Where(r => r.ShowCapturedChoice && r.ConnectedCapture is { IsManual: true, WasSeenAtTable: false }).ToList();
+
+    /// <summary>Prisonniers dont l'échange est passé à la table après l'étape Prisonniers ennemis.</summary>
+    public IReadOnlyList<ConnectedCaptiveRow> CaptivesUnseenAtTable =>
+        ConnectedCaptives.Where(c => c is { IsManual: true, WasSeenAtTable: false }).ToList();
+
     // --- Brouillon et enregistrement --------------------------------------------------------------------------------
 
     /// <summary>Issues des captifs, telles que Terminer les écrit : ceux de la partie connectée d'abord (rançon payée = or

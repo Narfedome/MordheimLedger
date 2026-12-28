@@ -923,4 +923,51 @@ public class LobbyResilienceTests : IAsyncLifetime
         await WaitUntilAsync(() => marc.State.Players.Count == 2);
         Assert.DoesNotContain(_host.State.Players, p => p.Name == "Vieux");
     }
+
+    /// <summary>L'hôte ferme en réinitialisant ses données : l'invité sait pourquoi. Fermeture ordinaire : raison habituelle.</summary>
+    [Theory]
+    [InlineData(true, LobbyCloseReason.HostDataReplaced)]
+    [InlineData(false, LobbyCloseReason.HostClosed)]
+    public async Task HostCloses_GuestKnowsWhy(bool dataReplaced, LobbyCloseReason expected)
+    {
+        var guest = await JoinAsync("Marc");
+        LobbyCloseReason? closed = null;
+        guest.Closed += reason => closed = reason;
+
+        await _host.CloseAsync(dataReplaced);
+
+        await WaitUntilAsync(() => closed is not null);
+        Assert.Equal(expected, closed);
+    }
+
+    /// <summary>La raison précise voyage à part : une version qui ne la connaît pas lit « fermée par l'hôte ».</summary>
+    [Fact]
+    public void DataReplaced_StaysReadableByOlderVersions()
+    {
+        var json = JsonSerializer.Serialize(
+            new LobbyMessage { Type = "closed", Reason = LobbyCloseReason.HostClosed, HostDataReplaced = true }, LobbyProtocol.Options);
+
+        Assert.Contains("\"reason\":\"HostClosed\"", json);
+        Assert.Contains("\"hostDataReplaced\":true", json);
+        Assert.DoesNotContain("hostDataReplaced", JsonSerializer.Serialize(
+            new LobbyMessage { Type = "closed", Reason = LobbyCloseReason.HostClosed }, LobbyProtocol.Options));
+    }
+
+    /// <summary>Connexion lâchée sans départ (reprise ratée) : place gardée, et le ticket la retrouve.</summary>
+    [Fact]
+    public async Task Drop_KeepsTheSeat_TicketStillWorks()
+    {
+        var guest = await JoinAsync("Marc");
+        await _host.StartGameAsync();
+        var ticket = guest.Ticket;
+        var closed = false;
+        guest.Closed += _ => closed = true;
+
+        guest.Drop();
+
+        await WaitUntilAsync(() => HostSees(ticket.PlayerId) is { Connected: false });
+        await RejoinAsync(ticket);
+        await WaitUntilAsync(() => HostSees(ticket.PlayerId) is { Connected: true });
+        Assert.False(closed);
+    }
 }

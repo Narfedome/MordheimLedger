@@ -120,6 +120,7 @@ public sealed class LobbySession
         if (PendingRejoin is not { } ticket || !ticket.IsFor(warbandId)) return LobbyCloseReason.HostClosed;
         if (await _warbands.GetWarbandAsync(warbandId) is not { } warband) return LobbyCloseReason.HostClosed;
         await DisconnectAsync();
+        await _departure;
         LobbyClient client;
         try
         {
@@ -143,10 +144,27 @@ public sealed class LobbySession
         LocalGameStarted = point == ResumePoint.Playing;
         if (point == ResumePoint.BeforeGame) _pendingStartWarbandId = warbandId;
         client.Listen();
-        await ShareWarbandAsync();
-        // Ce qui attendait d'être envoyé a disparu avec l'ancienne appli. Annonce aussi le changement.
-        await KeepSendAndNotifyAsync(Captures?.Resync());
+        try
+        {
+            await ShareWarbandAsync();
+            // Ce qui attendait d'être envoyé a disparu avec l'ancienne appli. Annonce aussi le changement.
+            await KeepSendAndNotifyAsync(Captures?.Resync());
+        }
+        catch (Exception ex)
+        {
+            // Reprise ratée ici (lecture de la bande...) : aucune partie ne doit rester ouverte sans écran. L'hôte voit une
+            // coupure et garde la place, le ticket reste : « Réessayer ».
+            CrashLogger.LogException("LobbySession.ResumeAsync", ex);
+            if (Connection == client)
+            {
+                client.Drop();
+                Detach();
+                NotifyChanged();
+                return LobbyCloseReason.ConnectionLost;
+            }
+        }
         // Partie fermée par l'hôte entre-temps : OnClosed a tout défait, l'appelant l'annonce comme un refus.
+        if (LastCloseReason is not null) TakeCloseNotice(warbandId);
         return LastCloseReason;
     }
 
@@ -162,6 +180,25 @@ public sealed class LobbySession
     /// <summary>Raison de la fin de la dernière partie, pour un écran qui s'ouvre après Ended ; null dès l'entrée dans une
     /// autre, et quand ce joueur l'a quittée lui-même.</summary>
     public LobbyCloseReason? LastCloseReason { get; private set; }
+
+    /// <summary>Fin de partie que l'hôte a décidée et qu'aucun écran n'a encore annoncée : la fiche qui s'ouvrait à ce moment, ou
+    /// restée derrière un autre écran, la dira en revenant.</summary>
+    private (int WarbandId, LobbyCloseReason Reason)? _closeNotice;
+
+    /// <summary>Fin de la partie de cette bande à annoncer, null s'il n'y en a pas. Prise une seule fois.</summary>
+    public LobbyCloseReason? TakeCloseNotice(int warbandId)
+    {
+        if (_closeNotice is not { } notice || notice.WarbandId != warbandId) return null;
+        _closeNotice = null;
+        return notice.Reason;
+    }
+
+    /// <summary>Début de la coupure de cet invité, null s'il est connecté.</summary>
+    private DateTime? _reconnectingSince;
+
+    /// <summary>Partie commencée dont l'hôte ne répond plus à cet invité depuis longtemps : le bandeau propose de continuer
+    /// sans elle.</summary>
+    public bool IsHostUnanswered => _started && LobbyPresence.HostUnanswered(_reconnectingSince, DateTime.UtcNow);
 
     /// <summary>Invité coupé de l'hôte, qui retente seul de reprendre sa place : la présence des autres n'est plus à jour.</summary>
     public bool IsReconnecting => Connection is { IsConnected: false };
@@ -280,9 +317,10 @@ public sealed class LobbySession
     public async Task<LobbyHost> HostAsync(int warbandId)
     {
         await LeaveAsync();
+        await _departure;
         var host = LobbyHost.Start(PlayerName);
         Attach(host, warbandId);
-        await ShareWarbandAsync();
+        await ShareOrLeaveAsync();
         return host;
     }
 
@@ -290,11 +328,27 @@ public sealed class LobbySession
     public async Task JoinAsync(LobbyAddress address, int warbandId)
     {
         await LeaveAsync();
+        await _departure;
         var client = await LobbyClient.JoinAsync(address, PlayerName, LobbyTimings.Default, ListenForHostAsync);
         Attach(client, warbandId);
         RememberRejoin(client.WithWarband(warbandId));
         client.Listen();
-        await ShareWarbandAsync();
+        await ShareOrLeaveAsync();
+    }
+
+    /// <summary>Envoie la bande en entrant dans une partie ; si elle ne peut pas l'être, la quitte : aucune partie ne reste
+    /// ouverte sans écran.</summary>
+    private async Task ShareOrLeaveAsync()
+    {
+        try
+        {
+            await ShareWarbandAsync();
+        }
+        catch
+        {
+            await LeaveAsync();
+            throw;
+        }
     }
 
     public async Task StartGameAsync()
@@ -359,27 +413,51 @@ public sealed class LobbySession
     /// <summary>Quitte la partie (l'hôte la ferme pour tous) et efface les bandes adverses. Le ticket de reprise est
     /// effacé, même sans partie en cours : héberger ou rejoindre une autre partie abandonne la reprise gardée (confirmée
     /// avant par LobbyConfirmations.GiveUpOtherGameAsync).</summary>
-    public async Task LeaveAsync()
+    /// <param name="dataReplaced">Les données de l'appli viennent d'être réinitialisées ou restaurées : l'hôte le dit à ses
+    /// invités.</param>
+    public Task LeaveAsync(bool dataReplaced = false)
     {
         RememberRejoin(null);
-        await DisconnectAsync();
+        _closeNotice = null;
+        return DisconnectAsync(dataReplaced);
     }
 
+    /// <summary>Départ en cours d'annonce aux autres joueurs, jamais en échec. Entrer dans une autre partie l'attend.</summary>
+    private Task _departure = Task.CompletedTask;
+
+    /// <summary>Attente d'un départ annoncé : un hôte présent répond bien avant ; muet, l'annonce continue sans bloquer
+    /// l'écran (jusqu'à 5 s).</summary>
+    private static readonly TimeSpan DepartureWait = TimeSpan.FromMilliseconds(500);
+
     /// <summary>Ferme la connexion en cours s'il y en a une, sans toucher au ticket de reprise.</summary>
-    private async Task DisconnectAsync()
+    private async Task DisconnectAsync(bool dataReplaced = false)
     {
         if (Connection is not { } connection) return;
         Detach();
+        _departure = AnnounceDepartureAsync(connection, dataReplaced);
+        NotifyChanged();
+        await Task.WhenAny(_departure, Task.Delay(DepartureWait));
+    }
+
+    private static async Task AnnounceDepartureAsync(ILobbyConnection connection, bool dataReplaced)
+    {
         try
         {
-            await connection.LeaveAsync();
+            await (connection is LobbyHost host ? host.CloseAsync(dataReplaced) : connection.LeaveAsync());
         }
         catch (Exception ex)
         {
             CrashLogger.LogException("LobbySession.LeaveAsync", ex);
         }
-        Changed?.Invoke();
-        WeakReferenceMessenger.Default.Send(new LobbyChangedMessage());
+    }
+
+    /// <summary>« Continuer sans » : l'hôte ne répond plus, ce joueur finit seul. Ses échanges en cours passent à la table, et
+    /// les écrans l'apprennent comme une partie fermée. Sans effet si l'hôte est revenu entre-temps.</summary>
+    public void ContinueWithoutHost()
+    {
+        if (!IsReconnecting || Connection is not { } connection) return;
+        End(LobbyCloseReason.Left);
+        _departure = AnnounceDepartureAsync(connection, dataReplaced: false);
     }
 
     /// <summary>Bande d'un adversaire, lue dans une base temporaire (gardée tant que son paquet ne change pas).</summary>
@@ -418,6 +496,7 @@ public sealed class LobbySession
         Connection = connection;
         WarbandId = warbandId;
         LastCloseReason = null;
+        _closeNotice = null;
         _started = false;
         connection.StateChanged += OnStateChanged;
         connection.Closed += OnClosed;
@@ -441,6 +520,7 @@ public sealed class LobbySession
         _notice.Hide();
         _previousState = LobbySnapshot.Empty;
         _disconnectedSince.Clear();
+        _reconnectingSince = null;
         UpdatePresenceClock();
         Captures = null;
         Connection = null;
@@ -495,6 +575,12 @@ public sealed class LobbySession
     private void OnConnectionChanged(bool connected) => MainThread.BeginInvokeOnMainThread(() =>
     {
         if (Connection is not { } connection) return;
+        _reconnectingSince = connected ? null : _reconnectingSince ?? DateTime.UtcNow;
+        if (!connected)
+            Application.Current!.Dispatcher.DispatchDelayed(LobbyPresence.HostUnansweredAfter + TimeSpan.FromSeconds(1), () =>
+            {
+                if (IsHostUnanswered) NotifyChanged();
+            });
         // L'hôte a pu revenir à une autre adresse : « Reprendre » doit la connaître.
         if (connected && connection is LobbyClient client && PendingRejoin is { } ticket) RememberRejoin(client.WithWarband(ticket.WarbandId));
         if (connected)
@@ -531,19 +617,26 @@ public sealed class LobbySession
 
     private void OnClosed(LobbyCloseReason reason) => MainThread.BeginInvokeOnMainThread(() =>
     {
-        if (Connection is null) return;
+        if (Connection is not null) End(reason);
+    });
+
+    /// <summary>La partie s'arrête ici sans que ce joueur l'ait quittée par un écran : fermée par l'hôte, retour refusé, ou hôte
+    /// qui ne répond plus.</summary>
+    private void End(LobbyCloseReason reason)
+    {
         // Plus personne pour répondre : les échanges de captifs en cours passent à la table (la Fin de partie garde le
         // registre, voir InjuryStepsViewModel) - recette du 2026-12-11.
         Captures?.GameClosed();
         RememberRejoin(null);
+        var playing = _started ? WarbandId : null;
         Detach();
         LastCloseReason = reason;
+        _closeNotice = playing is { } warbandId ? (warbandId, reason) : null;
         // Fin annoncée avant le rafraîchissement : la fiche sait encore qu'elle jouait cette partie.
         Ended?.Invoke(reason);
         WeakReferenceMessenger.Default.Send(new LobbyEndedMessage(reason));
-        Changed?.Invoke();
-        WeakReferenceMessenger.Default.Send(new LobbyChangedMessage());
-    });
+        NotifyChanged();
+    }
 }
 
 /// <summary>La partie connectée a changé (joueurs, lancement, fin) - pour les écrans qui ne s'abonnent pas à LobbySession

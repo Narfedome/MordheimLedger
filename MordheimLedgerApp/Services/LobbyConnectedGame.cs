@@ -77,6 +77,8 @@ public sealed class LobbyConnectedGame : IConnectedGame, IDisposable
 
     public void GameSaved() => _lobby.ForgetRejoin(_warbandId);
 
+    public void EndAnnounced() => _lobby.TakeCloseNotice(_warbandId);
+
     public event EventHandler? Changed;
 
     public event EventHandler<LobbyCloseReason>? Ended;

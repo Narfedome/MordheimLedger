@@ -87,8 +87,11 @@ namespace MordheimLedgerApp.Features.Settings
             if (!await ConfirmAsync(Loc["SettingsResetTitle"], Loc["SettingsResetConfirm"])) return;
             if (!await ConfirmAsync(Loc["SettingsResetTitle"], Loc["SettingsResetConfirmAgain"])) return;
 
+            // Hôte d'une partie connectée : elle se ferme pour ses invités (décision 7).
+            if (!await Lobby.LobbyConfirmations.CloseForAllAsync(_lobby.GuestsLeftBehind)) return;
+
             await Loading.RunAsync(() => _db.ResetAsync());
-            await Loading.RunAsync(() => _lobby.LeaveAsync());
+            await Loading.RunAsync(() => _lobby.LeaveAsync(dataReplaced: true));
             // Plus aucun guerrier après la réinitialisation : leurs photos (Warrior.PhotoPath) non plus.
             _warriorPhotos.DeleteAll();
 
@@ -202,6 +205,7 @@ namespace MordheimLedgerApp.Features.Settings
                 var message = string.Format(Loc["BackupRestoreConfirm"],
                     manifest.CreatedAtUtc.ToLocalTime().ToString("g", Loc.Culture), manifest.WarbandCount);
                 if (!await ConfirmAsync(Loc["BackupRestoreTitle"], message, Loc["BackupRestoreAction"], Loc["BtnCancel"], destructive: true)) return;
+                if (!await Lobby.LobbyConfirmations.CloseForAllAsync(_lobby.GuestsLeftBehind)) return;
 
                 BackupManifest restored = null!;
                 await Loading.RunAsync(async () =>
@@ -209,7 +213,7 @@ namespace MordheimLedgerApp.Features.Settings
                     await using var stream = await picked.OpenReadAsync();
                     restored = await _backup.RestoreAsync(stream, AppVersion, ReadBackedUpSettings());
                 });
-                await Loading.RunAsync(() => _lobby.LeaveAsync());
+                await Loading.RunAsync(() => _lobby.LeaveAsync(dataReplaced: true));
                 ApplyBackedUpSettings(restored.Settings);
                 RefreshUndoRestore();
                 await RefreshOfficialContentStatusAsync();
@@ -230,11 +234,12 @@ namespace MordheimLedgerApp.Features.Settings
         {
             if (!_backup.CanUndoRestore) return;
             if (!await ConfirmAsync(Loc["BackupUndoTitle"], Loc["BackupUndoConfirm"], Loc["BackupUndoAction"], Loc["BtnCancel"], destructive: true)) return;
+            if (!await Lobby.LobbyConfirmations.CloseForAllAsync(_lobby.GuestsLeftBehind)) return;
             try
             {
                 BackupManifest restored = null!;
                 await Loading.RunAsync(async () => restored = await _backup.UndoRestoreAsync(AppVersion));
-                await Loading.RunAsync(() => _lobby.LeaveAsync());
+                await Loading.RunAsync(() => _lobby.LeaveAsync(dataReplaced: true));
                 ApplyBackedUpSettings(restored.Settings);
                 RefreshUndoRestore();
                 await RefreshOfficialContentStatusAsync();

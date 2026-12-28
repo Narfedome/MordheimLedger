@@ -428,6 +428,25 @@ public partial class InjuryStepsViewModelTests
         Assert.True(vm.CanGoNextOnInjury(row));
     }
 
+    /// <summary>Échange passé à la table après l'étape des Blessures : à rappeler, jusqu'à ce que le joueur repasse par l'étape.</summary>
+    [Fact]
+    public void Connected_MovedToTheTableAfterTheStep_RecalledUntilSeen()
+    {
+        var (row, vm, hero) = ConnectedCaptured();
+        _connected.Captures.Add(CaptureOf(hero, CaptureStatus.Refused));
+        _connected.RaiseChanged();
+        vm.NoteTableExchangesSeen(row);
+        Assert.Empty(vm.OwnExchangesUnseenAtTable);
+
+        _connected.Captures.Clear();
+        _connected.Captures.Add(CaptureOf(hero, CaptureStatus.Manual));
+        _connected.RaiseChanged();
+        Assert.Equal([row], vm.OwnExchangesUnseenAtTable);
+
+        vm.NoteTableExchangesSeen(row);
+        Assert.Empty(vm.OwnExchangesUnseenAtTable);
+    }
+
     // --- Appli relancée : le registre porte déjà l'échange à l'ouverture de la Fin de partie --------------------------
 
     private static readonly ConnectedPlayer Lea = new("p3", "Léa", "Les Nains");

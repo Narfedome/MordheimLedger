@@ -86,6 +86,15 @@ namespace MordheimLedgerApp.Services
 
         private static LocalizationService Loc => LocalizationService.Instance;
 
+        /// <summary>Une visite est affichée, ou sur le point de l'être : la place de ses cibles est relevée une seule fois.</summary>
+        public bool IsTourActive => _coordinator.IsTourActive;
+
+        public event EventHandler? TourEnded
+        {
+            add => _coordinator.TourEnded += value;
+            remove => _coordinator.TourEnded -= value;
+        }
+
         public bool IsWarbandsTourPending => IsPending(WarbandsTourKey);
         public bool IsDetailTourPending => IsPending(DetailTourKey);
         public bool IsDetailPhotoTourPending => IsPending(DetailPhotoTourKey);

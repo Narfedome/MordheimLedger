@@ -173,4 +173,15 @@ public class LobbyPresenceTests
         Assert.True(ticket.IsFor(12));
         Assert.False(ticket.IsFor(13));
     }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(119, false)]
+    [InlineData(120, true)]
+    public void HostUnanswered_AfterTwoMinutes(int? secondsCut, bool expected)
+    {
+        var now = new DateTime(2026, 12, 28, 20, 0, 0, DateTimeKind.Utc);
+
+        Assert.Equal(expected, LobbyPresence.HostUnanswered(secondsCut is { } s ? now.AddSeconds(-s) : null, now));
+    }
 }

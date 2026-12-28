@@ -1050,6 +1050,38 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
         Assert.Equal(["Fermeture", "Partie enregistrée"], _dialogs.Screens);
     }
 
+    /// <summary>Échange passé à la table par l'autre joueur après l'étape : Terminer le rappelle une fois.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Finish_CaptiveMovedToTheTableAfterItsStep_IsRecalled(bool saves)
+    {
+        StartConnectedGame();
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.Recap);
+        CaptiveBecomes(CaptureStatus.Manual);
+        _dialogs.Confirms = saves;
+
+        await wizard.FinishCommand.ExecuteAsync(null);
+
+        var asked = Assert.Single(_dialogs.Confirmations);
+        Assert.Contains("Skritt", asked.Message);
+        Assert.False(asked.Destructive);
+        if (saves)
+        {
+            Assert.Equal(["Confirmation", "Fermeture", "Partie enregistrée"], _dialogs.Screens);
+            return;
+        }
+        Assert.Equal((StepKind.Captives, "Confirmation"), (wizard.CurrentStepKind, _dialogs.Screens.Single()));
+
+        // Issue notée, ou volontairement laissée vide : plus de question.
+        await wizard.NextCommand.ExecuteAsync(null);
+        Assert.Equal(StepKind.Recap, wizard.CurrentStepKind);
+        await wizard.FinishCommand.ExecuteAsync(null);
+        Assert.Single(_dialogs.Confirmations);
+        Assert.Contains("Partie enregistrée", _dialogs.Screens);
+    }
+
     /// <summary>Remonter plus haut que les Prisonniers annule les déplacements, comme Précédent étape par étape.</summary>
     [Fact]
     public async Task Finish_BroughtBackThenBack_ReallocationUndone()

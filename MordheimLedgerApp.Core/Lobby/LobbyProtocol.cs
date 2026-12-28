@@ -37,8 +37,12 @@ public enum LobbyCloseReason
     /// <summary>Retour refusé : l'hôte a retiré ce joueur pendant sa coupure (définitif).</summary>
     Removed,
 
-    /// <summary>Retour refusé : ce joueur a quitté la partie (définitif).</summary>
+    /// <summary>Ce joueur a quitté la partie (définitif) : retour refusé, ou partie abandonnée pendant une coupure.</summary>
     Left,
+
+    /// <summary>L'hôte a fermé la partie en réinitialisant ou en restaurant ses données. Jamais envoyé tel quel : une version
+    /// qui ne le connaît pas ne lirait pas le message (voir LobbyMessage.HostDataReplaced).</summary>
+    HostDataReplaced,
 }
 
 /// <summary>Message échangé sur la connexion TCP (JSON scellé par LobbyCipher, précédé de la longueur de la trame sur 4
@@ -64,6 +68,8 @@ internal sealed class LobbyMessage
     public long? Seq { get; set; }
     public long? Ack { get; set; }
     public LobbyCloseReason? Reason { get; set; }
+    /// <summary>closed (HostClosed) : l'hôte a réinitialisé ou restauré ses données. Ignoré par une version antérieure.</summary>
+    public bool? HostDataReplaced { get; set; }
     /// <summary>welcome : l'hôte a déjà commencé la partie.</summary>
     public bool? Started { get; set; }
     public string? Package { get; set; }

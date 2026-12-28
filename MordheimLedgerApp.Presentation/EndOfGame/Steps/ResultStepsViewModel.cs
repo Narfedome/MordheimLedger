@@ -185,7 +185,20 @@ public sealed partial class ResultStepsViewModel : StepsViewModel, IDisposable
                 ? string.Format(Loc["ConnectedWinnerYou"], player.WarbandName)
                 : string.Format(Loc["ConnectedWinnerPlayer"], player.Name, player.WarbandName)));
         WinnerOptions.Add(new WinnerOptionRow(null, Loc["EndOfGameResultDraw"]));
+        RestoreMyResult(me);
         ApplySharedResult();
+        // La restauration peut tomber sur le résultat déjà affiché, qui ne change alors pas.
+        RefreshResultAgreement();
+    }
+
+    /// <summary>Fin de partie rouverte, ou appli relancée puis partie reprise : le vainqueur que ce joueur avait déclaré.
+    /// Sans lui, le résultat revenait à « Victoire » et les deux bandes gagnaient (recette du 2026-12-28).</summary>
+    private void RestoreMyResult(string me)
+    {
+        if (!_connected.ResultChoices.TryGetValue(me, out var winner)) return;
+        if (WinnerOptions.FirstOrDefault(o => o.PlayerId == winner) is not { } row) return;
+        _resultTouched = true;
+        SelectWinnerRow(row);
     }
 
     /// <summary>Un message de la partie connectée est arrivé, que l'étape Résultat soit affichée ou non : le vainqueur

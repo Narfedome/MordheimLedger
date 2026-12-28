@@ -286,6 +286,27 @@ public class ResultStepsViewModelTests
         Assert.Equal(string.Empty, vm.ResultChosenByText);
     }
 
+    /// <summary>Appli relancée après avoir déclaré Marc vainqueur : le résultat ne revient pas à « Victoire », et un choix
+    /// d'un autre joueur ne l'écrase pas (recette du 2026-12-28).</summary>
+    [Theory]
+    [InlineData("marc", 1)]
+    [InlineData(null, 2)]
+    [InlineData("me", 0)]
+    public void Connected_MyResultKnownAtOpening_IsRestored(string? myWinner, int expected)
+    {
+        StartConnectedGame();
+        _connected.SharedResult = new GameResult("me", "marc");
+        _connected.ResultChoices["me"] = myWinner;
+        _connected.ResultChoices["marc"] = "me";
+
+        var vm = Open();
+
+        Assert.Equal(vm.ResultOptions[expected], vm.SelectedResult);
+        Assert.Equal(myWinner, vm.SelectedWinner!.PlayerId);
+        Assert.Equal(string.Empty, vm.ResultChosenByText);
+        Assert.Equal(expected == 0, vm.ResultDisagreementText.Length == 0);
+    }
+
     [Fact]
     public void Connected_SharedResultForUnknownPlayer_Ignored()
     {

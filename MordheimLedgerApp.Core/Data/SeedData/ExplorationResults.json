@@ -12,7 +12,8 @@
     "statTestField": "Toughness",
     "outcomes": [
       { "subRollMin": null, "subRollMax": null, "kind": "Wyrdstone", "goldFormula": "1", "statTestPass": true },
-      { "subRollMin": null, "subRollMax": null, "kind": "None", "note": "Le Héros avale de l'eau souillée et doit manquer la prochaine partie pour cause de maladie.", "statTestPass": false, "causesSickness": true }
+      { "subRollMin": null, "subRollMax": null, "kind": "None", "note": "Le Héros avale de l'eau souillée et doit manquer la prochaine partie pour cause de maladie.", "statTestPass": false, "causesSickness": true,
+        "branchText": { "en": "The Hero swallows tainted water and must miss the next game through sickness.", "fr": "Le Héros avale de l'eau souillée et doit manquer la prochaine partie pour cause de maladie." } }
     ]
   },
   {
@@ -424,7 +425,8 @@
     "rollsIndependently": false,
     "requiresSentHero": true,
     "outcomes": [
-      { "subRollMin": 1, "subRollMax": 1, "kind": "None", "note": "Le Héros envoyé est dévoré et perdu définitivement", "causesDeath": true },
+      { "subRollMin": 1, "subRollMax": 1, "kind": "None", "note": "Le Héros envoyé est dévoré et perdu définitivement",
+        "branchText": { "en": "The Hero is devoured by the guardians of the Pit and never seen again.", "fr": "Le Héros est dévoré par les gardiens de la Fosse et n'est jamais revu." }, "causesDeath": true },
       { "subRollMin": 2, "subRollMax": 6, "kind": "Wyrdstone", "goldFormula": "D6+1" }
     ]
   },

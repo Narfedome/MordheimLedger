@@ -3268,7 +3268,39 @@ public class RulesTests
         Assert.False(CaptiveRules.IsLivingZombieGroup(isHero, archetypeId, status, headCount, zombieArchetypeId: 4));
     }
 
+    // ===== VariablePriceDice =====
+
+    /// <summary>Un maximum hors du livre, saisi dans le Codex, se tire de 1 à ce maximum.</summary>
+    [Theory]
+    [InlineData(12, 2, 6, 1, "2D6")]
+    [InlineData(24, 4, 6, 1, "4D6")]
+    [InlineData(30, 1, 6, 5, "1D6x5")]
+    [InlineData(60, 1, 6, 10, "1D6x10")]
+    [InlineData(10, 1, 10, 1, "1D10")]
+    [InlineData(25, 1, 25, 1, "1D25")]
+    [InlineData(0, 1, 1, 1, "1D1")]
+    public void VariablePriceDice_FromTheMaximum(int max, int count, int sides, int multiplier, string text)
+    {
+        var dice = VariablePriceDice.Of(max);
+
+        Assert.Equal(new VariablePriceDice(count, sides, multiplier), dice);
+        Assert.Equal(text, dice.ToString());
+    }
+
     // ===== SicknessRules =====
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    [InlineData(3, 3)]
+    public void Sickness_GamesRemainingAfterWell(int remaining, int expected) => Assert.Equal(expected, SicknessRules.GamesRemainingAfterWell(remaining));
+
+    [Theory]
+    [InlineData(true, WarriorStatus.Sick, WarriorStatus.Dead)]
+    [InlineData(true, WarriorStatus.Active)]
+    [InlineData(false, WarriorStatus.Dead, WarriorStatus.Retired)]
+    [InlineData(false)]
+    public void Sickness_CanPlayEndOfGame(bool expected, params WarriorStatus[] statuses) => Assert.Equal(expected, SicknessRules.CanPlayEndOfGame(statuses));
 
     [Theory]
     [InlineData(3, 2)]

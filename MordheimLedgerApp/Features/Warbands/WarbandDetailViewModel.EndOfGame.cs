@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
-using MordheimLedgerApp.Core.Models;
+using MordheimLedgerApp.Core.Rules;
 using MordheimLedgerApp.Features.Warbands.EndOfGame;
 
 namespace MordheimLedgerApp.Features.Warbands;
@@ -13,14 +13,8 @@ public partial class WarbandDetailViewModel
     {
         if (Warband is null) return;
 
-        // Un guerrier Malade (voir WarriorStatus.Sick) manque LA bataille que ce wizard s'apprête à
-        // enregistrer - AllActiveWarriorRows (Heroes/Henchmen/HiredSwords/DramatisPersonae déjà chargés
-        // par LoadAsync) suffit pour ce garde léger, sans avoir à refaire tout le chargement de
-        // catalogues que EndOfGameWizardViewModel.InitializeAsync fera de toute façon une fois la page
-        // poussée - pas de travail dupliqué pour le cas le plus fréquent (il y a bien des guerriers
-        // actifs).
-        var hasActiveWarriors = AllActiveWarriorRows.Any(r => r.Warrior.Status == WarriorStatus.Active);
-        if (!hasActiveWarriors)
+        // Les lignes déjà chargées de la fiche suffisent à ce garde ; le reste est lu par l'assistant.
+        if (!SicknessRules.CanPlayEndOfGame(AllActiveWarriorRows.Select(r => r.Warrior.Status)))
         {
             await ShowInfoAsync(Loc["EndOfGameTitle"], Loc["EndOfGameNoWarriors"]);
             return;

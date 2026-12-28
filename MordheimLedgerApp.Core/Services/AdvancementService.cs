@@ -16,7 +16,8 @@ public sealed record AdvanceResult(IReadOnlyList<Skill> Skills, Spell? Spell, Ch
 public interface IAdvancementService
 {
     Task ApplyAdvanceAsync(Warrior target, AdvanceResult result);
-    Task<Warrior> PromoteHenchmanAsync(Warrior group, Warrior promotedDraft, AdvanceResult heroAdvance, AdvanceResult? remainderAdvance, int explorationExperience = 0);
+    Task<Warrior> PromoteHenchmanAsync(Warrior group, Warrior promotedDraft, AdvanceResult heroAdvance, AdvanceResult? remainderAdvance,
+        int explorationExperience = 0, IReadOnlyDictionary<int, int>? consumedCopies = null);
 }
 
 /// <summary>Application en base des progressions de la Fin de partie - sortie du wizard (MAUI) le 2026-11-11
@@ -46,19 +47,22 @@ public sealed class AdvancementService : IAdvancementService
     /// - Le Héros est créé depuis promotedDraft (clone du groupe, voir EntityMapping.CloneAsPromotedHero, nom et
     ///   2 listes déjà choisis) avec l'XP ACTUELLE du groupe (XP de la partie comprise), plus l'XP que l'Exploration
     ///   lui a donnée en tant que Héros (explorationExperience : XP répartie entre les Héros) ;
-    /// - il part avec une copie de l'équipement du groupe (quantités par modèle, matériau, bénédiction) ;
+    /// - il part avec une copie de l'équipement du groupe (quantités par modèle, matériau, bénédiction), sans les exemplaires
+    ///   consommés pendant la partie (consumedCopies, par ligne d'équipement : le groupe ne les perd qu'en fin d'enregistrement) ;
     /// - son jet de Progression immédiat est appliqué et il est sauvegardé ;
     /// - le groupe perd un modèle et applique le jet du reste du groupe s'il y en a un - le groupe n'est PAS
     ///   sauvegardé ici (ni supprimé s'il tombe à 0) : c'est le flux normal de l'appelant.</summary>
     public async Task<Warrior> PromoteHenchmanAsync(Warrior group, Warrior promotedDraft, AdvanceResult heroAdvance, AdvanceResult? remainderAdvance,
-        int explorationExperience = 0)
+        int explorationExperience = 0, IReadOnlyDictionary<int, int>? consumedCopies = null)
     {
         promotedDraft.Experience = group.Experience + Math.Max(0, explorationExperience);
         await _warbands.InsertWarriorAsync(promotedDraft);
 
         foreach (var carried in group.Equipment.Where(e => e.Id > 0))
         {
-            var copy = await _warbands.AddWarriorEquipmentAsync(promotedDraft.Id, carried.Item, carried.Quantity, carried.MaterialRule, carried.FoundValueOverride);
+            var quantity = carried.Quantity - (consumedCopies?.GetValueOrDefault(carried.Id) ?? 0);
+            if (quantity <= 0) continue;
+            var copy = await _warbands.AddWarriorEquipmentAsync(promotedDraft.Id, carried.Item, quantity, carried.MaterialRule, carried.FoundValueOverride);
             if (carried.BlessingRule is { } blessing)
                 await _warbands.SetWarriorEquipmentBlessingRuleAsync(copy.Id, blessing.Id);
         }

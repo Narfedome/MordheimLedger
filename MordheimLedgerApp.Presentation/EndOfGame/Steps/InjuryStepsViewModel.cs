@@ -322,12 +322,17 @@ public sealed partial class InjuryStepsViewModel : StepsViewModel, IDisposable
             draft.UpdateWarrior(leader.Id, w => w with { Experience = w.Experience + sacrifices * PostBattleSequenceService.SacrificeExperience });
     }
 
+    /// <summary>Captifs tués pour en faire des Zombies : autant de places prises dans la bande.</summary>
+    public int CaptiveZombieCount => _catalog.ZombieArchetype is null ? 0 : CaptiveOutcomes().Count(c => c.Outcome.Fate == CaptiveFate.KilledForZombie);
+
+    public int? CaptiveZombieArchetypeId => _catalog.ZombieArchetype?.Id;
+
     /// <summary>Stade AfterExploration, comme PostBattleSequenceService.ApplyCaptivesAsync, qui passe après les récompenses de
     /// l'Exploration et les morts de la bataille : les captifs tués rejoignent le groupe de Zombies vivant,
     /// sinon ils en forment un.</summary>
     private void ContributeCaptiveZombies(WarbandDraft draft)
     {
-        var zombies = CaptiveOutcomes().Count(c => c.Outcome.Fate == CaptiveFate.KilledForZombie);
+        var zombies = CaptiveZombieCount;
         if (zombies == 0 || _catalog.ZombieArchetype is not { } zombie) return;
 
         // Vivant dans le brouillon : statut et effectif d'après les Blessures et l'Exploration de cette partie.

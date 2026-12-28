@@ -137,11 +137,18 @@ public sealed class RecapStepsViewModel : StepsViewModel
         get
         {
             var lines = new List<string>();
+            var learned = new HashSet<(Warrior, int)>();
             foreach (var entry in Trading.UsedTomes)
             {
                 if (entry.IsNobody) lines.Add(Loc["HistoryTomeUnusedSentence"]);
                 else if (entry.SelectedUser is { } user && entry.ResolvedSpell is { } spell)
-                    lines.Add(string.Format(Loc[entry.IsArcaneLore ? "HistoryTomeLesserMagicSentence" : "HistoryTomeSpellSentence"], user.Name, spell.Name));
+                {
+                    // Déjà connu, ou appris par un Grimoire précédent : sa difficulté baisse.
+                    var sentence = !learned.Add((user.Warrior, spell.Id)) || entry.IsDuplicate ? "HistoryTomeDuplicateSentence"
+                        : entry.IsArcaneLore ? "HistoryTomeLesserMagicSentence"
+                        : "HistoryTomeSpellSentence";
+                    lines.Add(string.Format(Loc[sentence], user.Name, spell.Name));
+                }
             }
             foreach (var row in Injuries.WarriorRows.Where(r => Mercenaries.IsDepartingWanderer(r.Warrior)))
                 lines.Add(string.Format(Loc[row.Warrior.IsHostileThisBattle ? "HistoryDramatisPersonaCorruptedSentence" : "HistoryDramatisPersonaDepartedSentence"], row.Name));

@@ -199,6 +199,23 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
         _returnsToRecap = true;
     }
 
+    /// <summary>Terminer refusé, il manque de l'or : ramène à la dernière étape que le solde bloque, d'où Précédent atteint les autres
+    /// dépenses. Achat et vente, toujours là, l'est forcément.</summary>
+    private void BringBackToLastSpendingStep()
+    {
+        MoveTo(steps =>
+        {
+            var index = steps.Count - 1;
+            do _step = steps[--index];
+            while (index > 0 && !(IsSpendingStep(CurrentStepKind) && !CanGoNext()));
+            return index;
+        });
+        LeaveStepsAfter(StepIndex);
+    }
+
+    private static bool IsSpendingStep(StepKind kind) => kind is StepKind.EquipmentTrading or StepKind.RecruitHeroDetail or StepKind.RecruitVeteranTopUp
+        or StepKind.RecruitHenchmenEquipment or StepKind.HiredSwords;
+
     /// <summary>Rend le joueur au récapitulatif sans repasser par les étapes déjà remplies, ou s'arrête à la première que ses corrections
     /// bloquent. Y repasser une à une laisserait changer ce que visent les ventes et les déplacements gardés.</summary>
     private void ReturnToRecap()
@@ -308,7 +325,8 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
     }
 
     /// <summary>Enregistre toute la Fin de partie dans une seule transaction, puis revient à la fiche. Un captif de la partie connectée
-    /// arrivé ou changé depuis son étape doit d'abord être réglé : rien n'est enregistré, le joueur y est ramené. Après un échec, rien n'est écrit
+    /// arrivé ou changé depuis son étape doit d'abord être réglé, et l'or qu'il a repris retrouvé :
+    /// rien n'est enregistré, le joueur y est ramené. Après un échec, rien n'est écrit
     /// mais les guerriers en mémoire ont pu changer : l'assistant se ferme aussi, et la fiche relit la base.</summary>
     [RelayCommand]
     private async Task Finish()
@@ -317,6 +335,12 @@ public sealed partial class EndOfGameWizardViewModel : ObservableObject
         if (!Injuries.ValidateConnectedCaptives())
         {
             await _dialogs.RunStepChangeAsync(BringBackToCaptives);
+            return;
+        }
+        // Une rançon retirée par l'autre joueur alors qu'elle est déjà dépensée.
+        if (FinalDraft.Treasury < 0)
+        {
+            await _dialogs.RunStepChangeAsync(BringBackToLastSpendingStep);
             return;
         }
         var saved = false;

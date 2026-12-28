@@ -1,3 +1,5 @@
+using MordheimLedgerApp.Core.Models;
+
 namespace MordheimLedgerApp.Core.Rules;
 
 /// <summary>
@@ -8,6 +10,15 @@ namespace MordheimLedgerApp.Core.Rules;
 public static class SicknessRules
 {
     public static int GamesRemainingAfterGame(int sickGamesRemaining) => Math.Max(0, sickGamesRemaining - 1);
+
+    /// <summary>Puits raté : « must miss the next game ». Un Héros déjà absent plus longtemps le reste, sa prochaine partie est déjà
+    /// manquée.</summary>
+    public static int GamesRemainingAfterWell(int sickGamesRemaining) => Math.Max(1, sickGamesRemaining);
+
+    /// <summary>La Fin de partie peut se jouer dès qu'un guerrier est encore dans la bande, même si tous sont Indisponibles : c'est elle
+    /// qui décompte leurs absences.</summary>
+    public static bool CanPlayEndOfGame(IEnumerable<WarriorStatus> statuses) =>
+        statuses.Any(s => s is WarriorStatus.Active or WarriorStatus.Sick);
 
     public static bool RecoversAfterGame(int sickGamesRemaining) => GamesRemainingAfterGame(sickGamesRemaining) == 0;
 }

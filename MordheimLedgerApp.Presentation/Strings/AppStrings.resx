@@ -1575,6 +1575,12 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   <data name="EndOfGameExperienceHeading" xml:space="preserve">
     <value>Expérience</value>
   </data>
+  <data name="EndOfGameCaptiveLabel" xml:space="preserve">
+    <value>Capturé</value>
+  </data>
+  <data name="EndOfGameRecapNewHero" xml:space="preserve">
+    <value>nouveau Héros</value>
+  </data>
   <data name="EndOfGameDeadLabel" xml:space="preserve">
     <value>Mort</value>
   </data>
@@ -1661,6 +1667,12 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
   </data>
   <data name="EndOfGameRecapExplorationJoinFormat" xml:space="preserve">
     <value>{0} ×{1} (Exploration)</value>
+  </data>
+  <data name="EndOfGameRecapExperienceFormat" xml:space="preserve">
+    <value>+{0} PX</value>
+  </data>
+  <data name="EndOfGameVeteranBudgetExceeded" xml:space="preserve">
+    <value>Le jet ne suffit plus pour ces vétérans : retirez-en ou corrigez le jet avant de continuer.</value>
   </data>
   <data name="EndOfGameRecapExplorationExperienceFormat" xml:space="preserve">
     <value>+{0} PX d'Exploration</value>

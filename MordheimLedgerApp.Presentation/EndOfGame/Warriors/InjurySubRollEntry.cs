@@ -372,6 +372,11 @@ public partial class InjurySubRollEntry : ObservableObject, IPitFightOutcome
         || (ShowCapturedChoice && InjuryStatusRules.IsLostToCapture(PaidRansom))
         || (ShowSoldToThePits && !WonPitFight && SoldToPitsRerollRoll.FirstOrDefault()?.EndsInDeath == true);
 
+    /// <summary>Perdu par une capture sans rançon, sur ce jet ou sur sa relance d'un combat perdu - voir
+    /// WarriorOutcomeRow.IsHeldCaptive.</summary>
+    public bool IsLostToCapture => !IsDeath && EndsInDeath
+        && (ShowCapturedChoice || SoldToPitsRerollRoll.FirstOrDefault()?.IsLostToCapture == true);
+
     /// <summary>Ce jet fait-il perdre tout son équipement au guerrier, tel que Terminer l'appliquera :
     /// Dépouillé (36) ou combat de gladiateur perdu une fois sa relance saisie. Connu dès l'étape
     /// Blessure pour que les étapes suivantes (Vente, Réallouer) ne proposent plus cet équipement - le

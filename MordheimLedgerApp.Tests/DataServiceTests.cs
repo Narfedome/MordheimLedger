@@ -1170,6 +1170,18 @@ public class DataServiceTests : IClassFixture<SeededDatabaseFixture>
     }
 
     /// <summary>Publications proposées par le sélecteur des formulaires du Codex : chacune une fois, triées.</summary>
+    /// <summary>Une branche sans or, objet ni pierre montre son texte : dès qu'elle a une note, il existe dans les deux langues.</summary>
+    [Theory]
+    [InlineData("fr")]
+    [InlineData("en")]
+    public async Task Exploration_BranchesThatOnlyShowTheirText_AreTranslated(string language)
+    {
+        var results = await _library.GetExplorationResultsAsync(language);
+
+        Assert.Equal([], results.SelectMany(r => r.Outcomes
+            .Where(o => o.Kind == ExplorationOutcomeKind.None && !string.IsNullOrWhiteSpace(o.Note) && string.IsNullOrWhiteSpace(o.BranchText)).Select(o => $"{r.Name} : {o.Note}")));
+    }
+
     [Fact]
     public async Task Publications_ListsEachKnownPublicationOnce_Sorted()
     {

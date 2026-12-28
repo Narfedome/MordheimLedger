@@ -310,7 +310,7 @@ public partial class TradingStepsViewModelTests
         var vm = Open(100);
         var entry = Find(vm.RareItemSearchEntries[0], Map);
 
-        Assert.Equal("Effectuer le jet de valeur", entry.CostDisplay);
+        Assert.Equal("Effectuer le jet de valeur (1D6)", entry.CostDisplay);
         Assert.False(vm.CanGoNext(StepKind.RareItemPurchase));
         Assert.Equal("Jet requis avant de continuer.", entry.PriceRollError);
         Assert.Equal(100, _session.Draft(DraftStage.Final).Treasury);
@@ -702,6 +702,7 @@ public partial class TradingStepsViewModelTests
     {
         var vm = Open();
         var entry = vm.RareItemSearchEntries[0];
+        entry.SelectedItem = Map;
 
         for (var i = 0; i < 50; i++)
         {
@@ -713,6 +714,30 @@ public partial class TradingStepsViewModelTests
             Assert.InRange(int.Parse(entry.PriceRoll), 1, 6);
             Assert.InRange(int.Parse(entry.CharacterRoll), 1, 6);
         }
+    }
+
+    /// <summary>« 100 + D6x10 », « 20 + 4D6 »… : le dé du supplément est celui du livre, et l'invitation le dit.</summary>
+    [Theory]
+    [InlineData(6, "1D6", 1, 6, 1)]
+    [InlineData(18, "3D6", 3, 18, 1)]
+    [InlineData(24, "4D6", 4, 24, 1)]
+    [InlineData(60, "1D6x10", 10, 60, 10)]
+    [InlineData(150, "1D6x25", 25, 150, 25)]
+    public void AutoRollRarePrice_RollsTheItemsOwnDice(int costRandomMax, string dice, int min, int max, int step)
+    {
+        var vm = Open();
+        var entry = Find(vm.RareItemSearchEntries[0], new EquipmentItem { Id = 77, Name = "Rare", Cost = 10, Rarity = 5, CostRandomMax = costRandomMax });
+        Assert.Equal($"Effectuer le jet de valeur ({dice})", entry.CostDisplay);
+
+        var rolls = Enumerable.Range(0, 400).Select(_ =>
+        {
+            vm.AutoRollRarePriceCommand.Execute(entry);
+            return int.Parse(entry.PriceRoll);
+        }).ToList();
+
+        Assert.All(rolls, r => Assert.True(r >= min && r <= max && r % step == 0, $"{r}"));
+        Assert.True(rolls.Distinct().Count() >= 6);
+        Assert.Contains(rolls, r => r > max / 2);
     }
 
     /// <summary>Le modificateur libre, sans quitter l'étape, fait relire à la carte tout ce qui dépend du jet.</summary>

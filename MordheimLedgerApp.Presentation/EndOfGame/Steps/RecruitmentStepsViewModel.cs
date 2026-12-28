@@ -82,7 +82,8 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
     public override bool CanGoNext(StepKind kind) => kind switch
     {
         StepKind.AvailableVeterans => Require(!int.TryParse(VeteranExperienceRoll, out _), () => VeteranExperienceRollError = Loc["EndOfGameRollRequired"]),
-        StepKind.RecruitVeteranTopUp or StepKind.RecruitHenchmenEquipment => !IsTreasuryBlocked,
+        StepKind.RecruitVeteranTopUp => !IsTreasuryBlocked && !IsVeteranBudgetExceeded,
+        StepKind.RecruitHenchmenEquipment => !IsTreasuryBlocked,
         StepKind.RecruitHenchmenNames => ValidateHenchmenNames(),
         _ => true,
     };
@@ -121,6 +122,11 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
     /// <summary>Effectif de ce type dans la bande avant les recrues, comparé à MaxCount.</summary>
     private int ExistingCountForArchetype(int warriorArchetypeId) =>
         RosterHeadCount(w => w.WarriorArchetypeId == warriorArchetypeId) + _roster.JoinedCountFor(warriorArchetypeId);
+
+    /// <summary>Le même, recrues comprises : nouveaux guerriers et renforts des groupes.</summary>
+    private int HeadCountForArchetype(int warriorArchetypeId) => ExistingCountForArchetype(warriorArchetypeId)
+        + RecruitRows.Where(r => r.Archetype.Id == warriorArchetypeId).Sum(r => r.Count)
+        + LivingHenchmanTopUps.Where(t => t.WarriorArchetypeId == warriorArchetypeId).Sum(t => t.AddCount);
 
     // --- Trésorerie ---------------------------------------------------------------------------------------------------
 
@@ -203,7 +209,7 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
         RefreshLeaderRecruitment();
         RefreshHeroLimit();
         foreach (var row in RecruitRows)
-            row.ExternalHeadCount = ExistingCountForArchetype(row.Archetype.Id);
+            row.ExternalHeadCount = HeadCountForArchetype(row.Archetype.Id) - row.Count;
         RefreshCanIncrement();
     }
 
@@ -214,7 +220,7 @@ public sealed partial class RecruitmentStepsViewModel : StepsViewModel, ITrading
             row.CanIncrement = CanRecruit(row, treasury);
     }
 
-    private bool CanRecruit(WarriorRecruitRow row, int treasury) => RecruitmentRules.CanRecruit(ExistingCountForArchetype(row.Archetype.Id) + row.Count,
+    private bool CanRecruit(WarriorRecruitRow row, int treasury) => RecruitmentRules.CanRecruit(HeadCountForArchetype(row.Archetype.Id),
         row.Archetype.MaxCount, TotalHeadCount, WarbandArchetype.MaxWarriors, isExistingWarband: false, treasury, row.Cost);
 
     /// <summary>Avant <see cref="Load"/> : personne.</summary>

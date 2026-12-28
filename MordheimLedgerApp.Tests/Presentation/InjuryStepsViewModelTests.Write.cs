@@ -160,6 +160,26 @@ public partial class InjuryStepsViewModelTests
         Assert.Equal(Sentence("HistoryForcedRetirementSentence", hero.Name), context.Sentences.Last());
     }
 
+    /// <summary>Un œil perdu, tué aux Fosses, puis le second œil : l'Historique n'annonce pas la retraite d'un mort.</summary>
+    [Fact]
+    public async Task Write_MultipleInjuries_AlreadyDead_RetirementNotAnnounced()
+    {
+        var hero = Hero();
+        var (row, vm) = Injured(hero, "16");
+        row.MultipleInjuryCountRoll = "3";
+        row.MultipleInjuryRolls[0].ManualRoll = "31";
+        row.MultipleInjuryRolls[1].ManualRoll = "65";
+        row.MultipleInjuryRolls[1].SoldToPitsRerollRoll.Single().ManualRoll = "12";
+        row.MultipleInjuryRolls[2].ManualRoll = "31";
+
+        var context = await SaveWarriorOutcomesAsync(vm);
+
+        Assert.Equal(WarriorStatus.Dead, hero.Status);
+        Assert.Equal(SeriousInjuryEffectKind.ForcedRetirement,
+            ((SeriousInjuryOutcome?)_injuryCalls.CallsTo(nameof(IInjuryService.RecordInjuryAsync)).Last()[2])!.Kind);
+        Assert.DoesNotContain(Sentence("HistoryForcedRetirementSentence", hero.Name), context.Sentences);
+    }
+
     [Fact]
     public async Task Write_Hatred_FreeTextTarget()
     {
@@ -245,7 +265,7 @@ public partial class InjuryStepsViewModelTests
         Assert.Equal(
         [
             Sentence("HistoryInjurySentence", hero.Name, row.ResolvedInjuryText),
-            Sentence("HistoryInjurySentence", hero.Name, reroll.InjuryResultText),
+            Sentence("HistorySoldToPitsRerollSentence", hero.Name, reroll.InjuryResultText),
             Sentence("HistorySoldToPitsLostSentence", hero.Name),
         ], context.Sentences);
         Assert.Equal(true, FinishedChanged);

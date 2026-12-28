@@ -154,7 +154,7 @@ public sealed partial class ExplorationStepsViewModel
                 .Select(r => $"{r.Warrior.Name} (+{r.DistributedExplorationExperience})").ToList();
             return recipients.Count > 0 ? string.Format(Loc["HistoryDistributedExperienceSentence"], string.Join(", ", recipients)) : null;
         }
-        return string.Format(Loc["HistoryExplorationNoteSentence"], ExplorationNoteText);
+        return string.Format(Loc["HistoryExplorationNoteSentence"], ExplorationNoteText.TrimEnd('.'));
     }
 
     private string? IndependentOutcomeSentence(IndependentOutcomeEntry entry) => entry switch

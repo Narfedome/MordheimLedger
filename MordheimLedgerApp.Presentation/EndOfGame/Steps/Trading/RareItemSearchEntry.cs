@@ -58,6 +58,7 @@ public partial class RareItemSearchEntry : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasResult))]
     [NotifyPropertyChangedFor(nameof(IsSuccess))]
     [NotifyPropertyChangedFor(nameof(HasVariablePrice))]
+    [NotifyPropertyChangedFor(nameof(PriceDice))]
     [NotifyPropertyChangedFor(nameof(CostDisplay))]
     [NotifyPropertyChangedFor(nameof(EffectiveCost))]
     [NotifyPropertyChangedFor(nameof(IsPurchased))]
@@ -209,6 +210,9 @@ public partial class RareItemSearchEntry : ObservableObject
     /// <summary>Prix à supplément aléatoire (« 10 gc + 1D6 »).</summary>
     public bool HasVariablePrice => SelectedItem?.CostRandomMax is not null;
 
+    /// <summary>Dés de ce supplément, null pour un prix fixe.</summary>
+    public VariablePriceDice? PriceDice => SelectedItem?.CostRandomMax is { } max ? VariablePriceDice.Of(max) : null;
+
     /// <summary>Part fixe du prix, matériau compris ; le supplément s'y ajoute sans être multiplié.</summary>
     public int? BaseCost => SelectedItem is null ? null : EquipmentPricing.CalculateCost(SelectedItem.Cost, SelectedMaterial?.CostMultiplier, isFree: false);
 
@@ -217,7 +221,7 @@ public partial class RareItemSearchEntry : ObservableObject
         ? (BaseCost is { } fixedCost ? string.Format(_loc["EndOfGameRareItemFixedCostFormat"], fixedCost) : string.Empty)
         : EffectiveCost is { } resolvedCost
             ? string.Format(_loc["EndOfGameRareItemFixedCostFormat"], resolvedCost)
-            : _loc["EndOfGameRareItemRollPricePrompt"];
+            : $"{_loc["EndOfGameRareItemRollPricePrompt"]} ({PriceDice})";
 
     /// <summary>Supplément de prix saisi, vide tant qu'il n'est pas jeté.</summary>
     [ObservableProperty]

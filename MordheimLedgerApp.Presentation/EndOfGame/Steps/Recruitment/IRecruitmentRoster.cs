@@ -9,7 +9,7 @@ public interface IRecruitmentRoster
     /// <summary>Tous les guerriers de la bande avant la bataille, malades compris.</summary>
     IReadOnlyList<Warrior> ActiveWarriors { get; }
 
-    /// <summary>Figurines gagnées à l'Exploration : elles prennent une place dans la bande.</summary>
+    /// <summary>Figurines gagnées à l'Exploration et captifs devenus Zombies : elles prennent une place dans la bande.</summary>
     int JoinedHeadCount { get; }
 
     /// <summary>Celles de ce type de guerrier.</summary>

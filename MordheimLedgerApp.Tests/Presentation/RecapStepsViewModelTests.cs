@@ -195,7 +195,7 @@ public class RecapStepsViewModelTests
         promotion.SelectedPromotionCategoryLabel2 = promotion.SkillCategoryOptions[1];
         vm.Advances.SyncPromotedHeroRows();
 
-        Assert.Equal(["Karl : aucun changement", "Otto : aucun changement", "Gardes : +3 PX, Hans promu Héros", "Hans : aucun changement"], Summaries(vm));
+        Assert.Equal(["Karl : aucun changement", "Otto : aucun changement", "Gardes : +3 PX, Hans promu Héros", "Hans : nouveau Héros"], Summaries(vm));
     }
 
     /// <summary>Otto rate le test du Puits ; l'assistant reporte l'issue sur sa ligne.</summary>
@@ -404,6 +404,35 @@ public class RecapStepsViewModelTests
         Assert.Equal([line], vm.RosterChangesRecapLines);
     }
 
+    /// <summary>Sort déjà connu : sa difficulté baisse, il n'est pas « appris » (même phrase que l'Historique).</summary>
+    [Fact]
+    public async Task RosterChanges_TomeKnownSpell_LowersItsDifficulty()
+    {
+        _otto.Spells.Add(new WarriorSpell { Item = Fire });
+        _tradingRoster.LivingWarriors.Add(new TradingWarrior(_otto, "Type", [LesserMagic]));
+        var vm = Open();
+        await BuyTomeAsync(vm);
+
+        vm.Trading.TomeEntries.Single().Roll = "1";
+
+        Assert.Equal(["Le Grimoire fait baisser de 1 la difficulté de Feux d'U'Zhul pour Otto."], vm.RosterChangesRecapLines);
+    }
+
+    /// <summary>Deux Grimoires donnent le même sort au même guerrier : le premier l'apprend, le second en baisse la difficulté.</summary>
+    [Fact]
+    public async Task RosterChanges_TwoTomesSameSpell_SecondLowersItsDifficulty()
+    {
+        _tradingRoster.LivingWarriors.Add(new TradingWarrior(_otto, "Type", [LesserMagic]));
+        var vm = Open();
+        await BuyTomeAsync(vm);
+        await BuyTomeAsync(vm, search: 1);
+
+        foreach (var entry in vm.Trading.TomeEntries) entry.Roll = "1";
+
+        Assert.Equal(["Otto apprend Feux d'U'Zhul grâce au Grimoire.", "Le Grimoire fait baisser de 1 la difficulté de Feux d'U'Zhul pour Otto."],
+            vm.RosterChangesRecapLines);
+    }
+
     [Fact]
     public async Task RosterChanges_TomeNobodyCanRead()
     {
@@ -414,11 +443,11 @@ public class RecapStepsViewModelTests
         Assert.Equal(["Personne ne peut utiliser le Grimoire : il rejoint la réserve sans effet."], vm.RosterChangesRecapLines);
     }
 
-    private static async Task BuyTomeAsync(RecapStepsViewModel vm)
+    private static async Task BuyTomeAsync(RecapStepsViewModel vm, int search = 0)
     {
-        var search = vm.Trading.RareItemSearchEntries[0];
-        search.SelectedItem = Tome;
-        search.Roll = "12";
+        var entry = vm.Trading.RareItemSearchEntries[search];
+        entry.SelectedItem = Tome;
+        entry.Roll = "12";
         await vm.Trading.BuildTomeEntriesAsync();
     }
 

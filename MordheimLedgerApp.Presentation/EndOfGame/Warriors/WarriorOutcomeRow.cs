@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using MordheimLedgerApp.Core.Lobby;
 using MordheimLedgerApp.Core.Models;
 using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Core.Rules;
@@ -646,6 +647,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
     {
         OnPropertyChanged(nameof(ShowConnectedCapture));
         OnPropertyChanged(nameof(ShowManualCapturedChoice));
+        OnPropertyChanged(nameof(IsHeldCaptive));
+        OnPropertyChanged(nameof(ShowsAsDead));
     }
 
 
@@ -816,6 +819,15 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
         || (Warrior.IsHero && (MainRollEndsInDeath || MultipleInjuryRolls.Any(s => s.EndsInDeath)))
         || (!Warrior.IsHero && WarriorOutcomeRules.IsGroupWipedOut(HeadCount, FigureDeathCount));
 
+    /// <summary>Perdu parce que capturé (61) sans rançon payée, et par rien d'autre : l'étape Blessure dit « Capturé » plutôt que
+    /// « Mort ». Une rançon refusée au capteur, en partie connectée, le perd pour de bon.</summary>
+    public bool IsHeldCaptive => Warrior.IsHero && IsDeadFromInjuries && Status != WarriorStatus.Dead
+        && ConnectedCapture?.Status != CaptureStatus.Refused
+        && (ShowCapturedChoice || SoldToPitsRerollRoll.Concat(MultipleInjuryRolls).Where(s => s.EndsInDeath).All(s => s.IsLostToCapture));
+
+    /// <summary>« Mort » à l'étape Blessure.</summary>
+    public bool ShowsAsDead => IsDeadFromInjuries && !IsHeldCaptive;
+
     /// <summary>Mort avant l'étape Une Poignée d'Or/Duel : Blessures puis Exploration.</summary>
     public bool IsDeadBeforeDuel => IsDeadFromInjuries || IsKilledByExploration;
 
@@ -908,6 +920,8 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
         foreach (var advance in AdvanceRolls.Concat(ExplorationAdvanceRolls)) advance.RefreshPromotion();
         OnPropertyChanged(nameof(IsDead));
         OnPropertyChanged(nameof(IsDeadFromInjuries));
+        OnPropertyChanged(nameof(IsHeldCaptive));
+        OnPropertyChanged(nameof(ShowsAsDead));
         OnPropertyChanged(nameof(IsDeadBeforeDuel));
         OnPropertyChanged(nameof(CanSearchRareItems));
         OnPropertyChanged(nameof(SummaryText));
@@ -1002,7 +1016,7 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
             var parts = new List<string>();
             // Un mort de cette bataille ne gagne ni XP ni Progression (voir ApplyWarriorOutcomesAsync) - ne
             // pas les annoncer dans le récap.
-            if (ExperienceGained != 0 && !IsDead && !IsPromotedHero) parts.Add($"+{ExperienceGained} PX");
+            if (ExperienceGained != 0 && !IsDead && !IsPromotedHero) parts.Add(string.Format(_loc["EndOfGameRecapExperienceFormat"], ExperienceGained));
             if (ExplorationBonusExperience > 0 && !IsDead)
                 parts.Add(string.Format(_loc["EndOfGameRecapExplorationExperienceFormat"], ExplorationBonusExperience));
             if (Status != Warrior.Status) parts.Add(SelectedStatusLabel);
@@ -1032,6 +1046,9 @@ public partial class WarriorOutcomeRow : ObservableObject, IPitFightOutcome
                 }
                 if (advance.ShortSummary is { Length: > 0 } summary) parts.Add(summary);
             }
+
+            // Un promu n'est jamais « inchangé » : ses résultats sont sur la ligne du groupe.
+            if (parts.Count == 0 && IsPromotedHero) parts.Add(_loc["EndOfGameRecapNewHero"]);
 
             return parts.Count > 0
                 ? $"{Name} : {string.Join(", ", parts)}"

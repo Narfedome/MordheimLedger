@@ -53,7 +53,7 @@ public sealed class AdvanceWriter(IAdvancementService advancement, IWarbandServi
                 var promotedRow = promotedRowFor(advance, promoted);
                 await advancement.PromoteHenchmanAsync(warrior, promoted, ToAdvanceResult(heroRoll),
                     remainderRoll is null ? null : ToAdvanceResult(remainderRoll),
-                    promotedRow?.DistributedExplorationExperience ?? 0);
+                    promotedRow?.DistributedExplorationExperience ?? 0, context.FinalDraft.ConsumedCopies);
                 sentences.Add(string.Format(loc["HistoryPromotionSentence"], warrior.Name, promoted.Name));
                 sentences.Add(string.Format(loc["HistoryAdvanceSentence"], promoted.Name, AdvanceText(heroRoll)));
                 if (remainderRoll is not null)

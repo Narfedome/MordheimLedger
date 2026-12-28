@@ -1575,6 +1575,12 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   <data name="EndOfGameExperienceHeading" xml:space="preserve">
     <value>Experience</value>
   </data>
+  <data name="EndOfGameCaptiveLabel" xml:space="preserve">
+    <value>Captured</value>
+  </data>
+  <data name="EndOfGameRecapNewHero" xml:space="preserve">
+    <value>new Hero</value>
+  </data>
   <data name="EndOfGameDeadLabel" xml:space="preserve">
     <value>Dead</value>
   </data>
@@ -1661,6 +1667,12 @@ Warriors who fight enemies they hate in hand-to-hand combat may re-roll any miss
   </data>
   <data name="EndOfGameRecapExplorationJoinFormat" xml:space="preserve">
     <value>{0} ×{1} (Exploration)</value>
+  </data>
+  <data name="EndOfGameRecapExperienceFormat" xml:space="preserve">
+    <value>+{0} XP</value>
+  </data>
+  <data name="EndOfGameVeteranBudgetExceeded" xml:space="preserve">
+    <value>The roll no longer covers these veterans: remove some or correct the roll before continuing.</value>
   </data>
   <data name="EndOfGameRecapExplorationExperienceFormat" xml:space="preserve">
     <value>+{0} XP from Exploration</value>

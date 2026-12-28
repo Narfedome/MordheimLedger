@@ -451,7 +451,7 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
         string[] history =
         [
             $"Klaus was taken out of action: {SoldToThePitsText}",
-            "Klaus was taken out of action: Leg wound: Movement permanently reduced by 1.",
+            "Klaus, reroll after losing in the Pits: Leg wound: Movement permanently reduced by 1.",
             "Klaus lost their gladiator fight but survives, returning with no armour or weapons.",
         ];
         Assert.Equal(history, result.Sentences);
@@ -1157,8 +1157,10 @@ public partial class EndOfGameSaveTests(SeededDatabaseFixture fixture) : IClassF
             warbandOfficialId: "warband.cult-of-the-possessed", roster: new FakeExplorationRoster());
 
         Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
-        Assert.Equal(["The warband found 2 wyrdstone shard(s) while exploring.",
-            "Exploration: Possédés : sacrifice, +1 Expérience pour le chef."], result.Sentences);
+        Assert.Equal("The warband found 2 wyrdstone shard(s) while exploring.", result.Sentences[0]);
+        Assert.StartsWith("Exploration: Possessed warbands can sacrifice the ", result.Sentences[1]);
+        Assert.Matches(@"[^.]\.$", result.Sentences[1]);
+        Assert.Equal(2, result.Sentences.Count);
         Assert.Equal(result.Opening.Warriors.Select(w => w.Experience), result.Saved.Warriors.Select(w => w.Experience));
     });
 

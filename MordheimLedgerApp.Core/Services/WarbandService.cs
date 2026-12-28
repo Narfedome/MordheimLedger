@@ -94,7 +94,8 @@ public class WarbandService : IWarbandService
         var warriors = await _db.Connection.Table<WarriorEntity>()
             .Where(w => w.WarbandId == warbandId && w.Status != WarriorStatus.Dead && w.Status != WarriorStatus.Retired)
             .ToListAsync();
-        return warriors.Sum(w => WarbandRatingRules.WarriorContribution(w.IsLargeCreature, w.Experience, w.HeadCount, w.HiredSwordBaseRating, w.DramatisPersonaRatingBonus));
+        // Un guerrier passé à l'adversaire pour cette bataille ne compte pas, comme WarbandRatingRules.Total sur la fiche.
+        return warriors.Where(w => !w.IsHostileThisBattle).Sum(w => WarbandRatingRules.WarriorContribution(w.IsLargeCreature, w.Experience, w.HeadCount, w.HiredSwordBaseRating, w.DramatisPersonaRatingBonus));
     }
 
     public async Task<List<Warrior>> GetWarriorsAsync(int warbandId, string languageCode)

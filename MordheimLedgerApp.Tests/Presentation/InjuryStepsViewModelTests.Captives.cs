@@ -323,10 +323,16 @@ public partial class InjuryStepsViewModelTests
         var (row, _, hero) = ConnectedCaptured();
         row.IsRansomed = true;
         _connected.Captures.Add(CaptureOf(hero, CaptureStatus.Refused));
+        row.IsRansomed = false;
+        var heldBefore = row.IsHeldCaptive;
+        row.IsRansomed = true;
+        var log = new PropertyChangedLog(row);
 
         _connected.RaiseChanged();
 
         Assert.False(row.IsRansomed);
+        Assert.Equal((true, false, true), (heldBefore, row.IsHeldCaptive, row.ShowsAsDead));
+        Assert.True(log.Raised(nameof(WarriorOutcomeRow.ShowsAsDead)));
         Assert.Equal(Loc["ConnectedCaptureRefused"], row.ConnectedCapture!.StatusText);
     }
 

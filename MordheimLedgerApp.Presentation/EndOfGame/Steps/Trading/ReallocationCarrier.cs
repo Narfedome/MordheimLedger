@@ -25,7 +25,7 @@ public sealed class ReallocationCarrier
 
     public IReadOnlyList<ReallocatableItem> Items { get; }
 
-    /// <summary>Objets portés hors de la liste d'équipement : message ambre, jamais bloquant.</summary>
+    /// <summary>Objets portés hors de la liste d'équipement, objets divers compris pour un groupe : message ambre, jamais bloquant.</summary>
     public string? OutOfListWarning { get; set; }
     public bool HasOutOfListWarning => OutOfListWarning is not null;
 

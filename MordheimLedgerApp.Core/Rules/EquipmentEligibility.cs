@@ -45,6 +45,12 @@ public static class EquipmentEligibility
     /// Sword's weapons or equipment »).</summary>
     public static bool HasOnlyOwnEquipment(Warrior warrior) => warrior.IsHiredSword || warrior.IsDramatisPersona;
 
+    /// <summary>Tout ce qui n'est ni une arme ni une armure (Divers, Consommables, Drogues, Munitions, Montures...) est réservé aux
+    /// Héros (« You may not give it to Henchmen unless the rules specifically say so »), sauf un objet que la liste d'équipement
+    /// de l'Homme de main cite (la Vodka des Guerriers kislévites).</summary>
+    public static bool IsReservedForHeroes(EquipmentItem item, Warrior warrior, IReadOnlySet<int>? equipmentListItemIds) =>
+        !warrior.IsHero && !IsListScoped(item.Category) && equipmentListItemIds?.Contains(item.Id) != true;
+
     /// <summary>Catégories que les compétences du guerrier libèrent de sa liste, avec la compétence qui les
     /// ouvre (la première si plusieurs).</summary>
     public static IReadOnlyDictionary<EquipmentCategory, string> OpenedCategories(Warrior warrior)

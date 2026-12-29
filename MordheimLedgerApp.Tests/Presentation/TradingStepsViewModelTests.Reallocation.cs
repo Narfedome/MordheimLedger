@@ -329,6 +329,26 @@ public partial class TradingStepsViewModelTests
         Assert.True(vm.ReallocationCarriers[1].HasOutOfListWarning);
     }
 
+    /// <summary>Un objet divers est réservé aux Héros, recrues comprises ; un groupe est prévenu, sauf si sa liste le cite.</summary>
+    [Theory]
+    [InlineData(false, "Arc elfique, Corde : hors de la liste d'équipement de Lanciers.")]
+    [InlineData(true, "Arc elfique : hors de la liste d'équipement de Lanciers.")]
+    public async Task Reallocation_HeroesOnlyItem_WarnsForAGroup(bool isInTheirList, string expected)
+    {
+        var rope = new EquipmentItem { Id = 40, Name = "Corde", Category = EquipmentCategory.MiscellaneousEquipment };
+        Spearmen.Warrior.EquipmentListId = 60;
+        Carry(Spearmen, 71, Bow);
+        Carry(Spearmen, 72, rope);
+        Carry(_karl, 73, rope);
+        Recruit("Gunther", new EquipmentPick(rope, null));
+        _catalog = _catalog with { GetListItemIdsAsync = _ => Task.FromResult<IReadOnlySet<int>>(isInTheirList ? new HashSet<int> { rope.Id } : new HashSet<int>()) };
+        var vm = OpenReallocation(Reserve(rope));
+
+        await vm.PrepareReallocationAsync();
+
+        Assert.Equal([null, null, null, null, expected], vm.ReallocationCarriers.Select(c => c.OutOfListWarning));
+    }
+
     /// <summary>Un Grimoire n'agit qu'à son acquisition : prévenu quand il change de mains, pas chez qui l'avait déjà.</summary>
     [Fact]
     public void Reallocation_SpentTome_Warns()

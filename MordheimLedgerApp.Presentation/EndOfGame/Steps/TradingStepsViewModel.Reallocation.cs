@@ -160,9 +160,11 @@ public sealed partial class TradingStepsViewModel
         {
             WarriorArchetypeId = carrier.Recruit!.Row.Archetype.Id,
             EquipmentListId = carrier.Recruit.Row.Archetype.EquipmentListId,
+            IsHero = true,
         };
         var listItemIds = EquipmentListItemIdsFor(warrior);
-        var outOfList = carrier.Items.Where(i => EquipmentEligibility.AccessFor(i.Item, warrior, listItemIds).Kind == EquipmentAccessKind.OutOfList)
+        var outOfList = carrier.Items.Where(i => EquipmentEligibility.IsReservedForHeroes(i.Item, warrior, listItemIds)
+                || EquipmentEligibility.AccessFor(i.Item, warrior, listItemIds).Kind == EquipmentAccessKind.OutOfList)
             .Select(i => i.Name).Distinct().ToList();
         if (outOfList.Count > 0) carrier.OutOfListWarning = string.Format(Loc["EquipmentOutOfListWarning"], string.Join(", ", outOfList), carrier.Name);
         return carrier;

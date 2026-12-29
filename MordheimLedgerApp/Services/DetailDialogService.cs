@@ -82,7 +82,7 @@ public interface IDetailDialogService
     /// ShowHiredSwordDetailDialogAsync et consorts) - Warrior porte déjà Equipment/Skills/Spells/
     /// Mutations ; archetypeName/specialRules doivent être fournis par l'appelant (WarriorOutcomeRow les
     /// a déjà résolus), ce service n'a pas accès à la logique de fusion archétype+bande+équipement.</summary>
-    Task ShowWarriorDetailDialogAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules);
+    Task ShowWarriorDetailDialogAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules, IReadOnlyList<WarriorEquipment> equipment);
 }
 
 public class DetailDialogService : IDetailDialogService
@@ -246,6 +246,6 @@ public class DetailDialogService : IDetailDialogService
     public Task ShowInjuryDetailDialogAsync(Injury item) =>
         ShowAsync(new InjuryDetailDialog(new InjuryDetailDialogViewModel(item, this)));
 
-    public Task ShowWarriorDetailDialogAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules) =>
-        ShowAsync(new WarriorRecapDialog(new WarriorRecapDialogViewModel(warrior, archetypeName, specialRules, this)));
+    public Task ShowWarriorDetailDialogAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules, IReadOnlyList<WarriorEquipment> equipment) =>
+        ShowAsync(new WarriorRecapDialog(new WarriorRecapDialogViewModel(warrior, archetypeName, specialRules, equipment, this)));
 }

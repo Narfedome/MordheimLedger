@@ -55,8 +55,9 @@ public interface IEndOfGameDialogs
     /// <summary>Fiche d'un type de guerrier déjà lu.</summary>
     Task ShowWarriorArchetypeDetailAsync(WarriorArchetype archetype);
 
-    /// <summary>Fiche d'un guerrier de la bande : son profil et ce qu'il porte.</summary>
-    Task ShowWarriorDetailAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules);
+    /// <summary>Fiche d'un guerrier de la bande : son profil et ce qu'il porte, <paramref name="equipment"/> compris de ce que Réallouer lui a donné.</summary>
+    Task ShowWarriorDetailAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules,
+        IReadOnlyList<WarriorEquipment> equipment);
 
     Task ShowSpecialRuleDetailAsync(SpecialRule rule);
 

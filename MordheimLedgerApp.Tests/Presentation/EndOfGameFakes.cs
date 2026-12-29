@@ -359,8 +359,9 @@ internal sealed class FakeEndOfGameDialogs : IEndOfGameDialogs
 
     public Task ShowWarriorArchetypeDetailAsync(WarriorArchetype archetype) => ShowSheet(archetype);
 
-    public Task ShowWarriorDetailAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules) =>
-        ShowSheet((warrior, archetypeName, specialRules));
+    public Task ShowWarriorDetailAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules,
+        IReadOnlyList<WarriorEquipment> equipment) =>
+        ShowSheet((warrior, archetypeName, specialRules, equipment));
 
     public Task ShowSpecialRuleDetailAsync(SpecialRule rule) => ShowSheet(rule);
 

@@ -200,16 +200,16 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
         ], seen);
     }
 
-    /// <summary>Sans Héros, ni objets rares, ni réallocation ; le groupe d'Hommes de main se renforce.</summary>
+    /// <summary>Sans Héros, pas d'objets rares ; le groupe d'Hommes de main se renforce et s'équipe.</summary>
     [Fact]
-    public async Task Steps_NoHero_NoSearchNorReallocation()
+    public async Task Steps_NoHero_NoSearch()
     {
         _warriors.RemoveAll(w => w.IsHero);
 
         var seen = await PlayToAsync(await OpenAsync(), StepKind.Recap);
 
         Assert.DoesNotContain(StepKind.RareItems, seen);
-        Assert.DoesNotContain(StepKind.EquipmentReallocation, seen);
+        Assert.Contains(StepKind.EquipmentReallocation, seen);
         Assert.Contains(StepKind.RecruitVeteranTopUp, seen);
     }
 
@@ -685,6 +685,23 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
         Assert.Empty(_otto.Equipment);
     }
 
+    /// <summary>La fiche d'un groupe, ouverte au récapitulatif, montre ce que Réallouer lui a donné.</summary>
+    [Fact]
+    public async Task GroupSheet_ShowsWhatReallocationGave()
+    {
+        _karl.Equipment.Add(new WarriorEquipment { Id = 1, Item = Sword, Quantity = 3 });
+        var wizard = await OpenAsync();
+        await PlayToAsync(wizard, StepKind.EquipmentReallocation);
+        _dialogs.ActionSheetChoice = names => names.ToList().IndexOf("Gardes ×3");
+        await wizard.Trading.MoveReallocationItemCommand.ExecuteAsync(wizard.Trading.ReallocationCarriers.Single(c => c.Name == "Karl").Items.Single());
+
+        var guards = RowOf(wizard, _guards);
+        await wizard.ShowWarriorRecapCommand.ExecuteAsync(guards);
+
+        var sheet = Assert.IsType<(Warrior, string, IReadOnlyList<SpecialRuleChip>, IReadOnlyList<WarriorEquipment>)>(Assert.Single(_dialogs.ShownSheets));
+        Assert.Equal([("Épée", 1)], sheet.Item4.Select(e => (e.Item.Name, e.Quantity)));
+    }
+
     // --- D'une étape à l'autre ------------------------------------------------------------------------------------------
 
     /// <summary>Un Homme de main promu à l'étape Progression compte aussitôt comme Héros : un dé d'Exploration et une recherche d'objet
@@ -763,7 +780,7 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
 
         Assert.Equal(2, wizard.Exploration.MaxShardsToSell);
         Assert.True(exploration.Raised(nameof(wizard.Exploration.MaxShardsToSell)));
-        Assert.Equal(["Réserve", "Karl", "Otto", "Champion"], wizard.Trading.ReallocationCarriers.Select(c => c.Name));
+        Assert.Equal(["Réserve", "Karl", "Otto", "Champion", "Gardes"], wizard.Trading.ReallocationCarriers.Select(c => c.Name));
         Assert.True(trading.Raised(nameof(wizard.Trading.ReallocationCarriers)));
     }
 
@@ -1244,6 +1261,6 @@ public partial class EndOfGameWizardViewModelTests : IDisposable
         await wizard.ShowDuelSkillDetailCommand.ExecuteAsync(skill);
         await wizard.ShowDuelSpecialRuleDetailCommand.ExecuteAsync(rule);
 
-        Assert.Equal([(_karl, "Type", karl.SpecialRules), rule, Guard, Ogre, rats, rule, skill, rule, skill, spell, skill, rule], _dialogs.ShownSheets);
+        Assert.Equal([(_karl, "Type", karl.SpecialRules, (IReadOnlyList<WarriorEquipment>)_karl.Equipment), rule, Guard, Ogre, rats, rule, skill, rule, skill, spell, skill, rule], _dialogs.ShownSheets);
     }
 }

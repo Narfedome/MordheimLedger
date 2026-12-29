@@ -336,6 +336,30 @@ public partial class EndOfGameSaveTests
     });
 
     /// <summary>De quatre arcs du chef, deux sont vendus en deux fois et un passe à Klaus : il lui en reste un.</summary>
+    /// <summary>Le retour d'un joueur : une arme achetée se donne aux Hommes de main, une par figurine. La hache des Guerriers fait le
+    /// chemin inverse, une pour Ulrike et l'autre pour la réserve.</summary>
+    [Fact]
+    public Task Reallocation_Henchmen_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
+    {
+        var sling = await ItemAsync("equipment.sling");
+        var result = await SaveTradingAsync(trading =>
+        {
+            _tradingDialogs.PickedEquipment = () => [sling, sling, sling];
+            trading.AddReserveEquipmentCommand.Execute(null);
+            Sell(trading, "Warriors", "Shield", 1);
+            trading.BeginReallocation();
+            Move(trading, "Stash", "Sling x3", "Warriors ×2");
+            Move(trading, "Warriors", "Axe", "Ulrike Brandt");
+            return Task.CompletedTask;
+        });
+
+        Assert.Empty(WarbandDraftComparison.Differences(result.FinalDraft, result.Saved));
+        Assert.Equal(["Dagger", "Sling"], CarriedBy(result, "Warriors"));
+        Assert.Contains("Axe", CarriedBy(result, "Ulrike Brandt"));
+        Assert.Equal([("Axe", 1), ("Sling", 1)], result.Saved.Reserve.Select(l => (l.Item.Name, l.Quantity)).Order());
+        Assert.Contains("Sling moves to Warriors.", result.Sentences);
+    });
+
     [Fact]
     public Task Reallocation_AfterSellingPartOfTheStack_SavedEqualsFinalDraft() => InEnglishAsync(async () =>
     {
@@ -511,7 +535,7 @@ public partial class EndOfGameSaveTests
         Sell(trading, null, "Sword", 2);
         trading.BeginReallocation();
         Move(trading, "Gunther Hassel", "Bow x2", "Stash", 1);
-        Move(trading, "Stash", "Sword", "Ulrike Brandt", 1);
+        Move(trading, "Stash", "Sword x2", "Ulrike Brandt", 1);
     }
 
     [Fact]

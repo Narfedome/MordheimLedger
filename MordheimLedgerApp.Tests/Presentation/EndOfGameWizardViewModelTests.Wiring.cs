@@ -29,11 +29,11 @@ public partial class EndOfGameWizardViewModelTests
 
         wizard.CurrentInjuryWarrior!.ManualRoll = "11";
         Assert.Equal((null, null, null), (duelLeader.Value, duelRow.Value, testedLeader.Value));
-        Assert.Equal(("Réserve, Otto", "Otto, Gardes"), (carriers.Value, dismissible.Value));
+        Assert.Equal(("Réserve, Otto, Gardes", "Otto, Gardes"), (carriers.Value, dismissible.Value));
 
         wizard.CurrentInjuryWarrior.ManualRoll = "41";
         Assert.Equal(("Karl", "Karl", "Karl"), (duelLeader.Value, duelRow.Value, testedLeader.Value));
-        Assert.Equal(("Réserve, Karl, Otto", "Karl, Otto, Gardes"), (carriers.Value, dismissible.Value));
+        Assert.Equal(("Réserve, Karl, Otto, Gardes", "Karl, Otto, Gardes"), (carriers.Value, dismissible.Value));
     }
 
     /// <summary>L'or dépensé dans une étape manque aussitôt aux autres.</summary>

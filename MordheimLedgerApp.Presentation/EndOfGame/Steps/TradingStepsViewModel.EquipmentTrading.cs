@@ -152,6 +152,7 @@ public sealed partial class TradingStepsViewModel
     /// (ReserveSaveStep).</summary>
     private async Task ApplyEquipmentTradingAsync(SaveContext context)
     {
+        CommitGroupEquipment();
         var sentences = context.Sentences;
         foreach (var pick in PurchasedReserveItems)
             sentences.Add(string.Format(Loc["HistoryEquipmentPurchasedSentence"], pick.Name));

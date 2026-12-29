@@ -24,21 +24,25 @@ public partial class WarriorRecapDialogViewModel : ReadOnlyDialogViewModel
     public string ArchetypeName { get; }
     public IReadOnlyList<SpecialRuleChip> SpecialRules { get; }
 
+    public IReadOnlyList<WarriorEquipment> Equipment { get; }
+
     /// <summary>Le bloc Équipement/Compétences est un FlexLayout manuel (icône par catégorie, voir
     /// WarriorRecapDialog.xaml), pas un ChipListView (qui s'auto-masque déjà si vide) - a donc besoin de
     /// son propre IsVisible bool, même idiome que WarriorRow.HasEquipment/HasSkills (binder directement
-    /// sur Warrior.Equipment.Count ne fonctionnerait pas, MAUI ne convertit pas int en bool).</summary>
-    public bool HasEquipment => Warrior.Equipment.Count > 0;
+    /// sur Equipment.Count ne fonctionnerait pas, MAUI ne convertit pas int en bool).</summary>
+    public bool HasEquipment => Equipment.Count > 0;
     public bool HasSkills => Warrior.Skills.Count > 0;
 
     private readonly IDetailDialogService _detailDialogs;
 
-    public WarriorRecapDialogViewModel(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules, IDetailDialogService detailDialogs)
+    public WarriorRecapDialogViewModel(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules,
+        IReadOnlyList<WarriorEquipment> equipment, IDetailDialogService detailDialogs)
     {
         Warrior = warrior;
         Title = warrior.Name;
         ArchetypeName = archetypeName;
         SpecialRules = specialRules;
+        Equipment = equipment;
         _detailDialogs = detailDialogs;
     }
 

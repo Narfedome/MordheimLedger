@@ -21,7 +21,7 @@
                             <!-- Nom hors de la ChipListView : le porteur reste visible sans aucun objet. -->
                             <Border Style="{StaticResource SectionCardBorderStyle}">
                                 <VerticalStackLayout Spacing="4">
-                                    <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold" TextColor="{DynamicResource AppTextMuted}"/>
+                                    <Label Text="{Binding Label}" FontSize="12" FontAttributes="Bold" TextColor="{DynamicResource AppTextMuted}"/>
                                     <components:ChipListView ItemsSource="{Binding Items}"
                                                               IconGlyph="{x:Static icons:SolidFont.BoxOpen}"
                                                               Command="{Binding Source={RelativeSource AncestorType={x:Type pres:TradingStepsViewModel}}, Path=ShowReallocationItemDetailCommand}"

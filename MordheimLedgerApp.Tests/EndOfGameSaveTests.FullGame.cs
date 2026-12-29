@@ -322,6 +322,65 @@ public partial class EndOfGameSaveTests
         Assert.Equal((-80, 3), (game.Saved.Treasury - warband.Treasury, game.Saved.Wyrdstone));
     }
 
+    // --- Réallouer aux Hommes de main -----------------------------------------------------------------------------------
+
+    /// <summary>Un des Guerriers devient Héros et un vétéran le remplace, un des deux Tireurs est renvoyé, puis Réallouer donne une
+    /// fronde à chaque Guerrier et reprend l'arc du Tireur restant. Ni le prix du vétéran, ni l'équipement rendu par le renvoyé, ni
+    /// celui du promu ne suivent ces déplacements.</summary>
+    [Fact]
+    public async Task HenchmenReequipped_SavedEqualsFinalDraft()
+    {
+        var warband = await CreateSampleInGameAsync(Language);
+        await fixture.Warbands.AddWarbandEquipmentAsync(warband.Id, await ItemAsync("equipment.sling"), 3);
+        warband.Treasury = 200;
+        await fixture.Warbands.SaveWarbandAsync(warband);
+        var skill = (await fixture.Library.GetSkillsAsync(Language)).Single(s => s.OfficialId == "skill.combat.strike-to-injure");
+        var decisions = QuietGame();
+        decisions.Remove(StepKind.Experience);
+        decisions.Add(StepKind.Experience, w => GainExperience(w, ("Warriors", "2")));
+        decisions[StepKind.Advance] = async w =>
+        {
+            var promotion = w.CurrentAdvanceRolls!.Single();
+            promotion.ManualRoll = "10";
+            promotion.PromotedWarriorName = "Otto";
+            promotion.SelectedPromotionCategoryLabel1 = promotion.SkillCategoryOptions[0];
+            promotion.SelectedPromotionCategoryLabel2 = promotion.SkillCategoryOptions[1];
+            promotion.NestedHeroRoll!.ManualRoll = "4";
+            _wizardDialogs.PickedSkills = () => [skill];
+            await w.Advances.PickAdvanceSkillCommand.ExecuteAsync(promotion.NestedHeroRoll);
+            promotion.NestedHenchmanRoll!.ManualRoll = "5";
+        };
+        decisions.Add(StepKind.DismissWarriors, w => w.Recruitment.IncrementDismissCommand.Execute(RowOf(w, "Marksmen")));
+        decisions.Add(StepKind.RecruitVeteranTopUp,
+            w => w.Recruitment.IncrementHenchmanTopUpCommand.Execute(w.Recruitment.ExistingHenchmanTopUps.Single(t => t.Name == "Warriors")));
+        decisions[StepKind.EquipmentReallocation] = async w =>
+        {
+            var gold = w.FinalDraft.Treasury;
+            await MoveAsync(w, "Stash", "Sling x3", "Warriors ×2");
+            await MoveAsync(w, "Marksmen", "Bow", "Stash");
+            Assert.Equal(gold, w.FinalDraft.Treasury);
+        };
+
+        var game = await PlayFullGameAsync(warband, Language, decisions);
+
+        Assert.Empty(WarbandDraftComparison.Differences(game.FinalDraft, game.Saved));
+        var warriors = await fixture.Warbands.GetWarriorsAsync(warband.Id, Language);
+        Assert.Contains("Sling", CarriedItems("Warriors"));
+        Assert.DoesNotContain("Sling", CarriedItems("Otto"));
+        Assert.DoesNotContain("Bow", CarriedItems("Marksmen"));
+        // Trois frondes moins deux ; l'arc du renvoyé et celui du Tireur resté.
+        Assert.Equal([("Bow", 2), ("Sling", 1)], game.Saved.Reserve.Where(l => l.Item.Name is "Bow" or "Sling")
+            .GroupBy(l => l.Item.Name).Select(g => (g.Key, g.Sum(l => l.Quantity))).Order());
+
+        IEnumerable<string> CarriedItems(string warrior) => warriors.Single(w => w.Name == warrior).Equipment.Select(e => e.Item.Name);
+
+        Task MoveAsync(EndOfGameWizardViewModel w, string from, string item, string to)
+        {
+            _wizardDialogs.ActionSheetChoice = names => names.ToList().IndexOf(to);
+            return w.Trading.MoveReallocationItemCommand.ExecuteAsync(w.Trading.ReallocationCarriers.Single(c => c.Name == from).Items.Single(i => i.Name == item));
+        }
+    }
+
     // --- Batailles manquées ---------------------------------------------------------------------------------------------
 
     /// <summary>Klaus, blessé au bras (23, blessure légère), manque la prochaine bataille : celle qui vient de se jouer ne compte pas.

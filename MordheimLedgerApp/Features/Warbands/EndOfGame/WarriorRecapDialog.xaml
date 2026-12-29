@@ -39,7 +39,7 @@
                          même motif que la carte guerrier (WarbandDetailPage.xaml)/HiredSwordDetailDialog. -->
                     <VerticalStackLayout Spacing="4" IsVisible="{Binding HasEquipment}">
                         <Label Text="{loc:Loc WarriorsEquipmentHeading}" FontSize="12" TextColor="{DynamicResource AppTextMuted}"/>
-                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Warrior.Equipment}">
+                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Equipment}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="models:WarriorEquipment">
                                     <components:ChipView Item="{Binding .}"

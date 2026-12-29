@@ -1894,7 +1894,10 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
     <value>Réallouer l'équipement</value>
   </data>
   <data name="EndOfGameEquipmentReallocationHint" xml:space="preserve">
-    <value>Déplacez un objet vers un autre Héros ou la réserve, gratuitement.</value>
+    <value>Déplacez un objet entre la réserve, les Héros et les Hommes de main, gratuitement. Un groupe donne et reçoit un exemplaire par figurine.</value>
+  </data>
+  <data name="EndOfGameReallocationNotEnoughMessage" xml:space="preserve">
+    <value>Il faut {0} × {1} pour équiper {2} (un par figurine) : {3} disponible(s).</value>
   </data>
   <data name="EndOfGameEquipmentReallocationDestinationTitle" xml:space="preserve">
     <value>Déplacer vers…</value>
@@ -2596,7 +2599,7 @@ Un guerrier qui affronte au corps à corps un ennemi qu'il hait peut relancer se
     <value>Objets</value>
   </data>
   <data name="EndOfGameScenarioItemsHint" xml:space="preserve">
-    <value>Rejoignent la réserve - à donner à un Héros à l'étape Réallouer.</value>
+    <value>Rejoignent la réserve - à donner à un guerrier à l'étape Réallouer.</value>
   </data>
   <data name="EndOfGameScenarioGoldRecapFormat" xml:space="preserve">
     <value>+{0} CO</value>

@@ -12,7 +12,8 @@ public sealed partial class EndOfGameWizardViewModel
     // --- Guerriers ----------------------------------------------------------------------------------------------------
 
     [RelayCommand]
-    private Task ShowWarriorRecap(WarriorOutcomeRow row) => _dialogs.ShowWarriorDetailAsync(row.Warrior, row.ArchetypeName, row.SpecialRules);
+    private Task ShowWarriorRecap(WarriorOutcomeRow row) => 
+        _dialogs.ShowWarriorDetailAsync(row.Warrior, row.ArchetypeName, row.SpecialRules, Trading.ReallocatedEquipmentOf(row));
 
     [RelayCommand]
     private Task ShowWarriorSpecialRuleDetail(SpecialRuleChip chip) => _dialogs.ShowSpecialRuleDetailAsync(chip.Item);

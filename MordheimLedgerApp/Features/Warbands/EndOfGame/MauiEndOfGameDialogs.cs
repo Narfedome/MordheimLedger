@@ -82,8 +82,9 @@ public sealed class MauiEndOfGameDialogs(LoadingService loading, IEquipmentPicke
     public Task ShowWarriorArchetypeDetailAsync(WarriorArchetype archetype) =>
         detailDialogs.ShowWarriorArchetypeDetailDialogAsync(archetype, Array.Empty<NamedRef>());
 
-    public Task ShowWarriorDetailAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules) =>
-        detailDialogs.ShowWarriorDetailDialogAsync(warrior, archetypeName, specialRules);
+    public Task ShowWarriorDetailAsync(Warrior warrior, string archetypeName, IReadOnlyList<SpecialRuleChip> specialRules,
+        IReadOnlyList<WarriorEquipment> equipment) =>
+        detailDialogs.ShowWarriorDetailDialogAsync(warrior, archetypeName, specialRules, equipment);
 
     public Task ShowSpecialRuleDetailAsync(SpecialRule rule) => detailDialogs.ShowSpecialRuleDetailDialogAsync(rule);
 

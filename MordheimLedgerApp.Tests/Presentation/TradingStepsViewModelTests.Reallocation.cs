@@ -3,6 +3,8 @@ using MordheimLedgerApp.Core.Models.Library;
 using MordheimLedgerApp.Presentation.EndOfGame;
 using MordheimLedgerApp.Presentation.EndOfGame.Save;
 using MordheimLedgerApp.Presentation.EndOfGame.Steps;
+using MordheimLedgerApp.Presentation.EndOfGame.Warriors;
+using MordheimLedgerApp.Presentation.Components;
 using MordheimLedgerApp.Presentation.Text;
 using MordheimLedgerApp.Presentation.Warbands.Recruits;
 
@@ -37,12 +39,12 @@ public partial class TradingStepsViewModelTests
         vm.MoveReallocationItemCommand.Execute(vm.ReallocationCarriers.Single(c => c.Name == from).Items.First(i => i.Name == item));
     }
 
-    /// <summary>« Karl : Épée x2, Arc elfique », un par porteur.</summary>
-    private static List<string> Shown(TradingStepsViewModel vm) =>
-        vm.ReallocationCarriers.Select(c => $"{c.Name} : {string.Join(", ", c.Items.Select(i => i.Name))}").ToList();
+    /// <summary>« Karl : Épée x2, Arc elfique », un par porteur ; les Lanciers seulement s'ils portent quelque chose.</summary>
+    private List<string> Shown(TradingStepsViewModel vm) =>
+        vm.ReallocationCarriers.Where(c => c.Row != Spearmen || c.Items.Count > 0).Select(c => $"{c.Label} : {string.Join(", ", c.Items.Select(i => i.Name))}").ToList();
 
     [Fact]
-    public void Reallocation_ReserveThenHeroesThenRecruits()
+    public void Reallocation_ReserveThenHeroesThenRecruitsThenGroups()
     {
         Carry(_karl, 71, Sword, 2);
         Carry(Spearmen, 73, Sword);
@@ -52,13 +54,14 @@ public partial class TradingStepsViewModelTests
         var vm = OpenReallocation(Reserve(Bow));
 
         Assert.True(vm.HasEligibleReallocationCarriers);
-        Assert.Equal(["Réserve : Arc elfique", "Karl : Épée x2", "Otto : ", "Gunther : Ombre cramoisie", "Champion : "], Shown(vm));
+        Assert.Equal(["Réserve : Arc elfique", "Karl : Épée x2", "Otto : ", "Gunther : Ombre cramoisie", "Champion : ", "Lanciers ×1 : Épée"], Shown(vm));
     }
 
     [Fact]
-    public void Reallocation_NoHeroNoRecruit_NoStep()
+    public void Reallocation_NobodyToEquip_NoStep()
     {
         var vm = OpenReallocation(Reserve(Bow));
+        Leaves(Spearmen, WarriorStatus.Dead);
         _karl.IsKilledByExploration = true;
         Assert.True(vm.HasEligibleReallocationCarriers);
         _otto.DismissCount = 1;
@@ -89,7 +92,7 @@ public partial class TradingStepsViewModelTests
         vm.MoveReallocationItemCommand.Execute(vm.ReallocationCarriers[0].Items[0]);
 
         Assert.Equal(["Réserve : Épée", "Karl : ", "Otto : "], Shown(vm));
-        Assert.Equal(["Karl", "Otto"], destinations);
+        Assert.Equal(["Karl", "Otto", "Lanciers ×1"], destinations);
         Assert.Equal(["Déplacer vers…"], _dialogs.ActionSheetTitles);
     }
 
@@ -128,11 +131,11 @@ public partial class TradingStepsViewModelTests
         Move(vm, "Karl", "Épée x3", "Réserve", 1);
 
         Assert.Equal([("Déplacer combien ?", "Combien d'exemplaires déplacer ? (1-3)", "3")], _dialogs.Prompts);
-        Assert.Equal(["Réserve : Ombre cramoisie, Épée", "Karl : Épée x2", "Otto : "], Shown(vm));
+        Assert.Equal(["Réserve : Ombre cramoisie x2, Épée", "Karl : Épée x2", "Otto : "], Shown(vm));
         Assert.Equal([(2, null, 2)], CarriedAt(DraftStage.Final, _karl));
 
         Move(vm, "Réserve", "Épée", "Otto");
-        Move(vm, "Réserve", "Ombre cramoisie", "Otto", 2);
+        Move(vm, "Réserve", "Ombre cramoisie x2", "Otto", 2);
 
         Assert.Equal(["Réserve : ", "Karl : Épée x2", "Otto : Épée, Ombre cramoisie x2"], Shown(vm));
         Assert.Equal([(2, null, 1), (3, null, 2)], CarriedAt(DraftStage.Final, _otto));
@@ -156,12 +159,12 @@ public partial class TradingStepsViewModelTests
         vm.MoveReallocationItemCommand.Execute(vm.ReallocationCarriers[1].Items[0]);
 
         Assert.Equal(["Réserve : ", "Karl : Épée x3", "Otto : "], Shown(vm));
-        Assert.Empty(_dialogs.ActionSheetTitles);
+        Assert.Single(_dialogs.ActionSheetTitles);
     }
 
     [Theory]
     [InlineData(-1)]
-    [InlineData(2)]
+    [InlineData(3)]
     public void Reallocation_DestinationCancelled_NothingMoves(int index)
     {
         Carry(_karl, 71, Sword);
@@ -264,7 +267,7 @@ public partial class TradingStepsViewModelTests
         Move(vm, "Gunther", "Carte", "Otto");
         Move(vm, "Réserve", "Ombre cramoisie", "Karl");
         vm.OnLeavingBack(StepKind.EquipmentTrading);
-        Assert.Equal(["Réserve : Épée", "Karl : Épée, Ombre cramoisie", "Otto : Carte", "Gunther : Arc elfique"], Shown(vm));
+        Assert.Equal(["Réserve : Épée x2", "Karl : Épée, Ombre cramoisie", "Otto : Carte", "Gunther : Arc elfique"], Shown(vm));
         Assert.Equal([("Épée", 2)], ReserveAt(DraftStage.Final));
         var session = new PropertyChangedLog(_session);
         var log = new PropertyChangedLog(vm);
@@ -321,7 +324,7 @@ public partial class TradingStepsViewModelTests
         await vm.PrepareReallocationAsync();
 
         Assert.True(log.Raised(nameof(vm.ReallocationCarriers)));
-        Assert.Equal([null, "Arc elfique, Ombre cramoisie : hors de la liste d'équipement de Karl.", null, "Épée : hors de la liste d'équipement de Gunther."],
+        Assert.Equal([null, "Arc elfique, Ombre cramoisie : hors de la liste d'équipement de Karl.", null, "Épée : hors de la liste d'équipement de Gunther.", null],
             vm.ReallocationCarriers.Select(c => c.OutOfListWarning));
         Assert.True(vm.ReallocationCarriers[1].HasOutOfListWarning);
     }
@@ -338,7 +341,177 @@ public partial class TradingStepsViewModelTests
         Move(vm, "Réserve", "Grimoire", "Karl");
         Move(vm, "Réserve", "Grimoire", "Gunther");
 
-        Assert.Equal([false, true, false, true], vm.ReallocationCarriers.Select(c => c.HasSpentTomeWarning));
+        Assert.Equal([false, true, false, true, false], vm.ReallocationCarriers.Select(c => c.HasSpentTomeWarning));
+    }
+
+    // --- Groupes d'Hommes de main ------------------------------------------------------------------------------------
+
+    /// <summary>Trois Lanciers à la place de la figurine seule.</summary>
+    private void ThreeSpearmen(params SpecialRuleChip[] rules) =>
+        _rows[2] = new WarriorOutcomeRow(AppText.Instance, new Warrior { Id = 3, Name = "Lanciers", HeadCount = 3 }, "Type", gainsExperience: true, specialRules: rules);
+
+    /// <summary>Ce que font au brouillon une blessure mortelle ou un renvoi, dont les étapes sont absentes ici.</summary>
+    private void Leaves(WarriorOutcomeRow row, WarriorStatus status) => _session.Register(
+        new DelegateDraftContributor(DraftStage.AfterExploration, draft => draft.UpdateWarrior(row.Warrior.Id, w => w with { Status = status })));
+
+    private WarriorEquipment CarryAsGroup(int lineId, EquipmentItem item)
+    {
+        var line = Carry(Spearmen, lineId, item);
+        ReopenRows();
+        return line;
+    }
+
+    /// <summary>Trois arcs pris dans deux lignes de la réserve, la ligne choisie d'abord : un par figurine, sans rien demander.</summary>
+    [Fact]
+    public void Reallocation_ReserveToGroup_OneCopyPerModel()
+    {
+        ThreeSpearmen();
+        var vm = OpenReallocation(Reserve(Bow), Reserve(Sword), Reserve(Bow, 4, sourceId: 22));
+
+        Move(vm, "Réserve", "Arc elfique", "Lanciers ×3");
+
+        Assert.Equal(["Réserve : Épée, Arc elfique x2", "Karl : ", "Otto : ", "Lanciers ×3 : Arc elfique"], Shown(vm));
+        Assert.Equal([("Épée", 1), ("Arc elfique", 2)], ReserveAt(DraftStage.Final));
+        Assert.Equal([(1, null, 1)], CarriedAt(DraftStage.Final, Spearmen));
+        Assert.Empty(_dialogs.Prompts);
+        Assert.Empty(_dialogs.InfoMessages);
+    }
+
+    [Fact]
+    public void Reallocation_NotEnoughForTheGroup_NothingMoves()
+    {
+        ThreeSpearmen();
+        Carry(_karl, 71, Sword, 2);
+        var vm = OpenReallocation(Reserve(Bow, 2));
+
+        Move(vm, "Réserve", "Arc elfique x2", "Lanciers ×3");
+        Move(vm, "Karl", "Épée x2", "Lanciers ×3", 2);
+
+        Assert.Equal([("Pas assez d'exemplaires", "Il faut 3 × Arc elfique pour équiper Lanciers (un par figurine) : 2 disponible(s)."),
+            ("Pas assez d'exemplaires", "Il faut 3 × Épée pour équiper Lanciers (un par figurine) : 2 disponible(s).")], _dialogs.InfoMessages);
+        Assert.Equal(["Réserve : Arc elfique x2", "Karl : Épée x2", "Otto : "], Shown(vm));
+        Assert.Equal([("Arc elfique", 2)], ReserveAt(DraftStage.Final));
+    }
+
+    /// <summary>Autre matériau, autre valeur trouvée : ce ne sont pas les mêmes objets.</summary>
+    [Fact]
+    public void Reallocation_OtherMaterialInTheReserve_NotCounted()
+    {
+        ThreeSpearmen();
+        var vm = OpenReallocation(Reserve(Sword, 2), new ReserveLine(Sword, Gromril, 1, ReserveLineOrigin.PreExisting, sourceId: 22),
+            new ReserveLine(Sword, null, 1, ReserveLineOrigin.PreExisting, sourceId: 23, foundValueOverride: 90));
+
+        Move(vm, "Réserve", "Épée x2", "Lanciers ×3");
+
+        Assert.EndsWith(": 2 disponible(s).", Assert.Single(_dialogs.InfoMessages).Item2);
+    }
+
+    [Fact]
+    public void Reallocation_HeroStackToGroup_KeepsTheRest()
+    {
+        ThreeSpearmen();
+        Carry(_karl, 71, Sword, 4);
+        var vm = OpenReallocation();
+
+        Move(vm, "Karl", "Épée x4", "Lanciers ×3");
+
+        Assert.Equal(["Réserve : ", "Karl : Épée", "Otto : ", "Lanciers ×3 : Épée"], Shown(vm));
+        Assert.Equal([(2, null, 1)], CarriedAt(DraftStage.Final, _karl));
+        Assert.Equal([(2, null, 1)], CarriedAt(DraftStage.Final, Spearmen));
+    }
+
+    /// <summary>Un groupe rend un exemplaire par figurine ; un Héros n'en garde qu'un, le reste va à la réserve. La fiche du groupe
+    /// n'a pas changé : les étapes d'avant la relisent.</summary>
+    [Theory]
+    [InlineData("Réserve", 3, 0)]
+    [InlineData("Karl", 2, 1)]
+    public void Reallocation_GroupGives_OneCopyPerModel(string to, int inReserve, int onKarl)
+    {
+        ThreeSpearmen();
+        var line = CarryAsGroup(71, Sword);
+        var vm = OpenReallocation();
+
+        Move(vm, "Lanciers", "Épée", to);
+
+        Assert.Equal([("Épée", inReserve)], ReserveAt(DraftStage.Final));
+        Assert.Equal(onKarl, _rows[0].Warrior.Equipment.Sum(e => e.Quantity));
+        Assert.Empty(CarriedAt(DraftStage.Final, Spearmen));
+        Assert.Empty(vm.ReallocatedEquipmentOf(Spearmen));
+        Assert.Same(line, Assert.Single(Spearmen.Warrior.Equipment));
+
+        vm.OnLeavingBack(StepKind.EquipmentReallocation);
+
+        Assert.Equal(["Réserve : ", "Karl : ", "Otto : ", "Lanciers ×3 : Épée"], Shown(vm));
+        Assert.Same(line, Assert.Single(vm.ReallocatedEquipmentOf(Spearmen)));
+    }
+
+    /// <summary>D'un groupe de trois à un groupe de deux : le troisième exemplaire va à la réserve. L'inverse est refusé.</summary>
+    [Fact]
+    public void Reallocation_GroupToGroup()
+    {
+        ThreeSpearmen();
+        Carry(Spearmen, 71, Sword);
+        _rows.Add(Row(new Warrior { Id = 4, Name = "Archers", HeadCount = 2 }));
+        Carry(_rows[3], 72, Bow);
+        var vm = OpenReallocation();
+
+        Move(vm, "Archers", "Arc elfique", "Lanciers ×3");
+        Assert.Single(_dialogs.InfoMessages);
+        Move(vm, "Lanciers", "Épée", "Archers ×2");
+
+        Assert.Equal(["Réserve : Épée", "Karl : ", "Otto : ", "Archers ×2 : Arc elfique, Épée"], Shown(vm));
+        Assert.Equal([("Épée", 1)], ReserveAt(DraftStage.Final));
+    }
+
+    /// <summary>Un groupe mort, renvoyé en entier ou qui ne porte pas d'équipement n'est pas
+    /// proposé, sauf s'il en a à rendre.</summary>
+    [Fact]
+    public void Reallocation_GroupsOffered()
+    {
+        ThreeSpearmen(new SpecialRuleChip { Item = new SpecialRule { OfficialId = "rule.no-equipment" }, Name = "Pas d'équipement" });
+        Assert.DoesNotContain(OpenReallocation().ReallocationCarriers, c => c.IsGroup);
+
+        Carry(Spearmen, 71, Sword);
+        _rows.Add(Row(new Warrior { Id = 4, Name = "Morts", HeadCount = 2 }));
+        _rows.Add(Row(new Warrior { Id = 5, Name = "Partis", HeadCount = 2 }));
+        var vm = OpenReallocation();
+        Leaves(_rows[3], WarriorStatus.Dead);
+        Leaves(_rows[4], WarriorStatus.Retired);
+        Assert.Equal(["Lanciers"], vm.ReallocationCarriers.Where(c => c.IsGroup).Select(c => c.Name));
+    }
+
+    [Fact]
+    public void Reallocation_GroupWeaponLimitExceeded_Warns()
+    {
+        ThreeSpearmen();
+        Carry(Spearmen, 71, Sword);
+        Carry(Spearmen, 72, Sword);
+        var vm = OpenReallocation(Reserve(Sword, 3));
+
+        Move(vm, "Réserve", "Épée x3", "Lanciers ×3");
+
+        Assert.StartsWith("Lanciers dépasse", Assert.Single(_dialogs.InfoMessages).Item2);
+    }
+
+    /// <summary>Seul un groupe touché est récrit, avec ce que Réallouer lui laisse.</summary>
+    [Fact]
+    public async Task Reallocation_Group_Saved()
+    {
+        ThreeSpearmen();
+        Carry(Spearmen, 71, Sword);
+        _rows.Add(Row(new Warrior { Id = 4, Name = "Archers", HeadCount = 2 }));
+        ReopenRows();
+        _rosterCalls.Returns(nameof(_rosterChanges.ApplyEquipmentChangesAsync), new List<WarriorEquipment>());
+        var vm = OpenReallocation(Reserve(Bow, 3));
+        Move(vm, "Lanciers", "Épée", "Réserve");
+        Move(vm, "Réserve", "Arc elfique x3", "Lanciers ×3");
+
+        await SaveAsync(vm, SaveStepName.EquipmentReallocation);
+
+        var calls = _rosterCalls.CallsTo(nameof(_rosterChanges.ApplyEquipmentChangesAsync));
+        Assert.Equal(["Karl", "Otto", "Lanciers"], calls.Select(c => ((Warrior)c[0]!).Name));
+        Assert.Equal(new Dictionary<int, int> { [71] = 1 }, calls[2][1]);
+        Assert.Equal(["Arc elfique"], Spearmen.Warrior.Equipment.Select(e => e.Name));
     }
 
     // --- Enregistrement ----------------------------------------------------------------------------------------------

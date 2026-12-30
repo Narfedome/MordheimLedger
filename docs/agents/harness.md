@@ -6,6 +6,7 @@ The verification contract of this project. The `check-contract.sh` script of the
 - **Target systems**: windows.
 - **Manual test**: `dotnet build MordheimLedgerApp/MordheimLedgerApp.csproj -t:Run -f net10.0-android`.
 - **Deployment**: to define.
+- **Security domains**: supply-chain.
 
 ## Components
 
